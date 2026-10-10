@@ -113,6 +113,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0042 | Target building: PJ block, ISE on the 5th floor | Decision | Major | 1 | Accepted |
 | D-0043 | Step 1 report: core foundations and shared contracts | Step report | n/a | 1 | Closed |
 | D-0044 | Contracts 1.1.0 and D-0023 reconfirmed for Step 2 | Decision | Minor | 2 | Accepted |
+| D-0045 | Session simulator: error models and assumptions | Decision | Minor | 2 | Accepted |
 
 ---
 
@@ -908,6 +909,31 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** Keeping one engine implementation is worth more than the convenience of Python for evaluation. The additions are backward compatible.
 **Consequences.** Kotlin and Python both carry the new models; the contract tests cover them.
 **Affects.** `docs/06 §2.2`, `schemas/`, `fixtures/payloads/`, `server/beliefnav_core/schemas/`, `apps/android/core-contracts/`.
+
+### D-0045: Session simulator: error models and assumptions
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.1c) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** Step 2 evaluates the belief engine on simulated sessions before any building data exists. Simulation can flatter a method, so its error models must be pessimistic and every assumption must be written down (STEPS.md, Step 2 risks).
+**Options considered.** Abstract trials (as in the CPU prototype of the research archive), or an event-level simulator that writes the same event logs as the phone, so the Kotlin engine runs unchanged on them.
+**Decision.** An event-level simulator in `beliefnav_sim` (`world.py`, `fixes.py`, `session.py`), with every number in `SimConfig` and `FixModelConfig`:
+- Agent: walks a planned route at 1.2 m/s (sd 0.15), portrait phone pitched 10 degrees down, heading wander 12 degrees; 30% of sessions are step-free and take the lift.
+- ARCore: the AR frame starts at the first camera pose with a random yaw; drift of 0.06 m and 0.5 degrees per square root of metre (above the filter's assumed 0.05 m and 0.4 degrees), five times worse vertically on stairs; rare tracking resets with a frame jump; short tracking losses; lift rides lose tracking, the AR height ignores the ride, and the frame resets half the time.
+- Server: the correct fix appears with the view's localizability; each other floor adds a confuser at the same place with probability 0.7 times alias score to the 4th power, with overlapping features; 5% gross outliers, half of them tilted; `p_correct` from a logistic calibrator fitted on simulated training fixes (ECE below 0.03 on fresh fixes); reported covariance 0.7 times the true spread, so the phone must inflate it. In the worst-case building the top fix is on the wrong floor about 30% of the time.
+- OCR: routine frames at VGA read within a third of the mapped legibility range (room plates only within about 0.8 m, as `docs/07 §3.4a` predicts), high-resolution prompt frames at full range; 80% read probability, the floor digit of a room code confused at 5%, other characters garbled at 3%.
+- Wi-Fi: four access points per floor, log-distance path loss with 15 dB per floor crossed, 4 dB shadowing, a per-device offset; a scan every 30 s.
+- Users answer the post-lift floor question 80% of the time, correctly 95% of the time; they follow a camera prompt 90% of the time after a 1 s reaction, turning at 60 degrees per second.
+- Closed loop: `SessionSim.apply_decision` takes the engine's decision events; the prompt policy is `engine`, `random` (a random action from the same set) or `passive`.
+Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the engine never reads it.
+**Reasons.** Running the real engine on real-format logs tests the code that will ship. The numbers lean pessimistic and are listed so Steps 6 and 11 can check each one against field data.
+**Consequences.** Passive sessions rarely read room plates: at VGA a 25 mm plate is legible only within about 0.8 m. Text evidence therefore comes mostly from prompted high-resolution frames, which is the case for active prompts. The evaluation reports both building cases.
+**Affects.** `server/sim/`, S2.8.
 
 ---
 
