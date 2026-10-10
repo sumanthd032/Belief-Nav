@@ -25,20 +25,22 @@ Last updated: 2026-10-11
 - No application code yet. That starts in Step 1.
 
 ## 3. Next action
-Wait for the team to read the Step 0 summary, then run `/step-start 1`. Questions already known for Step 1:
-1. **JDK for the Kotlin build (S1.3):** install Android Studio now and use its bundled JDK 21 (about 3 GB now, needed in Step 4 anyway), or a standalone JDK 21 (about 200 MB)?
+Start Step 1 with `/step-start 1`, preferably in a **new** Claude Code session opened in this folder. Before that:
+- Android Studio 2026.2.1 (Rabbit 1) is being installed to `~/.local/opt/android-studio` (download in progress on 2026-10-11). Step 1 builds Kotlin with its bundled JDK (JBR).
+- `~/.zshrc` sets `JAVA_HOME` to the system JDK 27-ea. Gradle must not use it: Step 1 points Gradle at the Android Studio JBR through `~/.gradle/gradle.properties` (user level, other Java work is unaffected).
 
 ## 4. Open questions for the team
 | Question | Why it matters | Needed by |
 |---|---|---|
-| Approve the logo and colours (D-0025 is `Proposed`) | App theme and Map Studio use them | Step 4 |
-| GitHub usernames of Suchand, Srajan and Vishwas, if they should get access | Collaborators on the private repository | Any time |
+| Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | Step 1 start |
+| Will more than one teammate run Claude Code sessions in parallel? | Decides branches and pull requests versus straight-to-main commits | Step 2 |
 | Which GPU server (college machine or the A5000 workstation)? | Step 5 sets it up | Step 5 |
-| Galaxy A56 RAM variant (Settings, About phone) | Memory budget of the app | Step 4 |
+
+Answered on 2026-10-11: logo approved (D-0025); teammates' GitHub access not needed for now; phone is the 8 GB RAM, 256 GB storage variant.
 
 ## 5. Machine facts (verified)
-- Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Not installed: Android Studio, Android SDK, adb, Kotlin, Gradle. System Java is 27-ea (not used for builds).
-- Phone: Samsung Galaxy A56 5G, ARCore with Depth API, no barometer. In the team's hands.
+- Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio being installed (see section 3); Android SDK and adb come with its first-run wizard. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
+- Phone: Samsung Galaxy A56 5G, 8 GB RAM, 256 GB storage, ARCore with Depth API, no barometer. In the team's hands.
 - GPU server: not confirmed (D-0026).
 
 ## 6. Working rules in one paragraph
