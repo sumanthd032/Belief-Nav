@@ -1,0 +1,54 @@
+# Privacy and data handling
+
+BeliefNav uses a camera inside a building where people work and study. This document says what data the system collects, where it goes, how long it is kept and who can see it. It applies to the app, the server, Map Studio, the datasets and every experiment. Approvals and ethics review are arranged by the team when Steps 6 and 14 need them (D-0028); this file is the technical side.
+
+---
+
+## 1. Principles
+1. **Collect the minimum.** Only what a feature or a stated experiment needs.
+2. **Nothing kept by default.** Query images are processed in memory and dropped (D-0014).
+3. **Consent before keeping.** Images, recordings and personal logs are kept only in study mode or capture mode, with recorded consent.
+4. **Local first.** On-device processing where possible (OCR, belief, decisions).
+5. **No third-party AI services.** Every model runs on the project's own server. No provider API keys exist anywhere in the system.
+6. **Blur before release.** Faces and screens are blurred in anything released.
+
+## 2. What each part handles
+
+| Part | Data | Stored? | Where, how long |
+|---|---|---|---|
+| App, user mode | Camera frames, ARCore poses, OCR text, Wi-Fi scan results (hashed BSSIDs), need text or speech | No images. Anonymous counters only | Phone memory while running |
+| App, study mode | Event log (belief states, prompts, plans, actions, timings), optional ARCore recording, participant ID | Yes, with consent | Phone until exported, then the server's study folder until the study ends; pseudonymized |
+| App, capture mode | Images or MP4, poses, IMU, Wi-Fi (BSSIDs), depth, operator annotations | Yes | Phone, then laptop archive disk and server `$BELIEFNAV_DATA/sessions/`; deleted from the server after the map version is checked (`docs/11 §2.6`) |
+| Server, online API | Query JPEGs, OCR strings, need text, request metadata | Images: no (unless the request carries a study consent flag). Request log without images: yes | Server request log, rotated after 90 days unless part of an experiment |
+| Server, map store | Keyframes, features, 3D points, text anchors, place graph | Yes | `$BELIEFNAV_DATA/maps/`, current and previous versions |
+| Map Studio | Reviewer edits, user accounts, annotations | Yes | Server database |
+| Speech input | Audio | No | Android `SpeechRecognizer`, on-device where available |
+
+## 3. Rules for code
+- The server never writes a query image to disk unless `study_mode && consent` is true for that request (`CLAUDE.md` rule 7).
+- BSSIDs are hashed with a per-building salt before they leave the phone in user mode.
+- Logs never contain raw images, names, phone numbers or email addresses. Participant IDs are random codes; the code-to-person sheet is paper only.
+- Secrets (API keys, tokens, certificates) live in `.env` files or the system keyring on the machine that needs them, never in git. The pre-commit hook blocks common key patterns.
+- The phone authenticates with a per-device API key; Map Studio users with personal accounts.
+
+## 4. Scanning days
+- Scan with the college's permission, in public and common areas.
+- Post notices on scanning days.
+- Avoid scanning people's screens and faces where possible; blur later anyway.
+
+## 5. Datasets (BMSCE-MF, NeedQA-BMSCE)
+- Release only with the college's written permission.
+- Automatic face and screen blurring plus manual spot checks before release.
+- Fallbacks if image release is not allowed: restricted access under a data-use agreement, or release of poses, features, annotations and blurred keyframes only.
+- Need texts are checked for personal information before release.
+
+## 6. User study and formative study
+- Informed consent and the right to withdraw at any time, with deletion of that person's data.
+- Pseudonymized logs; questionnaires stored without names.
+- Compliance with India's Digital Personal Data Protection Act 2023 for personal data.
+- Approvals and the consent package are arranged by the team (D-0028).
+
+## 7. Data deletion
+- Raw sessions: deleted from the server after the map version is built and checked; kept on the archive disk until the dataset release, then deleted unless released.
+- Study data: kept until the paper's analysis is final and the artifact is published, then reduced to what the release needs.
+- On request from a participant: delete their records within one week and note the deletion (without personal details) in the study log.
