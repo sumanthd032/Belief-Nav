@@ -27,33 +27,22 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, sub-task S2.1 (simulator and event logs on a PJ-block-like building). Step 1 is closed (D-0043).
+**Next action:** Step 2, sub-task S2.1a (schema 1.1.0: Wi-Fi fingerprints, decision events, `cov6` convention).
 
-Step 1 sub-tasks (all done, CI green):
-| Sub-task | State |
-|---|---|
-| S1.1 Python workspace | done (`3cf36b8`) |
-| S1.2 Frames (Python) and golden fixtures | done (`61d0478`) |
-| S1.3 Kotlin JVM build and `core-frames` | done (`86a6c38`) |
-| S1.4 `ClockMap` | done (`2527a29`) |
-| S1.5 Configuration | done (`82baa4d`) |
-| S1.6 Schemas and contract tests | done (`49cfaa2`) |
-| S1.7 Calibration toolkit | done (`1f79db8`) |
-| S1.8 Synthetic mini-building v0 | done (`e5ba767`) |
-| S1.9 CI | done (`7823dd5`); pushed, CI run 38088935936 green (style, Python, Kotlin) |
-
-Decisions at the start: Kotlin package root `org.beliefnav` (D-0034); push once after S1.9 and again at close (D-0035). Technical decisions so far: Kotlin build conventions (D-0036); config objects, their hash and the `core-contracts` module (D-0037); data contracts (D-0038); calibration toolkit (D-0039); synthetic mini-building (D-0040). `~/.gradle/gradle.properties` now points Gradle at the Android Studio JBR. Technical defaults (a `core-contracts` module, hand-written matrices, JUnit 6, ktlint CLI, unit-suffixed angle fields, JSON Schemas now and OpenAPI in Step 9, Kotlin calibrator application in Step 2) are recorded in `DECISIONS.md` with the sub-task that uses them.
-
-Toolchain prepared before the step (candidates, pinned when first used):
-| Tool | Version | Check |
+### Step 2 plan (autonomous, D-0041)
+| Sub-task | Produces | State |
 |---|---|---|
-| Gradle (wrapper) | 9.8.0, distribution sha256 `bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c` | Runs on the Android Studio JBR 25.0.3 |
-| Kotlin Gradle plugin | 2.4.20 | Compiles to JVM 17 bytecode with JBR 25 |
-| JUnit | 6.1.3 (BOM) | One test passed |
-| Python | 3.12.14 (uv) | Installed |
-| Python packages (uv cache) | numpy 2.5.4, scipy 1.18.1, pydantic 2.14.0, pytest 9.1.1, hypothesis 6.168.5, matplotlib 3.11.2, jsonschema 4.26.0, ruff 0.17.0 | Imported successfully |
-
-Gradle must not use the shell's `JAVA_HOME` (JDK 27-ea): S1.3 sets `org.gradle.java.home` in `~/.gradle/gradle.properties` to `~/.local/opt/android-studio/jbr`. The network was unstable on 2026-10-11, so Gradle keeps its retry settings.
+| S2.1a Contracts 1.1.0 | `WifiFingerprintSet`, `decision` event, `cov6` convention in `docs/06 §2.2` | next |
+| S2.1b PJ-like buildings | `beliefnav_sim.pj_building`: floors 4 to 6, CR x01 to x10, LAB 1 to 5, named cabins, Wi-Fi fingerprints; worst and mild cases in `fixtures/buildings/` | to do |
+| S2.1c Simulator | `beliefnav_sim.session`: walking agent, ARCore drift and resets, server fixes with confusers and calibrated `p_correct`, OCR with digit confusion, Wi-Fi, stairs and lift events, ground truth; event logs | to do |
+| S2.2 Alignment filter | Kotlin `core-map` (building lookups) and `belief`: 4-DoF EKF, gates, anchor re-expression, render smoother | to do |
+| S2.3 Mixture belief | `belief`: association, `p_D`, spawn, prune, merge, text, Wi-Fi, motion, map-matching, log-linear fusion, integrity, commit | to do |
+| S2.4 Routing | `routing`: line-graph A*, off-route, name search, common prefix, information-seeking prefix | to do |
+| S2.5 Prompts | `active`: observation model, information gain per second, fallback, walking and wheelchair effort | to do |
+| S2.6 Decision layer | `decision`: policy table and guidance state machine | to do |
+| S2.7 Replay runner | `replay`: batch (log in, trace out) and interactive (stdin/stdout, for closed-loop prompts) | to do |
+| S2.8 Evaluation | `server/eval` (`beliefnav_eval`): integrity-availability, TTC, ablations, LTT for `tau_commit`, prompts vs passive vs random, prefix availability; `EXPERIMENTS.md` rows | to do |
+| S2.9 Tests and CI | unit tests per `docs/06 §10`, replay regression logs, CI | to do |
 
 ## 4. Open questions for the team
 | Question | Why it matters | Needed by |
