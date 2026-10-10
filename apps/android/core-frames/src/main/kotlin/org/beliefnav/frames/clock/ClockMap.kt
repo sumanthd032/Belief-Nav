@@ -1,5 +1,6 @@
 package org.beliefnav.frames.clock
 
+import org.beliefnav.contracts.config.ClockConfig
 import kotlin.math.abs
 import kotlin.math.roundToLong
 

@@ -111,8 +111,9 @@ One app with three modes. **User mode** is what visitors see. **Capture mode** i
 | `net` | Android | API client (OkHttp, kotlinx.serialization), retries, priority queue, offline queueing, map-version pinning, bundle download |
 | `need` | Android | Need input (text, speech), candidate list, clarifying questions, verification controller |
 | `studylog` | Android | Event logging for study mode and replay; export |
-| `core-frames` | **Pure Kotlin/JVM** | SE(3) and 4-DoF math, axis conventions, conversions |
-| `belief` | **Pure Kotlin/JVM** | 4-DoF EKF, gates, Gaussian mixture belief, text, Wi-Fi and motion evidence, integrity state, clock conversion |
+| `core-contracts` | **Pure Kotlin/JVM** | Shared contracts: the phone-side config objects with their cross-language hash, and the serialization models of the API, event log and bundle |
+| `core-frames` | **Pure Kotlin/JVM** | SE(3) and 4-DoF math, axis conventions, conversions, sensor-to-ARCore clock conversion (`ClockMap`) |
+| `belief` | **Pure Kotlin/JVM** | 4-DoF EKF, gates, Gaussian mixture belief, text, Wi-Fi and motion evidence, integrity state |
 | `active` | **Pure Kotlin/JVM** | Information-gain action selection over view signatures |
 | `routing` | **Pure Kotlin/JVM** | Line-graph A*, accessibility and reliability costs, common-prefix extraction, off-route detection, named-destination search |
 | `decision` | **Pure Kotlin/JVM** | The dual-belief decision layer (`docs/07 §8`) and the guidance state machine (section 10) |
@@ -381,7 +382,8 @@ stateDiagram-v2
 
 ## 11. Configuration, logging and experiments
 
-- **One config object per component** (`BeliefConfig`, `LocalizationConfig`, `NeedConfig`, `RoutingConfig`, `CaptureConfig`, and so on). No threshold appears anywhere else in the code. Defaults come from `docs/07`; tuned values are stored with the map version or the experiment.
+- **One config object per component** (`BeliefConfig`, `LocalizationConfig`, `NeedConfig`, `RoutingConfig`, `CaptureConfig`, and so on). No threshold appears anywhere else in the code. Defaults come from `docs/07`; tuned values are stored with the map version or the experiment. Field names carry their unit (`_m`, `_s`, `_deg`, ...).
+- Python (`beliefnav_core.config`) defines every component's config; the phone-side ones are mirrored in Kotlin (`core-contracts`). Each config has a stable SHA-256 hash of a canonical text form that both languages produce byte for byte. All defaults and hashes are exported to `fixtures/config/defaults.json`, and tests on both sides check against it.
 - **Every experiment logs** its full config, the map version, model hashes, prompt-template version, calibrator versions, git commit and machine. Each run gets an ID and an entry in `EXPERIMENTS.md`; raw outputs live under `$BELIEFNAV_DATA/experiments/<id>/`.
 - **Server request log.** Every request and response (no images unless consented) with request ID, device, map version and timings.
 - **Phone event log.** The section 7.4 format. In study mode it is complete and exportable; in user mode only anonymous counters are kept.

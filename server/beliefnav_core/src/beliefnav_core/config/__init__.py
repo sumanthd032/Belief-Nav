@@ -1,0 +1,45 @@
+"""Component configs, their stable hash and the shared defaults file."""
+
+from beliefnav_core.config.base import Config, canonical_hash, canonical_text
+from beliefnav_core.config.components import (
+    COMPONENTS,
+    PHONE_COMPONENTS,
+    SERVER_COMPONENTS,
+    ActiveConfig,
+    BeliefConfig,
+    ClockConfig,
+    CommitConfig,
+    DecisionConfig,
+    FilterConfig,
+    LocalizationConfig,
+    MixtureConfig,
+    MotionConfig,
+    NeedConfig,
+    RenderConfig,
+    RoutingConfig,
+    TextEvidenceConfig,
+    WifiEvidenceConfig,
+)
+
+__all__ = [
+    "COMPONENTS",
+    "PHONE_COMPONENTS",
+    "SERVER_COMPONENTS",
+    "ActiveConfig",
+    "BeliefConfig",
+    "ClockConfig",
+    "CommitConfig",
+    "Config",
+    "DecisionConfig",
+    "FilterConfig",
+    "LocalizationConfig",
+    "MixtureConfig",
+    "MotionConfig",
+    "NeedConfig",
+    "RenderConfig",
+    "RoutingConfig",
+    "TextEvidenceConfig",
+    "WifiEvidenceConfig",
+    "canonical_hash",
+    "canonical_text",
+]

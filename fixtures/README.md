@@ -5,6 +5,7 @@ Small, versioned test data used by CI in both languages. Nothing here needs the 
 | Folder | What it holds | Written by | Read by |
 |---|---|---|---|
 | `frames/` | Golden cases for every frame operation (`docs/07 §1`) | `uv run python -m beliefnav_core.frames.golden` (from `server/`) | `beliefnav_core` tests, `core-frames` tests |
+| `config/defaults.json` | Defaults and hashes of every component config | `uv run python -m beliefnav_core.config.defaults` | `beliefnav_core` tests, `core-contracts` tests |
 
 ## Golden frame fixtures (`frames/`)
 One file per operation, named after it (`alignment_from_fix.json`, `yaw_of.json`, ...). Each file has:

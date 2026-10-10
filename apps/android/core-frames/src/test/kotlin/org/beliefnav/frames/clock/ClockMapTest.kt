@@ -1,5 +1,6 @@
 package org.beliefnav.frames.clock
 
+import org.beliefnav.contracts.config.ClockConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows

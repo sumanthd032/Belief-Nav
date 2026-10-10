@@ -1,0 +1,156 @@
+{
+  "format": "beliefnav-config-defaults",
+  "version": 1,
+  "phone_components": [
+    "active",
+    "belief",
+    "clock",
+    "decision",
+    "render",
+    "routing"
+  ],
+  "components": {
+    "clock": {
+      "pair_period_s": 60.0,
+      "jump_threshold_ns": 1000000,
+      "max_extrapolation_ns": 120000000000,
+      "arcore_offset_ns": 0,
+      "max_residual_ms": 5.0
+    },
+    "belief": {
+      "filter": {
+        "sigma_h_m_per_sqrt_m": 0.05,
+        "sigma_v_m_per_sqrt_m": 0.02,
+        "sigma_yaw_deg_per_sqrt_m": 0.4,
+        "tracking_reset_q_scale": 100.0,
+        "tracking_reset_yaw_deg": 10.0,
+        "reanchor_distance_m": 50.0,
+        "anchor_spacing_m": 15.0,
+        "gravity_gate_deg": 4.0,
+        "mahalanobis_gate_prob": 0.999
+      },
+      "mixture": {
+        "max_hypotheses": 6,
+        "spawn_min_p_correct": 0.5,
+        "spawn_weight": 0.2,
+        "prune_weight": 0.01,
+        "merge_distance_m": 1.0,
+        "merge_yaw_deg": 5.0
+      },
+      "text": {
+        "min_similarity": 0.8,
+        "max_facing_deg": 70.0,
+        "min_char_px": 16.0
+      },
+      "wifi": {
+        "missing_rssi_dbm": -100.0
+      },
+      "motion": {
+        "stairs_min_dy_m": 2.2,
+        "stairs_window_s": 60.0,
+        "lift_tracking_loss_s": 3.0,
+        "lift_accel_m_s2": 0.3,
+        "lift_min_duration_s": 4.0,
+        "lift_max_duration_s": 30.0,
+        "offmap_tolerance_m": 1.5
+      },
+      "commit": {
+        "min_weight": 0.97,
+        "max_ellipse_m": 1.5,
+        "ellipse_prob": 0.95
+      }
+    },
+    "active": {
+      "heading_bins": 8,
+      "yaw_actions_deg": [
+        0.0,
+        45.0,
+        -45.0,
+        90.0,
+        -90.0,
+        135.0,
+        -135.0,
+        180.0
+      ],
+      "rotation_speed_deg_s": 60.0,
+      "walk_speed_m_s": 1.0,
+      "base_cost_s": 1.0,
+      "min_info_gain_bits": 0.1,
+      "align_tolerance_deg": 15.0,
+      "align_hold_ms": 300.0
+    },
+    "routing": {
+      "prefix_min_weight": 0.1,
+      "prefix_turn_tolerance_deg": 30.0,
+      "prefix_distance_tolerance_frac": 0.25,
+      "prefix_distance_tolerance_m": 3.0,
+      "prefix_min_length_m": 4.0,
+      "route_tie_frac": 0.1,
+      "turn_cost_straight": 0.0,
+      "turn_cost_quarter": 1.0,
+      "turn_cost_uturn": 1.5,
+      "reliable_max_detour_frac": 0.1,
+      "lift_wait_s": 30.0,
+      "lift_s_per_floor": 5.0,
+      "walk_speed_m_s": 1.2,
+      "offroute_cross_track_m": 3.0,
+      "offroute_duration_s": 3.0,
+      "offroute_backtrack_m": 5.0
+    },
+    "decision": {
+      "rate_hz": 2.0,
+      "disambiguate_entropy_bits": 0.5,
+      "verify_distance_m": 6.0
+    },
+    "render": {
+      "max_speed_m_s": 0.25,
+      "max_yaw_rate_deg_s": 8.0,
+      "realign_jump_m": 1.5,
+      "realign_jump_deg": 20.0
+    },
+    "localization": {
+      "retrieval_top_k": 30,
+      "max_clusters": 6,
+      "keyframes_per_cluster": 3,
+      "reprojection_px_at_640": 4.0,
+      "ransac_max_iterations": 1000,
+      "gravity_gate_deg": 4.0,
+      "max_hypotheses": 5,
+      "min_p_correct": 0.05,
+      "min_inliers": 15,
+      "low_texture_inliers": 30,
+      "low_texture_keyframes": 3
+    },
+    "need": {
+      "recall_top_n": 40,
+      "alpha": 0.1,
+      "delta": 0.1,
+      "min_calibration_per_class": 300,
+      "need_classes": [
+        "basic",
+        "academic_admin",
+        "medical_urgent",
+        "comfort"
+      ],
+      "lambda_grid": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "max_set_size": 6,
+      "alpha_out": 0.15
+    }
+  },
+  "hashes": {
+    "clock": "2e40b023c09c1d6292eb2f04b53d861b1540c2f5f1f8c9623e828cabc0a3228d",
+    "belief": "4a177f19754637a3f41ecd395e7b4d4f6645f90c86a559678d863f6588e908d3",
+    "active": "c6eae86c36743aab88aae8dff851693207ae2ba7418de5832a88b442a47d46cf",
+    "routing": "d70ddedd795f69616e1fd8702008604f08f40fb24491c3b941c4e00927a81371",
+    "decision": "14ef7997e04d66ad46aa4579f0fc3f0641b9d424f15b94719aad7c8fa75aed71",
+    "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
+    "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
+    "need": "3312d0884705b63ce402552f7151547375b0bdc58de43cac611a23146e75d852"
+  }
+}

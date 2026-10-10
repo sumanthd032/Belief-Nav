@@ -105,6 +105,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0034 | Kotlin package root is `org.beliefnav` | Decision | Minor | 1 | Accepted |
 | D-0035 | Step 1 pushes after the CI sub-task and at close | Decision | Minor | 1 | Accepted |
 | D-0036 | Kotlin JVM build conventions | Decision | Minor | 1 | Accepted |
+| D-0037 | Config objects, their hash and the `core-contracts` module | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -766,6 +767,26 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** No dependency for small matrices, and the code reads like the spec. JUnit 6 is the maintained line. The ktlint CLI avoids a third-party Gradle plugin and pins the exact ktlint version. A root block is lighter than an included build while there are few modules.
 **Consequences.** If many modules arrive (Step 2 onward), the root block can move into a `build-logic` convention plugin without changing module code. The Android app module (Step 4) uses its own plugin and is not touched by the JVM conventions.
 **Affects.** `apps/android/`, `versions.md`, `THIRD_PARTY.md`, `STEPS.md` (S1.3), `CLAUDE.md` (Commands).
+
+### D-0037: Config objects, their hash and the `core-contracts` module
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (S1.5) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S1.5 needs one config object per component, a stable hash that experiments log, and Kotlin mirrors of the phone-side configs that provably match Python. The phone modules that will own the configs (`belief`, `active`, `routing`, `decision`) do not exist yet.
+**Options considered.**
+1. Where the Kotlin configs live: in each engine module (created early as shells), or together in one pure module of shared contracts.
+2. Hash form: SHA-256 of ordinary sorted JSON (Python and Kotlin format floats differently, for example `1e-05` and `1.0E-5`), or of a canonical text with floats written as their IEEE 754 bits.
+3. Which values to include now: every parameter the algorithms will need (many without a spec value), or only values the specs give.
+**Decision.** A new pure module `core-contracts` (package `org.beliefnav.contracts`) holds the phone-side configs, and in S1.6 the serialization models; `core-frames` depends on it, and `ClockConfig` lives there. Python `beliefnav_core.config` defines all components: phone side (`clock`, `belief`, `active`, `routing`, `decision`, `render`) and server side (`localization`, `need`). Configs are frozen and reject unknown fields. Field names carry their unit; angles are stored in degrees and converted in code. The hash is SHA-256 of the canonical text described in `beliefnav_core/config/base.py`, implemented identically in `ConfigHash.kt`. `fixtures/config/defaults.json` holds every default and hash; Kotlin tests check field names, values and hashes against it, and a Python test checks that the file is current. Only values given in the specs are included now (with two midpoints: anchor spacing 15 m from "10 to 20 m", and a five-point lambda grid from "0 to 1"); later steps add fields as they implement algorithms. Experiments write `run.json` through `beliefnav_core.experiment.run_manifest`.
+**Reasons.** One module for everything shared across languages keeps the parity tests in one place and gives the replay runner a single dependency. The bit-level float form removes every formatting difference, so the same config gives the same hash in both languages. Values without a spec source would be guesses.
+**Consequences.** A parity test failed on purpose when one Kotlin default was changed (checked by hand). Adding a phone-side field means editing both languages and regenerating the defaults file in the same commit.
+**Affects.** `server/beliefnav_core/config/`, `apps/android/core-contracts/`, `fixtures/config/`, `ARCHITECTURE.md` (§4.1, §11), `docs/06 §1`.
 
 ---
 

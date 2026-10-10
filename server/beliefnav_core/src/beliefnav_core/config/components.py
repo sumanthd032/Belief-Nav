@@ -1,0 +1,224 @@
+"""One config object per component, with defaults from the specs.
+
+Every threshold of a component lives in its config and nowhere else
+(CLAUDE.md rule 3). Field names carry their unit (``_m``, ``_s``, ``_ms``,
+``_ns``, ``_deg``, ``_hz``, ``_bits``). Comments cite the spec that sets the
+default. Later steps add fields as they implement the algorithms.
+
+The phone-side configs (``PHONE_COMPONENTS``) are mirrored in Kotlin in
+``core-contracts`` (``org.beliefnav.contracts.config``); a test on each side
+checks them against ``fixtures/config/defaults.json``.
+"""
+
+from __future__ import annotations
+
+from pydantic import Field
+
+from beliefnav_core.config.base import Config
+
+
+class ClockConfig(Config):
+    """Sensor to ARCore time conversion (docs/17 H1, docs/06 §6.3)."""
+
+    pair_period_s: float = 60.0
+    # Offset step between two pairs above this means the device slept.
+    jump_threshold_ns: int = 1_000_000
+    max_extrapolation_ns: int = 120_000_000_000
+    # nanoTime to ARCore frame time; measured by device test T4.
+    arcore_offset_ns: int = 0
+    max_residual_ms: float = 5.0
+
+
+class FilterConfig(Config):
+    """Gravity-aware 4-DoF alignment filter (docs/07 §2)."""
+
+    # Process noise per square root of metres walked (§2.3).
+    sigma_h_m_per_sqrt_m: float = 0.05
+    sigma_v_m_per_sqrt_m: float = 0.02
+    sigma_yaw_deg_per_sqrt_m: float = 0.4
+    # Inflation after an ARCore tracking-state change (§2.3).
+    tracking_reset_q_scale: float = 100.0
+    tracking_reset_yaw_deg: float = 10.0
+    # Re-express A near a recent anchor beyond this lever arm (§2.2).
+    reanchor_distance_m: float = 50.0
+    # A new ARCore anchor every 10 to 20 m walked (docs/06 §6.3).
+    anchor_spacing_m: float = 15.0
+    # Gates (§2.4).
+    gravity_gate_deg: float = 4.0
+    mahalanobis_gate_prob: float = 0.999
+
+
+class MixtureConfig(Config):
+    """Multi-hypothesis belief (docs/07 §3.1 to §3.3)."""
+
+    max_hypotheses: int = 6
+    spawn_min_p_correct: float = 0.5
+    spawn_weight: float = 0.2
+    prune_weight: float = 0.01
+    merge_distance_m: float = 1.0
+    merge_yaw_deg: float = 5.0
+
+
+class TextEvidenceConfig(Config):
+    """Scene-text evidence (docs/07 §3.4a)."""
+
+    min_similarity: float = 0.8
+    max_facing_deg: float = 70.0
+    # ML Kit needs characters of at least this height.
+    min_char_px: float = 16.0
+
+
+class WifiEvidenceConfig(Config):
+    """Wi-Fi evidence (docs/07 §3.4b)."""
+
+    missing_rssi_dbm: float = -100.0
+
+
+class MotionConfig(Config):
+    """Stairs, lift and continuity evidence (docs/07 §3.4c, docs/06 §6.3)."""
+
+    stairs_min_dy_m: float = 2.2
+    stairs_window_s: float = 60.0
+    lift_tracking_loss_s: float = 3.0
+    lift_accel_m_s2: float = 0.3
+    lift_min_duration_s: float = 4.0
+    lift_max_duration_s: float = 30.0
+    offmap_tolerance_m: float = 1.5
+
+
+class CommitConfig(Config):
+    """Commitment and integrity (docs/07 §3.5)."""
+
+    # Replaced by the Learn-then-Test certified value once sessions exist.
+    min_weight: float = 0.97
+    max_ellipse_m: float = 1.5
+    ellipse_prob: float = 0.95
+
+
+class BeliefConfig(Config):
+    """Phone-side localization belief (module ``belief``)."""
+
+    filter: FilterConfig = Field(default_factory=FilterConfig)
+    mixture: MixtureConfig = Field(default_factory=MixtureConfig)
+    text: TextEvidenceConfig = Field(default_factory=TextEvidenceConfig)
+    wifi: WifiEvidenceConfig = Field(default_factory=WifiEvidenceConfig)
+    motion: MotionConfig = Field(default_factory=MotionConfig)
+    commit: CommitConfig = Field(default_factory=CommitConfig)
+
+
+class ActiveConfig(Config):
+    """Active disambiguation prompts (docs/07 §4)."""
+
+    heading_bins: int = 8
+    yaw_actions_deg: tuple[float, ...] = (
+        0.0,
+        45.0,
+        -45.0,
+        90.0,
+        -90.0,
+        135.0,
+        -135.0,
+        180.0,
+    )
+    rotation_speed_deg_s: float = 60.0
+    walk_speed_m_s: float = 1.0
+    base_cost_s: float = 1.0
+    min_info_gain_bits: float = 0.1
+    align_tolerance_deg: float = 15.0
+    align_hold_ms: float = 300.0
+
+
+class RoutingConfig(Config):
+    """Routing, common-prefix guidance and off-route detection (docs/07 §7)."""
+
+    # Common prefix (§7.1).
+    prefix_min_weight: float = 0.1
+    prefix_turn_tolerance_deg: float = 30.0
+    prefix_distance_tolerance_frac: float = 0.25
+    prefix_distance_tolerance_m: float = 3.0
+    prefix_min_length_m: float = 4.0
+    route_tie_frac: float = 0.10
+    # Turn costs in units of a 90 degree turn (§7.2).
+    turn_cost_straight: float = 0.0
+    turn_cost_quarter: float = 1.0
+    turn_cost_uturn: float = 1.5
+    reliable_max_detour_frac: float = 0.10
+    # Lift edges cost wait plus travel, as metres at walking speed (docs/08 §7).
+    lift_wait_s: float = 30.0
+    lift_s_per_floor: float = 5.0
+    walk_speed_m_s: float = 1.2
+    # Off-route (§7.3).
+    offroute_cross_track_m: float = 3.0
+    offroute_duration_s: float = 3.0
+    offroute_backtrack_m: float = 5.0
+
+
+class DecisionConfig(Config):
+    """Dual-belief decision layer (docs/07 §8)."""
+
+    rate_hz: float = 2.0
+    disambiguate_entropy_bits: float = 0.5
+    verify_distance_m: float = 6.0
+
+
+class RenderConfig(Config):
+    """Rate-limited AR alignment for drawing (docs/07 §2.5)."""
+
+    max_speed_m_s: float = 0.25
+    max_yaw_rate_deg_s: float = 8.0
+    realign_jump_m: float = 1.5
+    realign_jump_deg: float = 20.0
+
+
+class LocalizationConfig(Config):
+    """Server localization pipeline (docs/06 §3.2 to §3.4)."""
+
+    retrieval_top_k: int = 30
+    max_clusters: int = 6
+    keyframes_per_cluster: int = 3
+    reprojection_px_at_640: float = 4.0
+    ransac_max_iterations: int = 1000
+    gravity_gate_deg: float = 4.0
+    max_hypotheses: int = 5
+    min_p_correct: float = 0.05
+    min_inliers: int = 15
+    low_texture_inliers: int = 30
+    low_texture_keyframes: int = 3
+
+
+class NeedConfig(Config):
+    """Need grounding, conformal sets and search (docs/07 §5 and §6)."""
+
+    recall_top_n: int = 40
+    alpha: float = 0.1
+    # PAC (training-conditional) confidence (§5.3).
+    delta: float = 0.1
+    min_calibration_per_class: int = 300
+    need_classes: tuple[str, ...] = (
+        "basic",
+        "academic_admin",
+        "medical_urgent",
+        "comfort",
+    )
+    lambda_grid: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
+    max_set_size: int = 6
+    # End-to-end outcome risk target for Learn-then-Test (§6.4).
+    alpha_out: float = 0.15
+
+
+# Mirrored in Kotlin (core-contracts).
+PHONE_COMPONENTS: dict[str, type[Config]] = {
+    "clock": ClockConfig,
+    "belief": BeliefConfig,
+    "active": ActiveConfig,
+    "routing": RoutingConfig,
+    "decision": DecisionConfig,
+    "render": RenderConfig,
+}
+
+SERVER_COMPONENTS: dict[str, type[Config]] = {
+    "localization": LocalizationConfig,
+    "need": NeedConfig,
+}
+
+COMPONENTS: dict[str, type[Config]] = {**PHONE_COMPONENTS, **SERVER_COMPONENTS}
