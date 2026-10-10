@@ -1,0 +1,31 @@
+# 12: Risk Register and Fallbacks
+
+Likelihood (L) and Impact (I) are rated H/M/L. Every high-impact risk has a **fallback that preserves a publishable result**.
+
+| ID | Risk | L | I | Mitigation | Fallback |
+|---|---|---|---|---|---|
+| R1 | Galaxy A56 CPU image too small for OCR/matching (640×480 default) | M | M | Enumerate camera configs in P0.5. Use a higher-res stream if sustainable. Capture high-res stills only on active prompts | Server-side OCR on query JPEGs. Text evidence from close-range prompts only |
+| R2 | SfM fragments on long plain corridors | M | H | Dense S1 coverage with 360° turns at junctions; ALIKED + LightGlue; ARCore priors | Fixed-pose triangulation from ARCore (docs/08 §4.4); add line features (LIMAP class) |
+| R3 | Similar floors merged by SfM (doppelganger) | M | H | Floor-label pair gating; contamination QA; bridge-only cross-floor links | Per-floor reconstructions joined by bridge ARCore trajectories |
+| R4 | ARCore drift jumps or resets (lifts, dark areas) | M | M | Tracking-state monitoring; Q inflation; reinit on transitions | Prompt the user to re-scan the surroundings; text/Wi-Fi evidence |
+| R5 | Campus network blocks device↔server traffic / high latency | M | H | Tailscale; measure RTT early (P3.6); 5G fallback | Serve from a laptop hotspot near the study area. If no GPU laptop exists, schedule study sessions when 5G is reliable |
+| R6 | A model ships only in FP8 or needs GPU features newer than Ampere (sm_86) | L | M | Prefer AWQ/GPTQ 4-bit or bf16 checkpoints; check vLLM's quantization table for sm_86; pin versions | Use the nearest Ampere-compatible checkpoint; rent a newer GPU for that step only |
+| R7 | LLM scores poorly calibrated → large conformal sets | M | M | Logistic calibrator; Mondrian classes; better retrieval; clarification | Report coverage-set-size trade-off honestly (still a valid result); tune K_max |
+| R8 | Distribution shift between calibration needs and real users' needs | M | M | Collect needs from real students; hold out by template/annotator; report conditional coverage | Online recalibration with study logs (stated as future work) |
+| R9 | Scene graph misses small functional objects (outlets, taps) | H | L | Targeted vocabulary; close-range frames; verifier UI to add objects | Manual addition of functional objects during verification (time-boxed) |
+| R10 | Ethics approval / participant recruitment delays | M | H | Request approval at P5 start; simple consent; flexible slots | Technical-only evaluation for the capstone; user study for the paper later |
+| R11 | Concurrent work publishes a similar idea. **Watch:** ETH Zürich (Pollefeys/Barath/Blum: LangLoc, ActLoc), U. Michigan (Xu/Kamat/Menassa: conformal need→rooms, OpenGuide), UC Santa Cruz (Manduchi: SlugTrails, PALMS+), George Mason (Stein: LLM-informed search) | M | M | Monthly arXiv alerts on these groups and keywords (docs/03 §7); keep five separable contributions | Re-weight the claims (docs/03 §6); the dataset (C5) and the certified loop (C4) remain |
+| R12 | Battery drain / thermal throttling during studies | M | M | Lower query rate when committed; 30 fps cap; dark UI | Power bank; short sessions (< 25 min) |
+| R13 | Privacy complaints from building occupants | L | H | Notices on scan days; no image retention; blur before release | Restrict scanning to off-hours |
+| R14 | Integration complexity (many modules) | H | M | MVP-first gates; fixtures; replay; one owner per module | Ship the MVP + one research contribution if time runs short |
+| R15 | Appearance change (evening lights, crowds) | M | M | Map sessions at two times of day; learned features | Report day/evening split; add an evening session |
+| R16 | Wi-Fi APs replaced or changed | L | L | Wi-Fi evidence optional and down-weighted | Disable Wi-Fi evidence; refresh fingerprints on re-scan |
+| R17 | Verification VLM unreliable (false "closed") | M | M | Calibrate on labelled frames; require OCR + VLM agreement for a strong update | User one-tap confirmation in the loop |
+| R18 | Public release of building imagery not permitted | M | M | Request written permission at project start; blur faces and screens | Restricted-access release (data-use agreement), or release of poses, features, annotations and blurred keyframes only |
+| R19 | Hard to recruit 24 participants unfamiliar with the block | M | M | Screen for familiarity ≤ 2/5; recruit from other departments, blocks and colleges, and first-years early in the semester; flexible slots | Run in two waves; report familiarity as a covariate |
+| R20 | Claude Code usage limits slow development | H | M | Per-member subscriptions or Max during heavy phases; at most 1-2 agents; incremental notes; HANDOFF.md for resumption | Reorder work so non-coding tasks (scans, annotation, study) fill the waiting time |
+| R21 | Thermal throttling of the Galaxy A56 during long AR sessions degrades fps and tracking | H | M | Thermal-adaptive policy (docs/06 §6.4); Depth occlusion off by default; no charging during use; 30-min soak test T1 | Shorter study blocks (≤ 25 min) with cool-down; switch to the backup phone |
+| R22 | Single study phone fails or overheats | M | H | Second ARCore phone required on study days (docs/11 §3.2); per-device calibration | Reschedule sessions; technical evaluation continues |
+| R23 | Connectivity dead zones (lifts, stairwells) block relocalization when it matters most | M | M | Queued requests + local cues (FR-LOC-10); coverage map (T5); dedicated router on study floors | Rely on text/motion cues and relocalize right after the transition |
+| R24 | The remote workstation is unavailable on a critical day (owner's use, shared GPU jobs, Windows reboot, WSL stopped) | M | H | Owner agreement on uptime and exclusive study days (docs/11 §2.8); keep-alive task; updates paused around scan/study days; health check before every building visit | Rent a 24-48 GB cloud GPU for that day from the packaged setup (docs/11 §7); reschedule the session |
+| R25 | Server disk fills up (~160 GB free on the workstation) | H | M | Free ≥ 300 GB before P1; raw sessions archived on the laptop-side HDD and deleted from the server after each map build (docs/11 §2.6); check free space from Windows | Process one floor at a time; keep only the current and previous map versions |

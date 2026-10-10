@@ -1,0 +1,305 @@
+# 06: Detailed Design (Low-Level Design)
+
+This is the implementation-level specification for BeliefNav. Algorithms are defined in `docs/07`. Mapping-side products are defined in `docs/08`. Everything here is meant to be directly implementable by the team (with Claude Code) and testable with fixtures.
+
+---
+
+## 1. Repository layout (monorepo)
+
+```
+Belief-Nav/
+├── apps/
+│   ├── android/                  # Kotlin app (user + capture + study modes), Gradle multi-module
+│   │   ├── app/                  # Compose UI, navigation, DI, accessibility modes
+│   │   ├── core-frames/          # pure Kotlin/JVM: SE(3)/4-DoF math, axis conventions (+ unit tests)
+│   │   ├── belief/               # pure Kotlin/JVM: 4-DoF EKF, GMF filter, evidence models, integrity state
+│   │   ├── active/               # pure Kotlin/JVM: information-gain disambiguator
+│   │   ├── routing/              # pure Kotlin/JVM: line-graph A*, common-prefix guidance, off-route
+│   │   ├── decision/             # pure Kotlin/JVM: dual-belief decision layer (docs/07 §8)
+│   │   ├── replay/               # JVM command-line runner: feeds event logs through the engine modules
+│   │   ├── ar/                   # ARCore session, frame ring buffer, renderer (SceneView)
+│   │   ├── need/                 # need UI, verification controller
+│   │   ├── capture/              # mapping-session recorder
+│   │   ├── net/                  # API client, retries, map-version pinning
+│   │   └── studylog/             # event logging, replay hooks
+│   └── map-studio/               # Map Studio: React + TS + Three.js web app to review, annotate and publish maps
+├── server/
+│   ├── beliefnav_core/           # frames (same tests as Android), schemas (Pydantic), calibration toolkit
+│   ├── api/                      # FastAPI app: /v1/localize /v1/need /v1/verify /v1/bundle /v1/studio
+│   ├── localization/             # retrieval, place clustering, matching, gravity-checked PnP, calibration
+│   ├── need/                     # expansion, retrieval, scoring, conformal, DP planner
+│   ├── verify/                   # VLM + OCR verification
+│   ├── mapping/                  # docs/08 pipeline (CLI: beliefnav-map <stage>)
+│   ├── sim/                      # synthetic buildings, scenario and event-log generators
+│   └── eval/                     # benchmarks, metrics, plots, statistical tests
+├── schemas/                      # JSON Schemas for bundles, event logs + OpenAPI spec (versioned)
+├── fixtures/                     # synthetic mini-building + golden queries + golden frame transforms (CI)
+├── tools/                        # repo tooling: hooks, style checker, system monitor, server setup scripts
+├── design/                       # brand assets (logo, colours) and UI references
+└── docs/specs/                   # this specification set
+```
+
+**Rules.**
+- Frame math is implemented once per language (`core-frames`, `beliefnav_core.frames`). Both implementations are tested against the **same** golden JSON fixtures.
+- The phone-side algorithms (`core-frames`, `belief`, `active`, `routing`, `decision`) are **pure Kotlin/JVM modules with no Android dependency**. The same code runs in the app, in unit tests on any laptop, and in the `replay` runner that evaluates recorded or simulated sessions. Python never re-implements them; it generates scenarios and analyses the runner's output.
+
+---
+
+## 2. Data models
+
+### 2.1 Pose and belief (shared)
+```text
+Pose4  { tx, ty, tz: f64, yaw: f64 }                     # T_{M←A}, +y up
+Gaussian4 { mean: Pose4, cov: f64[4][4] }
+Hypothesis { id: u32, comp: Gaussian4, weight: f64, floor: i32, place_node: str,
+             born_ts: i64, last_support_ts: i64, source: enum{SERVER, LIFT_REINIT, USER_TAP} }
+BeliefSummary { hypotheses: [Hypothesis] (≤6), entropy_bits: f64, committed: bool,
+                committed_id: u32?, integrity_flag: enum{OK, AMBIGUOUS, DEGRADED, LOST} }
+```
+
+### 2.2 Localization request / response
+```text
+LocalizeRequest (multipart):
+  image: JPEG. Routine: the ARCore CPU image (640×480 by default). High-res (prompted / OCR / low-texture):
+         a ≈1080p camera-texture readback, sent at ≤ 1600 px long side (docs/06 §6.2)
+  meta: {
+    map_version: str, device_id: str, request_id: uuid, priority: enum{NORMAL, ACTIVE, COLD},
+    t_ns: i64,                       # ARCore Frame timestamp
+    intrinsics: {fx, fy, cx, cy, w, h},     # rescaled to the sent image size
+    T_A_Cgl: f64[16],                # ARCore camera pose at t_ns (row-major)
+    gravity_C: f64[3],               # gravity direction in camera frame (from T_A_Cgl)
+    ocr: [{text, conf, box:[x0,y0,x1,y1]}],   # optional, on-device
+    wifi: [{bssid_hash, rssi, freq, age_ms}]?,   # optional
+    prior: { floors: [i32], places: [str] }?     # optional restriction from belief
+  }
+
+LocalizeResponse:
+  { request_id, map_version, latency_ms: {retrieval, matching, pnp, total},
+    hypotheses: [ {
+        T_M_Ccv: f64[16], cov6: f64[36], floor: i32, place_node: str,
+        inliers: i32, inlier_ratio: f64, retrieval_sim: f64, alias_margin: f64,
+        reproj_px: f64, p_correct: f64 } ]  (≤5, sorted by p_correct) }
+```
+
+### 2.3 Scene graph node (server; public subset ships in the bundle)
+```text
+SceneNode {
+  id: str, kind: enum{FLOOR, AREA, ROOM, OBJECT, POI},
+  parent: str?, floor: i32, xyz: f64[3], extent: f64[3]?, nav_node: str,
+  label: str, aliases: [str], caption: str, affordances: [str],
+  text_anchor_ids: [str], class_hist: {label: count}, n_obs: i32,
+  best_view: {keyframe_id, box}?, embedding_idx: i32,
+  knowledge: { hours: [{days:[1..7], open:"HH:MM", close:"HH:MM"}]?,
+               timetable_id: str?, services: [str], access: enum{PUBLIC, STAFF, RESTRICTED},
+               availability_prior: f64? },
+  verified: bool, verified_by: str?, updated_at: iso8601 }
+```
+
+### 2.4 Navigation graph
+```text
+NavNode { id, floor, xyz, kind: enum{CORRIDOR, JUNCTION, DOOR, POI, STAIRS, LIFT, ENTRANCE}, scene_node: str? }
+NavEdge { id, u, v, length_m, bidirectional: bool, accessible: bool, width_m: f64,
+          floor_change: i32, kind: enum{WALK, STAIRS, LIFT, RAMP}, L_mean: f64 }
+```
+
+### 2.5 Need request / response
+```text
+NeedRequest  { map_version, text, lang: "en"|"kn"|..., time_local: iso8601,
+               belief: BeliefSummary (places+weights only), constraints: {step_free: bool, avoid_stairs: bool},
+               alpha: f64 = 0.1, clarification_answer: str? , session_id }
+NeedResponse { status: enum{OK, CLARIFY, EMPTY},
+               clarifying_question: str?, options: [str]?,
+               candidates: [{ scene_node, name, floor, s_semantic, a_avail, p_satisfy,
+                              explanation, dist_m }],
+               conformal: { alpha, qhat, set: [scene_node], class: str },
+               plan: { order: [scene_node], expected_cost_m, fallback: scene_node } }
+```
+
+### 2.6 Verification
+```text
+VerifyRequest  { map_version, scene_node, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}, image: JPEG, ocr: [...] }
+VerifyResponse { p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str }
+```
+
+---
+
+## 3. Server: Localization Service
+
+### 3.1 Startup
+Load for the active map version: the global descriptor matrix (`[K×D]` fp16 on GPU), keyframe metadata, local features (memory-mapped HDF5), the 3D point table, the LightGlue model, the calibrators, and the floor/place index.
+
+### 3.2 Pipeline per request (target ≤ 150 ms server-side at p50)
+1. **Decode and undistort** if the device reports distortion (ARCore intrinsics are pinhole for the CPU image).
+2. **Global descriptor** of the query (~10 ms), cosine scores against all K keyframes (exact matmul on GPU, < 2 ms), top-30.
+3. **Place clustering.** Group the top-30 by (floor, place_node) cluster and keep the best ≤ 6 clusters, **always including the best cluster of every floor that appears in the top-30**. This keeps the alternative-floor hypothesis alive by design.
+4. **Local matching.** Per cluster, LightGlue between the query (ALIKED-2048) and that cluster's best 2-3 keyframes, batched across clusters (~5-8 ms per pair). Collect 2D-3D correspondences through the keyframes' point3D IDs.
+5. **Gravity-checked PnP.** PoseLib LO-RANSAC with the P3P minimal solver, because PoseLib 2.0.5's Python API exposes no upright absolute-pose solver (a custom upright 2-point solver is an optional later speed-up). The result is then checked against `gravity_C` from the request with the docs/07 §2.4 tilt gate (tilt > 4° → reject). *Verified:* with 40% outliers, 0.006° / 0.4 mm error in 14 ms (`feasibility-lab/vision_blocks_check.py`). Reprojection threshold 4 px at 640 px (scaled with image size), max 1,000 iterations. Non-linear refinement on inliers.
+6. **Covariance.** `cov6 = σ²_px (JᵀJ)⁻¹` from the final refinement, with σ_px = median absolute residual × 1.4826.
+7. **Features and calibration.** Compute `φ` (docs/07 §3.2) per hypothesis, including `alias_margin` = best same-floor score minus best other-floor score. Then `p_correct = calibrator(φ)`.
+8. **Return** the hypotheses with `p_correct ≥ 0.05` (≤ 5), plus timings.
+
+**Priority handling.** `COLD` and `ACTIVE` requests jump the queue. `NORMAL` requests from the same device are coalesced (only the latest is processed).
+
+### 3.3 Verification add-ons and low-texture fallback
+- **Doppelganger score:** each query↔map hypothesis gets a score from a doppelganger classifier (Doppelgangers, MIT) on the query and its best keyframe. This is a feature in `φ`.
+- **VIO-consistency score:** consecutive fixes from the same device must agree with the ARCore relative motion (Mahalanobis). This is computed on the phone, but the server also receives the previous fix's id so it can report consistency.
+- **Low-texture fallback** (triggered when the best cluster has < 30 inliers and the belief is ambiguous): dense matching with **RoMa v2** (MIT) against the top-3 keyframes. Matches are lifted to 3D through stored mapping depth (confident ARCore depth, or COLMAP MVS depth computed offline only for low-texture segments; docs/08) and fed to the same gravity-checked PnP. Expected cost is +0.3-0.6 s. Line features (LIMAP/UPAL class) are an optional second fallback. *Evidence:* on InLoc, RoMa v2 reaches 94.4% at 1 m on DUC1, against 79-86% for sparse SP+LG.
+
+### 3.4 Edge cases
+- No cluster has ≥ 15 inliers even after the fallback: return an empty list with `reason = "low_texture" | "no_overlap"`. The phone then down-weights per `p_D` (docs/07 §3.3) and may trigger an active prompt.
+- `map_version` mismatch: HTTP 409 with the current version. The app downloads the new bundle before continuing.
+
+---
+
+## 4. Server: Need Service
+
+1. **Parse and normalize** the input (language detection; Kannada → English via the LLM if needed).
+2. **Expand.** LLM prompt → JSON list of ≤ 8 affordance phrases. Cached by normalized text.
+3. **Retrieve.** Embed the original text plus the expansions, take the max-similarity over node texts, top-40. Add **mandatory recall nodes**: any node whose text anchors or name fuzzily match a named entity in the query (e.g., "Dr. Rao's cabin").
+4. **Score.** Batched yes/no prompts to vLLM (temperature 0, `logprobs=5`). `s = softmax(logit_Yes, logit_No)`. The prompt template is versioned (docs/09 reports results per template version).
+5. **Calibrate** with `s̃ = calibrator(s, sim, overlap)`.
+6. **Conformal** (Mondrian by need class, chosen by a small classifier on the query): `C = {c : 1 − s̃ ≤ q̂_class(α)}`. If `|C| > 6`, generate a clarifying question; if `|C| = 0`, use the help-desk fallback.
+7. **Availability.** `a_c` from hours and timetable at `time_local`, the knowledge priors, and recent verification outcomes (a decaying cache, so a "printer broken" report persists for N hours).
+8. **Plan.** All-pairs nav-graph distances among {belief places ∪ C ∪ fallback} (cached per map version), then the DP of docs/07 §6.2.
+9. **Explain.** Short template-based explanations from the node fields (no free-form LLM text, so it cannot hallucinate): "Library 2F · has 2 printers · open till 8 pm · 120 m".
+
+---
+
+## 5. Server: Verification Service
+- **Inputs:** a frame plus a candidate. Crop to the region where the candidate's best view is expected, if the pose is committed; otherwise use the full frame.
+- **Processing:** the VLM is asked a templated yes/no question (`OPEN`, `PRESENT`, `WORKING`, `FREE_SEAT`), with log-prob scoring, combined with OCR keyword rules ("CLOSED", "OUT OF ORDER", "NO ENTRY").
+- **Output:** `p_yes`, after applying the verifier calibration (docs/07 §9).
+
+---
+
+## 6. Android app: modules and threads
+
+| Thread / coroutine scope | Work | Rate |
+|---|---|---|
+| GL render thread | ARCore `session.update()`, rendering, pose ring-buffer push | 30 Hz |
+| Frame worker (Dispatchers.Default) | CPU image acquire → (a) OCR every 500-1000 ms, (b) JPEG encode for queries | event-driven |
+| Network (Dispatchers.IO) | `/localize`, `/need`, `/verify`; ≤ 1 in-flight `/localize` per priority | event-driven |
+| Belief loop | Filter predict (ARCore odometry), evidence updates, decision layer | 10 Hz (predict), on-event (update) |
+| Sensors | IMU/accelerometer listener for motion events; Wi-Fi scan requests | 100-200 Hz / throttled |
+
+### 6.1 Frame ring buffer
+Stores the last 3 s of `(t_ns, T_A_Cgl, image intrinsics, texture intrinsics, trackingState)` at 30 Hz. It does **not** store `Image` objects: ARCore throws `ResourceExhaustedException` when an app holds too many.
+
+Each acquired CPU image (`YUV_420_888`) is converted or encoded in the same frame and **closed immediately**, respecting row/pixel strides. At most 3 encoded candidate JPEGs are kept. A query always uses the pose stored under **the same `t_ns` as its image** (docs/07 §1). Images are unrotated (sensor orientation): pass the rotation to ML Kit, and keep PnP in the unrotated frame with matching unrotated intrinsics.
+
+### 6.2 Query scheduling policy and two-tier capture
+**Two-tier capture.**
+- *Routine* queries use the ARCore CPU image: 640×480 by default, or a higher-resolution CPU-image config if the A56 offers one (gate G1, docs/16).
+- *High-resolution* captures are taken **on demand only**: when an active prompt is aligned, when OCR must read a sign, or for the low-texture fallback. They come from a readback of the ARCore camera texture (the GPU stream, typically ≈1080p):
+  1. Render the `GL_TEXTURE_EXTERNAL_OES` camera texture into an RGBA FBO with a `samplerExternalOES` shader.
+  2. Read it back **asynchronously through a PBO** (GLES 3.0), mapping it one frame later. A synchronous `glReadPixels` would stall the pipeline and drop frames, which hurts ARCore tracking.
+  3. JPEG-encode the frame on a worker thread.
+- High-resolution frames are paired with the ARCore pose of the same timestamp and with **`Camera.getTextureIntrinsics()`** (not the image intrinsics).
+
+Send `/localize` when any of these hold, subject to at most 1 in-flight request and a minimum gap of 1 s:
+
+| Trigger | Priority |
+|---|---|
+| Cold start | `COLD` |
+| Belief not committed | `NORMAL`, every 1.5 s |
+| Committed, routine refresh | every 6 m walked or 8 s |
+| After stairs/lift event | `COLD` |
+| Active-prompt alignment achieved | `ACTIVE` |
+| Off-route event | `NORMAL`, immediate |
+
+**Frame quality gate before sending:** ARCore `TRACKING`, angular speed < 60°/s, blur score above a threshold, not facing the floor or ceiling (pitch within ±35°).
+
+### 6.3 Belief filter implementation
+Implements docs/07 §2-3 with `J ≤ 6`, double precision, and 4×4 matrices (EJML or hand-written).
+- **Clock conversion (mandatory).** ARCore's `Frame.getTimestamp()` has an undefined time base ("likely similar to `System.nanoTime()`"). `SensorEvent.timestamp` uses `elapsedRealtimeNanos` (which includes deep sleep).
+  - Sample `(SystemClock.elapsedRealtimeNanos(), System.nanoTime())` pairs at session start and every 60 s, and convert sensor timestamps into the ARCore base.
+  - Validate with gyro vs. ARCore rotation-rate cross-correlation; the residual must be < 5 ms (test T4, docs/17).
+- **Anchor-relative alignment.** Create an ARCore `Anchor` every ~10-20 m walked, and express the 4-DoF alignment relative to the most recent anchor. ARCore refines its world model over time, and anchors track those refinements. Detect ARCore pose jumps (IMU-vs-ARCore inconsistency) and inflate Q.
+- **Text evidence:** match OCR strings against `text_anchors.json` (a hash map by normalized text, plus a BK-tree for fuzzy lookup).
+- **Wi-Fi evidence:** `wifi_fp_summary.bin` (per place: top-20 BSSID means/σ). This is optional, and the module is disabled if the file is absent.
+- **Motion events:**
+  - **Stairs:** |Δy| > 2.2 m within 60 s while walking, then a floor shift by `round(Δy/h)`.
+  - **Lift:** tracking state `PAUSED`/`STOPPED` > 3 s, or the vertical acceleration pattern (+0.3 m/s² → ~0 → −0.3 m/s² within 4-30 s) with low step cadence. On exit, reinitialize the hypotheses on the served floors (docs/07 §3.4c).
+
+### 6.4 Rendering, glance mode and thermal adaptation
+SceneView (Filament) world-locked entities under one parent node whose transform is `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5. If SceneView proves unstable on the device, fall back to the ARCore OpenGL sample renderer.
+
+**Glance mode (default).** Users are not expected to hold the phone up for a whole route.
+- World-locked AR is shown when the phone is raised, at decision points, and on demand.
+- Between decision points, guidance uses **audio (TTS) and haptic** turn cues.
+- When the phone is lowered, ARCore usually keeps tracking if the camera sees the floor. When it is pocketed or occluded, the belief is inflated, an optional step + gyro dead-reckoning bridge covers ≤ 20-30 s, and the app relocalizes as soon as the phone is raised (test T7, docs/17).
+
+**Thermal-adaptive policy.** Monitor `PowerManager.getCurrentThermalStatus()` and `getThermalHeadroom()`. As headroom drops:
+1. Lower the OCR rate (1 → 0.3 Hz).
+2. Lower the routine query rate.
+3. Turn Depth occlusion off.
+4. Lower the render resolution.
+
+The app always caps at 30 fps, uses a dark UI, and is not charged during use.
+
+| Element | Specification |
+|---|---|
+| **Route ribbon** | Polyline 5 cm above the floor, 0.35 m wide, arrows every 2 m, fading beyond 25 m |
+| **Turn arrow** | At the next decision node |
+| **Uncertainty encoding** | Ribbon width and opacity scale with the committed component's horizontal σ. When not committed, the ribbon is replaced by the **egocentric prefix cue** (a chevron path anchored in A, starting at the user) |
+| **Occlusion** | **Off by default** (thermal cost on depth-from-motion devices). When enabled near decision points: the ARCore Depth API texture in the fragment shader shows hidden route parts as a dashed "through-wall" hint for at most 3 m, then culls them. Distance-only culling is never used, because it would still draw arrows through walls |
+| **Prompts** | Off-screen indicator arrow plus text chip, with a haptic tick on alignment |
+| **Minimap** | Floor raster with belief ellipses (one per hypothesis, opacity = weight) |
+
+### 6.5 Need UI
+- Text field and mic button (Android `SpeechRecognizer`, on-device where available).
+- Results list: name, floor, distance, probability badge ("likely" / "possible"), open/closed, explanation. Plus a "plan" strip ("If closed → next: Xerox counter, 40 m").
+- Clarifying questions are shown as chips.
+- Accessibility: TalkBack labels, large fonts, and a vibration pattern for turns. An audio-only guidance mode is optional (a future accessibility study).
+
+### 6.6 Study mode
+- Consent screen; participant ID.
+- Condition switcher: Baseline / AR-only / Full, locked by the experimenter.
+- Event log (all belief states, prompts, plans, user actions, timestamps).
+- Optional ARCore session recording for replay.
+- Export as a ZIP over Tailscale.
+
+---
+
+## 7. Capture mode
+This is the recorder of docs/08 §3. **First-run duty:** enumerate the ARCore `CameraConfig`s on the A56 (CPU image size, FPS, depth support), store them, and select the highest-resolution CPU image config that sustains 30 fps tracking. Fall back to the default 640×480. **Task P1.1 also measures** whether the optional higher-resolution CPU stream is available, and its cost.
+
+---
+
+## 8. Performance budgets
+
+| Item | Budget | Notes |
+|---|---|---|
+| Phone render loop | ≥ 30 fps | ARCore + SceneView; heavy work off the GL thread |
+| On-device OCR | ≤ 150 ms per call at ≤ 1 Hz | ML Kit v2 Latin; Kannada script not supported by ML Kit (server OCR handles mapping) |
+| JPEG encode: routine VGA / high-res ≈1080p | ≤ 15 ms / ≤ 50 ms | Off the GL thread |
+| Camera-texture readback (≈1080p, on demand) | ≤ 30 ms | Only for prompts, OCR and the low-texture fallback |
+| Upload size per query | ≈ 40-60 KB routine (VGA, q = 85); ≤ 300 KB high-res | Routine queries dominate traffic |
+| Server localization | p50 ≤ 150 ms, p95 ≤ 300 ms | §3.2 |
+| End-to-end fix latency | p50 ≤ 400 ms | measured in P3 |
+| Need query | p50 ≤ 2.5 s incl. LLM | batched scoring |
+| Battery | ≤ 20% per 30 min continuous AR guidance | measured; ARCore + screen dominate |
+| Client bundle | ≤ 25 MB | docs/08 §9 |
+
+---
+
+## 9. Error handling (summary)
+
+| Failure | Detection | Behaviour |
+|---|---|---|
+| Server unreachable | timeout 2 s, 3 retries with backoff | Keep ARCore + last committed alignment. Show a "degraded" badge. Text/Wi-Fi/motion only. Name search offline |
+| Wrong-floor fix | gates / weight dynamics | Hypothesis kept with low weight. Never committed without evidence (docs/07 §3.5) |
+| ARCore tracking lost | `TrackingState` | Freeze AR content, show "move slowly", inflate Q, mark the next query `COLD` |
+| Lift ride | motion detector | Reinit on served floors + one-tap floor question |
+| LLM timeout | 8 s | Fall back to embedding retrieval + an uncalibrated top-5 list, clearly labelled |
+| Empty conformal set | `|C| = 0` | Route to help desk; ask to rephrase |
+| Verification unsure | `UNSURE` | Keep p; ask the user one tap: "Is it open?" |
+| Bundle/map mismatch | HTTP 409 | Download the new bundle (diff if available) |
+
+---
+
+## 10. Testing strategy
+- **Unit tests:** frames (golden transforms, both languages), the 4-DoF EKF (synthetic trajectories with injected drift, gate tests with tilted outliers), the GMF (scripted multi-floor scenarios), IG (toy maps with known optimum), line-graph A* (turn-cost optimality), common-prefix extraction, the conformal coverage simulator, DP versus brute-force enumeration for n ≤ 8.
+- **Integration (CI on fixtures):** a synthetic two-floor mini-building with identical corridors and different room-number textures (rendered), golden queries, and an end-to-end server test (localize → expected hypotheses), plus need-service tests with a stub LLM.
+- **Replay tests:** recorded ARCore sessions plus server logs → deterministic belief-trajectory regression tests.
+- **Field tests:** the docs/09 protocol.
