@@ -55,13 +55,18 @@ dependencies {
 
 val ktlintSources = listOf("**/src/**/*.kt", "**/*.kts", "!**/build/**")
 
+// ktlint embeds an older Kotlin compiler that still calls sun.misc.Unsafe.
+val ktlintJvmArgs = listOf("--sun-misc-unsafe-memory-access=allow")
+
 val ktlintCheck =
     tasks.register<JavaExec>("ktlintCheck") {
         group = LifecycleBasePlugin.VERIFICATION_GROUP
         description = "Checks Kotlin code style with ktlint."
         classpath = ktlint
         mainClass = "com.pinterest.ktlint.Main"
+        jvmArgs(ktlintJvmArgs)
         args(ktlintSources)
+        mustRunAfter("ktlintFormat")
     }
 
 tasks.register<JavaExec>("ktlintFormat") {
@@ -69,7 +74,7 @@ tasks.register<JavaExec>("ktlintFormat") {
     description = "Fixes Kotlin code style with ktlint."
     classpath = ktlint
     mainClass = "com.pinterest.ktlint.Main"
-    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
+    jvmArgs(ktlintJvmArgs + "--add-opens=java.base/java.lang=ALL-UNNAMED")
     args(listOf("-F") + ktlintSources)
 }
 
