@@ -39,7 +39,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 
 ## Writing style (enforced by hooks and CI, D-0020)
 - No em dashes, no en dashes, no emoji, no decorative symbols, in code, comments, docs and commit messages. Write ranges as "1 to 2" or "1-2".
-- Plain, human, engineering prose. No filler ("delve", "seamlessly", "it's worth noting"). Vary sentence length naturally; prefer concrete facts and numbers.
+- Plain, human, engineering prose. No filler phrases (the warning list is in `tools/check_text.py`). Vary sentence length naturally; prefer concrete facts and numbers.
 - Main documents describe the current design directly. History, alternatives and changes belong only in `DECISIONS.md` (as neutral "options considered").
 - Code follows each language's standard style: PEP 8 with ruff (Python), the Kotlin coding conventions with ktlint (Kotlin), Prettier and ESLint defaults (TypeScript). Comments match the density of the surrounding code and explain why, not what.
 
