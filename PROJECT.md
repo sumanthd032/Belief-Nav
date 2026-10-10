@@ -370,7 +370,7 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | Role | What | Notes |
 |---|---|---|
 | Phone | Samsung Galaxy A56 5G: ARCore with Depth API, **no barometer** | The user, capture and study device. A second ARCore phone is required on user-study days |
-| GPU server | At least 24 GB VRAM NVIDIA GPU, 64 GB RAM, 500 GB free disk (`SERVER_REQUIREMENTS.md`) | The current candidate is a remote RTX A5000 24 GB workstation running Ubuntu in WSL2. The team is requesting a better college machine; Step 5 sets up whichever is confirmed |
+| GPU server | NVIDIA GPU with at least 24 GB VRAM, at least 32 GB RAM (64 GB preferred), at least 300 GB free disk (1 TB preferred); details in `SERVER_REQUIREMENTS.md` | The current candidate is a remote RTX A5000 24 GB workstation running Ubuntu in WSL2. The team is requesting a better college machine; Step 5 sets up whichever is confirmed |
 | Dev laptop | Ryzen 7 7735HS, 12 GB RAM, no CUDA | Android Studio, editing, Map Studio development, Steps 1 to 4 |
 | Network | Campus Wi-Fi or mobile data with Tailscale | Direct connection with p50 round trip at most 80 ms is the target |
 | Evaluation kit | AprilTags, laser distance meter, tape, power bank, archive HDD | Total station borrowed from Civil Engineering |
