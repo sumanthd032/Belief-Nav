@@ -6,7 +6,7 @@ The wordmark is set in Noto Sans Bold and converted to vector paths, so
 the SVG files do not depend on installed fonts.
 
 Run from the repository root:
-    uv run --with fonttools python design/brand/build_logo.py [FONT_PATH]
+    uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py [FONT_PATH]
 
 FONT_PATH defaults to the Fedora location of Noto Sans Bold.
 PNG previews are rendered afterwards with ImageMagick (see UX.md).

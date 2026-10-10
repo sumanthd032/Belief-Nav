@@ -1,0 +1,63 @@
+# Pinned versions
+
+Every tool, library and model the project depends on is listed here with the exact version, and every model with its sha256. Add a row **before** using a new dependency, and update it in the same commit as an upgrade. Lock files (`uv.lock`, the Gradle version catalog, `package-lock.json`) hold the full dependency trees; this file holds the versions people need to know and the model hashes.
+
+The machine-specific rows record what was installed on each machine when a step ran.
+
+---
+
+## Repository tooling (all machines)
+
+| Tool | Version | Used for | Since |
+|---|---|---|---|
+| git | 2.56.0 (laptop) | version control | Step 0 |
+| GitHub CLI `gh` | 2.97.0 (laptop) | repository creation, CI status | Step 0 |
+| Python for repo tools | 3.12 or newer, standard library only | `tools/check_text.py` | Step 0 |
+| uv | 0.12.21 | Python environments | Step 0 |
+| fonttools | 4.66.1 (run through uv with Python 3.12.14) | `design/brand/build_logo.py` | Step 0 |
+| Noto Sans Bold | Fedora package google-noto-sans-fonts 20251201 | wordmark outlines | Step 0 |
+| ImageMagick | 7.1.2-32 (librsvg 2.62.3) | logo PNG previews | Step 0 |
+| Claude Code | 2.1.296 | development assistant | Step 0 |
+
+## Laptop (development)
+
+| Item | Version | Notes |
+|---|---|---|
+| OS | Fedora Linux 44 | |
+| Node.js | 22.23.1 | Map Studio (Step 8) |
+| System Python | 3.14.8 | not used by the project; uv installs 3.12 |
+| System Java | OpenJDK 27-ea | not used for builds; Android and Gradle use JDK 21 (Step 1 or 4) |
+| Android Studio | not installed yet | Step 4 (or Step 1 for its JDK) |
+
+## Python (server workspace)
+
+To be filled in Step 1 (Python 3.12, pytest, ruff, pydantic, numpy, scipy) and Step 5 (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, FastAPI, Uvicorn, vLLM in its own environment).
+
+| Package | Version | Index or source | Since |
+|---|---|---|---|
+
+## Kotlin and Android
+
+To be filled in Steps 1 and 4 (Gradle wrapper, Android Gradle Plugin, Kotlin, Compose BOM, ARCore SDK, SceneView, ML Kit Text Recognition v2, OkHttp, kotlinx.serialization, JUnit 5).
+
+| Component | Version | Since |
+|---|---|---|
+
+## Web (Map Studio)
+
+To be filled in Step 8 (Vite, React, TypeScript, Three.js).
+
+| Package | Version | Since |
+|---|---|---|
+
+## Models
+
+Every model used by the server or the phone, with the exact checkpoint and its sha256. Filled from Step 3 (small CPU models for development) and Step 5 (server models).
+
+| Model | Role | Checkpoint (repository and revision) | sha256 | Licence | Since |
+|---|---|---|---|---|---|
+
+## Prompt templates
+
+| Template | Version | File | Since |
+|---|---|---|---|
