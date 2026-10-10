@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:ClientCalibration",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "``calibration_client.json``: likelihood parameters used on the phone.",
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "calibrator_version": {
+      "minLength": 1,
+      "title": "Calibrator Version",
+      "type": "string"
+    },
+    "ocr_eps_read": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Ocr Eps Read",
+      "type": "number"
+    },
+    "ocr_eps_mis": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Ocr Eps Mis",
+      "type": "number"
+    },
+    "wifi_tau_db": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wifi Tau Db"
+    },
+    "floor_answer_reliability": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Floor Answer Reliability"
+    }
+  },
+  "required": [
+    "schema_version",
+    "map_version",
+    "calibrator_version",
+    "ocr_eps_read",
+    "ocr_eps_mis"
+  ],
+  "title": "ClientCalibration",
+  "type": "object"
+}

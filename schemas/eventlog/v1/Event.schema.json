@@ -1,0 +1,1579 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:eventlog:v1:Event",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "ArPose": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ar_pose",
+          "default": "ar_pose",
+          "title": "Type",
+          "type": "string"
+        },
+        "T_A_Cgl": {
+          "description": "4x4 matrix, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "T A Cgl",
+          "type": "array"
+        },
+        "tracking": {
+          "$ref": "#/$defs/TrackingState"
+        }
+      },
+      "required": [
+        "t_ns",
+        "T_A_Cgl",
+        "tracking"
+      ],
+      "title": "ArPose",
+      "type": "object"
+    },
+    "BeliefPlace": {
+      "additionalProperties": false,
+      "description": "One belief component as the need service sees it: place and weight.",
+      "properties": {
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "place_node",
+        "floor",
+        "weight"
+      ],
+      "title": "BeliefPlace",
+      "type": "object"
+    },
+    "BeliefSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "hypotheses": {
+          "items": {
+            "$ref": "#/$defs/Hypothesis"
+          },
+          "maxItems": 6,
+          "title": "Hypotheses",
+          "type": "array"
+        },
+        "entropy_bits": {
+          "minimum": 0.0,
+          "title": "Entropy Bits",
+          "type": "number"
+        },
+        "committed": {
+          "title": "Committed",
+          "type": "boolean"
+        },
+        "committed_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Committed Id"
+        },
+        "integrity_flag": {
+          "$ref": "#/$defs/IntegrityFlag"
+        }
+      },
+      "required": [
+        "hypotheses",
+        "entropy_bits",
+        "committed",
+        "integrity_flag"
+      ],
+      "title": "BeliefSummary",
+      "type": "object"
+    },
+    "BeliefUpdate": {
+      "additionalProperties": false,
+      "description": "Belief after an update: written by the app and by the replay runner.",
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "belief",
+          "default": "belief",
+          "title": "Type",
+          "type": "string"
+        },
+        "summary": {
+          "$ref": "#/$defs/BeliefSummary"
+        }
+      },
+      "required": [
+        "t_ns",
+        "summary"
+      ],
+      "title": "BeliefUpdate",
+      "type": "object"
+    },
+    "ClockPairEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "clock_pair",
+          "default": "clock_pair",
+          "title": "Type",
+          "type": "string"
+        },
+        "boot_ns": {
+          "description": "SystemClock.elapsedRealtimeNanos()",
+          "title": "Boot Ns",
+          "type": "integer"
+        },
+        "mono_ns": {
+          "description": "System.nanoTime()",
+          "title": "Mono Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "t_ns",
+        "boot_ns",
+        "mono_ns"
+      ],
+      "title": "ClockPairEvent",
+      "type": "object"
+    },
+    "ConformalInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "qhat": {
+          "title": "Qhat",
+          "type": "number"
+        },
+        "set": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "need_class": {
+          "minLength": 1,
+          "title": "Need Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alpha",
+        "qhat",
+        "set",
+        "need_class"
+      ],
+      "title": "ConformalInfo",
+      "type": "object"
+    },
+    "EmptyReason": {
+      "enum": [
+        "LOW_TEXTURE",
+        "NO_OVERLAP"
+      ],
+      "title": "EmptyReason",
+      "type": "string"
+    },
+    "Gaussian4": {
+      "additionalProperties": false,
+      "properties": {
+        "mean": {
+          "$ref": "#/$defs/Pose4"
+        },
+        "cov": {
+          "description": "4x4 covariance, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "Cov",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mean",
+        "cov"
+      ],
+      "title": "Gaussian4",
+      "type": "object"
+    },
+    "GroundTruth": {
+      "additionalProperties": false,
+      "description": "True state, in simulated or surveyed sessions only.",
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ground_truth",
+          "default": "ground_truth",
+          "title": "Type",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/TruthSource"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "place_node": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place Node"
+        },
+        "T_M_A": {
+          "anyOf": [
+            {
+              "description": "4x4 matrix, row by row",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 16,
+              "minItems": 16,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T M A"
+        }
+      },
+      "required": [
+        "t_ns",
+        "source",
+        "floor"
+      ],
+      "title": "GroundTruth",
+      "type": "object"
+    },
+    "Hypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "comp": {
+          "$ref": "#/$defs/Gaussian4"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "born_ts": {
+          "title": "Born Ts",
+          "type": "integer"
+        },
+        "last_support_ts": {
+          "title": "Last Support Ts",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/HypothesisSource"
+        }
+      },
+      "required": [
+        "id",
+        "comp",
+        "weight",
+        "floor",
+        "place_node",
+        "born_ts",
+        "last_support_ts",
+        "source"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
+    "HypothesisSource": {
+      "enum": [
+        "SERVER",
+        "LIFT_REINIT",
+        "USER_TAP"
+      ],
+      "title": "HypothesisSource",
+      "type": "string"
+    },
+    "IntegrityFlag": {
+      "enum": [
+        "OK",
+        "AMBIGUOUS",
+        "DEGRADED",
+        "LOST"
+      ],
+      "title": "IntegrityFlag",
+      "type": "string"
+    },
+    "LocalizeHypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "T_M_Ccv": {
+          "description": "camera pose in the map, T_{M<-C_cv}",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "T M Ccv",
+          "type": "array"
+        },
+        "cov6": {
+          "description": "6x6 matrix, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 36,
+          "minItems": 36,
+          "title": "Cov6",
+          "type": "array"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "inliers": {
+          "minimum": 0,
+          "title": "Inliers",
+          "type": "integer"
+        },
+        "inlier_ratio": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Inlier Ratio",
+          "type": "number"
+        },
+        "retrieval_sim": {
+          "title": "Retrieval Sim",
+          "type": "number"
+        },
+        "alias_margin": {
+          "title": "Alias Margin",
+          "type": "number"
+        },
+        "reproj_px": {
+          "minimum": 0.0,
+          "title": "Reproj Px",
+          "type": "number"
+        },
+        "p_correct": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Correct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "T_M_Ccv",
+        "cov6",
+        "floor",
+        "place_node",
+        "inliers",
+        "inlier_ratio",
+        "retrieval_sim",
+        "alias_margin",
+        "reproj_px",
+        "p_correct"
+      ],
+      "title": "LocalizeHypothesis",
+      "type": "object"
+    },
+    "LocalizeLatency": {
+      "additionalProperties": false,
+      "properties": {
+        "retrieval": {
+          "minimum": 0.0,
+          "title": "Retrieval",
+          "type": "number"
+        },
+        "matching": {
+          "minimum": 0.0,
+          "title": "Matching",
+          "type": "number"
+        },
+        "pnp": {
+          "minimum": 0.0,
+          "title": "Pnp",
+          "type": "number"
+        },
+        "total": {
+          "minimum": 0.0,
+          "title": "Total",
+          "type": "number"
+        }
+      },
+      "required": [
+        "retrieval",
+        "matching",
+        "pnp",
+        "total"
+      ],
+      "title": "LocalizeLatency",
+      "type": "object"
+    },
+    "LocalizeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "map_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "latency_ms": {
+          "$ref": "#/$defs/LocalizeLatency"
+        },
+        "hypotheses": {
+          "items": {
+            "$ref": "#/$defs/LocalizeHypothesis"
+          },
+          "maxItems": 5,
+          "title": "Hypotheses",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmptyReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "request_id",
+        "map_version",
+        "latency_ms",
+        "hypotheses"
+      ],
+      "title": "LocalizeResponse",
+      "type": "object"
+    },
+    "LocalizeResult": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "localize_result",
+          "default": "localize_result",
+          "title": "Type",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "http_status": {
+          "title": "Http Status",
+          "type": "integer"
+        },
+        "rtt_ms": {
+          "minimum": 0.0,
+          "title": "Rtt Ms",
+          "type": "number"
+        },
+        "response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalizeResponse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "t_ns",
+        "request_id",
+        "http_status",
+        "rtt_ms"
+      ],
+      "title": "LocalizeResult",
+      "type": "object"
+    },
+    "LocalizeSent": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "localize_sent",
+          "default": "localize_sent",
+          "title": "Type",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "frame_t_ns": {
+          "title": "Frame T Ns",
+          "type": "integer"
+        },
+        "T_A_Cgl": {
+          "description": "ARCore pose of the sent frame",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "T A Cgl",
+          "type": "array"
+        },
+        "high_res": {
+          "default": false,
+          "title": "High Res",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "t_ns",
+        "request_id",
+        "priority",
+        "frame_t_ns",
+        "T_A_Cgl"
+      ],
+      "title": "LocalizeSent",
+      "type": "object"
+    },
+    "MotionEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "motion",
+          "default": "motion",
+          "title": "Type",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/MotionKind"
+        },
+        "start_t_ns": {
+          "title": "Start T Ns",
+          "type": "integer"
+        },
+        "end_t_ns": {
+          "title": "End T Ns",
+          "type": "integer"
+        },
+        "dy_m": {
+          "title": "Dy M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t_ns",
+        "kind",
+        "start_t_ns",
+        "end_t_ns",
+        "dy_m"
+      ],
+      "title": "MotionEvent",
+      "type": "object"
+    },
+    "MotionKind": {
+      "enum": [
+        "STAIRS",
+        "LIFT"
+      ],
+      "title": "MotionKind",
+      "type": "string"
+    },
+    "NeedCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_node": {
+          "minLength": 1,
+          "title": "Scene Node",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "s_semantic": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "S Semantic",
+          "type": "number"
+        },
+        "a_avail": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "A Avail",
+          "type": "number"
+        },
+        "p_satisfy": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Satisfy",
+          "type": "number"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "dist_m": {
+          "minimum": 0.0,
+          "title": "Dist M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "scene_node",
+        "name",
+        "floor",
+        "s_semantic",
+        "a_avail",
+        "p_satisfy",
+        "explanation",
+        "dist_m"
+      ],
+      "title": "NeedCandidate",
+      "type": "object"
+    },
+    "NeedConstraints": {
+      "additionalProperties": false,
+      "properties": {
+        "step_free": {
+          "default": false,
+          "title": "Step Free",
+          "type": "boolean"
+        },
+        "avoid_stairs": {
+          "default": false,
+          "title": "Avoid Stairs",
+          "type": "boolean"
+        }
+      },
+      "title": "NeedConstraints",
+      "type": "object"
+    },
+    "NeedPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "expected_cost_m": {
+          "minimum": 0.0,
+          "title": "Expected Cost M",
+          "type": "number"
+        },
+        "fallback": {
+          "minLength": 1,
+          "title": "Fallback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order",
+        "expected_cost_m",
+        "fallback"
+      ],
+      "title": "NeedPlan",
+      "type": "object"
+    },
+    "NeedPlanEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "need_plan",
+          "default": "need_plan",
+          "title": "Type",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/NeedRequest"
+        },
+        "response": {
+          "$ref": "#/$defs/NeedResponse"
+        }
+      },
+      "required": [
+        "t_ns",
+        "request",
+        "response"
+      ],
+      "title": "NeedPlanEvent",
+      "type": "object"
+    },
+    "NeedRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "session_id": {
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "map_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "lang": {
+          "default": "en",
+          "pattern": "^[a-z]{2}$",
+          "title": "Lang",
+          "type": "string"
+        },
+        "time_local": {
+          "format": "date-time",
+          "title": "Time Local",
+          "type": "string"
+        },
+        "belief": {
+          "items": {
+            "$ref": "#/$defs/BeliefPlace"
+          },
+          "title": "Belief",
+          "type": "array"
+        },
+        "constraints": {
+          "$ref": "#/$defs/NeedConstraints"
+        },
+        "alpha": {
+          "default": 0.1,
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "clarification_answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clarification Answer"
+        }
+      },
+      "required": [
+        "request_id",
+        "session_id",
+        "map_version",
+        "text",
+        "time_local",
+        "belief"
+      ],
+      "title": "NeedRequest",
+      "type": "object"
+    },
+    "NeedResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/NeedStatus"
+        },
+        "clarifying_question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clarifying Question"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        },
+        "candidates": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NeedCandidate"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "conformal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConformalInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NeedPlan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "request_id",
+        "status"
+      ],
+      "title": "NeedResponse",
+      "type": "object"
+    },
+    "NeedStatus": {
+      "enum": [
+        "OK",
+        "CLARIFY",
+        "EMPTY"
+      ],
+      "title": "NeedStatus",
+      "type": "string"
+    },
+    "OcrResult": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "ocr",
+          "default": "ocr",
+          "title": "Type",
+          "type": "string"
+        },
+        "frame_t_ns": {
+          "title": "Frame T Ns",
+          "type": "integer"
+        },
+        "high_res": {
+          "default": false,
+          "title": "High Res",
+          "type": "boolean"
+        },
+        "strings": {
+          "items": {
+            "$ref": "#/$defs/OcrString"
+          },
+          "title": "Strings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "t_ns",
+        "frame_t_ns",
+        "strings"
+      ],
+      "title": "OcrResult",
+      "type": "object"
+    },
+    "OcrString": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "conf": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Conf",
+          "type": "number"
+        },
+        "box": {
+          "description": "x0, y0, x1, y1 in pixels",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Box",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "conf",
+        "box"
+      ],
+      "title": "OcrString",
+      "type": "object"
+    },
+    "Pose4": {
+      "additionalProperties": false,
+      "description": "4-DoF ``T_{M<-A}``: translation in metres and yaw in radians.",
+      "properties": {
+        "tx": {
+          "title": "Tx",
+          "type": "number"
+        },
+        "ty": {
+          "title": "Ty",
+          "type": "number"
+        },
+        "tz": {
+          "title": "Tz",
+          "type": "number"
+        },
+        "yaw": {
+          "title": "Yaw",
+          "type": "number"
+        }
+      },
+      "required": [
+        "tx",
+        "ty",
+        "tz",
+        "yaw"
+      ],
+      "title": "Pose4",
+      "type": "object"
+    },
+    "Priority": {
+      "enum": [
+        "NORMAL",
+        "ACTIVE",
+        "COLD"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "QuestionTemplate": {
+      "enum": [
+        "OPEN",
+        "PRESENT",
+        "WORKING",
+        "FREE_SEAT"
+      ],
+      "title": "QuestionTemplate",
+      "type": "string"
+    },
+    "SessionEnd": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "session_end",
+          "default": "session_end",
+          "title": "Type",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t_ns",
+        "reason"
+      ],
+      "title": "SessionEnd",
+      "type": "object"
+    },
+    "SessionMode": {
+      "enum": [
+        "USER",
+        "CAPTURE",
+        "STUDY",
+        "SIMULATION"
+      ],
+      "title": "SessionMode",
+      "type": "string"
+    },
+    "SessionStart": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "session_start",
+          "default": "session_start",
+          "title": "Type",
+          "type": "string"
+        },
+        "schema_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "session_id": {
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/SessionMode"
+        },
+        "device": {
+          "minLength": 1,
+          "title": "Device",
+          "type": "string"
+        },
+        "app_version": {
+          "minLength": 1,
+          "title": "App Version",
+          "type": "string"
+        },
+        "map_version": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Map Version"
+        },
+        "config_hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Config Hashes",
+          "type": "object"
+        },
+        "configs": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Configs"
+        }
+      },
+      "required": [
+        "t_ns",
+        "schema_version",
+        "session_id",
+        "mode",
+        "device",
+        "app_version"
+      ],
+      "title": "SessionStart",
+      "type": "object"
+    },
+    "TrackingChange": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "tracking_change",
+          "default": "tracking_change",
+          "title": "Type",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/TrackingState"
+        },
+        "failure_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Reason"
+        }
+      },
+      "required": [
+        "t_ns",
+        "state"
+      ],
+      "title": "TrackingChange",
+      "type": "object"
+    },
+    "TrackingState": {
+      "enum": [
+        "TRACKING",
+        "PAUSED",
+        "STOPPED"
+      ],
+      "title": "TrackingState",
+      "type": "string"
+    },
+    "TruthSource": {
+      "enum": [
+        "SIMULATED",
+        "SURVEYED"
+      ],
+      "title": "TruthSource",
+      "type": "string"
+    },
+    "UserAction": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "user_action",
+          "default": "user_action",
+          "title": "Type",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/UserActionKind"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "t_ns",
+        "action"
+      ],
+      "title": "UserAction",
+      "type": "object"
+    },
+    "UserActionKind": {
+      "enum": [
+        "FLOOR_ANSWER",
+        "PROMPT_ALIGNED",
+        "PROMPT_DISMISSED",
+        "DESTINATION_SELECTED",
+        "NEED_SUBMITTED",
+        "CLARIFICATION_ANSWERED",
+        "ARRIVAL_CONFIRMED",
+        "ARRIVAL_REJECTED",
+        "CANCELLED"
+      ],
+      "title": "UserActionKind",
+      "type": "string"
+    },
+    "VerifyAnswer": {
+      "enum": [
+        "YES",
+        "NO",
+        "UNSURE"
+      ],
+      "title": "VerifyAnswer",
+      "type": "string"
+    },
+    "VerifyMeta": {
+      "additionalProperties": false,
+      "description": "JSON part of ``POST /v1/verify``.",
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "map_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "scene_node": {
+          "minLength": 1,
+          "title": "Scene Node",
+          "type": "string"
+        },
+        "question_template": {
+          "$ref": "#/$defs/QuestionTemplate"
+        },
+        "ocr": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/OcrString"
+          },
+          "title": "Ocr",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "map_version",
+        "scene_node",
+        "question_template"
+      ],
+      "title": "VerifyMeta",
+      "type": "object"
+    },
+    "VerifyOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "verify",
+          "default": "verify",
+          "title": "Type",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/VerifyMeta"
+        },
+        "response": {
+          "$ref": "#/$defs/VerifyResponse"
+        }
+      },
+      "required": [
+        "t_ns",
+        "request",
+        "response"
+      ],
+      "title": "VerifyOutcome",
+      "type": "object"
+    },
+    "VerifyResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "p_yes": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Yes",
+          "type": "number"
+        },
+        "answer": {
+          "$ref": "#/$defs/VerifyAnswer"
+        },
+        "evidence": {
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "p_yes",
+        "answer",
+        "evidence"
+      ],
+      "title": "VerifyResponse",
+      "type": "object"
+    },
+    "WifiObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "bssid_hash": {
+          "minLength": 1,
+          "title": "Bssid Hash",
+          "type": "string"
+        },
+        "rssi": {
+          "title": "Rssi",
+          "type": "number"
+        },
+        "freq": {
+          "description": "MHz",
+          "exclusiveMinimum": 0,
+          "title": "Freq",
+          "type": "integer"
+        },
+        "age_ms": {
+          "minimum": 0,
+          "title": "Age Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bssid_hash",
+        "rssi",
+        "freq",
+        "age_ms"
+      ],
+      "title": "WifiObservation",
+      "type": "object"
+    },
+    "WifiScan": {
+      "additionalProperties": false,
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "wifi_scan",
+          "default": "wifi_scan",
+          "title": "Type",
+          "type": "string"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/WifiObservation"
+          },
+          "title": "Observations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "t_ns",
+        "observations"
+      ],
+      "title": "WifiScan",
+      "type": "object"
+    }
+  },
+  "description": "One line of an event log.",
+  "discriminator": {
+    "mapping": {
+      "ar_pose": "#/$defs/ArPose",
+      "belief": "#/$defs/BeliefUpdate",
+      "clock_pair": "#/$defs/ClockPairEvent",
+      "ground_truth": "#/$defs/GroundTruth",
+      "localize_result": "#/$defs/LocalizeResult",
+      "localize_sent": "#/$defs/LocalizeSent",
+      "motion": "#/$defs/MotionEvent",
+      "need_plan": "#/$defs/NeedPlanEvent",
+      "ocr": "#/$defs/OcrResult",
+      "session_end": "#/$defs/SessionEnd",
+      "session_start": "#/$defs/SessionStart",
+      "tracking_change": "#/$defs/TrackingChange",
+      "user_action": "#/$defs/UserAction",
+      "verify": "#/$defs/VerifyOutcome",
+      "wifi_scan": "#/$defs/WifiScan"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SessionStart"
+    },
+    {
+      "$ref": "#/$defs/ClockPairEvent"
+    },
+    {
+      "$ref": "#/$defs/ArPose"
+    },
+    {
+      "$ref": "#/$defs/TrackingChange"
+    },
+    {
+      "$ref": "#/$defs/LocalizeSent"
+    },
+    {
+      "$ref": "#/$defs/LocalizeResult"
+    },
+    {
+      "$ref": "#/$defs/OcrResult"
+    },
+    {
+      "$ref": "#/$defs/WifiScan"
+    },
+    {
+      "$ref": "#/$defs/MotionEvent"
+    },
+    {
+      "$ref": "#/$defs/UserAction"
+    },
+    {
+      "$ref": "#/$defs/NeedPlanEvent"
+    },
+    {
+      "$ref": "#/$defs/VerifyOutcome"
+    },
+    {
+      "$ref": "#/$defs/BeliefUpdate"
+    },
+    {
+      "$ref": "#/$defs/GroundTruth"
+    },
+    {
+      "$ref": "#/$defs/SessionEnd"
+    }
+  ],
+  "title": "EventLine"
+}

@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:LocalizeResponse",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "EmptyReason": {
+      "enum": [
+        "LOW_TEXTURE",
+        "NO_OVERLAP"
+      ],
+      "title": "EmptyReason",
+      "type": "string"
+    },
+    "LocalizeHypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "T_M_Ccv": {
+          "description": "camera pose in the map, T_{M<-C_cv}",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "T M Ccv",
+          "type": "array"
+        },
+        "cov6": {
+          "description": "6x6 matrix, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 36,
+          "minItems": 36,
+          "title": "Cov6",
+          "type": "array"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "inliers": {
+          "minimum": 0,
+          "title": "Inliers",
+          "type": "integer"
+        },
+        "inlier_ratio": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Inlier Ratio",
+          "type": "number"
+        },
+        "retrieval_sim": {
+          "title": "Retrieval Sim",
+          "type": "number"
+        },
+        "alias_margin": {
+          "title": "Alias Margin",
+          "type": "number"
+        },
+        "reproj_px": {
+          "minimum": 0.0,
+          "title": "Reproj Px",
+          "type": "number"
+        },
+        "p_correct": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Correct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "T_M_Ccv",
+        "cov6",
+        "floor",
+        "place_node",
+        "inliers",
+        "inlier_ratio",
+        "retrieval_sim",
+        "alias_margin",
+        "reproj_px",
+        "p_correct"
+      ],
+      "title": "LocalizeHypothesis",
+      "type": "object"
+    },
+    "LocalizeLatency": {
+      "additionalProperties": false,
+      "properties": {
+        "retrieval": {
+          "minimum": 0.0,
+          "title": "Retrieval",
+          "type": "number"
+        },
+        "matching": {
+          "minimum": 0.0,
+          "title": "Matching",
+          "type": "number"
+        },
+        "pnp": {
+          "minimum": 0.0,
+          "title": "Pnp",
+          "type": "number"
+        },
+        "total": {
+          "minimum": 0.0,
+          "title": "Total",
+          "type": "number"
+        }
+      },
+      "required": [
+        "retrieval",
+        "matching",
+        "pnp",
+        "total"
+      ],
+      "title": "LocalizeLatency",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "latency_ms": {
+      "$ref": "#/$defs/LocalizeLatency"
+    },
+    "hypotheses": {
+      "items": {
+        "$ref": "#/$defs/LocalizeHypothesis"
+      },
+      "maxItems": 5,
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EmptyReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "request_id",
+    "map_version",
+    "latency_ms",
+    "hypotheses"
+  ],
+  "title": "LocalizeResponse",
+  "type": "object"
+}

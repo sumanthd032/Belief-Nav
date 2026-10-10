@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:FloorRaster",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "``floors/<f>.json``: how raster pixels map to the map frame.",
+  "properties": {
+    "floor": {
+      "title": "Floor",
+      "type": "integer"
+    },
+    "width_px": {
+      "exclusiveMinimum": 0,
+      "title": "Width Px",
+      "type": "integer"
+    },
+    "height_px": {
+      "exclusiveMinimum": 0,
+      "title": "Height Px",
+      "type": "integer"
+    },
+    "metres_per_px": {
+      "exclusiveMinimum": 0.0,
+      "title": "Metres Per Px",
+      "type": "number"
+    },
+    "origin_x_m": {
+      "description": "map x of the top-left pixel corner",
+      "title": "Origin X M",
+      "type": "number"
+    },
+    "origin_z_m": {
+      "description": "map z of the top-left pixel corner",
+      "title": "Origin Z M",
+      "type": "number"
+    },
+    "floor_y_m": {
+      "description": "map height of the walking surface",
+      "title": "Floor Y M",
+      "type": "number"
+    }
+  },
+  "required": [
+    "floor",
+    "width_px",
+    "height_px",
+    "metres_per_px",
+    "origin_x_m",
+    "origin_z_m",
+    "floor_y_m"
+  ],
+  "title": "FloorRaster",
+  "type": "object"
+}

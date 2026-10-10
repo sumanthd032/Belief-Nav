@@ -1,0 +1,43 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334457",
+  "status": "OK",
+  "candidates": [
+    {
+      "scene_node": "F1-R-XEROX",
+      "name": "Xerox counter",
+      "floor": 1,
+      "s_semantic": 0.94,
+      "a_avail": 0.9,
+      "p_satisfy": 0.846,
+      "explanation": "Prints and photocopies; open until 17:00.",
+      "dist_m": 48.5
+    },
+    {
+      "scene_node": "F2-R-LIB",
+      "name": "Library",
+      "floor": 2,
+      "s_semantic": 0.71,
+      "a_avail": 0.8,
+      "p_satisfy": 0.568,
+      "explanation": "Has a printer for students.",
+      "dist_m": 22.0
+    }
+  ],
+  "conformal": {
+    "alpha": 0.1,
+    "qhat": 0.42,
+    "set": [
+      "F1-R-XEROX",
+      "F2-R-LIB"
+    ],
+    "need_class": "basic"
+  },
+  "plan": {
+    "order": [
+      "F2-R-LIB",
+      "F1-R-XEROX"
+    ],
+    "expected_cost_m": 61.3,
+    "fallback": "F0-R-HELP"
+  }
+}

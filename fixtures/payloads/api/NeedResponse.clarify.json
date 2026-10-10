@@ -1,0 +1,10 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334457",
+  "status": "CLARIFY",
+  "clarifying_question": "Do you need colour printing?",
+  "options": [
+    "Yes, colour",
+    "No, black and white"
+  ],
+  "candidates": []
+}

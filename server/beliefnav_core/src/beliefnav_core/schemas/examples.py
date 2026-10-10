@@ -1,0 +1,609 @@
+"""Example payloads for every contract (written to ``fixtures/payloads``).
+
+Each model has at least one example, and optional fields appear in at least
+one example so that the Kotlin models are exercised on them too. All values
+are fixed: the files only change when the contracts change.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta, timezone
+from uuid import UUID
+
+from beliefnav_core import frames as fr
+from beliefnav_core.config import PHONE_COMPONENTS
+from beliefnav_core.schemas import api, belief, eventlog, maps
+from beliefnav_core.schemas.common import SCHEMA_VERSION, Schema
+
+IST = timezone(timedelta(hours=5, minutes=30))
+CREATED = datetime(2026, 10, 11, 9, 30, tzinfo=UTC)
+BUILDING = "bmsce_ise"
+VERSION = "bmsce_ise-v0.1-0f3a9c21"
+SHA_A = "a" * 64
+SHA_B = "0123456789abcdef" * 4
+REQ_1 = UUID("6f1c2d3e-4a5b-4c6d-8e7f-001122334455")
+REQ_2 = UUID("6f1c2d3e-4a5b-4c6d-8e7f-001122334456")
+REQ_3 = UUID("6f1c2d3e-4a5b-4c6d-8e7f-001122334457")
+T0 = 1_000_000_000_000
+
+
+def _flat(t) -> list[float]:
+    return fr.to_row_major(t)
+
+
+# A camera 1.4 m above the floor, turned 30 degrees, and its map pose under a
+# 4-DoF alignment of (2.0, 0.0, -3.0, 0.5 rad).
+T_A_CGL = fr.se3(fr.rot_y(0.52) @ fr.rot_x(-0.1), [1.2, 1.4, -0.8])
+T_M_A = fr.pose4_to_matrix([2.0, 0.0, -3.0, 0.5])
+T_M_CCV = fr.compose(T_M_A, T_A_CGL, fr.F4)
+COV6 = [0.0] * 36
+for i, v in enumerate([1e-4, 1e-4, 1e-4, 4e-4, 4e-4, 9e-4]):
+    COV6[7 * i] = v
+COV4 = [0.0] * 16
+for i, v in enumerate([0.04, 0.01, 0.04, 0.003]):
+    COV4[5 * i] = v
+
+OCR = [
+    api.OcrString(text="ISE-204", conf=0.93, box=[212.0, 140.0, 301.0, 171.0]),
+    api.OcrString(text="EXIT", conf=0.88, box=[20.0, 30.0, 64.0, 50.0]),
+]
+
+
+def _localize_meta_full() -> api.LocalizeMeta:
+    return api.LocalizeMeta(
+        map_version=VERSION,
+        device_id="a56-01",
+        request_id=REQ_1,
+        priority=api.Priority.ACTIVE,
+        t_ns=T0 + 2_500_000_000,
+        intrinsics=api.Intrinsics(fx=498.2, fy=498.6, cx=319.4, cy=240.9, w=640, h=480),
+        T_A_Cgl=_flat(T_A_CGL),
+        gravity_Cgl=list(fr.gravity_in_camera(T_A_CGL)),
+        ocr=OCR,
+        wifi=[
+            api.WifiObservation(
+                bssid_hash="9c1e7a", rssi=-61.0, freq=5180, age_ms=1200
+            ),
+            api.WifiObservation(
+                bssid_hash="44f0b2", rssi=-78.0, freq=2437, age_ms=1200
+            ),
+        ],
+        prior=api.LocalizePrior(floors=[2, 3], places=["F2-C-07", "F3-C-07"]),
+        previous_request_id=REQ_2,
+    )
+
+
+def _localize_meta_minimal() -> api.LocalizeMeta:
+    return api.LocalizeMeta(
+        map_version=VERSION,
+        device_id="a56-01",
+        request_id=REQ_2,
+        priority=api.Priority.NORMAL,
+        t_ns=T0,
+        intrinsics=api.Intrinsics(fx=498.2, fy=498.6, cx=319.4, cy=240.9, w=640, h=480),
+        T_A_Cgl=_flat(fr.se3(fr.rot_y(0.0), [0.0, 1.4, 0.0])),
+        gravity_Cgl=[0.0, -1.0, 0.0],
+    )
+
+
+def _hypothesis(
+    floor: int, place: str, p: float, inliers: int
+) -> api.LocalizeHypothesis:
+    shift = fr.se3(fr.rot_y(0.0), [0.0, 3.6 * (floor - 2), 0.0])
+    return api.LocalizeHypothesis(
+        T_M_Ccv=_flat(fr.compose(shift, T_M_CCV)),
+        cov6=COV6,
+        floor=floor,
+        place_node=place,
+        inliers=inliers,
+        inlier_ratio=round(inliers / 400, 4),
+        retrieval_sim=0.81,
+        alias_margin=0.02 if floor == 3 else -0.02,
+        reproj_px=1.7,
+        p_correct=p,
+    )
+
+
+def _localize_response() -> api.LocalizeResponse:
+    return api.LocalizeResponse(
+        request_id=REQ_1,
+        map_version=VERSION,
+        latency_ms=api.LocalizeLatency(
+            retrieval=12.5, matching=41.0, pnp=14.2, total=88.4
+        ),
+        hypotheses=[
+            _hypothesis(3, "F3-C-07", 0.62, 212),
+            _hypothesis(2, "F2-C-07", 0.31, 187),
+        ],
+    )
+
+
+def _localize_empty() -> api.LocalizeResponse:
+    return api.LocalizeResponse(
+        request_id=REQ_2,
+        map_version=VERSION,
+        latency_ms=api.LocalizeLatency(
+            retrieval=11.0, matching=60.3, pnp=0.0, total=93.1
+        ),
+        hypotheses=[],
+        reason=api.EmptyReason.LOW_TEXTURE,
+    )
+
+
+def _need_request() -> api.NeedRequest:
+    return api.NeedRequest(
+        request_id=REQ_3,
+        session_id="s-20261011-01",
+        map_version=VERSION,
+        text="I need to print my assignment",
+        time_local=datetime(2026, 10, 12, 10, 15, tzinfo=IST),
+        belief=[
+            api.BeliefPlace(place_node="F3-C-07", floor=3, weight=0.66),
+            api.BeliefPlace(place_node="F2-C-07", floor=2, weight=0.34),
+        ],
+        constraints=api.NeedConstraints(step_free=True),
+        clarification_answer="black and white",
+    )
+
+
+def _need_ok() -> api.NeedResponse:
+    return api.NeedResponse(
+        request_id=REQ_3,
+        status=api.NeedStatus.OK,
+        candidates=[
+            api.NeedCandidate(
+                scene_node="F1-R-XEROX",
+                name="Xerox counter",
+                floor=1,
+                s_semantic=0.94,
+                a_avail=0.9,
+                p_satisfy=0.846,
+                explanation="Prints and photocopies; open until 17:00.",
+                dist_m=48.5,
+            ),
+            api.NeedCandidate(
+                scene_node="F2-R-LIB",
+                name="Library",
+                floor=2,
+                s_semantic=0.71,
+                a_avail=0.8,
+                p_satisfy=0.568,
+                explanation="Has a printer for students.",
+                dist_m=22.0,
+            ),
+        ],
+        conformal=api.ConformalInfo(
+            alpha=0.1, qhat=0.42, set=["F1-R-XEROX", "F2-R-LIB"], need_class="basic"
+        ),
+        plan=api.NeedPlan(
+            order=["F2-R-LIB", "F1-R-XEROX"], expected_cost_m=61.3, fallback="F0-R-HELP"
+        ),
+    )
+
+
+def _need_clarify() -> api.NeedResponse:
+    return api.NeedResponse(
+        request_id=REQ_3,
+        status=api.NeedStatus.CLARIFY,
+        clarifying_question="Do you need colour printing?",
+        options=["Yes, colour", "No, black and white"],
+    )
+
+
+def _verify_meta() -> api.VerifyMeta:
+    return api.VerifyMeta(
+        request_id=REQ_1,
+        map_version=VERSION,
+        scene_node="F1-R-XEROX",
+        question_template=api.QuestionTemplate.OPEN,
+        ocr=[api.OcrString(text="XEROX", conf=0.97, box=[100.0, 80.0, 220.0, 120.0])],
+    )
+
+
+def _verify_response() -> api.VerifyResponse:
+    return api.VerifyResponse(
+        request_id=REQ_1,
+        p_yes=0.91,
+        answer=api.VerifyAnswer.YES,
+        evidence="The shutter is up and a person is at the counter.",
+    )
+
+
+def _hyp(
+    i: int, floor: int, place: str, w: float, mean: list[float]
+) -> belief.Hypothesis:
+    return belief.Hypothesis(
+        id=i,
+        comp=belief.Gaussian4(
+            mean=belief.Pose4(tx=mean[0], ty=mean[1], tz=mean[2], yaw=mean[3]), cov=COV4
+        ),
+        weight=w,
+        floor=floor,
+        place_node=place,
+        born_ts=T0,
+        last_support_ts=T0 + 2_500_000_000,
+        source=belief.HypothesisSource.SERVER,
+    )
+
+
+def _belief_ambiguous() -> belief.BeliefSummary:
+    return belief.BeliefSummary(
+        hypotheses=[
+            _hyp(1, 3, "F3-C-07", 0.66, [2.0, 7.2, -3.0, 0.5]),
+            _hyp(2, 2, "F2-C-07", 0.34, [2.0, 3.6, -3.0, 0.5]),
+        ],
+        entropy_bits=0.925,
+        committed=False,
+        integrity_flag=belief.IntegrityFlag.AMBIGUOUS,
+    )
+
+
+def _belief_committed() -> belief.BeliefSummary:
+    return belief.BeliefSummary(
+        hypotheses=[_hyp(1, 3, "F3-C-07", 0.99, [2.0, 7.2, -3.0, 0.5])],
+        entropy_bits=0.081,
+        committed=True,
+        committed_id=1,
+        integrity_flag=belief.IntegrityFlag.OK,
+    )
+
+
+def _nav_graph() -> maps.NavGraph:
+    n = maps.NavNode
+    e = maps.NavEdge
+    return maps.NavGraph(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        floors=[2, 3],
+        nodes=[
+            n(
+                id="F2-ST-A",
+                floor=2,
+                xyz=[10.0, 7.2, 0.0],
+                kind=maps.NavNodeKind.STAIRS,
+            ),
+            n(
+                id="F3-ST-A",
+                floor=3,
+                xyz=[12.0, 10.8, 0.0],
+                kind=maps.NavNodeKind.STAIRS,
+            ),
+            n(
+                id="F3-D-304",
+                floor=3,
+                xyz=[20.0, 10.8, 2.0],
+                kind=maps.NavNodeKind.DOOR,
+                scene_node="F3-R-304",
+            ),
+        ],
+        edges=[
+            e(
+                id="E-ST-A",
+                u="F2-ST-A",
+                v="F3-ST-A",
+                length_m=6.5,
+                accessible=False,
+                width_m=1.6,
+                floor_change=1,
+                kind=maps.EdgeKind.STAIRS,
+                L_mean=0.35,
+            ),
+            e(
+                id="E-F3-1",
+                u="F3-ST-A",
+                v="F3-D-304",
+                length_m=8.2,
+                bidirectional=True,
+                accessible=True,
+                width_m=2.4,
+                floor_change=0,
+                kind=maps.EdgeKind.WALK,
+                L_mean=0.72,
+            ),
+        ],
+    )
+
+
+def _scene_graph() -> maps.SceneGraph:
+    return maps.SceneGraph(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        nodes=[
+            maps.SceneNode(
+                id="F3",
+                kind=maps.SceneKind.FLOOR,
+                floor=3,
+                xyz=[15.0, 10.8, 0.0],
+                nav_node="F3-ST-A",
+                label="Third floor",
+                updated_at=CREATED,
+            ),
+            maps.SceneNode(
+                id="F3-R-304",
+                kind=maps.SceneKind.ROOM,
+                parent="F3",
+                floor=3,
+                xyz=[22.0, 10.8, 4.0],
+                extent=[6.0, 3.2, 5.0],
+                nav_node="F3-D-304",
+                label="ISE-304",
+                aliases=["Room 304", "Seminar hall"],
+                caption="A seminar room with a projector and about sixty chairs.",
+                affordances=["lecture", "projector", "seating"],
+                text_anchor_ids=["TA-0031"],
+                class_hist={"chair": 58, "projector": 1},
+                n_obs=143,
+                best_view=maps.BestView(
+                    keyframe_id="kf-001234", box=[40.0, 22.0, 600.0, 460.0]
+                ),
+                embedding_idx=17,
+                knowledge=maps.Knowledge(
+                    hours=[
+                        maps.OpeningHours(
+                            days=[1, 2, 3, 4, 5], open="08:30", close="17:30"
+                        )
+                    ],
+                    timetable_id="ISE-304",
+                    services=["projector"],
+                    access=maps.Access.STAFF,
+                    availability_prior=0.6,
+                ),
+                verified=True,
+                verified_by="annotator-2",
+                updated_at=CREATED,
+            ),
+        ],
+    )
+
+
+def _text_anchors() -> maps.TextAnchorSet:
+    return maps.TextAnchorSet(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        anchors=[
+            maps.TextAnchor(
+                id="TA-0031",
+                text_raw="ISE - 304",
+                text_norm="ISE304",
+                kind=maps.TextKind.ROOM_CODE,
+                floor=3,
+                xyz=[19.6, 12.6, 2.1],
+                normal=[-1.0, 0.0, 0.0],
+                n_obs=12,
+                legibility_m=2.3,
+                char_height_m=0.025,
+                ocr_conf=0.95,
+            )
+        ],
+    )
+
+
+def _view_signatures() -> maps.ViewSignatureSet:
+    return maps.ViewSignatureSet(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        descriptor_dim=4,
+        signatures=[
+            maps.ViewSignature(
+                node="F3-C-07",
+                bin=2,
+                descriptor=[12, -7, 127, -128],
+                localizability=0.83,
+                alias_score=0.91,
+                text_ids=["TA-0031"],
+                n_points=412,
+            ),
+            maps.ViewSignature(
+                node="F3-C-07",
+                bin=3,
+                descriptor=[0, 0, 5, -5],
+                localizability=0.12,
+                alias_score=0.97,
+                n_points=35,
+            ),
+        ],
+    )
+
+
+def _floor_raster() -> maps.FloorRaster:
+    return maps.FloorRaster(
+        floor=3,
+        width_px=800,
+        height_px=600,
+        metres_per_px=0.05,
+        origin_x_m=-5.0,
+        origin_z_m=-10.0,
+        floor_y_m=10.8,
+    )
+
+
+def _public_places() -> maps.PublicPlaceSet:
+    return maps.PublicPlaceSet(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        places=[
+            maps.PublicPlace(
+                scene_node="F1-R-XEROX",
+                name="Xerox counter",
+                aliases=["Printing", "Photocopy"],
+                kind=maps.SceneKind.POI,
+                categories=["printing"],
+                floor=1,
+                nav_node="F1-D-XEROX",
+            )
+        ],
+    )
+
+
+def _client_calibration() -> maps.ClientCalibration:
+    return maps.ClientCalibration(
+        schema_version=SCHEMA_VERSION,
+        map_version=VERSION,
+        calibrator_version="cal-2026-10-11",
+        ocr_eps_read=0.05,
+        ocr_eps_mis=0.01,
+        wifi_tau_db=8.0,
+        floor_answer_reliability=0.93,
+    )
+
+
+def _map_manifest() -> maps.MapManifest:
+    return maps.MapManifest(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        created_at=CREATED,
+        floors=[2, 3],
+        files={"nav_graph.json": SHA_A, "text_anchors.json": SHA_B},
+        models={"megaloc": SHA_B},
+        calibrators={"fix_correctness": "cal-2026-10-11"},
+    )
+
+
+def _bundle_manifest() -> maps.BundleManifest:
+    return maps.BundleManifest(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        created_at=CREATED,
+        floors=[2, 3],
+        files={"nav_graph.json": SHA_A, "view_signatures.bin": SHA_B},
+        size_bytes=14_231_552,
+    )
+
+
+EXAMPLES: dict[tuple[str, str, str], Schema] = {
+    ("api", "LocalizeMeta", "full"): _localize_meta_full(),
+    ("api", "LocalizeMeta", "minimal"): _localize_meta_minimal(),
+    ("api", "LocalizeResponse", "two_floors"): _localize_response(),
+    ("api", "LocalizeResponse", "empty"): _localize_empty(),
+    ("api", "NeedRequest", "printing"): _need_request(),
+    ("api", "NeedResponse", "ok"): _need_ok(),
+    ("api", "NeedResponse", "clarify"): _need_clarify(),
+    ("api", "VerifyMeta", "open"): _verify_meta(),
+    ("api", "VerifyResponse", "yes"): _verify_response(),
+    ("api", "MapVersionConflict", "default"): api.MapVersionConflict(
+        current_map_version=VERSION
+    ),
+    ("api", "HealthResponse", "ok"): api.HealthResponse(
+        status=api.HealthStatus.OK,
+        server_version="0.1.0",
+        map_versions={BUILDING: VERSION},
+        model_hashes={"megaloc": SHA_B},
+    ),
+    ("belief", "BeliefSummary", "ambiguous"): _belief_ambiguous(),
+    ("belief", "BeliefSummary", "committed"): _belief_committed(),
+    ("map", "NavGraph", "stairs"): _nav_graph(),
+    ("map", "SceneGraph", "room"): _scene_graph(),
+    ("map", "TextAnchorSet", "plate"): _text_anchors(),
+    ("map", "ViewSignatureSet", "two_bins"): _view_signatures(),
+    ("map", "FloorRaster", "floor3"): _floor_raster(),
+    ("map", "PublicPlaceSet", "xerox"): _public_places(),
+    ("map", "ClientCalibration", "default"): _client_calibration(),
+    ("map", "MapManifest", "default"): _map_manifest(),
+    ("map", "BundleManifest", "default"): _bundle_manifest(),
+}
+
+
+def _event_log() -> list[Schema]:
+    ms = 1_000_000
+    hashes = {name: cls().config_hash() for name, cls in PHONE_COMPONENTS.items()}
+    return [
+        eventlog.SessionStart(
+            t_ns=T0,
+            schema_version=SCHEMA_VERSION,
+            session_id="s-20261011-01",
+            mode=eventlog.SessionMode.SIMULATION,
+            device="sim",
+            app_version="0.1.0",
+            map_version=VERSION,
+            config_hashes=hashes,
+            configs={
+                "decision": {
+                    "rate_hz": 2.0,
+                    "disambiguate_entropy_bits": 0.5,
+                    "verify_distance_m": 6.0,
+                }
+            },
+        ),
+        eventlog.ClockPairEvent(t_ns=T0, boot_ns=T0 + 3_600_000_000_000, mono_ns=T0),
+        eventlog.GroundTruth(
+            t_ns=T0,
+            source=eventlog.TruthSource.SIMULATED,
+            floor=3,
+            place_node="F3-C-07",
+            T_M_A=_flat(T_M_A),
+        ),
+        eventlog.TrackingChange(
+            t_ns=T0 + 10 * ms, state=eventlog.TrackingState.TRACKING
+        ),
+        eventlog.ArPose(
+            t_ns=T0 + 100 * ms,
+            T_A_Cgl=_flat(T_A_CGL),
+            tracking=eventlog.TrackingState.TRACKING,
+        ),
+        eventlog.OcrResult(
+            t_ns=T0 + 400 * ms, frame_t_ns=T0 + 100 * ms, high_res=True, strings=OCR
+        ),
+        eventlog.LocalizeSent(
+            t_ns=T0 + 450 * ms,
+            request_id=REQ_1,
+            priority=api.Priority.ACTIVE,
+            frame_t_ns=T0 + 100 * ms,
+            T_A_Cgl=_flat(T_A_CGL),
+            high_res=True,
+        ),
+        eventlog.WifiScan(
+            t_ns=T0 + 500 * ms,
+            observations=[
+                api.WifiObservation(
+                    bssid_hash="9c1e7a", rssi=-61.0, freq=5180, age_ms=40
+                )
+            ],
+        ),
+        eventlog.LocalizeResult(
+            t_ns=T0 + 700 * ms,
+            request_id=REQ_1,
+            http_status=200,
+            rtt_ms=250.0,
+            response=_localize_response(),
+        ),
+        eventlog.BeliefUpdate(t_ns=T0 + 701 * ms, summary=_belief_ambiguous()),
+        eventlog.UserAction(
+            t_ns=T0 + 900 * ms, action=eventlog.UserActionKind.PROMPT_ALIGNED
+        ),
+        eventlog.LocalizeResult(
+            t_ns=T0 + 1200 * ms,
+            request_id=REQ_2,
+            http_status=409,
+            rtt_ms=80.0,
+            error="map_version_mismatch",
+        ),
+        eventlog.MotionEvent(
+            t_ns=T0 + 30_000 * ms,
+            kind=eventlog.MotionKind.STAIRS,
+            start_t_ns=T0 + 12_000 * ms,
+            end_t_ns=T0 + 29_000 * ms,
+            dy_m=-3.55,
+        ),
+        eventlog.UserAction(
+            t_ns=T0 + 31_000 * ms,
+            action=eventlog.UserActionKind.FLOOR_ANSWER,
+            value="2",
+        ),
+        eventlog.NeedPlanEvent(
+            t_ns=T0 + 40_000 * ms, request=_need_request(), response=_need_ok()
+        ),
+        eventlog.VerifyOutcome(
+            t_ns=T0 + 90_000 * ms, request=_verify_meta(), response=_verify_response()
+        ),
+        eventlog.SessionEnd(t_ns=T0 + 95_000 * ms, reason="arrived"),
+    ]
+
+
+EVENT_LOG: list[Schema] = _event_log()

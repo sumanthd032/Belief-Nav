@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:ViewSignatureSet",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "ViewSignature": {
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "minLength": 1,
+          "title": "Node",
+          "type": "string"
+        },
+        "bin": {
+          "minimum": 0,
+          "title": "Bin",
+          "type": "integer"
+        },
+        "descriptor": {
+          "items": {
+            "maximum": 127,
+            "minimum": -128,
+            "type": "integer"
+          },
+          "title": "Descriptor",
+          "type": "array"
+        },
+        "localizability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Localizability",
+          "type": "number"
+        },
+        "alias_score": {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Alias Score",
+          "type": "number"
+        },
+        "text_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Text Ids",
+          "type": "array"
+        },
+        "n_points": {
+          "minimum": 0,
+          "title": "N Points",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "node",
+        "bin",
+        "descriptor",
+        "localizability",
+        "alias_score",
+        "n_points"
+      ],
+      "title": "ViewSignature",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "heading_bins": {
+      "default": 8,
+      "exclusiveMinimum": 0,
+      "title": "Heading Bins",
+      "type": "integer"
+    },
+    "descriptor_dim": {
+      "exclusiveMinimum": 0,
+      "title": "Descriptor Dim",
+      "type": "integer"
+    },
+    "signatures": {
+      "items": {
+        "$ref": "#/$defs/ViewSignature"
+      },
+      "title": "Signatures",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "descriptor_dim",
+    "signatures"
+  ],
+  "title": "ViewSignatureSet",
+  "type": "object"
+}

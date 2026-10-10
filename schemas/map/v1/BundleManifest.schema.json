@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:BundleManifest",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "``manifest.json`` of a client bundle ``<building>_<version>.bnav``.",
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "floors": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Floors",
+      "type": "array"
+    },
+    "files": {
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "description": "relative path to sha256",
+      "title": "Files",
+      "type": "object"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "created_at",
+    "floors",
+    "files",
+    "size_bytes"
+  ],
+  "title": "BundleManifest",
+  "type": "object"
+}

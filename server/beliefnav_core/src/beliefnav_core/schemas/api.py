@@ -1,0 +1,258 @@
+"""Online API models: phone to server (docs/06 §2.2, §2.5, §2.6; ARCHITECTURE §7.1).
+
+Images travel as multipart JPEG next to the ``*Meta`` JSON part.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import AwareDatetime, Field, model_validator
+
+from beliefnav_core.config import LocalizationConfig, NeedConfig
+from beliefnav_core.schemas.common import (
+    Box,
+    Id,
+    MapVersion,
+    Mat4,
+    Mat6,
+    NonNegative,
+    Probability,
+    Schema,
+    Vec3,
+)
+
+# Localization
+
+
+class Priority(StrEnum):
+    NORMAL = "NORMAL"
+    ACTIVE = "ACTIVE"
+    COLD = "COLD"
+
+
+class Intrinsics(Schema):
+    """Pinhole intrinsics rescaled to the sent image size."""
+
+    fx: float
+    fy: float
+    cx: float
+    cy: float
+    w: Annotated[int, Field(gt=0)]
+    h: Annotated[int, Field(gt=0)]
+
+
+class OcrString(Schema):
+    text: str
+    conf: Probability
+    box: Box
+
+
+class WifiObservation(Schema):
+    bssid_hash: Id
+    rssi: float
+    freq: Annotated[int, Field(gt=0, description="MHz")]
+    age_ms: Annotated[int, Field(ge=0)]
+
+
+class LocalizePrior(Schema):
+    floors: list[int] = []
+    places: list[str] = []
+
+
+class LocalizeMeta(Schema):
+    """JSON part of ``POST /v1/localize``."""
+
+    map_version: MapVersion
+    device_id: Id
+    request_id: UUID
+    priority: Priority
+    t_ns: int = Field(description="ARCore frame timestamp of the sent image")
+    intrinsics: Intrinsics
+    T_A_Cgl: Mat4 = Field(description="ARCore camera pose at t_ns")
+    gravity_Cgl: Vec3 = Field(description="unit gravity in the C_gl camera frame")
+    ocr: list[OcrString] = []
+    wifi: list[WifiObservation] | None = None
+    prior: LocalizePrior | None = None
+    previous_request_id: UUID | None = None
+
+
+class LocalizeLatency(Schema):
+    retrieval: NonNegative
+    matching: NonNegative
+    pnp: NonNegative
+    total: NonNegative
+
+
+class LocalizeHypothesis(Schema):
+    T_M_Ccv: Mat4 = Field(description="camera pose in the map, T_{M<-C_cv}")
+    cov6: Mat6
+    floor: int
+    place_node: Id
+    inliers: Annotated[int, Field(ge=0)]
+    inlier_ratio: Probability
+    retrieval_sim: float
+    alias_margin: float
+    reproj_px: NonNegative
+    p_correct: Probability
+
+
+class EmptyReason(StrEnum):
+    LOW_TEXTURE = "LOW_TEXTURE"
+    NO_OVERLAP = "NO_OVERLAP"
+
+
+class LocalizeResponse(Schema):
+    request_id: UUID
+    map_version: MapVersion
+    latency_ms: LocalizeLatency
+    hypotheses: Annotated[
+        list[LocalizeHypothesis],
+        Field(max_length=LocalizationConfig().max_hypotheses),
+    ]
+    reason: EmptyReason | None = None
+
+    @model_validator(mode="after")
+    def _sorted_and_explained(self) -> LocalizeResponse:
+        p = [h.p_correct for h in self.hypotheses]
+        if p != sorted(p, reverse=True):
+            raise ValueError("hypotheses are sorted by p_correct, best first")
+        if not self.hypotheses and self.reason is None:
+            raise ValueError("an empty response gives a reason")
+        return self
+
+
+# Errors and health
+
+
+class MapVersionConflict(Schema):
+    """Body of an HTTP 409: the phone must download the current bundle."""
+
+    error: Literal["map_version_mismatch"] = "map_version_mismatch"
+    current_map_version: MapVersion
+
+
+class HealthStatus(StrEnum):
+    OK = "OK"
+    DEGRADED = "DEGRADED"
+
+
+class HealthResponse(Schema):
+    status: HealthStatus
+    server_version: str
+    map_versions: dict[str, MapVersion] = Field(description="building id to version")
+    model_hashes: dict[str, str] = {}
+
+
+# Needs
+
+
+class NeedConstraints(Schema):
+    step_free: bool = False
+    avoid_stairs: bool = False
+
+
+class BeliefPlace(Schema):
+    """One belief component as the need service sees it: place and weight."""
+
+    place_node: Id
+    floor: int
+    weight: Probability
+
+
+class NeedRequest(Schema):
+    request_id: UUID
+    session_id: Id
+    map_version: MapVersion
+    text: Annotated[str, Field(min_length=1)]
+    lang: Annotated[str, Field(pattern=r"^[a-z]{2}$")] = "en"
+    time_local: AwareDatetime
+    belief: list[BeliefPlace]
+    constraints: NeedConstraints = Field(default_factory=NeedConstraints)
+    alpha: Annotated[float, Field(gt=0.0, lt=1.0)] = NeedConfig().alpha
+    clarification_answer: str | None = None
+
+
+class NeedStatus(StrEnum):
+    OK = "OK"
+    CLARIFY = "CLARIFY"
+    EMPTY = "EMPTY"
+
+
+class NeedCandidate(Schema):
+    scene_node: Id
+    name: str
+    floor: int
+    s_semantic: Probability
+    a_avail: Probability
+    p_satisfy: Probability
+    explanation: str
+    dist_m: NonNegative
+
+
+class ConformalInfo(Schema):
+    alpha: Annotated[float, Field(gt=0.0, lt=1.0)]
+    qhat: float
+    set: list[str]
+    need_class: Id
+
+
+class NeedPlan(Schema):
+    order: list[str]
+    expected_cost_m: NonNegative
+    fallback: Id
+
+
+class NeedResponse(Schema):
+    request_id: UUID
+    status: NeedStatus
+    clarifying_question: str | None = None
+    options: list[str] | None = None
+    candidates: list[NeedCandidate] = []
+    conformal: ConformalInfo | None = None
+    plan: NeedPlan | None = None
+
+    @model_validator(mode="after")
+    def _fields_match_status(self) -> NeedResponse:
+        if self.status is NeedStatus.OK and (
+            self.conformal is None or self.plan is None
+        ):
+            raise ValueError("an OK response carries the conformal set and the plan")
+        if self.status is NeedStatus.CLARIFY and not self.clarifying_question:
+            raise ValueError("a CLARIFY response carries a question")
+        return self
+
+
+# Verification
+
+
+class QuestionTemplate(StrEnum):
+    OPEN = "OPEN"
+    PRESENT = "PRESENT"
+    WORKING = "WORKING"
+    FREE_SEAT = "FREE_SEAT"
+
+
+class VerifyMeta(Schema):
+    """JSON part of ``POST /v1/verify``."""
+
+    request_id: UUID
+    map_version: MapVersion
+    scene_node: Id
+    question_template: QuestionTemplate
+    ocr: list[OcrString] = []
+
+
+class VerifyAnswer(StrEnum):
+    YES = "YES"
+    NO = "NO"
+    UNSURE = "UNSURE"
+
+
+class VerifyResponse(Schema):
+    request_id: UUID
+    p_yes: Probability
+    answer: VerifyAnswer
+    evidence: str

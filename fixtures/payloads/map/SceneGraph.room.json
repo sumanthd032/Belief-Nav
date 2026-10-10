@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "nodes": [
+    {
+      "id": "F3",
+      "kind": "FLOOR",
+      "floor": 3,
+      "xyz": [
+        15.0,
+        10.8,
+        0.0
+      ],
+      "nav_node": "F3-ST-A",
+      "label": "Third floor",
+      "aliases": [],
+      "caption": "",
+      "affordances": [],
+      "text_anchor_ids": [],
+      "class_hist": {},
+      "n_obs": 0,
+      "embedding_idx": -1,
+      "knowledge": {
+        "services": [],
+        "access": "PUBLIC"
+      },
+      "verified": false,
+      "updated_at": "2026-10-11T09:30:00Z"
+    },
+    {
+      "id": "F3-R-304",
+      "kind": "ROOM",
+      "parent": "F3",
+      "floor": 3,
+      "xyz": [
+        22.0,
+        10.8,
+        4.0
+      ],
+      "extent": [
+        6.0,
+        3.2,
+        5.0
+      ],
+      "nav_node": "F3-D-304",
+      "label": "ISE-304",
+      "aliases": [
+        "Room 304",
+        "Seminar hall"
+      ],
+      "caption": "A seminar room with a projector and about sixty chairs.",
+      "affordances": [
+        "lecture",
+        "projector",
+        "seating"
+      ],
+      "text_anchor_ids": [
+        "TA-0031"
+      ],
+      "class_hist": {
+        "chair": 58,
+        "projector": 1
+      },
+      "n_obs": 143,
+      "best_view": {
+        "keyframe_id": "kf-001234",
+        "box": [
+          40.0,
+          22.0,
+          600.0,
+          460.0
+        ]
+      },
+      "embedding_idx": 17,
+      "knowledge": {
+        "hours": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "open": "08:30",
+            "close": "17:30"
+          }
+        ],
+        "timetable_id": "ISE-304",
+        "services": [
+          "projector"
+        ],
+        "access": "STAFF",
+        "availability_prior": 0.6
+      },
+      "verified": true,
+      "verified_by": "annotator-2",
+      "updated_at": "2026-10-11T09:30:00Z"
+    }
+  ]
+}

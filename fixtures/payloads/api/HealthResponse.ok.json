@@ -1,0 +1,10 @@
+{
+  "status": "OK",
+  "server_version": "0.1.0",
+  "map_versions": {
+    "bmsce_ise": "bmsce_ise-v0.1-0f3a9c21"
+  },
+  "model_hashes": {
+    "megaloc": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  }
+}

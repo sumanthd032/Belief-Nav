@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:HealthResponse",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "HealthStatus": {
+      "enum": [
+        "OK",
+        "DEGRADED"
+      ],
+      "title": "HealthStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "$ref": "#/$defs/HealthStatus"
+    },
+    "server_version": {
+      "title": "Server Version",
+      "type": "string"
+    },
+    "map_versions": {
+      "additionalProperties": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._-]+$",
+        "type": "string"
+      },
+      "description": "building id to version",
+      "title": "Map Versions",
+      "type": "object"
+    },
+    "model_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "title": "Model Hashes",
+      "type": "object"
+    }
+  },
+  "required": [
+    "status",
+    "server_version",
+    "map_versions"
+  ],
+  "title": "HealthResponse",
+  "type": "object"
+}

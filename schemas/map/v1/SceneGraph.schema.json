@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:SceneGraph",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "Access": {
+      "enum": [
+        "PUBLIC",
+        "STAFF",
+        "RESTRICTED"
+      ],
+      "title": "Access",
+      "type": "string"
+    },
+    "BestView": {
+      "additionalProperties": false,
+      "properties": {
+        "keyframe_id": {
+          "minLength": 1,
+          "title": "Keyframe Id",
+          "type": "string"
+        },
+        "box": {
+          "description": "x0, y0, x1, y1 in pixels",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Box",
+          "type": "array"
+        }
+      },
+      "required": [
+        "keyframe_id",
+        "box"
+      ],
+      "title": "BestView",
+      "type": "object"
+    },
+    "Knowledge": {
+      "additionalProperties": false,
+      "properties": {
+        "hours": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/OpeningHours"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hours"
+        },
+        "timetable_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timetable Id"
+        },
+        "services": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Services",
+          "type": "array"
+        },
+        "access": {
+          "$ref": "#/$defs/Access",
+          "default": "PUBLIC"
+        },
+        "availability_prior": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availability Prior"
+        }
+      },
+      "title": "Knowledge",
+      "type": "object"
+    },
+    "OpeningHours": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "description": "1 is Monday",
+          "items": {
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Days",
+          "type": "array"
+        },
+        "open": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Open",
+          "type": "string"
+        },
+        "close": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Close",
+          "type": "string"
+        }
+      },
+      "required": [
+        "days",
+        "open",
+        "close"
+      ],
+      "title": "OpeningHours",
+      "type": "object"
+    },
+    "SceneKind": {
+      "enum": [
+        "FLOOR",
+        "AREA",
+        "ROOM",
+        "OBJECT",
+        "POI"
+      ],
+      "title": "SceneKind",
+      "type": "string"
+    },
+    "SceneNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SceneKind"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "xyz": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Xyz",
+          "type": "array"
+        },
+        "extent": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extent"
+        },
+        "nav_node": {
+          "minLength": 1,
+          "title": "Nav Node",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "aliases": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "caption": {
+          "default": "",
+          "title": "Caption",
+          "type": "string"
+        },
+        "affordances": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Affordances",
+          "type": "array"
+        },
+        "text_anchor_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Text Anchor Ids",
+          "type": "array"
+        },
+        "class_hist": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Class Hist",
+          "type": "object"
+        },
+        "n_obs": {
+          "default": 0,
+          "minimum": 0,
+          "title": "N Obs",
+          "type": "integer"
+        },
+        "best_view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BestView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "embedding_idx": {
+          "default": -1,
+          "description": "-1 when not embedded",
+          "minimum": -1,
+          "title": "Embedding Idx",
+          "type": "integer"
+        },
+        "knowledge": {
+          "$ref": "#/$defs/Knowledge"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "verified_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified By"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "floor",
+        "xyz",
+        "nav_node",
+        "label",
+        "updated_at"
+      ],
+      "title": "SceneNode",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/SceneNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "nodes"
+  ],
+  "title": "SceneGraph",
+  "type": "object"
+}

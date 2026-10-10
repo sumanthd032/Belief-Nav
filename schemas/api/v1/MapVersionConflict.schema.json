@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:MapVersionConflict",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "Body of an HTTP 409: the phone must download the current bundle.",
+  "properties": {
+    "error": {
+      "const": "map_version_mismatch",
+      "default": "map_version_mismatch",
+      "title": "Error",
+      "type": "string"
+    },
+    "current_map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Current Map Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "current_map_version"
+  ],
+  "title": "MapVersionConflict",
+  "type": "object"
+}

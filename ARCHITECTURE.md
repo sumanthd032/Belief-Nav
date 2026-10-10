@@ -153,7 +153,7 @@ A web app for people who build and maintain maps. React, TypeScript and Three.js
 Map Studio never edits a published version in place. Edits create a new draft; publishing builds a new client bundle and a new content hash.
 
 ### 4.4 Shared contracts
-- `schemas/`: JSON Schemas for the client bundle, the map manifest, event logs, and the OpenAPI document for every endpoint. Generated from the Pydantic models in `beliefnav_core`, checked into git, and validated in Kotlin tests.
+- `schemas/`: JSON Schemas for the API messages, the belief summary, the map products and bundle, and event logs (`schemas/<family>/v1/`). Generated from the Pydantic models in `beliefnav_core.schemas`, checked into git; the Kotlin models in `core-contracts` read and write the same example payloads (`fixtures/payloads`). The OpenAPI document of every endpoint is generated from the FastAPI app once it exists (Step 9).
 - `fixtures/`: a synthetic two-floor mini-building with identical corridors and different room numbers, golden frame transforms, golden localization queries, and small event logs. Every CI run uses only fixtures.
 
 ---

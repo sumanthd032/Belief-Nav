@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "places": [
+    {
+      "scene_node": "F1-R-XEROX",
+      "name": "Xerox counter",
+      "aliases": [
+        "Printing",
+        "Photocopy"
+      ],
+      "kind": "POI",
+      "categories": [
+        "printing"
+      ],
+      "floor": 1,
+      "nav_node": "F1-D-XEROX"
+    }
+  ]
+}

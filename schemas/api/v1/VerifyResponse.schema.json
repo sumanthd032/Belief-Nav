@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:VerifyResponse",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "VerifyAnswer": {
+      "enum": [
+        "YES",
+        "NO",
+        "UNSURE"
+      ],
+      "title": "VerifyAnswer",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "p_yes": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "P Yes",
+      "type": "number"
+    },
+    "answer": {
+      "$ref": "#/$defs/VerifyAnswer"
+    },
+    "evidence": {
+      "title": "Evidence",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "p_yes",
+    "answer",
+    "evidence"
+  ],
+  "title": "VerifyResponse",
+  "type": "object"
+}

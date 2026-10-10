@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "floors": [
+    2,
+    3
+  ],
+  "nodes": [
+    {
+      "id": "F2-ST-A",
+      "floor": 2,
+      "xyz": [
+        10.0,
+        7.2,
+        0.0
+      ],
+      "kind": "STAIRS"
+    },
+    {
+      "id": "F3-ST-A",
+      "floor": 3,
+      "xyz": [
+        12.0,
+        10.8,
+        0.0
+      ],
+      "kind": "STAIRS"
+    },
+    {
+      "id": "F3-D-304",
+      "floor": 3,
+      "xyz": [
+        20.0,
+        10.8,
+        2.0
+      ],
+      "kind": "DOOR",
+      "scene_node": "F3-R-304"
+    }
+  ],
+  "edges": [
+    {
+      "id": "E-ST-A",
+      "u": "F2-ST-A",
+      "v": "F3-ST-A",
+      "length_m": 6.5,
+      "bidirectional": true,
+      "accessible": false,
+      "width_m": 1.6,
+      "floor_change": 1,
+      "kind": "STAIRS",
+      "L_mean": 0.35
+    },
+    {
+      "id": "E-F3-1",
+      "u": "F3-ST-A",
+      "v": "F3-D-304",
+      "length_m": 8.2,
+      "bidirectional": true,
+      "accessible": true,
+      "width_m": 2.4,
+      "floor_change": 0,
+      "kind": "WALK",
+      "L_mean": 0.72
+    }
+  ]
+}

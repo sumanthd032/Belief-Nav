@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:PublicPlaceSet",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "PublicPlace": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_node": {
+          "minLength": 1,
+          "title": "Scene Node",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "aliases": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/SceneKind"
+        },
+        "categories": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "nav_node": {
+          "minLength": 1,
+          "title": "Nav Node",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene_node",
+        "name",
+        "kind",
+        "floor",
+        "nav_node"
+      ],
+      "title": "PublicPlace",
+      "type": "object"
+    },
+    "SceneKind": {
+      "enum": [
+        "FLOOR",
+        "AREA",
+        "ROOM",
+        "OBJECT",
+        "POI"
+      ],
+      "title": "SceneKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "places": {
+      "items": {
+        "$ref": "#/$defs/PublicPlace"
+      },
+      "title": "Places",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "places"
+  ],
+  "title": "PublicPlaceSet",
+  "type": "object"
+}

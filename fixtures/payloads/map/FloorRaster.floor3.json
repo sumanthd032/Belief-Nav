@@ -1,0 +1,9 @@
+{
+  "floor": 3,
+  "width_px": 800,
+  "height_px": 600,
+  "metres_per_px": 0.05,
+  "origin_x_m": -5.0,
+  "origin_z_m": -10.0,
+  "floor_y_m": 10.8
+}

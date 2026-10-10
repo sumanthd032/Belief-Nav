@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:NeedResponse",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "ConformalInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "qhat": {
+          "title": "Qhat",
+          "type": "number"
+        },
+        "set": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "need_class": {
+          "minLength": 1,
+          "title": "Need Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alpha",
+        "qhat",
+        "set",
+        "need_class"
+      ],
+      "title": "ConformalInfo",
+      "type": "object"
+    },
+    "NeedCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "scene_node": {
+          "minLength": 1,
+          "title": "Scene Node",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "s_semantic": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "S Semantic",
+          "type": "number"
+        },
+        "a_avail": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "A Avail",
+          "type": "number"
+        },
+        "p_satisfy": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Satisfy",
+          "type": "number"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "dist_m": {
+          "minimum": 0.0,
+          "title": "Dist M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "scene_node",
+        "name",
+        "floor",
+        "s_semantic",
+        "a_avail",
+        "p_satisfy",
+        "explanation",
+        "dist_m"
+      ],
+      "title": "NeedCandidate",
+      "type": "object"
+    },
+    "NeedPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "expected_cost_m": {
+          "minimum": 0.0,
+          "title": "Expected Cost M",
+          "type": "number"
+        },
+        "fallback": {
+          "minLength": 1,
+          "title": "Fallback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order",
+        "expected_cost_m",
+        "fallback"
+      ],
+      "title": "NeedPlan",
+      "type": "object"
+    },
+    "NeedStatus": {
+      "enum": [
+        "OK",
+        "CLARIFY",
+        "EMPTY"
+      ],
+      "title": "NeedStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/NeedStatus"
+    },
+    "clarifying_question": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarifying Question"
+    },
+    "options": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Options"
+    },
+    "candidates": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/NeedCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "conformal": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConformalInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NeedPlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "request_id",
+    "status"
+  ],
+  "title": "NeedResponse",
+  "type": "object"
+}

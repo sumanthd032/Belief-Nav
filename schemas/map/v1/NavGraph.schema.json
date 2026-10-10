@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:NavGraph",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "EdgeKind": {
+      "enum": [
+        "WALK",
+        "STAIRS",
+        "LIFT",
+        "RAMP"
+      ],
+      "title": "EdgeKind",
+      "type": "string"
+    },
+    "NavEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "u": {
+          "minLength": 1,
+          "title": "U",
+          "type": "string"
+        },
+        "v": {
+          "minLength": 1,
+          "title": "V",
+          "type": "string"
+        },
+        "length_m": {
+          "minimum": 0.0,
+          "title": "Length M",
+          "type": "number"
+        },
+        "bidirectional": {
+          "default": true,
+          "title": "Bidirectional",
+          "type": "boolean"
+        },
+        "accessible": {
+          "title": "Accessible",
+          "type": "boolean"
+        },
+        "width_m": {
+          "minimum": 0.0,
+          "title": "Width M",
+          "type": "number"
+        },
+        "floor_change": {
+          "title": "Floor Change",
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/EdgeKind"
+        },
+        "L_mean": {
+          "description": "mean localizability along the edge",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "L Mean",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "u",
+        "v",
+        "length_m",
+        "accessible",
+        "width_m",
+        "floor_change",
+        "kind",
+        "L_mean"
+      ],
+      "title": "NavEdge",
+      "type": "object"
+    },
+    "NavNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "xyz": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Xyz",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/NavNodeKind"
+        },
+        "scene_node": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scene Node"
+        }
+      },
+      "required": [
+        "id",
+        "floor",
+        "xyz",
+        "kind"
+      ],
+      "title": "NavNode",
+      "type": "object"
+    },
+    "NavNodeKind": {
+      "enum": [
+        "CORRIDOR",
+        "JUNCTION",
+        "DOOR",
+        "POI",
+        "STAIRS",
+        "LIFT",
+        "ENTRANCE"
+      ],
+      "title": "NavNodeKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "floors": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Floors",
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/NavNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/NavEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "floors",
+    "nodes",
+    "edges"
+  ],
+  "title": "NavGraph",
+  "type": "object"
+}

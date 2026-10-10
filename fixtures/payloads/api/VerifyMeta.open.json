@@ -1,0 +1,18 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334455",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "scene_node": "F1-R-XEROX",
+  "question_template": "OPEN",
+  "ocr": [
+    {
+      "text": "XEROX",
+      "conf": 0.97,
+      "box": [
+        100.0,
+        80.0,
+        220.0,
+        120.0
+      ]
+    }
+  ]
+}

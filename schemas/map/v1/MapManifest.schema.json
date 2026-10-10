@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:MapManifest",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "``manifest.json`` of the server map store.",
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "frame_convention": {
+      "default": "M: metres, right-handed, +y up, gravity -y",
+      "title": "Frame Convention",
+      "type": "string"
+    },
+    "floors": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Floors",
+      "type": "array"
+    },
+    "files": {
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "description": "relative path to sha256",
+      "title": "Files",
+      "type": "object"
+    },
+    "models": {
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "description": "model id to checkpoint sha256",
+      "title": "Models",
+      "type": "object"
+    },
+    "calibrators": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "calibrator name to version",
+      "title": "Calibrators",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "created_at",
+    "floors",
+    "files",
+    "models",
+    "calibrators"
+  ],
+  "title": "MapManifest",
+  "type": "object"
+}

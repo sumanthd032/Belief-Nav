@@ -1,0 +1,12 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334456",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "latency_ms": {
+    "retrieval": 11.0,
+    "matching": 60.3,
+    "pnp": 0.0,
+    "total": 93.1
+  },
+  "hypotheses": [],
+  "reason": "LOW_TEXTURE"
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:NeedRequest",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "BeliefPlace": {
+      "additionalProperties": false,
+      "description": "One belief component as the need service sees it: place and weight.",
+      "properties": {
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "place_node",
+        "floor",
+        "weight"
+      ],
+      "title": "BeliefPlace",
+      "type": "object"
+    },
+    "NeedConstraints": {
+      "additionalProperties": false,
+      "properties": {
+        "step_free": {
+          "default": false,
+          "title": "Step Free",
+          "type": "boolean"
+        },
+        "avoid_stairs": {
+          "default": false,
+          "title": "Avoid Stairs",
+          "type": "boolean"
+        }
+      },
+      "title": "NeedConstraints",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "lang": {
+      "default": "en",
+      "pattern": "^[a-z]{2}$",
+      "title": "Lang",
+      "type": "string"
+    },
+    "time_local": {
+      "format": "date-time",
+      "title": "Time Local",
+      "type": "string"
+    },
+    "belief": {
+      "items": {
+        "$ref": "#/$defs/BeliefPlace"
+      },
+      "title": "Belief",
+      "type": "array"
+    },
+    "constraints": {
+      "$ref": "#/$defs/NeedConstraints"
+    },
+    "alpha": {
+      "default": 0.1,
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+    },
+    "clarification_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification Answer"
+    }
+  },
+  "required": [
+    "request_id",
+    "session_id",
+    "map_version",
+    "text",
+    "time_local",
+    "belief"
+  ],
+  "title": "NeedRequest",
+  "type": "object"
+}

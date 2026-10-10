@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "calibrator_version": "cal-2026-10-11",
+  "ocr_eps_read": 0.05,
+  "ocr_eps_mis": 0.01,
+  "wifi_tau_db": 8.0,
+  "floor_answer_reliability": 0.93
+}

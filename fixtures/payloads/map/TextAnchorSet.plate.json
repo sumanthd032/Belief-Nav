@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "anchors": [
+    {
+      "id": "TA-0031",
+      "text_raw": "ISE - 304",
+      "text_norm": "ISE304",
+      "kind": "ROOM_CODE",
+      "floor": 3,
+      "xyz": [
+        19.6,
+        12.6,
+        2.1
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "n_obs": 12,
+      "legibility_m": 2.3,
+      "char_height_m": 0.025,
+      "ocr_conf": 0.95
+    }
+  ]
+}

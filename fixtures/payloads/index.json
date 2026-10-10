@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0.0",
+  "payloads": [
+    {
+      "file": "api/LocalizeMeta.full.json",
+      "family": "api",
+      "model": "LocalizeMeta"
+    },
+    {
+      "file": "api/LocalizeMeta.minimal.json",
+      "family": "api",
+      "model": "LocalizeMeta"
+    },
+    {
+      "file": "api/LocalizeResponse.two_floors.json",
+      "family": "api",
+      "model": "LocalizeResponse"
+    },
+    {
+      "file": "api/LocalizeResponse.empty.json",
+      "family": "api",
+      "model": "LocalizeResponse"
+    },
+    {
+      "file": "api/NeedRequest.printing.json",
+      "family": "api",
+      "model": "NeedRequest"
+    },
+    {
+      "file": "api/NeedResponse.ok.json",
+      "family": "api",
+      "model": "NeedResponse"
+    },
+    {
+      "file": "api/NeedResponse.clarify.json",
+      "family": "api",
+      "model": "NeedResponse"
+    },
+    {
+      "file": "api/VerifyMeta.open.json",
+      "family": "api",
+      "model": "VerifyMeta"
+    },
+    {
+      "file": "api/VerifyResponse.yes.json",
+      "family": "api",
+      "model": "VerifyResponse"
+    },
+    {
+      "file": "api/MapVersionConflict.default.json",
+      "family": "api",
+      "model": "MapVersionConflict"
+    },
+    {
+      "file": "api/HealthResponse.ok.json",
+      "family": "api",
+      "model": "HealthResponse"
+    },
+    {
+      "file": "belief/BeliefSummary.ambiguous.json",
+      "family": "belief",
+      "model": "BeliefSummary"
+    },
+    {
+      "file": "belief/BeliefSummary.committed.json",
+      "family": "belief",
+      "model": "BeliefSummary"
+    },
+    {
+      "file": "map/NavGraph.stairs.json",
+      "family": "map",
+      "model": "NavGraph"
+    },
+    {
+      "file": "map/SceneGraph.room.json",
+      "family": "map",
+      "model": "SceneGraph"
+    },
+    {
+      "file": "map/TextAnchorSet.plate.json",
+      "family": "map",
+      "model": "TextAnchorSet"
+    },
+    {
+      "file": "map/ViewSignatureSet.two_bins.json",
+      "family": "map",
+      "model": "ViewSignatureSet"
+    },
+    {
+      "file": "map/FloorRaster.floor3.json",
+      "family": "map",
+      "model": "FloorRaster"
+    },
+    {
+      "file": "map/PublicPlaceSet.xerox.json",
+      "family": "map",
+      "model": "PublicPlaceSet"
+    },
+    {
+      "file": "map/ClientCalibration.default.json",
+      "family": "map",
+      "model": "ClientCalibration"
+    },
+    {
+      "file": "map/MapManifest.default.json",
+      "family": "map",
+      "model": "MapManifest"
+    },
+    {
+      "file": "map/BundleManifest.default.json",
+      "family": "map",
+      "model": "BundleManifest"
+    },
+    {
+      "file": "eventlog/session.jsonl",
+      "family": "eventlog",
+      "model": "Event"
+    }
+  ]
+}

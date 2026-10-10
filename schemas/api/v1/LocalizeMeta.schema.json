@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:LocalizeMeta",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "Intrinsics": {
+      "additionalProperties": false,
+      "description": "Pinhole intrinsics rescaled to the sent image size.",
+      "properties": {
+        "fx": {
+          "title": "Fx",
+          "type": "number"
+        },
+        "fy": {
+          "title": "Fy",
+          "type": "number"
+        },
+        "cx": {
+          "title": "Cx",
+          "type": "number"
+        },
+        "cy": {
+          "title": "Cy",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "integer"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fx",
+        "fy",
+        "cx",
+        "cy",
+        "w",
+        "h"
+      ],
+      "title": "Intrinsics",
+      "type": "object"
+    },
+    "LocalizePrior": {
+      "additionalProperties": false,
+      "properties": {
+        "floors": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Floors",
+          "type": "array"
+        },
+        "places": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Places",
+          "type": "array"
+        }
+      },
+      "title": "LocalizePrior",
+      "type": "object"
+    },
+    "OcrString": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "conf": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Conf",
+          "type": "number"
+        },
+        "box": {
+          "description": "x0, y0, x1, y1 in pixels",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Box",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "conf",
+        "box"
+      ],
+      "title": "OcrString",
+      "type": "object"
+    },
+    "Priority": {
+      "enum": [
+        "NORMAL",
+        "ACTIVE",
+        "COLD"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "WifiObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "bssid_hash": {
+          "minLength": 1,
+          "title": "Bssid Hash",
+          "type": "string"
+        },
+        "rssi": {
+          "title": "Rssi",
+          "type": "number"
+        },
+        "freq": {
+          "description": "MHz",
+          "exclusiveMinimum": 0,
+          "title": "Freq",
+          "type": "integer"
+        },
+        "age_ms": {
+          "minimum": 0,
+          "title": "Age Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bssid_hash",
+        "rssi",
+        "freq",
+        "age_ms"
+      ],
+      "title": "WifiObservation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "JSON part of ``POST /v1/localize``.",
+  "properties": {
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "device_id": {
+      "minLength": 1,
+      "title": "Device Id",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "priority": {
+      "$ref": "#/$defs/Priority"
+    },
+    "t_ns": {
+      "description": "ARCore frame timestamp of the sent image",
+      "title": "T Ns",
+      "type": "integer"
+    },
+    "intrinsics": {
+      "$ref": "#/$defs/Intrinsics"
+    },
+    "T_A_Cgl": {
+      "description": "ARCore camera pose at t_ns",
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 16,
+      "minItems": 16,
+      "title": "T A Cgl",
+      "type": "array"
+    },
+    "gravity_Cgl": {
+      "description": "unit gravity in the C_gl camera frame",
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Gravity Cgl",
+      "type": "array"
+    },
+    "ocr": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OcrString"
+      },
+      "title": "Ocr",
+      "type": "array"
+    },
+    "wifi": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/WifiObservation"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wifi"
+    },
+    "prior": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LocalizePrior"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "previous_request_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Request Id"
+    }
+  },
+  "required": [
+    "map_version",
+    "device_id",
+    "request_id",
+    "priority",
+    "t_ns",
+    "intrinsics",
+    "T_A_Cgl",
+    "gravity_Cgl"
+  ],
+  "title": "LocalizeMeta",
+  "type": "object"
+}

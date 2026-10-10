@@ -106,6 +106,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0035 | Step 1 pushes after the CI sub-task and at close | Decision | Minor | 1 | Accepted |
 | D-0036 | Kotlin JVM build conventions | Decision | Minor | 1 | Accepted |
 | D-0037 | Config objects, their hash and the `core-contracts` module | Decision | Minor | 1 | Accepted |
+| D-0038 | Data contracts: JSON style, field changes and cross-language tests | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -787,6 +788,32 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** One module for everything shared across languages keeps the parity tests in one place and gives the replay runner a single dependency. The bit-level float form removes every formatting difference, so the same config gives the same hash in both languages. Values without a spec source would be guesses.
 **Consequences.** A parity test failed on purpose when one Kotlin default was changed (checked by hand). Adding a phone-side field means editing both languages and regenerating the defaults file in the same commit.
 **Affects.** `server/beliefnav_core/config/`, `apps/android/core-contracts/`, `fixtures/config/`, `ARCHITECTURE.md` (§4.1, §11), `docs/06 §1`.
+
+### D-0038: Data contracts: JSON style, field changes and cross-language tests
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (S1.6) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S1.6 turns the data models of `docs/06 §2`, the map products of `docs/08 §5 to §9` and the event log of `ARCHITECTURE.md §7.4` into Pydantic models, JSON Schemas and Kotlin models. Writing them out exposed a few gaps and ambiguities in the spec.
+**Options considered.**
+1. JSON style details (nulls, defaults, enum spelling, matrix layout, unknown fields): several combinations; what matters is that both languages follow one.
+2. Kotlin field names: a snake_case naming strategy (experimental API, unclear interplay with explicit names such as `T_A_Cgl`) or an explicit `@SerialName` on every multi-word field.
+3. The OpenAPI document: generate it now from a stub FastAPI app, or when the real app exists.
+**Decision.**
+- JSON style: snake_case keys; frame-named matrices keep their spec names (`T_A_Cgl`, `T_M_Ccv`, `T_M_A`, `L_mean`); upper-case enum strings; every matrix flattened row by row (so `Gaussian4.cov` is 16 numbers, not 4x4); optional fields left out when empty; fields with defaults always written; unknown fields rejected on both sides. Kotlin uses explicit `@SerialName`.
+- Field changes to `docs/06 §2`: `gravity_C` becomes `gravity_Cgl` (the frame is now explicit); `conformal.class` becomes `need_class` (`class` is a keyword in both languages); `request_id` added to the need and verify messages (the server request log needs it); `previous_request_id` added to `LocalizeMeta` (`docs/06 §3.3` already sends it); `LocalizeResponse.reason` (`LOW_TEXTURE`, `NO_OVERLAP`) required when no hypothesis is returned; `conformal` and `plan` present when the need status is `OK`; the need request carries the belief as a list of places, floors and weights. Text anchors also carry `kind` and `char_height_m` from `docs/08 §5` and `docs/07 §3.4a`.
+- Models added beyond `docs/06 §2`: `MapVersionConflict` (HTTP 409 body), `HealthResponse`, `FloorRaster`, `PublicPlaceSet`, `ClientCalibration`, `MapManifest`, `BundleManifest`, `ViewSignatureSet` (logical JSON form of the binary bundle file), and 15 event types including `clock_pair` (for `ClockMap`), `ground_truth` (simulated or surveyed sessions only) and `belief` (traces written by the replay runner).
+- Validators encode the invariants: hypotheses sorted by `p_correct`, at most 5 per response and 6 per belief (taken from the configs), nav-graph edges referencing existing nodes with a matching `floor_change`, descriptors of the declared length, event logs that start with `session_start` and never go back in time.
+- Tests: Python validates every example payload against its exported JSON Schema and round-trips it; Kotlin decodes every payload and writes back an equal JSON tree. Stale schemas or payloads fail the Python tests.
+- The OpenAPI document is generated from the FastAPI app in Step 9.
+**Reasons.** One explicit style removes the usual cross-language mismatches (null against absent, `1e-05` against `1.0E-5`, nested against flat matrices). Explicit Kotlin names avoid an experimental API. A stub OpenAPI app now would duplicate endpoint definitions that Step 9 writes for real.
+**Consequences.** Renaming a JSON key in one language fails the round-trip test (checked by hand with `L_mean`). Strict unknown-field rejection means the phone and server must be updated together; Step 4 and Step 9 may relax this for runtime tolerance if needed, with a new entry here.
+**Affects.** `docs/06 §2` and §3.4, `ARCHITECTURE.md §4.4`, `server/beliefnav_core/schemas/`, `apps/android/core-contracts/`, `schemas/`, `fixtures/payloads/`.
 
 ---
 

@@ -1,0 +1,26 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334457",
+  "session_id": "s-20261011-01",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "text": "I need to print my assignment",
+  "lang": "en",
+  "time_local": "2026-10-12T10:15:00+05:30",
+  "belief": [
+    {
+      "place_node": "F3-C-07",
+      "floor": 3,
+      "weight": 0.66
+    },
+    {
+      "place_node": "F2-C-07",
+      "floor": 2,
+      "weight": 0.34
+    }
+  ],
+  "constraints": {
+    "step_free": true,
+    "avoid_stairs": false
+  },
+  "alpha": 0.1,
+  "clarification_answer": "black and white"
+}

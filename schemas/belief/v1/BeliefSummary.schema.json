@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:belief:v1:BeliefSummary",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "Gaussian4": {
+      "additionalProperties": false,
+      "properties": {
+        "mean": {
+          "$ref": "#/$defs/Pose4"
+        },
+        "cov": {
+          "description": "4x4 covariance, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "Cov",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mean",
+        "cov"
+      ],
+      "title": "Gaussian4",
+      "type": "object"
+    },
+    "Hypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "comp": {
+          "$ref": "#/$defs/Gaussian4"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "born_ts": {
+          "title": "Born Ts",
+          "type": "integer"
+        },
+        "last_support_ts": {
+          "title": "Last Support Ts",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/HypothesisSource"
+        }
+      },
+      "required": [
+        "id",
+        "comp",
+        "weight",
+        "floor",
+        "place_node",
+        "born_ts",
+        "last_support_ts",
+        "source"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
+    "HypothesisSource": {
+      "enum": [
+        "SERVER",
+        "LIFT_REINIT",
+        "USER_TAP"
+      ],
+      "title": "HypothesisSource",
+      "type": "string"
+    },
+    "IntegrityFlag": {
+      "enum": [
+        "OK",
+        "AMBIGUOUS",
+        "DEGRADED",
+        "LOST"
+      ],
+      "title": "IntegrityFlag",
+      "type": "string"
+    },
+    "Pose4": {
+      "additionalProperties": false,
+      "description": "4-DoF ``T_{M<-A}``: translation in metres and yaw in radians.",
+      "properties": {
+        "tx": {
+          "title": "Tx",
+          "type": "number"
+        },
+        "ty": {
+          "title": "Ty",
+          "type": "number"
+        },
+        "tz": {
+          "title": "Tz",
+          "type": "number"
+        },
+        "yaw": {
+          "title": "Yaw",
+          "type": "number"
+        }
+      },
+      "required": [
+        "tx",
+        "ty",
+        "tz",
+        "yaw"
+      ],
+      "title": "Pose4",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "hypotheses": {
+      "items": {
+        "$ref": "#/$defs/Hypothesis"
+      },
+      "maxItems": 6,
+      "title": "Hypotheses",
+      "type": "array"
+    },
+    "entropy_bits": {
+      "minimum": 0.0,
+      "title": "Entropy Bits",
+      "type": "number"
+    },
+    "committed": {
+      "title": "Committed",
+      "type": "boolean"
+    },
+    "committed_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Committed Id"
+    },
+    "integrity_flag": {
+      "$ref": "#/$defs/IntegrityFlag"
+    }
+  },
+  "required": [
+    "hypotheses",
+    "entropy_bits",
+    "committed",
+    "integrity_flag"
+  ],
+  "title": "BeliefSummary",
+  "type": "object"
+}

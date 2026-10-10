@@ -49,9 +49,11 @@ Belief-Nav/
 ## 2. Data models
 
 ### 2.1 Pose and belief (shared)
+The models below are implemented in `beliefnav_core.schemas` (Python) and `core-contracts` (Kotlin), exported as JSON Schemas to `schemas/`, and checked on both sides against the example payloads in `fixtures/payloads`. JSON style: snake_case keys (frame-named matrices keep their names, such as `T_A_Cgl`), upper-case enum strings, matrices flattened row by row, optional fields left out when empty, unknown fields rejected.
+
 ```text
 Pose4  { tx, ty, tz: f64, yaw: f64 }                     # T_{M←A}, +y up
-Gaussian4 { mean: Pose4, cov: f64[4][4] }
+Gaussian4 { mean: Pose4, cov: f64[16] }                 # 4x4, row by row
 Hypothesis { id: u32, comp: Gaussian4, weight: f64, floor: i32, place_node: str,
              born_ts: i64, last_support_ts: i64, source: enum{SERVER, LIFT_REINIT, USER_TAP} }
 BeliefSummary { hypotheses: [Hypothesis] (≤6), entropy_bits: f64, committed: bool,
@@ -68,10 +70,11 @@ LocalizeRequest (multipart):
     t_ns: i64,                       # ARCore Frame timestamp
     intrinsics: {fx, fy, cx, cy, w, h},     # rescaled to the sent image size
     T_A_Cgl: f64[16],                # ARCore camera pose at t_ns (row-major)
-    gravity_C: f64[3],               # gravity direction in camera frame (from T_A_Cgl)
+    gravity_Cgl: f64[3],             # unit gravity in the C_gl camera frame (from T_A_Cgl)
     ocr: [{text, conf, box:[x0,y0,x1,y1]}],   # optional, on-device
     wifi: [{bssid_hash, rssi, freq, age_ms}]?,   # optional
-    prior: { floors: [i32], places: [str] }?     # optional restriction from belief
+    prior: { floors: [i32], places: [str] }?,    # optional restriction from belief
+    previous_request_id: uuid?       # previous fix, for the VIO-consistency score (§3.3)
   }
 
 LocalizeResponse:
@@ -79,7 +82,8 @@ LocalizeResponse:
     hypotheses: [ {
         T_M_Ccv: f64[16], cov6: f64[36], floor: i32, place_node: str,
         inliers: i32, inlier_ratio: f64, retrieval_sim: f64, alias_margin: f64,
-        reproj_px: f64, p_correct: f64 } ]  (≤5, sorted by p_correct) }
+        reproj_px: f64, p_correct: f64 } ]  (≤5, sorted by p_correct),
+    reason: enum{LOW_TEXTURE, NO_OVERLAP}? }   # given when hypotheses is empty (§3.4)
 ```
 
 ### 2.3 Scene graph node (server; public subset ships in the bundle)
@@ -105,21 +109,22 @@ NavEdge { id, u, v, length_m, bidirectional: bool, accessible: bool, width_m: f6
 
 ### 2.5 Need request / response
 ```text
-NeedRequest  { map_version, text, lang: "en"|"kn"|..., time_local: iso8601,
-               belief: BeliefSummary (places+weights only), constraints: {step_free: bool, avoid_stairs: bool},
+NeedRequest  { request_id: uuid, map_version, text, lang: "en"|"kn"|..., time_local: iso8601,
+               belief: [{place_node, floor, weight}] (the belief's places and weights), constraints: {step_free: bool, avoid_stairs: bool},
                alpha: f64 = 0.1, clarification_answer: str? , session_id }
 NeedResponse { status: enum{OK, CLARIFY, EMPTY},
                clarifying_question: str?, options: [str]?,
                candidates: [{ scene_node, name, floor, s_semantic, a_avail, p_satisfy,
                               explanation, dist_m }],
-               conformal: { alpha, qhat, set: [scene_node], class: str },
-               plan: { order: [scene_node], expected_cost_m, fallback: scene_node } }
+               conformal: { alpha, qhat, set: [scene_node], need_class: str }?,   # present when status = OK
+               plan: { order: [scene_node], expected_cost_m, fallback: scene_node }?,   # present when status = OK
+               request_id: uuid }
 ```
 
 ### 2.6 Verification
 ```text
-VerifyRequest  { map_version, scene_node, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}, image: JPEG, ocr: [...] }
-VerifyResponse { p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str }
+VerifyRequest  { request_id: uuid, map_version, scene_node, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}, image: JPEG, ocr: [...] }
+VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str }
 ```
 
 ---
@@ -147,7 +152,7 @@ Load for the active map version: the global descriptor matrix (`[K×D]` fp16 on 
 - **Low-texture fallback** (triggered when the best cluster has < 30 inliers and the belief is ambiguous): dense matching with **RoMa v2** (MIT) against the top-3 keyframes. Matches are lifted to 3D through stored mapping depth (confident ARCore depth, or COLMAP MVS depth computed offline only for low-texture segments; docs/08) and fed to the same gravity-checked PnP. Expected cost is +0.3-0.6 s. Line features (LIMAP/UPAL class) are an optional second fallback. *Evidence:* on InLoc, RoMa v2 reaches 94.4% at 1 m on DUC1, against 79-86% for sparse SP+LG.
 
 ### 3.4 Edge cases
-- No cluster has ≥ 15 inliers even after the fallback: return an empty list with `reason = "low_texture" | "no_overlap"`. The phone then down-weights per `p_D` (docs/07 §3.3) and may trigger an active prompt.
+- No cluster has ≥ 15 inliers even after the fallback: return an empty list with `reason` set to `LOW_TEXTURE` or `NO_OVERLAP`. The phone then down-weights per `p_D` (docs/07 §3.3) and may trigger an active prompt.
 - `map_version` mismatch: HTTP 409 with the current version. The app downloads the new bundle before continuing.
 
 ---

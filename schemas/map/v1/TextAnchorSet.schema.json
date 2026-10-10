@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:TextAnchorSet",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "TextAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "text_raw": {
+          "title": "Text Raw",
+          "type": "string"
+        },
+        "text_norm": {
+          "title": "Text Norm",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/TextKind"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "xyz": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Xyz",
+          "type": "array"
+        },
+        "normal": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Normal",
+          "type": "array"
+        },
+        "n_obs": {
+          "minimum": 1,
+          "title": "N Obs",
+          "type": "integer"
+        },
+        "legibility_m": {
+          "minimum": 0.0,
+          "title": "Legibility M",
+          "type": "number"
+        },
+        "char_height_m": {
+          "minimum": 0.0,
+          "title": "Char Height M",
+          "type": "number"
+        },
+        "ocr_conf": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Ocr Conf",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "text_raw",
+        "text_norm",
+        "kind",
+        "floor",
+        "xyz",
+        "normal",
+        "n_obs",
+        "legibility_m",
+        "char_height_m",
+        "ocr_conf"
+      ],
+      "title": "TextAnchor",
+      "type": "object"
+    },
+    "TextKind": {
+      "enum": [
+        "ROOM_CODE",
+        "NAME",
+        "GENERIC"
+      ],
+      "title": "TextKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "anchors": {
+      "items": {
+        "$ref": "#/$defs/TextAnchor"
+      },
+      "title": "Anchors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "anchors"
+  ],
+  "title": "TextAnchorSet",
+  "type": "object"
+}

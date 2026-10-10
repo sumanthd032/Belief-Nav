@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "heading_bins": 8,
+  "descriptor_dim": 4,
+  "signatures": [
+    {
+      "node": "F3-C-07",
+      "bin": 2,
+      "descriptor": [
+        12,
+        -7,
+        127,
+        -128
+      ],
+      "localizability": 0.83,
+      "alias_score": 0.91,
+      "text_ids": [
+        "TA-0031"
+      ],
+      "n_points": 412
+    },
+    {
+      "node": "F3-C-07",
+      "bin": 3,
+      "descriptor": [
+        0,
+        0,
+        5,
+        -5
+      ],
+      "localizability": 0.12,
+      "alias_score": 0.97,
+      "text_ids": [],
+      "n_points": 35
+    }
+  ]
+}

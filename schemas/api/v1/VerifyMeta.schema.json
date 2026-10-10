@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:VerifyMeta",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "OcrString": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "conf": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Conf",
+          "type": "number"
+        },
+        "box": {
+          "description": "x0, y0, x1, y1 in pixels",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Box",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "conf",
+        "box"
+      ],
+      "title": "OcrString",
+      "type": "object"
+    },
+    "QuestionTemplate": {
+      "enum": [
+        "OPEN",
+        "PRESENT",
+        "WORKING",
+        "FREE_SEAT"
+      ],
+      "title": "QuestionTemplate",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "JSON part of ``POST /v1/verify``.",
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "scene_node": {
+      "minLength": 1,
+      "title": "Scene Node",
+      "type": "string"
+    },
+    "question_template": {
+      "$ref": "#/$defs/QuestionTemplate"
+    },
+    "ocr": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OcrString"
+      },
+      "title": "Ocr",
+      "type": "array"
+    }
+  },
+  "required": [
+    "request_id",
+    "map_version",
+    "scene_node",
+    "question_template"
+  ],
+  "title": "VerifyMeta",
+  "type": "object"
+}
