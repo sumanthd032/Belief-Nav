@@ -1,0 +1,647 @@
+# BeliefNav: Decision Log
+
+This file records every decision, large or small, every change of plan, and a report for every step. It is the memory of the project: anyone should be able to read it and understand why the system is the way it is.
+
+---
+
+## How to use this file
+
+**One ID sequence.** Every entry has an ID `D-NNNN`, in the order it was written. IDs are never reused or renumbered. Specs and code cite them (for example "see D-0016").
+
+**Three entry types.**
+| Type | When it is written |
+|---|---|
+| **Decision** | A choice between options: a design choice, a technology, a parameter policy, a process rule |
+| **Plan change** | The order, scope or content of the steps changes, or a step's outcome changes what comes later |
+| **Step report** | At the close of every step (written by `/step-close`) |
+
+**Size.** *Major* entries change the architecture, a claim, a step or a team commitment. *Minor* entries are local choices worth remembering (a library, a default value, a naming rule).
+
+**Status values.** `Proposed` (waiting for the team), `Accepted`, `Superseded by D-NNNN`, `Rejected`. An accepted entry is never edited to say something different; a new entry supersedes it and the old status line is updated.
+
+**Decided by.** `Team` (a team member decided), `Claude` (a technical default chosen by Claude and reported to the team), or `Claude, approved by team`.
+
+**Writing rule.** Entries describe the options neutrally. The main documents (`PROJECT.md`, `ARCHITECTURE.md`, the specs) always describe the current design directly; history lives only here.
+
+### Template: decision or plan change
+```
+### D-NNNN: <short title>
+| Field | Value |
+|---|---|
+| Date | YYYY-MM-DD |
+| Step | N (or "Design" for founding decisions) |
+| Type | Decision / Plan change |
+| Size | Major / Minor |
+| Status | Proposed / Accepted / Superseded by D-NNNN / Rejected |
+| Decided by | Team / Claude / Claude, approved by team |
+
+**Context.** What problem or question led to this.
+**Options considered.** Each option with its main trade-off.
+**Decision.** What was chosen, stated so it can be checked.
+**Reasons.** Why this option over the others.
+**Consequences.** What follows: work, risks, limits.
+**Affects.** Files, specs, steps.
+```
+
+### Template: step report
+```
+### D-NNNN: Step N report: <step title>
+| Field | Value |
+|---|---|
+| Dates | started YYYY-MM-DD, closed YYYY-MM-DD |
+| Step | N |
+| Type | Step report |
+| Machine | ... |
+
+**Planned versus done.** Sub-task by sub-task.
+**What was built.** Files, modules, commits (short hashes).
+**Tests and results.** Acceptance tests run, with numbers and links to EXPERIMENTS.md.
+**Problems met and how they were solved.**
+**System state.** sysmon summary, disk, versions installed.
+**Decisions taken during the step.** Links to D-entries.
+**Review and analysis.** What we learned; what it changes in later steps.
+**Open questions for the team.**
+```
+
+---
+
+## Index
+
+| ID | Title | Type | Size | Step | Status |
+|---|---|---|---|---|---|
+| D-0001 | ARCore is the only on-device tracker | Decision | Major | Design | Accepted |
+| D-0002 | Maps are built by SfM on learned features with ARCore priors | Decision | Major | Design | Accepted |
+| D-0003 | Heavy vision and language run on a GPU server | Decision | Major | Design | Accepted |
+| D-0004 | Gravity-aware 4-DoF alignment with gating and rate-limited rendering | Decision | Major | Design | Accepted |
+| D-0005 | Localization is a multi-hypothesis belief with a floor variable | Decision | Major | Design | Accepted |
+| D-0006 | No dependence on a barometer | Decision | Major | Design | Accepted |
+| D-0007 | Low texture is handled by dense matches lifted to 3D, plus prompts | Decision | Minor | Design | Accepted |
+| D-0008 | Retrieval model: MegaLoc | Decision | Minor | Design | Accepted |
+| D-0009 | Needs are grounded with conformal search sets from a local model | Decision | Major | Design | Accepted |
+| D-0010 | Destination choice is an expected-cost search with certified verification | Decision | Major | Design | Accepted |
+| D-0011 | Turn-aware routing on the line graph, path-based off-route detection | Decision | Minor | Design | Accepted |
+| D-0012 | Native Android (Kotlin) with SceneView/Filament | Decision | Major | Design | Accepted |
+| D-0013 | Licence policy for the deployable stack | Decision | Minor | Design | Accepted, relaxed during development by D-0027 |
+| D-0014 | Images are not retained by default | Decision | Major | Design | Accepted |
+| D-0015 | A remote Windows workstation running the stack in WSL2 | Decision | Major | Design | Accepted as fallback candidate (see D-0026) |
+| D-0016 | One vision-language model serves language and vision | Decision | Major | Design | Accepted |
+| D-0017 | Implementation lives in its own repository | Decision | Major | 0 | Accepted |
+| D-0018 | Work is organised as Step 0 plus fifteen steps, each with a review | Plan change | Major | 0 | Accepted |
+| D-0019 | One decision log with step reports | Decision | Minor | 0 | Accepted |
+| D-0020 | Writing and commit rules are enforced by tools | Decision | Minor | 0 | Accepted |
+| D-0021 | English interface, ready for Kannada | Decision | Minor | 0 | Accepted |
+| D-0022 | One interface for everyone, with low-vision and wheelchair modes | Decision | Major | 0 | Accepted |
+| D-0023 | Phone-side algorithms are pure Kotlin/JVM modules with a replay runner | Decision | Major | 0 | Accepted |
+| D-0024 | Map Studio is the web app of the build stage | Decision | Minor | 0 | Accepted |
+| D-0025 | Logo and brand colours | Decision | Minor | 0 | Proposed |
+| D-0026 | The GPU server is chosen at Step 5; Steps 1 to 4 need no server | Plan change | Major | 0 | Accepted |
+| D-0027 | Licences are not a constraint during development | Decision | Minor | 0 | Accepted |
+| D-0028 | Approvals and ethics are arranged by the team later | Plan change | Minor | 0 | Accepted |
+| D-0029 | Claude pauses only at the start and close of each step | Decision | Minor | 0 | Accepted |
+
+---
+
+## Founding design decisions
+
+These decisions were made during the design and feasibility work recorded in the research archive (`BeliefNav-research`). They are restated here in the log format and carry their original numbers.
+
+### D-0001: ARCore is the only on-device tracker
+| Field | Value |
+|---|---|
+| Date | Design phase (before 2026-10-11) |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** AR guidance needs continuous, low-latency 6-DoF tracking on a mid-range Android phone (Galaxy A56).
+**Options considered.**
+1. ARCore alone, with global localization estimating only the map-to-AR transform.
+2. A second SLAM system (for example ORB-SLAM3 through JNI) running next to ARCore. ARCore owns the camera during a session, so other code gets only its CPU image or the restricted shared-camera path; two visual-inertial estimators double CPU and battery load; Android does not expose the IMU-camera synchronization and rolling-shutter details such a system needs; and two estimators produce two unrelated world frames.
+3. Cloud-only tracking. Round-trip latency is too high for continuous AR.
+**Decision.** ARCore provides all continuous tracking, gravity, intrinsics and depth. Global localization estimates only the 4-DoF transform `T_{M<-A}` (`docs/07 §2`).
+**Reasons.** It is factory-calibrated per device and rolling-shutter aware, and a single tracker avoids contention.
+**Consequences.** No native SLAM on the phone. The map-to-AR filter becomes the critical component; ARCore drift and re-anchoring are handled in the filter design.
+**Affects.** `docs/05`, `docs/06 §6`, `docs/07 §2`; Steps 2, 4, 10.
+
+### D-0002: Maps are built by SfM on learned features with ARCore priors
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Online localization matches learned local features to the map, so the map needs 3D points for those same features.
+**Options considered.**
+1. ARCore-recorded sessions, MegaLoc retrieval pairs, ALIKED and LightGlue matches, COLMAP 4.x pose-prior or global mapper, then Sim(3) and gravity alignment to ARCore.
+2. SLAM-built maps with ORB features and learned features attached afterwards: learned keypoints sit at other pixels and would have no 3D points.
+3. Visual-inertial SLAM directly on raw phone video and IMU: synchronization, rolling shutter and initialization problems on hand-held data.
+4. Appearance-only map merging: merges look-alike floors.
+5. Feed-forward 3D models (VGGT, MASt3R, MapAnything): kept as baselines only.
+**Decision.** Option 1, with pairs gated by ARCore priors and operator floor labels.
+**Reasons.** Every keypoint used online has a 3D point; false floor merges are prevented by construction.
+**Consequences.** Reconstruction is a batch job of hours.
+**Affects.** `docs/08 §4`; Step 7.
+
+### D-0003: Heavy vision and language run on a GPU server
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Retrieval, matching against several candidates, PnP and model inference are too heavy for a phone in real time.
+**Options considered.**
+1. A GPU server for retrieval, matching, PnP and model work; the phone does tracking, OCR, the belief filter, decisions and rendering.
+2. Everything on the phone: seconds per query, heavy battery drain, and LightGlue's ONNX export runs all layers without early exit.
+3. A public cloud: more latency and privacy exposure.
+**Decision.** Option 1, connected over Tailscale.
+**Reasons.** Meets latency budgets and keeps the phone's added load small (`docs/17 §3`).
+**Consequences.** Network dependence with a defined degraded offline mode. "Zero infrastructure" means zero building-installed hardware.
+**Affects.** `docs/05`, `ARCHITECTURE.md §2`; Steps 5, 9.
+
+### D-0004: Gravity-aware 4-DoF alignment with gating and rate-limited rendering
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Map fixes are noisy, delayed (0.2 to 0.4 s) and sometimes wrong.
+**Options considered.**
+1. A 4-DoF EKF on translation and yaw with timestamp-matched measurements, a gravity-consistency gate, a Mahalanobis gate and rate-limited corrections for rendering.
+2. A single-frame 6-DoF transform from one fix: noise tilts the AR world and one outlier moves all content.
+3. Using the current ARCore pose instead of the pose of the query frame: a latency error.
+4. Low-pass filtering projected screen positions: world-locked content lags, and correction jumps are not addressed.
+**Decision.** Option 1.
+**Reasons.** Stable AR; outliers cannot move content.
+**Consequences.** The filter must be tested on synthetic drift and outliers (Step 2) and on device (Step 10).
+**Affects.** `docs/07 §2`; Steps 2, 10.
+
+### D-0005: Localization is a multi-hypothesis belief with a floor variable
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** In look-alike multi-floor buildings the single best visual fix can be confidently wrong (pooled-floor retrieval Recall@1 drops to 58 to 66 percent).
+**Options considered.**
+1. A Gaussian-mixture belief of at most six components, updated by calibrated server hypotheses that always include other floors' best candidates, plus text, Wi-Fi and motion evidence, with a calibrated fused posterior and an integrity-gated commit.
+2. Trust the best fix: confidently wrong floors.
+3. Hard radio gating: worse than soft side information.
+4. A naive product of cue likelihoods: over-confident because the cues are correlated.
+**Decision.** Option 1 (`docs/07 §3`).
+**Reasons.** Enables integrity metrics, prompts and robust guidance; it is the basis of C1.
+**Consequences.** More complex app logic, tested with replays.
+**Affects.** `docs/07 §3`; Steps 2, 11.
+
+### D-0006: No dependence on a barometer
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The Galaxy A56, like many mid-range phones sold in India, has no barometer.
+**Options considered.** Require a barometer (excludes the team's phone and many users); or use other floor evidence.
+**Decision.** Floor evidence comes from scene text, Wi-Fi, motion events, active prompts and an optional one-tap confirmation. A barometer, if present, is only an ablation cue.
+**Reasons.** Wider applicability and a stronger research claim.
+**Consequences.** Floor changes must be detected from ARCore height and acceleration patterns.
+**Affects.** `docs/07 §3.4`; Steps 2, 11.
+
+### D-0007: Low texture is handled by dense matches lifted to 3D, plus prompts
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Plain corridors give few sparse inliers.
+**Options considered.** RoMa v2 dense matching lifted to 3D through stored depth; detector-free 2D-2D matching without depth (cannot give a PnP pose because map pixels lack 3D coordinates).
+**Decision.** Fall back to RoMa v2 against the top three keyframes with stored mapping depth; line features optional; prompts when ambiguity remains.
+**Reasons.** Pose recovery in low texture at an extra 0.3 to 0.6 s only when needed.
+**Consequences.** Mapping must store depth for low-texture segments.
+**Affects.** `docs/06 §3.3`; Steps 7, 9.
+
+### D-0008: Retrieval model: MegaLoc
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Retrieval quality indoors drives both mapping pairs and online search.
+**Options considered.** MegaLoc (DINOv2-based); NetVLAD (much weaker indoors, needs full resolution); SALAD (code under GPL-3.0); BoQ, AnyLoc, EigenPlaces as ablations.
+**Decision.** MegaLoc, with the others as ablations. The final choice is confirmed by the benchmark in Step 9 (P3.4).
+**Reasons.** Best published indoor numbers.
+**Consequences.** A recorded benchmark in Step 9.
+**Affects.** `docs/08 §4.2`; Steps 5, 7, 9.
+
+### D-0009: Needs are grounded with conformal search sets from a local model
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Needs are open-ended, map to several places, and the system must know when it is unsure.
+**Options considered.**
+1. Retrieval, local open-weight model yes/no log-prob scoring, logistic calibrator, Mondrian split conformal with set-valued truth, tuned for walking cost, with clarification for large sets.
+2. A keyword dictionary with a fixed category classifier: cannot express composite needs; no uncertainty.
+3. Model top-1: no guarantee.
+4. Fixed top-k retrieval: uncalibrated.
+5. A paid API without log-probs: sampling-based conformal methods remain possible.
+**Decision.** Option 1 (`docs/07 §5`).
+**Reasons.** A statistical guarantee with exact, cheap log-probs and no paid API.
+**Consequences.** Needs a calibration dataset (NeedQA, itself contribution C5). Prompt templates are versioned.
+**Affects.** `docs/07 §5`; Steps 3, 12, 13.
+
+### D-0010: Destination choice is an expected-cost search with certified verification
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Needs usually have several uncertain options.
+**Options considered.** Exact DP over visit orders with a measured verifier, Bayes updates, replanning and Learn-then-Test certification of the whole loop; a top-3 list for the user to choose (no backup plan); greedy nearest-first or most-likely-first (kept as baselines).
+**Decision.** The DP for up to 12 candidates, with verification and certification (`docs/07 §6`).
+**Reasons.** Clear, testable behaviour with a stated outcome guarantee.
+**Consequences.** The verifier's sensitivity and specificity must be measured on labelled frames.
+**Affects.** `docs/07 §6`; Steps 3, 12.
+
+### D-0011: Turn-aware routing on the line graph, path-based off-route detection
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Instructions with fewer turns are easier to follow; off-route detection must not fire at junctions.
+**Options considered.** A* over directed-edge states with turn, floor-change, accessibility and optional reliability costs; per-edge Dijkstra (cannot price turns); "nearest anchor not on the route" off-route detection (spurious reroutes near junctions).
+**Decision.** Line-graph A* and cross-track/along-track off-route detection with hysteresis.
+**Reasons.** Correct turn pricing and stable off-route behaviour.
+**Consequences.** None beyond the routing module.
+**Affects.** `docs/07 §7`; Steps 2, 10.
+
+### D-0012: Native Android (Kotlin) with SceneView/Filament
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The app needs low-level ARCore access (camera configs, CPU images, timestamps, Recording API) and a custom belief and decision loop.
+**Options considered.** Kotlin with the ARCore SDK, Jetpack Compose and SceneView; Unity AR Foundation (cross-platform, but less direct control over ARCore timing and camera configuration; iOS is out of scope anyway).
+**Decision.** Kotlin, ARCore SDK, Jetpack Compose, SceneView (Filament). If SceneView proves unstable on the device, fall back to the ARCore OpenGL sample renderer.
+**Reasons.** Direct control of timing-critical code and simpler debugging.
+**Consequences.** Android only.
+**Affects.** `docs/05 §6`; Steps 4, 10.
+
+### D-0013: Licence policy for the deployable stack
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted, relaxed during development by D-0027 |
+| Decided by | Team |
+
+**Context.** A released app and server should not depend on non-commercial or copyleft components.
+**Options considered.** Permissive components only in the deployable stack; or any component.
+**Decision.** The deployable app and server use permissive components (ALIKED BSD-3, LightGlue Apache-2.0, MegaLoc MIT, RoMa v2 MIT, COLMAP BSD, docTR Apache-2.0, OWLv2 or Florence-2). Non-commercial models (SuperPoint/SuperGlue weights, MASt3R, Reloc3r, Doppelgangers++, ACE) and AGPL-3.0 Ultralytics models are for offline research, baselines and ground truth.
+**Reasons.** A clean release.
+**Consequences.** Since D-0027, this policy is checked at release time (Step 15) rather than enforced during development.
+**Affects.** `THIRD_PARTY.md`; Step 15.
+
+### D-0014: Images are not retained by default
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Query images show people and screens.
+**Options considered.** Process in memory and keep nothing by default; or log all images for debugging.
+**Decision.** Server processing is in memory. Images are kept only in study mode with consent. Faces and screens are blurred before any dataset release.
+**Reasons.** Privacy and trust; compliance with India's DPDP Act 2023.
+**Consequences.** Debugging relies on event logs and consented recordings.
+**Affects.** `PRIVACY.md`, `ARCHITECTURE.md §13`; Steps 4, 9, 14.
+
+### D-0015: A remote Windows workstation running the stack in WSL2
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted as the fallback candidate; the machine is confirmed in Step 5 (D-0026) |
+| Decided by | Team |
+
+**Context.** The GPU machine available during design is a Windows 11 Pro workstation (RTX A5000 24 GB, 18-core Xeon, 128 GB RAM, about 160 GB free disk), reachable only over the network and owned by someone else. The server stack is Linux-first.
+**Options considered.**
+1. Ubuntu 24.04 on WSL2 with the Windows NVIDIA driver, mirrored networking, Tailscale on Windows, a keep-alive task.
+2. Native Ubuntu (reinstall or dual boot): best performance, not possible on a machine the team does not own or reach physically.
+3. A native Windows Python stack: vLLM does not support native Windows.
+4. Docker Desktop with GPU: runs on WSL2 anyway and adds a layer.
+5. A rented cloud GPU for everything: recurring cost and no always-on endpoint.
+**Decision.** Option 1 for this machine. Its settings are in `docs/11 §2.4`.
+**Reasons.** It is the only workable option on that machine.
+**Consequences.** Data stays inside the WSL file system; inbound ports need Hyper-V firewall rules; free disk is checked from Windows; uptime depends on the owner.
+**Affects.** `docs/11`, `SERVER_REQUIREMENTS.md`; Step 5.
+
+### D-0016: One vision-language model serves language and vision
+| Field | Value |
+|---|---|
+| Date | Design phase |
+| Step | Design |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The server needs a language model for need expansion and yes/no scoring with log-probs, and a vision-language model for verification and captions, on a 24 GB GPU shared with retrieval and matching.
+**Options considered.**
+1. One 4-bit Qwen-VL-class 7 to 8B model in one vLLM instance for every call.
+2. A separate text model and a separate VLM, both resident: about 20 to 23 GB with the vision models, almost no headroom.
+3. A separate text model with the VLM loaded on demand: tens of seconds per load, too slow during navigation.
+4. A small (1 to 3B) text model next to the VLM: fits, but scoring quality grows with model size.
+**Decision.** Option 1. Step 5 picks and pins the checkpoint with its sha256.
+**Reasons.** Fits the memory budget with one template set and one model hash.
+**Consequences.** Check in Step 5: compare the VLM's text-only scoring with a same-size text model on the pre-registered need set; if its AUROC is lower by more than 0.03, serve the text model as the resident model and run the VLM with a small KV-cache budget.
+**Affects.** `docs/11 §2.3`; Steps 5, 12.
+
+---
+
+## Decisions from Step 0
+
+### D-0017: Implementation lives in its own repository
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The research repository holds 181 copyrighted PDFs (about 1.7 GB), literature notes, the novelty audit and the CPU prototypes. Its history is about 2.7 GB. Code, CI and teammates' clones need a light repository.
+**Options considered.**
+1. Put the code into the research repository (one monorepo with papers): heavy clones, slow CI checkouts, PDFs next to code.
+2. A new implementation repository with the specs copied in, and the research repository kept as a read-only archive.
+3. A new repository that links to the research repository as a git submodule: two repositories to keep in step for every clone.
+**Decision.** Option 2. The new repository is `~/Projects/Belief-Nav` (GitHub `sumanthd032/Belief-Nav`, private). The detailed specs are copied into `docs/specs/`. The research repository is renamed `BeliefNav-research` and becomes the read-only archive of papers, notes and prototypes.
+**Reasons.** A self-contained, fast repository for building, with no copyrighted PDFs.
+**Consequences.** One living copy of each spec, in this repository. Paths that start with `research-papers/` or `feasibility-lab/` refer to the archive.
+**Affects.** `docs/specs/README.md`, `CLAUDE.md`, the archive's `README.md` and `CLAUDE.md`.
+
+### D-0018: Work is organised as Step 0 plus fifteen steps, each with a review
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (structure); Claude, approved by team (contents) |
+
+**Context.** The specs define phases P0 to P10 with task IDs. The team wants a plan of Step 0 (repository setup) plus fifteen steps that together complete the project, where the first steps need no extra machine, and where each step's analysis can change the next.
+**Options considered.**
+1. Keep the phase list as the plan.
+2. Sixteen steps (0 to 15) that group the phase tasks, with a review section per step.
+**Decision.** Option 2. `STEPS.md` sets the order of work; `docs/10` remains the catalogue of task IDs and acceptance tests. Steps 1 to 4 run on the laptop (and phone); the GPU server enters at Step 5.
+**Reasons.** Laptop-only work can start at once; each step is reviewed before the next.
+**Consequences.** Step reports in this file; reviews may change later steps through Plan change entries.
+**Affects.** `STEPS.md`, `docs/10 §0`.
+
+### D-0019: One decision log with step reports
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (request); Claude (format) |
+
+**Context.** The team wants every decision, plan change and step outcome recorded in depth, in one format.
+**Options considered.** Separate files for decisions, plan changes and phase reports; or one log with typed entries.
+**Decision.** One file, `DECISIONS.md`, with one ID sequence `D-NNNN` and three entry types. The founding decisions keep their numbers (D-0001 to D-0016) and the copied specs cite them in this form.
+**Reasons.** One place to look; IDs that never change.
+**Consequences.** `/step-close` writes the step report here.
+**Affects.** This file, `docs/specs/*`, `CLAUDE.md`.
+
+### D-0020: Writing and commit rules are enforced by tools
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (rules); Claude (enforcement) |
+
+**Context.** The team wants code and documents written in a plain human style without em dashes or emoji, Conventional Commits, a commit after every step of work, and no extra co-author lines.
+**Options considered.** Rely on memory and review; or enforce with tools.
+**Decision.** Git hooks in `tools/hooks/` (installed with `tools/install-hooks.sh`) reject em dashes, en dashes, emoji, non-conventional subjects, subjects over 72 characters, co-author and tool attribution lines, large files and secret patterns. The Claude Code project setting turns off attribution. CI runs the same text check. En dashes are banned too, so ranges are written "1 to 2" or "1-2".
+**Reasons.** Rules that are checked do not drift.
+**Consequences.** Every clone must run `tools/install-hooks.sh` once.
+**Affects.** `tools/`, `.claude/settings.json`, `.github/workflows/ci.yml`, `CLAUDE.md`.
+
+### D-0021: English interface, ready for Kannada
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team, on Claude's recommendation |
+
+**Context.** The team chose an English interface for now and asked to add Kannada only if it adds no extra work.
+**Options considered.**
+1. English only, strings hard-coded: fastest now, costly later.
+2. English, with every string in resource files from day one; a Kannada translation added later: no extra work now.
+3. English and Kannada from the start: every text change must be translated and reviewed twice while the interface is still changing.
+**Decision.** Option 2. Whether to ship a Kannada interface is decided in Step 14 (S14.2), with a team member reviewing the translation. Need input in Kannada is handled on the server as specified (FR-NEED-01).
+**Reasons.** Keeps the option open at zero cost.
+**Consequences.** A lint rule in Step 4 rejects hard-coded user-facing strings.
+**Affects.** `UX.md`, Steps 4 and 14.
+
+### D-0022: One interface for everyone, with low-vision and wheelchair modes
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The app should serve everyone, and the team asked for dedicated modes for low-vision users and wheelchair users.
+**Options considered.** Separate apps; one app with modes; one app with only general accessibility settings.
+**Decision.** One app whose default design meets accessibility guidelines, with a **low-vision mode** (large text, high contrast, audio-first guidance, full TalkBack support, signs read aloud) and a **wheelchair and step-free mode** (step-free routing, width and door constraints, glance-first guidance, phone held low or mounted, a wheelchair effort model for prompts). Modes can be combined and are chosen at onboarding.
+**Reasons.** One code path keeps the belief, planning and verification identical for all users.
+**Consequences.** Step 4 builds the modes on mock data; Step 6 tests a seated-height scan pass; Step 14 reviews the modes with real users. The wheelchair effort model joins the prompt observation model.
+**Affects.** `UX.md`, `PROJECT.md §11`, Steps 2, 4, 6, 10, 14.
+
+### D-0023: Phone-side algorithms are pure Kotlin/JVM modules with a replay runner
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted (technical default; reconfirmed at the start of Step 2) |
+| Decided by | Claude |
+
+**Context.** The belief filter, prompts, routing and decision layer run on the phone, but they must also be evaluated offline over many simulated and recorded sessions (integrity curves, Learn-then-Test certification, ablations). Implementing them twice (Kotlin for the phone, Python for evaluation) risks two behaviours.
+**Options considered.**
+1. Python reference implementation plus a Kotlin port, kept equal by cross-language tests.
+2. Pure Kotlin/JVM modules with no Android dependency, driven offline by a JVM replay runner; Python generates scenarios and analyses traces.
+3. Kotlin Multiplatform with a native or JS target for Python: more tooling than the problem needs.
+**Decision.** Option 2. Modules `core-frames`, `belief`, `active`, `routing` and `decision` have no Android imports. The `replay` runner reads event logs and writes traces.
+**Reasons.** One implementation: what is evaluated is exactly what runs on the phone. It also gives deterministic replay of real sessions (FR-STUDY-02).
+**Consequences.** A versioned event-log schema is needed early (Step 1). The CPU prototypes in the archive are ported, not reused.
+**Affects.** `ARCHITECTURE.md §4.1`, `docs/06 §1`, Steps 1, 2, 11.
+
+### D-0024: Map Studio is the web app of the build stage
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, answering the team's question about the offline website |
+
+**Context.** The design has an offline stage (mapping pipeline plus a web tool to verify and annotate the map) and an online stage (the app and services). The team asked to keep that split clear.
+**Options considered.** A small verifier tool attached to the pipeline; or a named web application with its own step that covers review, knowledge editing, publishing and dataset annotation.
+**Decision.** The web tool is **Map Studio** (`apps/map-studio`), a React, TypeScript and Three.js app that talks to a Studio API on the server. It gets its own step (Step 8) and is extended in Steps 12 and 13.
+**Reasons.** It is used by several roles (reviewer, admin, annotator) over the whole project and deserves a clear identity and plan.
+**Consequences.** `ARCHITECTURE.md §1` separates the offline and online sides explicitly.
+**Affects.** `ARCHITECTURE.md`, `STEPS.md`, `docs/06 §1`.
+
+### D-0025: Logo and brand colours
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Proposed (waiting for the team's review of the logo) |
+| Decided by | Claude, for team approval |
+
+**Context.** The team asked for a logo at this stage.
+**Options considered.** A plain location pin; stacked floor plates with a pin; a pin that holds a small bar chart of floor probabilities.
+**Decision.** The mark is a location pin holding three horizontal bars: a belief over three floors, with the most likely floor's bar the longest and in amber. Deep teal is the primary colour, amber the accent, used for "attention" and "most likely". Details and files in `UX.md §2` and `design/brand/`.
+**Reasons.** It says "where am I, and how sure" in one shape, stays readable at icon size, and works in one colour.
+**Consequences.** App theme tokens and Map Studio tokens derive from these colours.
+**Affects.** `UX.md`, `design/brand/`.
+
+### D-0026: The GPU server is chosen at Step 5; Steps 1 to 4 need no server
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The remote RTX A5000 workstation is available, but the team is asking the college for a better machine, and the outcome is not known yet.
+**Options considered.** Set up the workstation now; or keep the early steps machine-independent and set up whichever machine is confirmed.
+**Decision.** Steps 1 to 4 run on the laptop and phone only. Step 5 sets up the confirmed machine completely, from `SERVER_REQUIREMENTS.md`. The A5000 workstation with WSL2 (D-0015) stays the fallback candidate.
+**Reasons.** No work waits for the machine decision; no setup is done twice.
+**Consequences.** `ARCHITECTURE.md §12` is machine-neutral. The setup and health skills are written in Step 5 for the actual machine.
+**Affects.** `STEPS.md`, `ARCHITECTURE.md §12`, `SERVER_REQUIREMENTS.md`, `docs/11`.
+
+### D-0027: Licences are not a constraint during development
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The team asked to use whatever components are needed now and to handle licences at the end.
+**Options considered.** Enforce D-0013 from the start; or record every component and check licences at release.
+**Decision.** Any component may be used during development. Every third-party library, model and adapted code is recorded in `THIRD_PARTY.md` with its source and licence as it is added. Step 15 (S15.2) checks the list and replaces anything that cannot ship.
+**Reasons.** Speed now, with a complete record for the release check.
+**Consequences.** Possible swaps late in the project; the record keeps them small.
+**Affects.** `THIRD_PARTY.md`, D-0013, Step 15.
+
+### D-0028: Approvals and ethics are arranged by the team later
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The specs ask for early approvals (gate G4). The team asked not to plan for ethics now.
+**Options considered.** Plan approvals from Step 0; or leave them to the team and raise them only when a step needs them.
+**Decision.** No approval work is planned now. Claude raises the topic at the start of Step 6 (formative study) and Step 14 (user study), where gate G4 applies.
+**Reasons.** The team's call; no technical step before Step 6 needs approvals.
+**Consequences.** If approvals take long, the formative study may move later within Step 6; the technical work is not blocked.
+**Affects.** `STEPS.md` (Steps 6 and 14), `PRIVACY.md`.
+
+### D-0029: Claude pauses only at the start and close of each step
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 0 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The team wants to be asked questions and to get a complete summary, but not to approve every sub-task.
+**Options considered.** Pause after every sub-task; or pause at step start (plan and questions) and step close (summary and review) only.
+**Decision.** Pause at the start and close of each step. Inside a step, Claude asks only when a decision is genuinely the team's (hardware, money, people, scope, keys or files it does not have).
+**Reasons.** Keeps the team in control without slowing the work.
+**Consequences.** `/step-start` and `/step-close` carry the questions and the summary.
+**Affects.** `CLAUDE.md`, `.claude/skills/`.
