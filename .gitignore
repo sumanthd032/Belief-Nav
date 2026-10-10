@@ -1,0 +1,52 @@
+# Data never goes into git (it lives under $BELIEFNAV_DATA)
+/data/
+*.bnav
+*.h5
+*.npy
+*.parquet
+!fixtures/**/*.parquet
+*.mp4
+sessions/
+maps/
+
+# Secrets
+.env
+.env.*
+*.keystore
+*.jks
+local.properties
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Android / Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+captures/
+*.apk
+*.aab
+.externalNativeBuild/
+.cxx/
+
+# Node / web
+node_modules/
+dist/
+.vite/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Claude Code local files
+.claude/settings.local.json
