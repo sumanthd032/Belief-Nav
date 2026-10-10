@@ -97,7 +97,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0026 | The GPU server is chosen at Step 5; Steps 1 to 4 need no server | Plan change | Major | 0 | Accepted |
 | D-0027 | Licences are not a constraint during development | Decision | Minor | 0 | Accepted |
 | D-0028 | Approvals and ethics are arranged by the team later | Plan change | Minor | 0 | Accepted |
-| D-0029 | Claude pauses only at the start and close of each step | Decision | Minor | 0 | Accepted |
+| D-0029 | Claude pauses only at the start and close of each step | Decision | Minor | 0 | Accepted (suspended for Steps 1 to 3 by D-0041) |
 | D-0030 | Step 0 report: repository and working system | Step report | n/a | 0 | Closed |
 | D-0031 | One Claude Code session at a time; commits go straight to main | Decision | Minor | 1 | Accepted |
 | D-0032 | An explainer note for the team at every step close | Decision | Minor | 1 | Accepted |
@@ -109,6 +109,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0038 | Data contracts: JSON style, field changes and cross-language tests | Decision | Minor | 1 | Accepted |
 | D-0039 | Calibration toolkit built on SciPy, fitted in Python, applied on the phone | Decision | Minor | 1 | Accepted |
 | D-0040 | Synthetic mini-building v0 | Decision | Minor | 1 | Accepted |
+| D-0041 | Steps 1 to 3 finish autonomously overnight | Plan change | Major | 1 | Accepted |
+| D-0042 | Target building: PJ block, ISE on the 5th floor | Decision | Major | 1 | Accepted |
 
 ---
 
@@ -647,7 +649,7 @@ These decisions were made during the design and feasibility work recorded in the
 | Step | 0 |
 | Type | Decision |
 | Size | Minor |
-| Status | Accepted |
+| Status | Accepted (suspended for the close of Step 1 and for Steps 2 and 3 by D-0041) |
 | Decided by | Team |
 
 **Context.** The team wants to be asked questions and to get a complete summary, but not to approve every sub-task.
@@ -850,6 +852,39 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** A generator keeps the fixture reproducible and easy to change; the hashed spec gives an honest content-based map version. The layout reproduces the worst case of the thesis (look-alike floors, duplicate generic signs, floor-digit room codes) in a building small enough to reason about by hand.
 **Consequences.** If the team later shares the real room-number pattern, the spec changes in one place and the fixture is regenerated. Kotlin verifies every file hash against the manifest, which is the same check the phone will run on real bundles.
 **Affects.** `server/sim/`, `fixtures/buildings/mini_v0/`, Steps 2 and 3.
+
+### D-0041: Steps 1 to 3 finish autonomously overnight
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 to 3 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** After Step 1's work was done, the team asked Claude to close Step 1 and complete Steps 2 and 3 on its own while they sleep, asking every question up front, and to restart by itself if a usage limit stops it.
+**Options considered.** Keep the pause at the start and close of every step (D-0029); or run Steps 1 (close), 2 and 3 back to back without pausing. For pushing: at each step close, only at the end, or after every sub-task. For staying awake: block sleep and lid suspend, block idle sleep only, or leave power to the team.
+**Decision.** Claude closes Step 1, then runs Steps 2 and 3 without pausing at their start or close; each step still gets its full close (acceptance tests, report, teaching note, review) and a push to `origin main`, plus extra pushes only to fix a failing CI. Decisions that would normally go to the team are taken by Claude with the recommended option and recorded here as "Claude (autonomous run, D-0041)", for review in the morning. A `systemd-inhibit` process blocks sleep, idle suspend and lid-close suspend until the work ends (it changes no settings and stops with the process). An hourly prompt inside the Claude Code session (cron job, session-only, expires after 7 days) restarts the work after a usage-limit stop; it fires only when Claude is idle and is deleted when Step 3 closes. Step 3 may download PyTorch CPU and small open models (about 3 GB in `~/.cache/huggingface` and the uv cache).
+**Reasons.** The team asked for it; Steps 2 and 3 need no hardware, building or people, so nothing in them is blocked on the team.
+**Consequences.** The team reviews three step reports together. If a genuine team decision comes up that has no safe default, Claude records it as an open question, takes the reversible option, and continues. The laptop must stay on the charger with Claude Code open.
+**Affects.** D-0029 (suspended for these steps), `HANDOFF.md`, Steps 1 to 3.
+
+### D-0042: Target building: PJ block, ISE on the 5th floor
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (facts); Claude (how the simulation uses them) |
+
+**Context.** The campus has several buildings. The synthetic building of Step 1 used invented room codes (`ISE-2xx`, `ISE-3xx`) because the real pattern was not known.
+**Decision.** BeliefNav targets the **PJ block**: 7 floors, with the ISE department on the **5th floor**. Classrooms are numbered **CR 501 to CR 510**, labs **LAB 1 to LAB 5**, and lecturers' cabins in the middle of the floor carry the lecturer's name. Whether the 4th and 6th floors share the layout and reuse names (for example their own LAB 1 to 5) is not known yet, so the simulation runs two cases: a worst case with identical layouts and repeated lab names on neighbouring floors, and a milder case where only the 5th floor has LAB 1 to 5. Simulated cabins get invented names, never real staff names. The ground-floor label, the number of lifts and staircases, and the corridor shape are open; the simulation assumes a ground floor numbered 0, one lift and two staircases, and a straight main corridor, and lists these assumptions in its report.
+**Reasons.** Simulating the real naming pattern tests the cues that will matter in the field: plate digits that change with the floor (CR 401, 501, 601) and lab names that may not change at all.
+**Consequences.** Step 2 builds a PJ-block-like synthetic building (floors 4 to 6) next to the Step 1 fixture. The team can confirm the open facts at any time; Step 6 (first scans) needs them for real.
+**Affects.** `server/sim/`, `PROJECT.md`, Steps 2, 3 and 6.
 
 ---
 

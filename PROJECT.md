@@ -45,8 +45,8 @@ Picture a first-year student, or a parent visiting for the first time, inside a 
 ### 1.3 What BeliefNav does instead
 BeliefNav behaves like a careful human guide who is new to the building but thinks clearly.
 
-1. **It admits doubt.** If the user could be on floor 2 or floor 3, it keeps both possibilities alive instead of picking one.
-2. **It asks for the one look that settles the doubt.** It works out which direction the user should point the camera to learn the most, for example "point at the sign above the door on your left". Reading a room plate such as "ISE-304" usually settles the floor at once.
+1. **It admits doubt.** If the user could be on floor 4 or floor 5, it keeps both possibilities alive instead of picking one.
+2. **It asks for the one look that settles the doubt.** It works out which direction the user should point the camera to learn the most, for example "point at the sign above the door on your left". Reading a room plate such as "CR 504" usually settles the floor at once.
 3. **It still lets the user start walking.** If both possibilities agree on the first part of the route ("walk straight about 15 m to the junction"), it gives that part right away, because it is correct either way. The walk itself often brings the deciding view.
 4. **It understands needs, not just room names.** "I need to print" may be served by the library printer, the copy counter or a department office. BeliefNav finds all reasonable options and says how likely each one is to work right now, using opening hours and timetables.
 5. **It plans for failure.** It orders the options so that the expected walking is smallest: "library printer first, it is close and probably open; if that fails, the copy counter is 40 m further".
