@@ -105,7 +105,7 @@ flowchart TB
 | Localization Service | Returns up to 5 calibrated pose hypotheses from different places/floors | Server |
 | Need Service | Conformal candidate set, satisfaction probabilities, expected-cost visit order, clarifying questions | Server |
 | Verification Service | Answers "is this place open / is the object present and working?" for a frame | Server |
-| Mapping Pipeline | Docs/09: sessions → maps → bundles | Server (batch) |
+| Mapping Pipeline | docs/08: sessions → maps → bundles | Server (batch) |
 | Map Store | Versioned maps, calibrators, bundles | Server disk |
 
 ---

@@ -92,7 +92,7 @@ b(x) = Σ_j w_j · N(x; μ_j, P_j)        j = 1..J (J ≤ 6), Σ w_j = 1
 Every hypothesis also carries a discrete **floor** `f_j` and a **place id** `ρ_j` (the nav-graph node nearest the camera). In a building with similar floors, the typical ambiguous belief has two or three components that differ mainly in `f_j`, and sometimes in which of two identical corridor wings the user is in.
 
 ### 3.2 Server fix → candidate measurements
-A relocalization request returns up to K = 5 hypotheses from *different places or floors* (§07-3.3). Each hypothesis i has a measurement `z_i`, covariance `R_i`, and a feature vector `φ_i` = (PnP inliers, inlier ratio, retrieval similarity, retrieval margin to the best other-floor candidate, mean reprojection error, fraction of inliers on well-observed 3D points).
+A relocalization request returns up to K = 5 hypotheses from *different places or floors* (docs/06 §3.2). Each hypothesis i has a measurement `z_i`, covariance `R_i`, and a feature vector `φ_i` = (PnP inliers, inlier ratio, retrieval similarity, retrieval margin to the best other-floor candidate, mean reprojection error, fraction of inliers on well-observed 3D points).
 
 A calibrated classifier (§9) turns `φ_i` into `π_i = P(fix i is correct | φ_i)`.
 
@@ -120,12 +120,6 @@ Each cue multiplies component weights by a likelihood ratio. All are optional an
 - **Legibility is physics-limited.** ML Kit needs characters ≥ 16 px, so `D_max ≈ f_px · h_char / 16`. With a VGA frame (f ≈ 500 px), a 25 mm plaque letter reads only within ≈ 0.8 m; with a 1080p stream (f ≈ 1,500 px), within ≈ 2.3 m. The map stores the measured character height per anchor. The predicted visible set `V_j` uses this range. Active prompts (§4) capture a **high-resolution frame** and lead the user within range.
 - *Optional:* **directional signs** ("Rooms 301-320 →", SignLoc 2025) add a likelihood term. It tests whether the arrow points along the nav-graph route to the named place under component j.
 
-**(d) Fusion and calibration of the fused posterior** (fixes the conditional-independence assumption). The cues are correlated: a room plate and the visual fix often come from the same image. A naive product of likelihood ratios is therefore over-confident. We use a **log-linear fusion** instead:
-```
-log w_j ∝ log w_j^prior + Σ_k β_k · log L_j^(k)
-```
-with weights β_k ∈ [0, 1] per cue (visual, text, Wi-Fi, motion, map-matching) fitted on held-out sessions. A **temperature/isotonic recalibration** of the resulting floor posterior follows. Calibration of the *fused* floor posterior (ECE, reliability diagram) is a reported result (docs/09 §3.3).
-
 **(b) Wi-Fi evidence (opportunistic).** Android throttles foreground Wi-Fi scans to 4 per 2 minutes, so this cue is sparse.
 - When a scan arrives, compute its similarity to the mapping fingerprints near each component's place.
 - Use a Gaussian kernel on RSSI over the union of BSSIDs, with missing APs set to −100 dBm. Normalize by the number of common APs.
@@ -136,6 +130,12 @@ with weights β_k ∈ [0, 1] per cue (visual, text, Wi-Fi, motion, map-matching)
 - **Elevators.** An elevator ride is detected by tracking loss or a feature-starved, near-static camera, plus the characteristic vertical acceleration profile (accelerate → cruise → decelerate). On exit, the belief re-initializes with components on every floor served by that elevator, taken from the nav graph.
   - The UI asks a one-tap question ("Which floor did you get off at?"). The answer is treated as evidence with a calibrated reliability, not as ground truth.
 - **Continuity.** Between fixes, components propagate with ARCore odometry (§2.3). Any component whose propagated position leaves walkable space by more than 1.5 m is down-weighted by a map-matching term. This is a cheap occupancy check against the floor's walkable mask.
+
+**(d) Fusion and calibration of the fused posterior** (fixes the conditional-independence assumption). The cues are correlated: a room plate and the visual fix often come from the same image. A naive product of likelihood ratios is therefore over-confident. We use a **log-linear fusion** instead:
+```
+log w_j ∝ log w_j^prior + Σ_k β_k · log L_j^(k)
+```
+with weights β_k ∈ [0, 1] per cue (visual, text, Wi-Fi, motion, map-matching) fitted on held-out sessions. A **temperature/isotonic recalibration** of the resulting floor posterior follows. Calibration of the *fused* floor posterior (ECE, reliability diagram) is a reported result (docs/09 §3.3).
 
 ### 3.5 Commitment and integrity
 - The belief is **committed** when `max_j w_j ≥ τ_commit` and the committed component's 95% horizontal error ellipse is under 1.5 m.
