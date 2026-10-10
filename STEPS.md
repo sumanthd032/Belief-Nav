@@ -12,7 +12,7 @@ Task IDs such as `P1.4` refer to `docs/10` (the task catalogue with acceptance t
 
 1. **Start (`/step-start N`).** Claude reads `HANDOFF.md`, this step and the latest step report in `DECISIONS.md`. It checks the system (`tools/sysmon.sh`), then presents a short plan and **every question it needs answered** (keys, files, machine details, choices). Work begins only after the team answers.
 2. **Work.** Sub-tasks are done in order, tests first where possible. Every finished sub-task, large or small, is committed with a Conventional Commit message, for example `feat(belief): add mixture spawn and merge (S2.3)`. Decisions made along the way are added to `DECISIONS.md` as they happen. `HANDOFF.md` is updated whenever a session might end.
-3. **Close (`/step-close N`).** All acceptance tests are run and their output kept. Claude writes the step report in `DECISIONS.md` (what was built, results, problems, system state, decisions), fills in the step's **Review and adapt** section here, updates later steps if the review changes them, updates `HANDOFF.md`, commits, and gives the team a complete summary. The next step starts only after the team has read the summary.
+3. **Close (`/step-close N`).** All acceptance tests are run and their output kept. Claude writes the step report in `DECISIONS.md` (what was built, results, problems, system state, decisions) and a teaching note in `docs/notes/step-NN.md` for the whole team (D-0032), fills in the step's **Review and adapt** section here, updates later steps if the review changes them, updates `HANDOFF.md`, commits, and gives the team a complete summary. The next step starts only after the team has read the summary.
 
 Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic numbers, pinned versions, tests gate done, calibrated probabilities, privacy, map versions, GPU memory, data paths, writing style).
 
@@ -63,7 +63,7 @@ Done one after another, the step sizes above add up to about **38 to 51 weeks**.
 
 **Rough calendar** (starting mid-October 2026, with the overlaps): MVP (M1) around February to March 2027; complete system (M3) around April to May 2027; user study and evidence (M4) around June to July 2027. The IMWUT cycle of **1 August 2027** is realistic; 1 May 2027 is not. The capstone review dates may need an earlier demonstration (for example the Step 4 app on mock data or the Step 10 MVP); the plan is adjusted once those dates are known.
 
-Overlapping steps run on short-lived branches merged into `main` with a pull request (CI must pass); single-track work commits directly to `main`.
+Only one Claude Code session runs at a time (D-0031), so coding steps are interleaved rather than run in parallel; the overlaps above save calendar time mainly through people work running alongside the coding.
 
 ---
 

@@ -19,6 +19,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 | Every decision, plan change and step report | `DECISIONS.md` |
 | Current status and next action | `HANDOFF.md` |
 | Screens, modes, brand, writing for the UI | `UX.md` |
+| Teaching notes per step (for reviews and the viva) | `docs/notes/` |
 | Experiment registry | `EXPERIMENTS.md` |
 | Data handling | `PRIVACY.md` |
 | Components and licences | `THIRD_PARTY.md` |
@@ -44,7 +45,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Code follows each language's standard style: PEP 8 with ruff (Python), the Kotlin coding conventions with ktlint (Kotlin), Prettier and ESLint defaults (TypeScript). Comments match the density of the surrounding code and explain why, not what.
 
 ## Git
-- Default branch `main`. **Commit after every finished sub-task, large or small.** Single-track work goes straight to `main`; steps that run in parallel use short-lived branches merged by pull request once CI passes (`STEPS.md`, Calendar and parallel work).
+- Default branch `main`. **Commit after every finished sub-task, large or small.** One Claude Code session works at a time, and commits go straight to `main` (D-0031).
 - Conventional Commits: `type(scope): subject`, subject at most 72 characters, imperative mood. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. Scope is the module or area (`belief`, `routing`, `app`, `server`, `mapping`, `studio`, `docs`, `tooling`). Add the sub-task ID at the end of the subject when there is one: `feat(belief): add mixture spawn and merge (S2.3)`.
 - **No co-author lines, no tool attribution, no "generated with" lines** in commits or pull requests. The project setting `.claude/settings.json` turns Claude's attribution off; the `commit-msg` hook rejects such lines.
 - Never use `--no-verify`. Ask before force-pushing or rewriting history. Push to `origin main` at step close (and when the team asks).

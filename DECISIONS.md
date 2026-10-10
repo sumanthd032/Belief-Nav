@@ -99,6 +99,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0028 | Approvals and ethics are arranged by the team later | Plan change | Minor | 0 | Accepted |
 | D-0029 | Claude pauses only at the start and close of each step | Decision | Minor | 0 | Accepted |
 | D-0030 | Step 0 report: repository and working system | Step report | n/a | 0 | Closed |
+| D-0031 | One Claude Code session at a time; commits go straight to main | Decision | Minor | 1 | Accepted |
+| D-0032 | An explainer note for the team at every step close | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -646,6 +648,44 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** Keeps the team in control without slowing the work.
 **Consequences.** `/step-start` and `/step-close` carry the questions and the summary.
 **Affects.** `CLAUDE.md`, `.claude/skills/`.
+
+---
+
+## Decisions before Step 1
+
+### D-0031: One Claude Code session at a time; commits go straight to main
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (before start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** `STEPS.md` allows some steps to overlap, which would need branches and pull requests if several people ran Claude Code at once.
+**Options considered.** Several parallel sessions with short-lived branches and pull requests; or one session at a time committing to `main`.
+**Decision.** One Claude Code session at a time. All commits go directly to `main` after the hooks pass. Overlapping steps are interleaved by the same session instead of run in parallel.
+**Reasons.** The team confirmed that only one person drives Claude Code. Branches would add process without benefit.
+**Consequences.** CI checks every push to `main`. The overlaps listed in `STEPS.md` shorten the calendar only for people work (scans, data collection), not for coding.
+**Affects.** `CLAUDE.md` (Git), `STEPS.md` (Calendar and parallel work).
+
+### D-0032: An explainer note for the team at every step close
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (before start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** All four team members must be able to explain the system to examiners, while most code is written with Claude Code.
+**Options considered.** Rely on code comments and the specs; or write a short teaching note per step.
+**Decision.** `/step-close` writes `docs/notes/step-NN.md` for every step: what was built, how it works in plain words, the key files to open, one worked example, likely examiner questions with answers, and how to run and demonstrate it.
+**Reasons.** It prepares the team for reviews and the viva, and doubles as onboarding.
+**Consequences.** A little more writing per step. Step 0's note is written now.
+**Affects.** `.claude/skills/step-close/SKILL.md`, `STEPS.md` (How a step runs), `docs/notes/`.
 
 ---
 
