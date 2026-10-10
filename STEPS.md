@@ -1,0 +1,673 @@
+# BeliefNav: Implementation Steps
+
+The whole project is built in **Step 0 plus fifteen steps**. When Step 15 is done, BeliefNav is complete: the app, the server, the mapping pipeline, Map Studio, the mapped building, the datasets, the evaluation, the user study, the paper and the release.
+
+Each step has a clear goal, a list of sub-tasks, a concrete outcome, tests that decide when it is done, and a **Review and adapt** section that is filled in when the step closes. The review is where we look at what really happened and change the later steps if needed. The plan is a starting point, not a contract: changes are expected, and every change is recorded in `DECISIONS.md`.
+
+Task IDs such as `P1.4` refer to `docs/10` (the task catalogue with acceptance tests). Claims C1 to C5 are defined in `docs/03 §2`.
+
+---
+
+## How a step runs
+
+1. **Start (`/step-start N`).** Claude reads `HANDOFF.md`, this step and the latest step report in `DECISIONS.md`. It checks the system (`tools/sysmon.sh`), then presents a short plan and **every question it needs answered** (keys, files, machine details, choices). Work begins only after the team answers.
+2. **Work.** Sub-tasks are done in order, tests first where possible. Every finished sub-task, large or small, is committed with a Conventional Commit message, for example `feat(belief): add mixture spawn and merge (S2.3)`. Decisions made along the way are added to `DECISIONS.md` as they happen. `HANDOFF.md` is updated whenever a session might end.
+3. **Close (`/step-close N`).** All acceptance tests are run and their output kept. Claude writes the step report in `DECISIONS.md` (what was built, results, problems, system state, decisions), fills in the step's **Review and adapt** section here, updates later steps if the review changes them, updates `HANDOFF.md`, commits, and gives the team a complete summary. The next step starts only after the team has read the summary.
+
+Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic numbers, pinned versions, tests gate done, calibrated probabilities, privacy, map versions, GPU memory, data paths, writing style).
+
+---
+
+## Overview
+
+| Step | Title | Machine | Spec tasks | Claims | Rough size |
+|---|---|---|---|---|---|
+| 0 | Repository and working system | Laptop | n/a | n/a | 1 to 2 days |
+| 1 | Core foundations and shared contracts | Laptop | parts of P0.4 | n/a | 1 to 2 weeks |
+| 2 | Localization belief engine in simulation | Laptop | P4.2, P4.3, P5.3, P6.2, P6.3 (simulation parts) | C1, C2, C3 | 2 to 3 weeks |
+| 3 | Need engine in simulation | Laptop | P7.3, P7.4, P7.5 (simulation parts) | C4 | 2 weeks |
+| 4 | Android app foundation, design system and capture mode | Laptop + phone | P0.5, P1.1 | n/a | 3 weeks |
+| 5 | GPU server setup | **GPU server** | P0.1 to P0.4 | n/a | 1 to 2 weeks |
+| 6 | First scans, decisive experiment and formative study | Server + phone | P1.2 to P1.5 | C1 motivation | 2 to 3 weeks |
+| 7 | Offline mapping pipeline | Server | P2.1 to P2.6, P5.1, P5.2, P6.1 | n/a | 3 to 4 weeks |
+| 8 | Map Studio | Laptop + server | P2.5 (tool), P7.2 (base) | C5 support | 2 to 3 weeks |
+| 9 | Localization service and evaluation harness | Server | P3.1 to P3.6 | C1 support | 2 to 3 weeks |
+| 10 | Android runtime MVP on one floor | Phone + server | P4.1 to P4.5 | MVP (M1) | 3 weeks |
+| 11 | Multi-floor belief and active disambiguation, live | Phone + server | P5.3 to P5.6, P6.1 to P6.4 | C1, C2, C3 (M2) | 3 to 4 weeks |
+| 12 | Need understanding, live | Phone + server | P7.1 to P7.5 | C4 (M3) | 3 to 4 weeks |
+| 13 | Datasets and full offline evaluation | Server + building | P8.1 to P8.3 | C5, all offline evidence | 3 to 4 weeks |
+| 14 | Hardening, accessibility review and user study | All | P9.1 to P9.3 | System (M4) | 4 to 5 weeks |
+| 15 | Paper, release and final handover | Laptop | P10 | All | 4 weeks |
+
+**Machine boundary.** Steps 0 to 4 need only this laptop (and the phone in Step 4). From Step 5 on, the GPU server is needed. Once the team confirms the machine, Step 5 sets it up completely.
+
+**Milestones.** M1 (MVP, end of Step 10): single-floor AR navigation to named places. M2 (end of Step 11): multi-floor belief, wrong-floor detection, active prompts. M3 (end of Step 12): need, plan, verify. M4 (end of Step 14): datasets, ablations, user study; ready for submission.
+
+**Gates** (`docs/16 §5`). G1 device capability: Step 4 (T5 in Step 5). G2 aliasing severity: Step 6. G3 map quality: Step 7. G4 approvals: before the formative study (Step 6) and before the user study (Step 14).
+
+---
+
+## Status board
+
+| Step | Status | Started | Closed | Report |
+|---|---|---|---|---|
+| 0 | In progress | 2026-10-11 | | |
+| 1 | Not started | | | |
+| 2 | Not started | | | |
+| 3 | Not started | | | |
+| 4 | Not started | | | |
+| 5 | Not started | | | |
+| 6 | Not started | | | |
+| 7 | Not started | | | |
+| 8 | Not started | | | |
+| 9 | Not started | | | |
+| 10 | Not started | | | |
+| 11 | Not started | | | |
+| 12 | Not started | | | |
+| 13 | Not started | | | |
+| 14 | Not started | | | |
+| 15 | Not started | | | |
+
+---
+
+## Step 0: Repository and working system
+
+| | |
+|---|---|
+| **Machine** | Laptop |
+| **Depends on** | The research archive (`BeliefNav-research`) |
+| **Spec tasks** | none |
+| **Rough size** | 1 to 2 days |
+
+**Goal.** A clean, private implementation repository that any teammate or Claude session can open and understand, with rules that are enforced by tools rather than memory.
+
+**Why first.** Everything later depends on shared documents, a decision log and working rules. Setting them up first avoids drift.
+
+**Sub-tasks.**
+- **S0.1** Create `~/Projects/Belief-Nav`, git settings (`.gitignore`, `.editorconfig`, `.gitattributes`).
+- **S0.2** Tooling: `tools/check_text.py` (rejects em dashes, en dashes and emoji), git hooks (Conventional Commits, no co-author lines, no large files, no secrets), `tools/sysmon.sh`, `tools/install-hooks.sh`.
+- **S0.3** Copy the specification set into `docs/specs/`, normalize it (no em dashes or emoji marks, decision IDs `D-NNNN`), add an index.
+- **S0.4** Write `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (founding decisions D-0001 to D-0016 plus the decisions of this step), `HANDOFF.md`, `README.md`, `CLAUDE.md`.
+- **S0.5** Write `UX.md` and design the logo and brand colours (`design/brand/`).
+- **S0.6** Write `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`.
+- **S0.7** Claude Code project settings (attribution off) and the skills `/step-start` and `/step-close`.
+- **S0.8** CI workflow (style check now; tests are added by later steps).
+- **S0.9** GitHub: create the private repository `sumanthd032/Belief-Nav` and push. Rename the research repository to `BeliefNav-research` and mark it as the read-only archive.
+
+**Outcome.** The repository with all documents, tooling, CI and the brand.
+
+**Done when.**
+- The hooks reject a commit with an em dash, an emoji, a co-author line or a bad subject (tested by hand and recorded).
+- `tools/check_text.py --all` passes on the whole repository.
+- CI is green on GitHub.
+- Every cross-reference in the new documents points to an existing file or section.
+
+**What I need from you.** Answers already given at the start of the step (repository location, GitHub, step count, UI direction, pace).
+
+**Risks.** Low. The main risk is inconsistency between the copied specs and the new documents; the review checks it.
+
+**Review and adapt.** *(filled at step close)*
+- Is the sixteen-step order right, now that it is written out?
+- Is anything missing from the document set?
+- Result: *pending*
+
+---
+
+## Step 1: Core foundations and shared contracts
+
+| | |
+|---|---|
+| **Machine** | Laptop (no GPU, no phone) |
+| **Depends on** | Step 0 |
+| **Spec tasks** | Parts of P0.4 (monorepo scaffold, CI) |
+| **Rough size** | 1 to 2 weeks |
+
+**Goal.** Build the shared base that every later step stands on: frame math in both languages, configuration, data schemas, the calibration toolkit, and a synthetic test building.
+
+**Why now.** These pieces have no hardware dependency, and getting them right early prevents the most expensive class of bugs (wrong frames, wrong timestamps, mismatched payloads, uncalibrated numbers).
+
+**Sub-tasks.**
+- **S1.1 Python workspace.** `server/` as a uv workspace on Python 3.12 with ruff and pytest; package `beliefnav_core`. Data root and model cache read from `$BELIEFNAV_DATA` and `$HF_HOME`.
+- **S1.2 Frames (Python).** SE(3) helpers, the camera flip `F`, the single-fix alignment `T_{M<-A}` (`docs/07 §1`), 4-DoF extraction (yaw and translation), tilt measurement for the gravity gate. A generator that writes **golden fixtures** (`fixtures/frames/*.json`): random and hand-picked poses, round trips, flips, gravity preservation, known answers.
+- **S1.3 Kotlin JVM build.** Gradle (wrapper pinned) for the pure modules under `apps/android/`, starting with `core-frames`; JUnit 5. The Kotlin frame code passes **the same** golden fixtures. Needs a JDK 21 on the laptop (question at step start: install Android Studio now and use its bundled JDK, or a standalone JDK 21).
+- **S1.4 Clock conversion.** A `ClockMap` in Kotlin that converts `elapsedRealtimeNanos` sensor times into the ARCore time base from logged clock pairs, with tests on synthetic drifting clocks.
+- **S1.5 Configuration.** One config object per component with defaults from `docs/07`, a stable hash of every config, load and save as JSON, and the rule that experiments log the full config. Same defaults mirrored in Kotlin data classes; a test checks both sides agree.
+- **S1.6 Schemas.** Pydantic models for the online API (`LocalizeRequest/Response`, `NeedRequest/Response`, `VerifyRequest/Response`), the belief summary, the navigation graph, place-graph nodes, text anchors, view signatures, map and bundle manifests, and **event-log events** (`ARCHITECTURE.md §7.4`). JSON Schemas exported to `schemas/`. Kotlin serialization models with contract tests on shared example payloads.
+- **S1.7 Calibration toolkit.** Logistic and isotonic calibrators, temperature scaling, ECE and reliability diagrams, NEES, Wilson and bootstrap intervals, the PAC conformal quantile, Learn-then-Test with fixed-sequence and Bonferroni control. Tests on simulated data with known answers.
+- **S1.8 Synthetic mini-building v0.** A generator in `server/sim` and a small committed fixture: two floors with identical corridors, room numbers that differ only in the floor digit, text anchors with legibility, a navigation graph with stairs and a lift, a few points of interest with opening hours, and synthetic view signatures.
+- **S1.9 CI.** GitHub Actions runs the style check, `pytest` and the Gradle JVM tests on every push.
+
+**Outcome.** `beliefnav_core`, `core-frames`, `schemas/`, `fixtures/`, a working CI.
+
+**Done when.**
+- Golden frame tests pass in Python and Kotlin on the same files.
+- Every schema round-trips (Python to JSON to Kotlin and back) on the example payloads.
+- Calibration toolkit tests pass (for example, isotonic calibration on a known miscalibrated simulator reduces ECE below a set bound; the PAC quantile meets its coverage in repeated draws).
+- CI is green.
+
+**What I need from you.** The JDK choice (S1.3). Nothing else.
+
+**Risks and fallbacks.**
+- Gradle and the Kotlin daemon are heavy on 12 GB of RAM. Fallback: cap Gradle memory in `gradle.properties`, disable the daemon in CI, watch `sysmon.sh`.
+
+**Review and adapt.** *(filled at step close)*
+- Are the schemas complete enough for Steps 2 and 3, or do they need fields we only discovered while writing them?
+- Is the laptop comfortable for Kotlin builds, or should Android Studio be installed earlier?
+- Result: *pending*
+
+---
+
+## Step 2: Localization belief engine in simulation (C1, C2, C3)
+
+| | |
+|---|---|
+| **Machine** | Laptop |
+| **Depends on** | Step 1 |
+| **Spec tasks** | Simulation parts of P4.2, P4.3, P5.3, P5.5, P6.2, P6.3 |
+| **Claims** | C1, C2, C3 |
+| **Rough size** | 2 to 3 weeks |
+
+**Goal.** Implement the phone-side brain of BeliefNav (alignment filter, multi-floor belief, evidence models, routing, prompts, robust prefixes, decision layer) as pure Kotlin modules, and evaluate it on simulated look-alike buildings before any building data exists.
+
+**Why now.** These algorithms carry three of the five contributions. Building and testing them in simulation first means that when real data arrives, we are debugging the data, not the math. The same code will run on the phone unchanged (D-0023).
+
+**Sub-tasks.**
+- **S2.1 Simulator and event logs.** In `server/sim`: an agent walking a synthetic building of two to four look-alike floors; an ARCore drift model (per metre, worse on stairs, resets in lifts); a server-fix generator that produces correct fixes and other-floor confusers with realistic feature vectors; OCR reads with distance and angle legibility and digit confusion; throttled Wi-Fi scans; stair and lift events; tracking losses. Output: event logs in the shared format.
+- **S2.2 Alignment filter (`belief`).** 4-DoF EKF, process noise growing with distance, gravity and Mahalanobis gates, anchor-relative re-expression, rate-limited render transform with the "re-aligning" signal.
+- **S2.3 Multi-hypothesis belief (`belief`).** Association, weight update with `p_D`, spawn, prune, merge; text, Wi-Fi, motion and map-matching evidence; log-linear fusion; integrity state; commitment rule with a configurable `tau_commit`.
+- **S2.4 Routing (`routing`).** Navigation-graph model, line-graph A* with turn, floor-change, accessibility and reliability costs; off-route detection with hysteresis; named-destination search; common-prefix extraction and the information-seeking prefix.
+- **S2.5 Prompts (`active`).** View signatures, the observation model, information gain per second of effort, the 0.1-bit fallback rule; an effort model with a wheelchair variant.
+- **S2.6 Decision layer (`decision`).** The ordered policy table and the guidance state machine (`ARCHITECTURE.md §10`).
+- **S2.7 Replay runner (`replay`).** Reads an event log, drives the modules exactly as the app will, writes the belief and decision trace.
+- **S2.8 Evaluation on simulation.** Python scripts in `server/eval`: integrity versus availability curves, time to correct commit, every cue ablation, Learn-then-Test certification of `tau_commit` on simulated held-out sessions, prompts versus passive versus random, prefix availability. Each run registered in `EXPERIMENTS.md`.
+- **S2.9 Tests.** All unit tests listed in `docs/06 §10` for these modules, plus replay regression tests on small committed logs.
+
+**Outcome.** Engine modules with tests, the replay runner, the simulator and a first evidence report.
+
+**Done when.**
+- Unit and replay tests pass in CI.
+- On simulated look-alike floors, the certified commit rule keeps wrong-floor commits at or below 1 percent while reporting availability, and beats "trust the best fix" by a wide margin.
+- Information-gain prompts reduce time to correct commit against passive and random prompts in simulation.
+- The DP and A* tests match brute force on small cases.
+
+**What I need from you.** Nothing beyond review of the results.
+
+**Risks and fallbacks.**
+- Simulation can flatter the method. Mitigation: the simulator uses pessimistic error models (digit confusion, correlated cues, missing fixes) and every assumption is listed in the report, to be checked against field data in Steps 6 and 11.
+
+**Review and adapt.** *(filled at step close)*
+- Which parameters are most sensitive? Those must be measured first in the field (Steps 6, 9, 11).
+- Does the decision layer need anything the guidance UI (Step 4) cannot show?
+- Result: *pending*
+
+---
+
+## Step 3: Need engine in simulation (C4)
+
+| | |
+|---|---|
+| **Machine** | Laptop (CPU only) |
+| **Depends on** | Step 1 |
+| **Spec tasks** | Simulation parts of P7.3, P7.4, P7.5 |
+| **Claims** | C4 |
+| **Rough size** | 2 weeks |
+
+**Goal.** Implement the server-side need pipeline (understand, retrieve, score, calibrate, build conformal sets, plan the visiting order, verify, certify the loop) with a pluggable model backend, and evaluate it on a synthetic place graph.
+
+**Why now.** It needs no building and no GPU: small open models run on the laptop CPU for development, and the same interface will call the large model on the server later.
+
+**Sub-tasks.**
+- **S3.1 Synthetic need world.** A synthetic place graph (from the Step 1 building, extended with more places and objects), need classes (basic, academic and admin, medical and safety, comfort, named place), affordances, opening hours and timetables, and a generator of synthetic needs with their satisfying places and context times. Clearly marked as synthetic; real needs come from the formative study (Step 6) and NeedQA (Step 13).
+- **S3.2 Model backend interface.** Two operations: expand a need into affordances, and score "can this place satisfy the need now?" as a probability of "Yes" from log-probabilities. Backends: a deterministic stub for tests, and a small open model on CPU for development. The server backend (vLLM) plugs into the same interface in Step 5. Prompt templates are versioned files.
+- **S3.3 Retrieval.** A small embedding model on CPU for development, top-40 retrieval over node texts, and mandatory recall of named entities.
+- **S3.4 Calibration and conformal sets.** The score calibrator, Mondrian split conformal with the PAC quantile, the clarifying question when the set is too large, the help-desk fallback when it is empty.
+- **S3.5 Cost-aware sets.** The `lambda` family, threshold per `lambda` on one split, selection by expected walking on another.
+- **S3.6 Availability.** Hours and timetables at the context time, default priors, and a decaying cache of verification outcomes.
+- **S3.7 Visiting order.** The exact dynamic program and the greedy baselines; brute-force check up to 8 candidates.
+- **S3.8 Verification update.** Bayes update with a verifier confusion matrix, replanning on failure, the one-tap override.
+- **S3.9 Certified loop.** Learn-then-Test over the conformal parameters and the verifier threshold by replaying calibration needs.
+- **S3.10 API.** FastAPI endpoints `/v1/need` and `/v1/verify` running on the stub backend, OpenAPI exported to `schemas/`, contract tests.
+- **S3.11 Evaluation on simulation.** Coverage per class at alpha 0.05, 0.1 and 0.2, set sizes, clarification rate, walking at equal coverage against size-minimal sets, bad-outcome rate against the certified level.
+
+**Outcome.** The need service (stub and CPU backends), its API, and a simulation report.
+
+**Done when.**
+- Coverage per class lies within the `NFR-COV-01` band on synthetic test needs.
+- The DP equals brute force for every case up to 8 candidates.
+- Certified settings hold on fresh simulated needs.
+- API contract tests pass.
+
+**What I need from you.** Nothing. Optionally, ten to twenty real need phrasings from the team to sanity-check the prompt templates.
+
+**Risks and fallbacks.**
+- Small CPU models score poorly. That is acceptable here: this step checks the machinery, not the final quality. The model choice is made on the server in Step 5.
+
+**Review and adapt.** *(filled at step close)*
+- What does NeedQA need to contain for calibration to be stable (counts per class)?
+- Which prompt template version goes to the server?
+- Result: *pending*
+
+---
+
+## Step 4: Android app foundation, design system and capture mode
+
+| | |
+|---|---|
+| **Machine** | Laptop + Galaxy A56 (USB) |
+| **Depends on** | Steps 1 and 2 (engine modules), `UX.md` |
+| **Spec tasks** | P0.5, P1.1 |
+| **Gate** | G1 (device capability), except T5 (needs the server) and T6 (needs a second phone) |
+| **Rough size** | 3 weeks |
+
+**Goal.** A real app on the phone: the complete design system and every screen working on mock data (including the accessibility modes), an ARCore session with the device capability report, and a capture mode that can record mapping sessions.
+
+**Why now.** The phone's limits (camera streams, clocks, heat) decide several later choices, so they must be measured before mapping starts. And building the UI against the simulated engine lets the team review the user experience long before the building is mapped.
+
+**Sub-tasks.**
+- **S4.1 Tooling.** Install Android Studio and the SDK (about 10 GB), set Gradle memory limits for 12 GB of RAM, connect the A56 over USB with developer options. Record the phone's RAM variant.
+- **S4.2 App skeleton.** Gradle multi-module app on the Step 1 build, Jetpack Compose with Material 3, brand tokens from `UX.md` (light, dark and high-contrast themes), typography scale, every user-facing string in resources, navigation and settings storage.
+- **S4.3 Screens on mock data.** Onboarding (how you get around, vision preferences, permissions explained), home (need by text or voice, named search), candidates and plan, guidance in every state of `ARCHITECTURE.md §10`, arrival and verification, settings, about. A fake server plus a scripted scenario from the Step 2 simulator drive the real engine modules, so the full flow can be demonstrated on the phone without a map.
+- **S4.4 Accessibility.** TalkBack labels and focus order, live announcements, 200 percent font scale, high-contrast theme, text-to-speech with short sounds and haptic patterns, step-free routing switch, Accessibility Scanner pass.
+- **S4.5 ARCore session (P0.5).** Session with a pose and tracking HUD, camera-config enumeration, the JSON capability report (CPU image sizes and rates, depth support).
+- **S4.6 Capture paths (T2).** Frame ring buffer (poses, intrinsics, timestamps only), VGA JPEG encode, asynchronous OES to FBO to PBO readback at 1080p or more with texture intrinsics.
+- **S4.7 Capture mode (P1.1).** Recording API with a custom pose track (or readback frames as fallback), IMU at 200 Hz, Wi-Fi scans, depth, operator taps (floor, stairs, lift door, entrance, point of interest), clock pairs; a session folder and an on-phone summary.
+- **S4.8 Device tests.** T1 thermal soak, T2 capture paths, T3 OCR read-rate versus distance, T4 clocks, T7 phone-down, T8 transitions (recording only), T9 Recording API, T10 profiling. Results go into `EXPERIMENTS.md`.
+- **S4.9 Study-mode stub.** Consent screen, participant ID and condition lock, wired to the event log (completed in Step 14).
+
+**Outcome.** An installable app with the full UI on mock data, the capability report, a working capture mode and the G1 test results.
+
+**Done when.**
+- The app installs and runs on the A56; every screen and state can be shown on mock data in light, dark and high-contrast themes.
+- TalkBack can complete the main flow; Accessibility Scanner reports no errors.
+- A 30-minute capture session records without drops, with monotonic timestamps and a clock residual under 5 ms.
+- T1 to T4 and T7 to T10 pass, or their fallback is recorded as a decision.
+
+**What I need from you.**
+- The phone with USB debugging on, and permission to install Android Studio (given).
+- A corridor with door plates for T1 and T3 (about one hour of walking).
+- Feedback on the screens from all four team members.
+
+**Risks and fallbacks.**
+- The A56 may give only VGA CPU images or a VGA recording. Fallback: readback frames at 2 to 3 fps for mapping (`docs/17 H10`).
+- Heat in the 30-minute soak. Fallback: the thermal-adaptive policy, re-test.
+
+**Review and adapt.** *(filled at step close)*
+- G1 result: which capture path is used for mapping, and at which resolution are queries sent?
+- What did the team change in the UI after using it?
+- Result: *pending*
+
+---
+
+## Step 5: GPU server setup
+
+| | |
+|---|---|
+| **Machine** | **The confirmed GPU server** (see `SERVER_REQUIREMENTS.md`) |
+| **Depends on** | Steps 1 and 3 |
+| **Spec tasks** | P0.1, P0.2, P0.3, P0.4 |
+| **Gate** | G1 test T5 (connectivity) |
+| **Rough size** | 1 to 2 weeks |
+
+**Goal.** A working, documented, repeatable server: drivers, Python stack, vision libraries, the shared vision-language model, the API online on the tailnet, health checks and measured network paths.
+
+**Why now.** Everything from Step 6 on needs it. This is the step where the team gives the machine details.
+
+**Sub-tasks.**
+- **S5.1 Machine facts.** Record the confirmed machine (OS, GPU, RAM, disk, access, owner rules) in `CLAUDE.md` and `DECISIONS.md`; compare against `SERVER_REQUIREMENTS.md`.
+- **S5.2 Setup skill.** Write `.claude/skills/setup-server/` for this machine (native Ubuntu or WSL2 variant) and run it: driver check, uv, Python 3.12, PyTorch wheels for the GPU, `$BELIEFNAV_DATA` folders, model cache.
+- **S5.3 Vision stack (P0.2).** pycolmap 4.x, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR; run the feasibility checks on the GPU.
+- **S5.4 Vision-language model (P0.3).** Choose and pin a 4-bit Qwen-VL-class 7 to 8B checkpoint; serve it with vLLM capped by `--gpu-memory-utilization`; check log-probs, an image question, the 40-prompt scoring latency and peak VRAM; run the D-0016 check against a same-size text model; plug it into the Step 3 backend interface.
+- **S5.5 API online.** FastAPI with TLS bound to the tailnet address, `/healthz`, `/v1/need` and `/v1/verify` on the real model, systemd user services.
+- **S5.6 Network (P0.4).** Tailscale on server, laptops and phone; the phone reaches `/healthz`; T5 connectivity map from the BMSCE block (direct path, p50 at most 80 ms); laptop to server upload rate.
+- **S5.7 Health check.** `.claude/skills/server-health/` (read-only): GPU, disk, services, versions, tailnet path, certificates. `tools/sysmon.sh` on the server.
+- **S5.8 Versions.** Every installed version and model hash in `versions.md`.
+
+**Outcome.** A running server reachable from the phone, with setup and health skills.
+
+**Done when.** The P0.1 to P0.4 acceptance tests pass, the phone gets `/healthz` over the tailnet, T5 numbers are recorded, and a fresh shell can rebuild the environment from the skill.
+
+**What I need from you.**
+- Machine access (SSH or remote desktop) and admin rights, or someone who has them.
+- The owner's rules (uptime, shared use, disk).
+- A Tailscale account login on each device.
+- A Hugging Face token only if the chosen model is gated.
+
+**Risks and fallbacks.**
+- Not enough disk (at least 300 GB free needed before scanning). Fallback: process one floor at a time, keep only two map versions.
+- Relayed (not direct) Tailscale path. Fallback: ask for UDP to be allowed, or a dedicated router on study floors.
+
+**Review and adapt.** *(filled at step close)*
+- Does the model and memory budget leave room for mapping and serving as planned?
+- Does the network meet the latency budget from the building?
+- Result: *pending*
+
+---
+
+## Step 6: First scans, decisive experiment and formative study
+
+| | |
+|---|---|
+| **Machine** | Phone + server + laptop |
+| **Depends on** | Steps 4 and 5 |
+| **Spec tasks** | P1.2, P1.3, P1.4, P1.5 |
+| **Gate** | G2 (aliasing severity); G4 for the formative study |
+| **Rough size** | 2 to 3 weeks (the formative study runs in parallel) |
+
+**Goal.** Learn how the real building behaves: validate the scan protocol, and measure how often a standard pipeline puts people on the wrong floor. Start collecting real needs.
+
+**Why now.** The wrong-floor rate decides how strongly the paper leads with C1 (`docs/16 §5`). It must be known before the heavy research work.
+
+**Sub-tasks.**
+- **S6.1 Session validator (P1.2).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, as an HTML report.
+- **S6.2 Pilot scan (P1.3).** One floor, S1 and S2; update the protocol from what went wrong. Test a seated-height pass on one corridor for the wheelchair mode.
+- **S6.3 Two look-alike floors.** Scan with bridges and lift lobbies.
+- **S6.4 Decisive experiment (P1.4).** Plain hloc maps per floor; localize queries from both floors against the joint map; wrong-floor rate and confidently-wrong rate with and without the gravity check and the doppelganger check. Validate the server stack on InLoc against published numbers. Measure A56 ARCore drift per 100 m and across a lift ride.
+- **S6.5 Gate G2.** Apply the decision rule and record it in `DECISIONS.md`; update `STEPS.md` if the claim weight shifts.
+- **S6.6 Formative study (P1.5).** Claude prepares the survey forms, observation sheets and analysis scripts from `docs/15`; the team runs the survey, observations, interviews and signage audit. At least 300 need phrasings feed Step 3's calibration and the NeedQA design.
+
+**Outcome.** Validated sessions, an updated protocol, the G2 table (it goes into the paper's introduction), drift numbers and a formative-study report.
+
+**Done when.** The P1.2 to P1.5 acceptance tests in `docs/10` pass and G2 is decided.
+
+**What I need from you.** Building access on scan days, two people per scan, survey distribution, interview scheduling.
+
+**Risks and fallbacks.** G2 below 3 percent: add a second look-alike block or wing, add public multi-floor data, shift weight to C2 to C4.
+
+**Review and adapt.** *(filled at step close)*
+- G2 outcome and its effect on Steps 9, 11 and 13.
+- Does the seated-height pass help? Should it join the standard protocol?
+- Result: *pending*
+
+---
+
+## Step 7: Offline mapping pipeline
+
+| | |
+|---|---|
+| **Machine** | Server (laptop for review) |
+| **Depends on** | Step 6 |
+| **Spec tasks** | P2.1 to P2.6, P5.1, P5.2, P6.1 (localizability v0) |
+| **Gate** | G3 (map quality) |
+| **Rough size** | 3 to 4 weeks |
+
+**Goal.** The `beliefnav-map` pipeline that turns sessions into a complete, versioned, quality-checked map of every floor.
+
+**Sub-tasks.**
+- **S7.1 CLI framework.** Resumable stages with cached outputs, config logging and a run report.
+- **S7.2 Keyframes (P2.1).** Motion and sharpness selection.
+- **S7.3 Features and gated pairs (P2.2).** MegaLoc and ALIKED features; sequential, prior-spatial and floor-gated retrieval pairs.
+- **S7.4 Reconstruction (P2.3).** COLMAP 4.x with ARCore priors, components joined only through staircase bridges, Sim(3) and gravity alignment, the map frame definition.
+- **S7.5 QA report (G3).** Registration, reprojection, floor height consistency, cross-floor contamination (must be zero), scale check.
+- **S7.6 Text anchors (P2.4).** OCR, normalization, 3D lifting, clustering, classification, legibility.
+- **S7.7 Navigation graph (P2.5).** Walkable mask, skeleton, graph, attachments, stairs and lift edges, widths and accessibility flags.
+- **S7.8 Map store and bundle (P2.6).** Server store, client bundle at most 25 MB, validator, content hashes.
+- **S7.9 Whole building (P5.1, P5.2).** Scan all floors, bridges and lift lobbies (S1 and S2); multi-floor build with contamination QA at zero.
+- **S7.10 Localizability v0 (P6.1).** View signatures and empirical localizability from S2.
+
+**Outcome.** A draft map version of the whole block with QA.
+
+**Done when.** G3 passes on every floor, the bundle is within budget and hashes verify.
+
+**What I need from you.** Two more scan days for the remaining floors; two tape-measured distances per floor for the scale check.
+
+**Risks and fallbacks.** Fragmented corridors: extra coverage passes, fixed-pose triangulation, line features, re-scan (`docs/12 R2`).
+
+**Review and adapt.** *(filled at step close)*
+- Which corridors are weak, and does the localizability map confirm it?
+- Result: *pending*
+
+---
+
+## Step 8: Map Studio
+
+| | |
+|---|---|
+| **Machine** | Laptop (web development) + server (Studio API) |
+| **Depends on** | Step 7 |
+| **Spec tasks** | P2.5 (verifier tool), base of P7.2 |
+| **Rough size** | 2 to 3 weeks |
+
+**Goal.** The web app where a person reviews, corrects, completes and publishes a map (`ARCHITECTURE.md §4.3`).
+
+**Sub-tasks.**
+- **S8.1 Studio API.** Versions, navigation graph, places, knowledge, QA endpoints; accounts and roles; drafts and publishing.
+- **S8.2 Web app scaffold.** Vite, React and TypeScript; design tokens shared with the app; layout for a laptop screen; keyboard shortcuts for fast review.
+- **S8.3 Views.** 3D point cloud and cameras per floor; 2D floor raster; graph and text anchors on top.
+- **S8.4 Graph editor.** Nodes and edges, door states, one-way, stairs, lifts, ramps, widths, accessibility.
+- **S8.5 Places review.** Accept, reject, merge and edit rooms and points of interest with best-view crops.
+- **S8.6 Knowledge.** Hours, services, access, priors, timetable CSV import; saved without rebuilding the visual map.
+- **S8.7 Publish.** Diff, publish (new bundle and hash), roll back.
+- **S8.8 Usability check.** One floor fully reviewed by a teammate, timed.
+
+**Outcome.** Map Studio v1 and the first published map version.
+
+**Done when.** One floor is verified and published through Map Studio, the server serves it, and the app downloads its bundle. The operator fixes at most 10 graph edges per floor (P2.5).
+
+**What I need from you.** One teammate for the timed review; any building knowledge (hours, timetables) you can collect.
+
+**Review and adapt.** *(filled at step close)*
+- Is review time per floor close to the 1 to 2 hour target? What slowed it down?
+- Result: *pending*
+
+---
+
+## Step 9: Localization service and evaluation harness
+
+| | |
+|---|---|
+| **Machine** | Server |
+| **Depends on** | Steps 7 and 8 |
+| **Spec tasks** | P3.1 to P3.6 |
+| **Claims** | Foundation for C1 |
+| **Rough size** | 2 to 3 weeks |
+
+**Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness.
+
+**Sub-tasks.**
+- **S9.1 Endpoint (P3.1).** Retrieval, place clustering that keeps every floor's best cluster, LightGlue, gravity-checked PnP, covariance, features, priority queue and coalescing; p50 at most 150 ms server-side.
+- **S9.2 Pseudo ground truth (P3.2).** Joint SfM of S1 and S2 with S2 excluded from the map; uncertainty estimate.
+- **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report.
+- **S9.4 Model benchmark (P3.4).** MegaLoc versus SALAD versus BoQ, ALIKED versus SuperPoint, on S2 and a public subset; decision recorded with numbers.
+- **S9.5 Fix calibrator (P3.5).** `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
+- **S9.6 Latency study (P3.6).** Campus Wi-Fi, 5G, Tailscale; p50 and p95.
+- **S9.7 Fallbacks.** RoMa v2 dense fallback with stored depth; doppelganger score as a feature.
+
+**Outcome.** A calibrated localization service and the evaluation harness.
+
+**Done when.** The P3.1 to P3.6 acceptance tests pass.
+
+**Review and adapt.** *(filled at step close)*
+- Are the calibrated hypotheses informative enough for the belief, or must the server return more features?
+- Result: *pending*
+
+---
+
+## Step 10: Android runtime MVP on one floor (milestone M1)
+
+| | |
+|---|---|
+| **Machine** | Phone + server |
+| **Depends on** | Steps 4, 8 and 9 |
+| **Spec tasks** | P4.1 to P4.5 |
+| **Rough size** | 3 weeks |
+
+**Goal.** A visitor can be guided on one floor to a named destination with stable world-locked AR, in every accessibility mode.
+
+**Sub-tasks.**
+- **S10.1 Query path (P4.1).** Ring buffer, query scheduler, network client with map-version pinning and offline queueing.
+- **S10.2 Live alignment (P4.2).** The Step 2 EKF on real fixes; no visible jumps above 0.3 m per frame.
+- **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
+- **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.
+- **S10.5 Glance mode.** Voice and haptic cues between decision points; phone-down tolerance (T7 re-run with live localization).
+- **S10.6 Accessibility modes live.** Step-free routes, low-vision audio-first guidance, high-contrast AR.
+- **S10.7 Registration measurement (P4.5).** AprilTag checkpoints; median and p90 error at five tags.
+- **S10.8 MVP demo.** Demo video; T5 re-run on device.
+
+**Outcome.** Milestone M1.
+
+**Done when.** The MVP gate in `docs/10` passes and `NFR-ACC-02` is measured.
+
+**What I need from you.** Printed AprilTags mounted at five checkpoints; a few hours of walking tests.
+
+**Review and adapt.** *(filled at step close)*
+- What did real walking reveal about glance mode, prompts and comfort?
+- Result: *pending*
+
+---
+
+## Step 11: Multi-floor belief and active disambiguation, live (milestone M2)
+
+| | |
+|---|---|
+| **Machine** | Phone + server |
+| **Depends on** | Step 10 |
+| **Spec tasks** | P5.3 to P5.6, P6.1 to P6.4 |
+| **Claims** | C1, C2, C3 |
+| **Rough size** | 3 to 4 weeks |
+
+**Goal.** The full multi-floor belief with text, Wi-Fi and motion evidence, certified commitment, camera prompts and robust prefixes, running live in the building.
+
+**Sub-tasks.**
+- **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs.
+- **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
+- **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
+- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration, OCR error rates, Learn-then-Test `tau_commit` on held-out sessions.
+- **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor rate on the aliased-start protocol.
+- **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
+- **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.
+- **S11.8 Pilot (P6.4).** Passive versus random versus information-gain prompts, three to four people.
+
+**Outcome.** Milestone M2: the C1 to C3 system working in the building.
+
+**Done when.** The P5.3 to P6.4 acceptance tests pass.
+
+**What I need from you.** Pilot participants (three to four, can be team members' friends), lift and stair recordings.
+
+**Review and adapt.** *(filled at step close)*
+- Do field results match the simulation of Step 2? Where not, what changes?
+- Result: *pending*
+
+---
+
+## Step 12: Need understanding, live (milestone M3)
+
+| | |
+|---|---|
+| **Machine** | Phone + server |
+| **Depends on** | Steps 3, 8 and 11 |
+| **Spec tasks** | P7.1 to P7.5 |
+| **Claims** | C4 |
+| **Rough size** | 3 to 4 weeks |
+
+**Goal.** "I need X" works end to end in the building: candidate sets with guarantees, a visiting order, checks on arrival and replanning.
+
+**Sub-tasks.**
+- **S12.1 Automatic place graph (P7.1).** Open-vocabulary detection, SAM 2 masks, 3D lifting, fusion, captions, suggested affordances.
+- **S12.2 Map Studio v1 (P7.2).** Objects, knowledge and timetables review; floor verification within 2 hours.
+- **S12.3 Need service on the real model (P7.3).** Expansion, retrieval, scoring, calibrator fitted on formative-study needs; development-set AUROC.
+- **S12.4 Sets and plans (P7.4).** Mondrian conformal sets, clarification, availability, DP, explanations; coverage within `NFR-COV-01` on the development split.
+- **S12.5 Verification (P7.5).** Verification service, the app controller, Bayes update and replanning; sensitivity and specificity on labelled frames.
+- **S12.6 Need UI live.** Candidate list, plan strip, clarifying chips, arrival screens, all accessibility modes.
+
+**Outcome.** Milestone M3: the complete system.
+
+**Done when.** The P7.1 to P7.5 acceptance tests pass.
+
+**What I need from you.** About 300 labelled verification frames (open or closed, present or absent) collected in the building; opening hours and timetables.
+
+**Review and adapt.** *(filled at step close)*
+- Is the model's scoring good enough, or do we need the text-model fallback of D-0016?
+- Result: *pending*
+
+---
+
+## Step 13: Datasets and full offline evaluation (C5)
+
+| | |
+|---|---|
+| **Machine** | Server + building |
+| **Depends on** | Step 12 |
+| **Spec tasks** | P8.1 to P8.3, offline experiments of `docs/09` §3 to §5 and §7 |
+| **Claims** | C5, and the offline evidence for C1 to C4 |
+| **Rough size** | 3 to 4 weeks |
+
+**Goal.** Release-quality datasets and every offline experiment, with baselines and ablations.
+
+**Sub-tasks.**
+- **S13.1 Ground truth.** Total-station survey of control points and AprilTags; dense capture; reference reconstruction; query ground truth with its error distribution.
+- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha.
+- **S13.3 BMSCE-MF packaging (P8.2).** Face and screen blurring, splits, loaders, datasheet.
+- **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness.
+- **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests.
+- **S13.6 System costs.** Latency breakdown, bandwidth, battery, GPU load with 1, 4 and 8 clients, failure taxonomy.
+
+**Outcome.** Datasets ready for release (pending permission) and the full offline results.
+
+**Done when.** The P8.1 to P8.3 acceptance tests pass and every offline table regenerates from one command.
+
+**What I need from you.** Total station access (Civil Engineering), annotators, the college's data-release permission request.
+
+**Review and adapt.** *(filled at step close)*
+- Which claims are strongly supported, which need softer wording (`docs/03 §4`)?
+- Result: *pending*
+
+---
+
+## Step 14: Hardening, accessibility review and user study (milestone M4)
+
+| | |
+|---|---|
+| **Machine** | All |
+| **Depends on** | Step 13 |
+| **Spec tasks** | P9.1 to P9.3, the modality comparison of `docs/09 §3.5` |
+| **Rough size** | 4 to 5 weeks |
+
+**Goal.** A robust system, reviewed with real users including low-vision and wheelchair users, and the main user study.
+
+**Sub-tasks.**
+- **S14.1 Hardening.** Thermal and battery behaviour, second device (T6), crash and edge-case fixes, offline behaviour.
+- **S14.2 Accessibility review.** Sessions with low-vision and wheelchair users; fixes; decision on shipping a Kannada interface (D-0021).
+- **S14.3 Study mode complete.** Consent, conditions, logging, export.
+- **S14.4 Approvals (P9.1).** Ethics and consent package, as arranged by the team.
+- **S14.5 Pilot (P9.2).** Three to four participants; protocol frozen.
+- **S14.6 Main study (P9.3).** N = 18 to 24 within-subjects, three conditions, plus the modality comparison.
+- **S14.7 Analysis.** Mixed-effects models, questionnaires, thematic analysis, notebooks.
+
+**Outcome.** Milestone M4: evidence ready for submission.
+
+**Done when.** The P9 acceptance tests pass and the analysis notebook reproduces every reported number.
+
+**What I need from you.** Recruitment, approvals, a second ARCore phone on study days, experimenters for each session.
+
+**Review and adapt.** *(filled at step close)*
+- What do participants' results and comments change in the paper's story?
+- Result: *pending*
+
+---
+
+## Step 15: Paper, release and final handover
+
+| | |
+|---|---|
+| **Machine** | Laptop |
+| **Depends on** | Step 14 |
+| **Spec tasks** | P10 |
+| **Rough size** | 4 weeks |
+
+**Goal.** The IMWUT submission, the released artifacts, the capstone deliverables, and a repository that someone else could pick up.
+
+**Sub-tasks.**
+- **S15.1 Paper.** IMWUT draft following `docs/13 §2`, figures generated from logs, claims checked against `docs/03 §4`, an AI-use disclosure that follows the ACM authorship policy.
+- **S15.2 Licence review.** Check every dependency and model for the release (D-0027); swap anything that cannot ship.
+- **S15.3 Artifact.** Code, models, configs and a reproducibility checklist.
+- **S15.4 Dataset release.** BMSCE-MF and NeedQA, as permitted.
+- **S15.5 Capstone deliverables.** Final report, demo video, presentation.
+- **S15.6 Final handover.** `HANDOFF.md`, `DECISIONS.md` and every document brought to their final state.
+
+**Outcome.** The submitted paper and the released project.
+
+**Done when.** The paper is submitted, the artifact builds from a clean clone, and the capstone deliverables are accepted.
+
+**Review and adapt.** *(filled at step close)*
+- What would we do differently? (Recorded for the team and future students.)
+- Result: *pending*
