@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Commit message rules for Belief-Nav.
+# - Conventional Commits: type(scope): subject
+# - Subject line at most 72 characters
+# - No co-author or tool attribution lines
+# - Same text style rules as the code (no em/en dashes, no emoji)
+set -euo pipefail
+
+msg_file="$1"
+repo_root="$(git rev-parse --show-toplevel)"
+subject="$(grep -v '^#' "$msg_file" | head -n 1)"
+status=0
+
+# Merges and reverts created by git are allowed as they are.
+if [[ "$subject" =~ ^(Merge|Revert\ \") ]]; then
+  exit 0
+fi
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+if ! [[ "$subject" =~ ^($types)(\([a-z0-9][a-z0-9./-]*\))?!?:\ [^[:space:]].*$ ]]; then
+  echo "commit-msg: subject must follow Conventional Commits, for example:"
+  echo "  feat(belief): add GMF spawn and merge (S2.4)"
+  echo "  docs(steps): describe the review section of each step"
+  echo "Got: $subject"
+  status=1
+fi
+
+if [ "${#subject}" -gt 72 ]; then
+  echo "commit-msg: subject is ${#subject} characters (limit 72)."
+  status=1
+fi
+
+if grep -v '^#' "$msg_file" | grep -qiE '^(co-authored-by|signed-off-by: *claude)|generated with \[?claude|noreply@anthropic\.com'; then
+  echo "commit-msg: co-author and tool attribution lines are not allowed in this repository."
+  status=1
+fi
+
+if ! python3 "$repo_root/tools/check_text.py" --message "$msg_file"; then
+  status=1
+fi
+
+exit "$status"

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Pre-commit checks for Belief-Nav.
+# 1. Text style: no em/en dashes, no emoji (tools/check_text.py).
+# 2. No large files (data belongs under $BELIEFNAV_DATA, not in git).
+# 3. No obvious secrets (API keys, private keys, tokens).
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+max_kb="${BN_MAX_FILE_KB:-2048}"
+status=0
+
+mapfile -d '' staged < <(git diff --cached --name-only --diff-filter=ACMR -z)
+if [ "${#staged[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+# 1. Text style
+if ! python3 "$repo_root/tools/check_text.py" "${staged[@]}"; then
+  status=1
+fi
+
+for f in "${staged[@]}"; do
+  [ -f "$f" ] || continue
+
+  # 2. Size limit
+  size_kb=$(( $(stat -c %s "$f") / 1024 ))
+  if [ "$size_kb" -gt "$max_kb" ]; then
+    echo "pre-commit: $f is ${size_kb} KB (limit ${max_kb} KB). Large data goes under \$BELIEFNAV_DATA."
+    status=1
+  fi
+
+  # Never commit environment files or key stores
+  case "$f" in
+    *.env|.env|*.env.*|*.keystore|*.jks|*id_rsa*|*id_ed25519*)
+      echo "pre-commit: refusing to commit secret-like file $f"
+      status=1
+      ;;
+  esac
+
+  # 3. Secret patterns (text files only)
+  if file --mime "$f" | grep -q 'charset=binary'; then
+    continue
+  fi
+  if grep -nE -- '-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|tskey-[A-Za-z0-9-]{20,}' "$f" >/dev/null 2>&1; then
+    case "$f" in
+      tools/hooks/pre-commit) ;;
+      *)
+        echo "pre-commit: possible secret in $f"
+        status=1
+        ;;
+    esac
+  fi
+done
+
+if [ "$status" -ne 0 ]; then
+  echo "pre-commit: commit blocked. Fix the issues above and try again."
+fi
+exit "$status"
