@@ -6,8 +6,8 @@
 *.parquet
 !fixtures/**/*.parquet
 *.mp4
-sessions/
-maps/
+/sessions/
+/maps/
 
 # Secrets
 .env
