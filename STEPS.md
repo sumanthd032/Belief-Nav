@@ -47,6 +47,26 @@ Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic 
 
 ---
 
+## Calendar and parallel work
+
+Done one after another, the step sizes above add up to about **38 to 51 weeks**. Several steps can overlap, which brings the critical path down to about **30 to 38 weeks**:
+
+| Overlap | Why it is safe |
+|---|---|
+| Step 3 alongside Step 2 | Both need only Step 1; one is Kotlin (phone engine), the other Python (need engine) |
+| Step 5 as soon as the GPU machine is confirmed, even during Step 4 | Server setup does not touch the app |
+| Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
+| Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
+| NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
+
+**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; choosing the two look-alike floors for Step 6; preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
+
+**Rough calendar** (starting mid-October 2026, with the overlaps): MVP (M1) around February to March 2027; complete system (M3) around April to May 2027; user study and evidence (M4) around June to July 2027. The IMWUT cycle of **1 August 2027** is realistic; 1 May 2027 is not. The capstone review dates may need an earlier demonstration (for example the Step 4 app on mock data or the Step 10 MVP); the plan is adjusted once those dates are known.
+
+Overlapping steps run on short-lived branches merged into `main` with a pull request (CI must pass); single-track work commits directly to `main`.
+
+---
+
 ## Status board
 
 | Step | Status | Started | Closed | Report |
