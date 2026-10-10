@@ -16,7 +16,7 @@ Last updated: 2026-10-11
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0037), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0039), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Tooling: `tools/check_text.py`, `tools/hooks/` (pre-commit, commit-msg), `tools/sysmon.sh`, `tools/install-hooks.sh`.
 - Brand: `design/brand/` (logo, app icon, lockups, generator).
@@ -32,13 +32,13 @@ Step 1 is in progress. Plan as agreed on 2026-10-11 (sub-tasks S1.1 to S1.9 in `
 | S1.2 Frames (Python) and golden fixtures | done (`61d0478`) |
 | S1.3 Kotlin JVM build and `core-frames` | done (`86a6c38`) |
 | S1.4 `ClockMap` | done (`2527a29`) |
-| S1.5 Configuration | done (this commit) |
-| S1.6 Schemas and contract tests | next |
-| S1.7 Calibration toolkit | to do |
-| S1.8 Synthetic mini-building v0 | to do |
+| S1.5 Configuration | done (`82baa4d`) |
+| S1.6 Schemas and contract tests | done (`49cfaa2`) |
+| S1.7 Calibration toolkit | done (this commit) |
+| S1.8 Synthetic mini-building v0 | next |
 | S1.9 CI | to do |
 
-Decisions at the start: Kotlin package root `org.beliefnav` (D-0034); push once after S1.9 and again at close (D-0035). Technical decisions so far: Kotlin build conventions (D-0036); config objects, their hash and the `core-contracts` module (D-0037). `~/.gradle/gradle.properties` now points Gradle at the Android Studio JBR. Technical defaults (a `core-contracts` module, hand-written matrices, JUnit 6, ktlint CLI, unit-suffixed angle fields, JSON Schemas now and OpenAPI in Step 9, Kotlin calibrator application in Step 2) are recorded in `DECISIONS.md` with the sub-task that uses them.
+Decisions at the start: Kotlin package root `org.beliefnav` (D-0034); push once after S1.9 and again at close (D-0035). Technical decisions so far: Kotlin build conventions (D-0036); config objects, their hash and the `core-contracts` module (D-0037); data contracts (D-0038); calibration toolkit (D-0039). `~/.gradle/gradle.properties` now points Gradle at the Android Studio JBR. Technical defaults (a `core-contracts` module, hand-written matrices, JUnit 6, ktlint CLI, unit-suffixed angle fields, JSON Schemas now and OpenAPI in Step 9, Kotlin calibrator application in Step 2) are recorded in `DECISIONS.md` with the sub-task that uses them.
 
 Toolchain prepared before the step (candidates, pinned when first used):
 | Tool | Version | Check |

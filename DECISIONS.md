@@ -107,6 +107,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0036 | Kotlin JVM build conventions | Decision | Minor | 1 | Accepted |
 | D-0037 | Config objects, their hash and the `core-contracts` module | Decision | Minor | 1 | Accepted |
 | D-0038 | Data contracts: JSON style, field changes and cross-language tests | Decision | Minor | 1 | Accepted |
+| D-0039 | Calibration toolkit built on SciPy, fitted in Python, applied on the phone | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -814,6 +815,23 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** One explicit style removes the usual cross-language mismatches (null against absent, `1e-05` against `1.0E-5`, nested against flat matrices). Explicit Kotlin names avoid an experimental API. A stub OpenAPI app now would duplicate endpoint definitions that Step 9 writes for real.
 **Consequences.** Renaming a JSON key in one language fails the round-trip test (checked by hand with `L_mean`). Strict unknown-field rejection means the phone and server must be updated together; Step 4 and Step 9 may relax this for runtime tolerance if needed, with a new entry here.
 **Affects.** `docs/06 §2` and §3.4, `ARCHITECTURE.md §4.4`, `server/beliefnav_core/schemas/`, `apps/android/core-contracts/`, `schemas/`, `fixtures/payloads/`.
+
+### D-0039: Calibration toolkit built on SciPy, fitted in Python, applied on the phone
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (S1.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S1.7 needs logistic and isotonic calibrators, temperature scaling, ECE and reliability diagrams, NEES, Wilson and bootstrap intervals, the PAC conformal quantile and Learn-then-Test (`docs/07 §9`). Some calibrators are fitted offline but applied on the phone (for example the fused floor posterior, `docs/07 §3.4d`).
+**Options considered.** scikit-learn for the calibrators, or small implementations on NumPy and SciPy (`scipy.optimize.isotonic_regression`, L-BFGS-B, `scipy.stats.bootstrap`). For the phone: a second implementation of fitting in Kotlin, or Kotlin code that only applies a stored calibrator.
+**Decision.** `beliefnav_core.calibration` implements everything on NumPy and SciPy, with no scikit-learn. Calibrators serialise to small JSON documents (`kind` plus parameters) stored with the map version. Learn-then-Test supports exact binomial p-values (0/1 losses) and Hoeffding-Bentkus p-values (losses in [0, 1]), with fixed-sequence or Bonferroni control. Fitting stays in Python only; Step 2 adds Kotlin code that applies a stored calibrator, tested on shared fixtures (calibrator JSON plus expected outputs), in the same way as the frame math. Bootstrap intervals take an explicit seed so reported numbers are reproducible.
+**Reasons.** The methods are short and well defined; SciPy is already a dependency, and scikit-learn would add a large package for three functions. Applying a calibrator is a few lines, while fitting needs the data and runs offline.
+**Consequences.** Acceptance results (simulated): isotonic calibration of a model three times too sharp brings held-out ECE from above 0.08 to below 0.02; over 4,000 calibration draws, the PAC quantile (n = 300, alpha = delta = 0.1) falls below 90% coverage in at most delta of draws, matching the exact Beta law, while the marginal quantile does so in more than 30%; Learn-then-Test keeps the family-wise error at or below delta for both p-value types and both procedures. One test tolerance was first set below the sampling error of the logistic fit; the test now checks the fit against a Newton reference solution and the truth within four standard errors.
+**Affects.** `server/beliefnav_core/calibration/`, Step 2 (Kotlin calibrator application).
 
 ---
 
