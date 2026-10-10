@@ -9,14 +9,14 @@ Last updated: 2026-10-11
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 1: Core foundations and shared contracts**, all sub-tasks done 2026-10-11, waiting for `/step-close 1` |
-| Next step | Step 2 (belief engine in simulation) and Step 3 (need engine in simulation) |
-| Steps done | Step 0 |
+| Current step | **Step 2: Localization belief engine in simulation**, starting 2026-10-11 (autonomous run, D-0041) |
+| Next step | Step 3 (need engine in simulation), in the same autonomous run |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043) |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0042), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0043), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Tooling: `tools/check_text.py`, `tools/hooks/` (pre-commit, commit-msg), `tools/sysmon.sh`, `tools/install-hooks.sh`.
 - Brand: `design/brand/` (logo, app icon, lockups, generator).
@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** close Step 1 (the step-close procedure in `.claude/skills/step-close/SKILL.md`), then start Step 2 with S2.1.
+**Next action:** Step 2, sub-task S2.1 (simulator and event logs on a PJ-block-like building). Step 1 is closed (D-0043).
 
 Step 1 sub-tasks (all done, CI green):
 | Sub-task | State |

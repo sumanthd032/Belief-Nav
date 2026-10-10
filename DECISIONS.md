@@ -111,6 +111,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0040 | Synthetic mini-building v0 | Decision | Minor | 1 | Accepted |
 | D-0041 | Steps 1 to 3 finish autonomously overnight | Plan change | Major | 1 | Accepted |
 | D-0042 | Target building: PJ block, ISE on the 5th floor | Decision | Major | 1 | Accepted |
+| D-0043 | Step 1 report: core foundations and shared contracts | Step report | n/a | 1 | Closed |
 
 ---
 
@@ -941,3 +942,58 @@ These decisions were made during the design and feasibility work recorded in the
 3. JDK choice for Step 1 (Android Studio now, or a standalone JDK 21).
 4. The phone's RAM variant (Settings, About phone).
 5. The GPU server, when known.
+
+### D-0043: Step 1 report: Core foundations and shared contracts
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-11, closed 2026-10-11 |
+| Step | 1 |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM); GitHub Actions for CI |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S1.1 Python workspace | Done (`3cf36b8`). uv workspace `server/` on Python 3.12.14 with members `beliefnav_core` and `beliefnav_sim`; ruff and pytest; `beliefnav_core.paths` reads `$BELIEFNAV_DATA` and `$HF_HOME` and refuses data roots inside the repository or under `/mnt/c` |
+| S1.2 Frames (Python) | Done (`61d0478`). `beliefnav_core.frames`: SE(3), the flip `F`, single-fix alignment, yaw as the twist about +y with a conditioning measure, 4-DoF extraction, tilt, gravity in the camera, quaternions, row-major conversion. Golden fixtures: 15 operations, 237 cases in `fixtures/frames/` |
+| S1.3 Kotlin build | Done (`86a6c38`). Gradle 9.8.0 wrapper on the Android Studio JBR, Kotlin 2.4.20, JUnit 6.1.3, ktlint 1.8.0; module `core-frames` passes the same 237 cases (D-0036) |
+| S1.4 Clock conversion | Done (`2527a29`). `ClockMap` interpolates the boot-to-monotonic offset, follows drift, extrapolates up to 120 s, and marks the interval around a deep sleep as ambiguous |
+| S1.5 Configuration | Done (`82baa4d`). Eight component configs in Python (six mirrored in Kotlin in the new module `core-contracts`), a cross-language SHA-256 hash, `fixtures/config/defaults.json`, `run.json` records for experiments (D-0037) |
+| S1.6 Schemas | Done (`49cfaa2`). 19 contracts (8 API, 1 belief, 9 map products, the event log with 15 event types), JSON Schemas in `schemas/`, 22 example payloads plus an event log in `fixtures/payloads/`, Kotlin models with round-trip tests (D-0038) |
+| S1.7 Calibration toolkit | Done (`1f79db8`). Logistic, isotonic and temperature calibrators; ECE, reliability curves and diagrams, Brier, log loss, NEES and covariance inflation; Wilson, Clopper-Pearson and bootstrap intervals; split and PAC conformal quantiles; Learn-then-Test with binomial and Hoeffding-Bentkus p-values, fixed-sequence and Bonferroni control (D-0039) |
+| S1.8 Synthetic mini-building v0 | Done (`e5ba767`). Two look-alike floors in bundle form, generated from a hashed spec (D-0040) |
+| S1.9 CI | Done (`7823dd5`). Python and Kotlin jobs next to the style job; run 38088935936 green on the first push |
+
+Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app is written (D-0038).
+
+**What was built.** `server/` (workspace, `beliefnav_core` with `paths`, `frames`, `config`, `schemas`, `calibration`, `experiment`; `beliefnav_sim` with the mini-building), `apps/android/` (Gradle build, `core-contracts`, `core-frames`), `schemas/` (19 JSON Schemas), `fixtures/` (frames, config, payloads, buildings), CI jobs. Commits `187d8d4` to the close commit.
+
+**Tests and results.**
+- Python: 349 tests pass (`cd server && uv run pytest`), ruff clean. Kotlin: 292 tests pass (`./gradlew check`), ktlint clean. `check_text.py --all` clean. CI run 38088935936 green (style, Python 20 s, Kotlin 2 min 3 s).
+- Golden frames: the same 237 cases pass in both languages, at an absolute tolerance of 1e-9. A worked fix with a known `T_{M<-A}` of (2, 0, -3 m, 0.5 rad) is recovered exactly, with tilt 1.5e-17; a fix with a 5 degree pitch error shows a tilt of exactly 5.0 degrees, so the 4 degree gate would reject it.
+- Schemas: every payload validates against its JSON Schema, round-trips in Python, and decodes and re-encodes to an equal JSON tree in Kotlin. Changing one Kotlin key (`L_mean`) or one Kotlin config default made the tests fail, as intended.
+- Calibration (simulated, seed 20261011): isotonic calibration of a model three times too sharp took held-out ECE from 0.157 to 0.013 (bound 0.02). With n = 300 and alpha = delta = 0.1, the PAC rank is 278 against 271 for the marginal quantile; over 4,000 calibration draws, coverage fell below 90% in 47.6% of draws with the marginal quantile and 6.4% with the PAC quantile (exact value 7.0%, limit 10%). Learn-then-Test held the family-wise error at or below 0.1 for all four method combinations over 300 repeats.
+- Clock: interpolation error under 40 microseconds with 5 ppm drift and 20 microsecond read jitter; times after a 30 s sleep are placed exactly, times between the pairs around it are flagged.
+- No experiments were registered: these are unit tests, not experiments.
+
+**Problems met and how they were solved.**
+1. pytest's importlib mode created a fake `beliefnav_core` module for the test folder, hiding the real package. Switched to the default import mode with unique test file names.
+2. Gradle 9.8 deprecated the `by creating` and `by registering` delegates; the build script now uses `create` and `register`.
+3. ktlint wanted every element of a matrix literal on its own line; that one rule is suppressed on the three matrix functions only.
+4. A logistic-regression test used a tolerance below the sampling error of the estimate (standard error 0.054 on one coefficient). The fit itself matched an independent Newton solution to 1e-4; the test now checks that agreement and the truth within four standard errors.
+5. Ruff flagged mutable list defaults in Pydantic models; Pydantic copies defaults, so the rule is ignored for the schema files only, with a comment.
+
+**System state.** `sysmon: RAM 10275/13006 MB available, swap 2%, load 0.37/16, 50 C, 279 GB free | OK`. New on the laptop: `~/.gradle/gradle.properties` (one line, the Android Studio JBR, D-0033); Gradle cache grew from 506 to 582 MB (ktlint, kotlinx-serialization); `server/.venv` 314 MB (mostly links into the uv cache); build output about 8 MB (gitignored). The Android SDK installed by the team before the step is recorded in `versions.md`. Nothing installed system-wide.
+
+**Decisions taken during the step.** D-0034 (package root, team), D-0035 (pushes, team), D-0036 (Kotlin build), D-0037 (configs and `core-contracts`), D-0038 (data contracts), D-0039 (calibration toolkit), D-0040 (mini-building), D-0041 (autonomous run, team), D-0042 (PJ block, team facts).
+
+**Review and analysis.**
+- The schemas were complete enough to write a full event log and a building; writing them exposed six gaps in `docs/06 §2` (an ambiguous gravity frame, a keyword field name, missing request IDs, an unspecified empty-response reason, the previous fix ID, the belief form in the need request), all fixed in the spec. Steps 2 and 3 will add fields (for example engine trace details); the version rules allow that.
+- The laptop handled Kotlin builds comfortably: one Gradle daemon capped at 1.5 GB with in-process Kotlin compilation; free RAM never fell below 5.6 GB, and an incremental `check` takes under 10 s. Android Studio did not need to be open.
+- The building facts arrived at the end of the step (D-0042). The Step 1 fixture keeps its invented names; Step 2 adds a PJ-block-like building (floors 4 to 6, CR x01 to x10, LAB 1 to 5, named cabins) and simulates both look-alike cases.
+- Change to later steps: S2.1 now builds on the PJ block pattern and reports both look-alike cases (recorded in `STEPS.md`). No other change.
+
+**Open questions for the team.**
+1. PJ block: do floors 4 and 6 share the 5th floor's layout and names (their own LAB 1 to 5)? Ground-floor label, number of lifts and staircases, corridor shape?
+2. Capstone review dates (still open from Step 0).
+3. The GPU server (Step 5).

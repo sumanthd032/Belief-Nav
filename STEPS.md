@@ -72,7 +72,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | Step | Status | Started | Closed | Report |
 |---|---|---|---|---|
 | 0 | Done | 2026-10-11 | 2026-10-11 | D-0030 |
-| 1 | In progress | 2026-10-11 | | |
+| 1 | Done | 2026-10-11 | 2026-10-11 | D-0043 |
 | 2 | Not started | | | |
 | 3 | Not started | | | |
 | 4 | Not started | | | |
@@ -170,10 +170,11 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Risks and fallbacks.**
 - Gradle and the Kotlin daemon are heavy on 12 GB of RAM. Fallback: cap Gradle memory in `gradle.properties`, disable the daemon in CI, watch `sysmon.sh`.
 
-**Review and adapt.** *(filled at step close)*
-- Are the schemas complete enough for Steps 2 and 3, or do they need fields we only discovered while writing them?
-- Is the laptop comfortable for Kotlin builds, or should Android Studio be installed earlier?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, 2026-10-11)*
+- *Are the schemas complete enough for Steps 2 and 3?* Yes for a first version: a full event log and a whole building could be written with them. Writing them exposed six gaps in `docs/06 §2`, fixed in the spec (D-0038). Steps 2 and 3 may add fields under the versioning rules.
+- *Is the laptop comfortable for Kotlin builds?* Yes. One capped Gradle daemon with in-process Kotlin; free RAM never dropped below 5.6 GB; an incremental `check` takes under 10 s. Android Studio was installed before the step (D-0033) but was not needed open.
+- The team gave the real building facts at close (PJ block, ISE on the 5th floor, D-0042), so S2.1 now simulates a PJ-block-like building and both look-alike cases.
+- Result: Step 1 closed, report D-0043.
 
 ---
 
@@ -192,7 +193,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Why now.** These algorithms carry three of the five contributions. Building and testing them in simulation first means that when real data arrives, we are debugging the data, not the math. The same code will run on the phone unchanged (D-0023).
 
 **Sub-tasks.**
-- **S2.1 Simulator and event logs.** In `server/sim`: an agent walking a synthetic building of two to four look-alike floors; an ARCore drift model (per metre, worse on stairs, resets in lifts); a server-fix generator that produces correct fixes and other-floor confusers with realistic feature vectors; OCR reads with distance and angle legibility and digit confusion; throttled Wi-Fi scans; stair and lift events; tracking losses. Output: event logs in the shared format.
+- **S2.1 Simulator and event logs.** In `server/sim`: an agent walking a synthetic building of two to four look-alike floors, modelled on the PJ block (floors 4 to 6, CR x01 to x10, LAB 1 to 5, named cabins; worst and milder look-alike cases, D-0042); an ARCore drift model (per metre, worse on stairs, resets in lifts); a server-fix generator that produces correct fixes and other-floor confusers with realistic feature vectors; OCR reads with distance and angle legibility and digit confusion; throttled Wi-Fi scans; stair and lift events; tracking losses. Output: event logs in the shared format.
 - **S2.2 Alignment filter (`belief`).** 4-DoF EKF, process noise growing with distance, gravity and Mahalanobis gates, anchor-relative re-expression, rate-limited render transform with the "re-aligning" signal.
 - **S2.3 Multi-hypothesis belief (`belief`).** Association, weight update with `p_D`, spawn, prune, merge; text, Wi-Fi, motion and map-matching evidence; log-linear fusion; integrity state; commitment rule with a configurable `tau_commit`.
 - **S2.4 Routing (`routing`).** Navigation-graph model, line-graph A* with turn, floor-change, accessibility and reliability costs; off-route detection with hysteresis; named-destination search; common-prefix extraction and the information-seeking prefix.
