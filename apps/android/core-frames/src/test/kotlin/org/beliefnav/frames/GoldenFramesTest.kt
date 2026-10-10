@@ -105,6 +105,17 @@ class GoldenFramesTest {
                 assertEquals(expected.num("conditioning"), yawConditioning(r), tol)
             }
 
+            "view_heading" -> {
+                assertAngle(expected.num("heading"), viewHeading(input.mat3("r")), tol)
+            }
+
+            "heading_bin" -> {
+                assertEquals(
+                    expected.getValue("bin").jsonPrimitive.int,
+                    headingBin(input.num("heading"), input.getValue("bins").jsonPrimitive.int),
+                )
+            }
+
             "tilt" -> {
                 assertEquals(expected.num("tilt"), tilt(input.mat3("r")), tol)
             }
@@ -151,6 +162,8 @@ class GoldenFramesTest {
                 "alignment_from_fix",
                 "yaw_of",
                 "tilt",
+                "view_heading",
+                "heading_bin",
                 "pose4_from_matrix",
                 "pose4_to_matrix",
                 "camera_position_yaw",

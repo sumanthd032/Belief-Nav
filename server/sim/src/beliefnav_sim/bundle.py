@@ -50,12 +50,9 @@ def legibility_m(spec: Any, char_height_m: float) -> float:
     return round(spec.legibility_focal_px * char_height_m / min_px, 6)
 
 
-def view_direction(yaw: float) -> np.ndarray:
-    """Viewing direction in M of an upright camera with this yaw.
-
-    The C_gl camera looks down its -z axis.
-    """
-    return fr.rot_y(yaw) @ np.array([0.0, 0.0, -1.0])
+def view_direction(heading: float) -> np.ndarray:
+    """Horizontal viewing direction in M for a camera heading."""
+    return fr.view_direction(heading)
 
 
 def legible_anchors(

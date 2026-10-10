@@ -179,6 +179,29 @@ def yaw_conditioning(r: ArrayLike) -> float:
     return 0.5 * math.hypot(m[0, 2] - m[2, 0], m[0, 0] + m[2, 2])
 
 
+def view_heading(r: ArrayLike) -> float:
+    """Heading of a C_gl camera's viewing direction (its -z axis) in X.
+
+    Uses the same angle convention as yaw: heading 0 looks down -z, and
+    ``view_direction(view_heading(R))`` is the horizontal part of the view.
+    Unlike ``yaw_of``, this does not move when a portrait phone pitches, so it
+    is the angle for visibility and heading bins.
+    """
+    m = np.asarray(r, dtype=np.float64)
+    return math.atan2(m[0, 2], m[2, 2])
+
+
+def view_direction(heading: float) -> Mat:
+    """Unit horizontal viewing direction for a heading (C_gl looks down -z)."""
+    return np.array([-math.sin(heading), 0.0, -math.cos(heading)])
+
+
+def heading_bin(heading: float, bins: int) -> int:
+    """Bin b covers headings within half a bin of b * 2 pi / bins."""
+    width = TWO_PI / bins
+    return int(math.floor((heading % TWO_PI) / width + 0.5)) % bins
+
+
 def tilt(r: ArrayLike) -> float:
     """Angle between ``R e_y`` and ``e_y``: zero for a gravity-preserving R.
 

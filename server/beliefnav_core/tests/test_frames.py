@@ -54,6 +54,10 @@ def _check(op: str, inp: dict, exp: dict, tol: float) -> None:
             assert math.isclose(
                 fr.yaw_conditioning(inp["r"]), exp["conditioning"], abs_tol=tol
             )
+        case "view_heading":
+            assert _angle_close(fr.view_heading(inp["r"]), exp["heading"], tol)
+        case "heading_bin":
+            assert fr.heading_bin(inp["heading"], inp["bins"]) == exp["bin"]
         case "tilt":
             assert math.isclose(fr.tilt(inp["r"]), exp["tilt"], abs_tol=tol)
         case "pose4_from_matrix":

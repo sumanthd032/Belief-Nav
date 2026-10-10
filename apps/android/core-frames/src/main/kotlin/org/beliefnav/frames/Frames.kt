@@ -1,7 +1,10 @@
 package org.beliefnav.frames
 
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.sin
 
 // Frame conventions (docs/07 §1). This module and the Python package
 // beliefnav_core.frames are the only places that implement frame math; both
@@ -52,6 +55,25 @@ fun yawOf(r: Mat3): Double = atan2(r[0, 2] - r[2, 0], r[0, 0] + r[2, 2])
 
 /** How well defined the yaw of [r] is: qw^2 + qy^2, from 0 (undefined) to 1. */
 fun yawConditioning(r: Mat3): Double = 0.5 * hypot(r[0, 2] - r[2, 0], r[0, 0] + r[2, 2])
+
+/**
+ * Heading of a C_gl camera's viewing direction (its -z axis), in the yaw
+ * convention: heading 0 looks down -z. Unlike [yawOf] it does not move when a
+ * portrait phone pitches, so it is the angle for visibility and heading bins.
+ */
+fun viewHeading(r: Mat3): Double = atan2(r[0, 2], r[2, 2])
+
+/** Unit horizontal viewing direction for a heading (C_gl looks down -z). */
+fun viewDirection(heading: Double): Vec3 = Vec3(-sin(heading), 0.0, -cos(heading))
+
+/** Bin b covers headings within half a bin of b * 2 pi / bins. */
+fun headingBin(
+    heading: Double,
+    bins: Int,
+): Int {
+    val width = TWO_PI / bins
+    return floor(heading.mod(TWO_PI) / width + 0.5).toInt() % bins
+}
 
 /** Angle between `R e_y` and `e_y`: the gravity-consistency measure (docs/07 §2.4). */
 fun tilt(r: Mat3): Double = atan2(hypot(r[0, 1], r[2, 1]), r[1, 1])

@@ -292,6 +292,43 @@ def yaw_cases(rnd: _Random) -> list[Case]:
     return cases
 
 
+def view_heading_cases(rnd: _Random) -> list[Case]:
+    portrait_pitched = fr.rot_y(0.7) @ fr.rot_x(-0.3) @ fr.rot_z(PI / 2)
+    known = [
+        ("looking down -z", I3, 0.0),
+        ("quarter turn", ROT_Y_90, PI / 2),
+        ("portrait and pitched keeps the heading", _m(portrait_pitched), 0.7),
+        ("half turn", ROT_Y_180, -PI),
+    ]
+    cases = [_case(n, {"r": r}, {"heading": h}) for n, r, h in known]
+    for i in range(N_RANDOM):
+        r = rnd.phone_pose()[:3, :3]
+        cases.append(
+            _case(f"random {i}", {"r": _m(r)}, {"heading": fr.view_heading(r)})
+        )
+    return cases
+
+
+def heading_bin_cases(rnd: _Random) -> list[Case]:
+    known = [
+        ("zero", 0.0, 8, 0),
+        ("just under half a bin", math.radians(22.4), 8, 0),
+        ("past half a bin rounds up", math.radians(22.6), 8, 1),
+        ("negative heading", -PI / 2, 8, 6),
+        ("almost a full turn", math.radians(350.0), 8, 0),
+        ("twelve bins", PI, 12, 6),
+    ]
+    cases = [_case(n, {"heading": h, "bins": b}, {"bin": k}) for n, h, b, k in known]
+    for i in range(N_RANDOM):
+        h = float(rnd.rng.uniform(-10.0, 10.0))
+        cases.append(
+            _case(
+                f"random {i}", {"heading": h, "bins": 8}, {"bin": fr.heading_bin(h, 8)}
+            )
+        )
+    return cases
+
+
 def tilt_cases(rnd: _Random) -> list[Case]:
     known = [
         ("pure yaw", ROT_Y_90, 0.0),
@@ -393,6 +430,11 @@ OPERATIONS: dict[str, tuple[str, Callable[[_Random], list[Case]]]] = {
     ),
     "yaw_of": ("Yaw (twist about +y) and its conditioning", yaw_cases),
     "tilt": ("Angle between R e_y and e_y", tilt_cases),
+    "view_heading": ("Heading of the C_gl viewing direction", view_heading_cases),
+    "heading_bin": (
+        "Heading bin, centred on multiples of 2 pi / bins",
+        heading_bin_cases,
+    ),
     "pose4_from_matrix": (
         "4-DoF pose (tx, ty, tz, yaw) of a transform",
         pose4_from_matrix_cases,

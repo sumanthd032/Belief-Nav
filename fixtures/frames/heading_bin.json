@@ -1,0 +1,189 @@
+{
+ "format": "beliefnav-golden-frames",
+ "version": 1,
+ "op": "heading_bin",
+ "description": "Heading bin, centred on multiples of 2 pi / bins",
+ "tolerance": 1e-09,
+ "cases": [
+  {
+   "name": "zero",
+   "input": {
+    "heading": 0.0,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 0
+   }
+  },
+  {
+   "name": "just under half a bin",
+   "input": {
+    "heading": 0.3909537524467298,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 0
+   }
+  },
+  {
+   "name": "past half a bin rounds up",
+   "input": {
+    "heading": 0.3944444109507185,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 1
+   }
+  },
+  {
+   "name": "negative heading",
+   "input": {
+    "heading": -1.5707963267948966,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 6
+   }
+  },
+  {
+   "name": "almost a full turn",
+   "input": {
+    "heading": 6.1086523819801535,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 0
+   }
+  },
+  {
+   "name": "twelve bins",
+   "input": {
+    "heading": 3.141592653589793,
+    "bins": 12
+   },
+   "expected": {
+    "bin": 6
+   }
+  },
+  {
+   "name": "random 0",
+   "input": {
+    "heading": -3.6920484921517005,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 3
+   }
+  },
+  {
+   "name": "random 1",
+   "input": {
+    "heading": 1.9312782139876798,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 2
+   }
+  },
+  {
+   "name": "random 2",
+   "input": {
+    "heading": 9.001900250419016,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 3
+   }
+  },
+  {
+   "name": "random 3",
+   "input": {
+    "heading": -3.672322031016371,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 3
+   }
+  },
+  {
+   "name": "random 4",
+   "input": {
+    "heading": 8.857757034376117,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 3
+   }
+  },
+  {
+   "name": "random 5",
+   "input": {
+    "heading": -4.763280791406103,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 2
+   }
+  },
+  {
+   "name": "random 6",
+   "input": {
+    "heading": -6.593025111514179,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 0
+   }
+  },
+  {
+   "name": "random 7",
+   "input": {
+    "heading": 7.069936853559216,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 1
+   }
+  },
+  {
+   "name": "random 8",
+   "input": {
+    "heading": 8.794597933751696,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 3
+   }
+  },
+  {
+   "name": "random 9",
+   "input": {
+    "heading": -6.384369210594438,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 0
+   }
+  },
+  {
+   "name": "random 10",
+   "input": {
+    "heading": 5.082034285219043,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 6
+   }
+  },
+  {
+   "name": "random 11",
+   "input": {
+    "heading": -4.761177154412202,
+    "bins": 8
+   },
+   "expected": {
+    "bin": 2
+   }
+  }
+ ]
+}
