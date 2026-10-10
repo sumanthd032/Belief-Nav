@@ -9,14 +9,14 @@ Last updated: 2026-10-11
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 0: Repository and working system**, in progress (closing) |
+| Current step | **Step 0: Repository and working system**, closed 2026-10-11 (report D-0030) |
 | Next step | **Step 1: Core foundations and shared contracts** (laptop only) |
-| Steps done | none closed yet |
+| Steps done | Step 0 |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0029), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0030), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Tooling: `tools/check_text.py`, `tools/hooks/` (pre-commit, commit-msg), `tools/sysmon.sh`, `tools/install-hooks.sh`.
 - Brand: `design/brand/` (logo, app icon, lockups, generator).
@@ -25,7 +25,7 @@ Last updated: 2026-10-11
 - No application code yet. That starts in Step 1.
 
 ## 3. Next action
-Run `/step-start 1`. Questions already known for Step 1:
+Wait for the team to read the Step 0 summary, then run `/step-start 1`. Questions already known for Step 1:
 1. **JDK for the Kotlin build (S1.3):** install Android Studio now and use its bundled JDK 21 (about 3 GB now, needed in Step 4 anyway), or a standalone JDK 21 (about 200 MB)?
 
 ## 4. Open questions for the team

@@ -51,7 +51,7 @@ Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic 
 
 | Step | Status | Started | Closed | Report |
 |---|---|---|---|---|
-| 0 | In progress | 2026-10-11 | | |
+| 0 | Done | 2026-10-11 | 2026-10-11 | D-0030 |
 | 1 | Not started | | | |
 | 2 | Not started | | | |
 | 3 | Not started | | | |
@@ -106,10 +106,10 @@ Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic 
 
 **Risks.** Low. The main risk is inconsistency between the copied specs and the new documents; the review checks it.
 
-**Review and adapt.** *(filled at step close)*
-- Is the sixteen-step order right, now that it is written out?
-- Is anything missing from the document set?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, 2026-10-11)*
+- *Is the sixteen-step order right, now that it is written out?* Yes. Steps 1 to 4 need only the laptop and phone. Step 4 is the largest; if it runs long, its device tests (S4.8) may finish alongside Step 5, because Step 6 needs only the G1 capture-path decision.
+- *Is anything missing from the document set?* No. The copied specs keep A5000-specific details where that machine is the candidate; Step 5 updates them for the confirmed machine.
+- Result: Step 0 closed, report D-0030. No change to later steps.
 
 ---
 

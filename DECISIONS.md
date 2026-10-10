@@ -98,6 +98,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0027 | Licences are not a constraint during development | Decision | Minor | 0 | Accepted |
 | D-0028 | Approvals and ethics are arranged by the team later | Plan change | Minor | 0 | Accepted |
 | D-0029 | Claude pauses only at the start and close of each step | Decision | Minor | 0 | Accepted |
+| D-0030 | Step 0 report: repository and working system | Step report | n/a | 0 | Closed |
 
 ---
 
@@ -645,3 +646,59 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** Keeps the team in control without slowing the work.
 **Consequences.** `/step-start` and `/step-close` carry the questions and the summary.
 **Affects.** `CLAUDE.md`, `.claude/skills/`.
+
+---
+
+## Step reports
+
+### D-0030: Step 0 report: Repository and working system
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-11, closed 2026-10-11 |
+| Step | 0 |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM) |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S0.1 Repository and git settings | Done. `~/Projects/Belief-Nav`, branch `main`, `.gitignore`, `.editorconfig`, `.gitattributes` |
+| S0.2 Tooling | Done. `tools/check_text.py`, `tools/hooks/pre-commit`, `tools/hooks/commit-msg`, `tools/sysmon.sh`, `tools/install-hooks.sh` |
+| S0.3 Specification set | Done. 15 specs copied into `docs/specs/` and normalized: em and en dashes rewritten, emoji status marks turned into words, `ADR-NNNN` renamed `D-NNNN`, `docs/14` pointed to this file, the repository layout (`docs/06 §1`) updated to the module plan of D-0023, `docs/10` turned into the task catalogue, a few sentences in `docs/16` and `docs/17` reworded to describe the design directly |
+| S0.4 Main documents | Done. `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, this file, `HANDOFF.md`, `README.md`, `CLAUDE.md` |
+| S0.5 UX guide and brand | Done. `UX.md`; logo, app icon, adaptive foreground and lockups in `design/brand/` with a generator script |
+| S0.6 Supporting documents | Done. `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md` |
+| S0.7 Claude Code settings and skills | Done. `.claude/settings.json` (attribution off, `.env` reads denied), `/step-start`, `/step-close` |
+| S0.8 CI | Done. `.github/workflows/ci.yml`: text style on all tracked files and the commit rules on every pushed commit |
+| S0.9 GitHub | Done. `sumanthd032/Belief-Nav` created (private) and pushed. `sumanthd032/BeliefNav` renamed to `sumanthd032/BeliefNav-research`; the local remote of `~/Projects/Capstone-Project` updated; an archive notice added to its README, CLAUDE.md, HANDOFF.md and context file, committed (`4cf98bf`) and pushed |
+
+**What was built.** 21 commits on `main` (`21ba915` to the close commit), 54 tracked files, about 1.7 MB including history. No application code; that starts in Step 1.
+
+**Tests and results.**
+- Hooks, tested by hand: a commit containing em dashes was blocked (the first tooling commit itself, before the checker was fixed); a message with a `Co-Authored-By` line was rejected; a message without a Conventional Commit subject was rejected; a 73-character subject was rejected; a file with an emoji (U+1F680) was rejected; a staged file with a token-like string (`hf_` plus 40 characters) was blocked.
+- `python3 tools/check_text.py --all`: no errors, no warnings.
+- Every commit message in the history passes `tools/hooks/commit-msg`.
+- CI on GitHub: run 38081743540, success.
+- Cross-reference check: every `docs/NN` reference points to an existing spec, every `D-NNNN` reference exists; the only unresolved file names are files created by later steps or files in the research archive.
+
+**Problems met and how they were solved.**
+1. The first version of `check_text.py` contained the forbidden characters literally (the file editor turned `\u2014`-style escapes into the real characters), so the pre-commit hook blocked the checker itself. Fixed by building the characters with `chr()` and skipping filler-phrase warnings for the checker's own file.
+2. The architecture commit subject was 73 characters; the hook rejected it, and it was shortened.
+3. `CLAUDE.md` listed example filler phrases, which raised warnings; it now points to the list in the checker.
+
+**System state.** `sysmon: RAM 7289/13006 MB free, swap 0%, load 0.92/16, disk 287 GB free, temp 49 C | OK`. Nothing was installed system-wide. `uv` downloaded `fonttools` 4.66.1 into its cache to build the logo. GitHub: one new private repository, one renamed repository.
+
+**Decisions taken during the step.** D-0017 to D-0029. D-0025 (logo and colours) is `Proposed` until the team approves it. D-0023 (pure JVM engine modules) is a technical default to be reconfirmed at the start of Step 2.
+
+**Review and analysis.**
+- The sixteen-step order holds up when written out. Steps 1 to 4 need only the laptop and phone, which gives the team time to settle the GPU server.
+- Step 4 is the largest laptop step (design system, all screens, ARCore, capture mode, device tests). If it runs long, the device tests (S4.8) can finish in parallel with Step 5 without blocking it, because only the capture path decision (G1) is needed before Step 6.
+- The copied specs still mention the A5000 workstation in places (for example `docs/05 §5`, `docs/08 §10`). This is correct while it remains the candidate; Step 5 updates them for the confirmed machine.
+- No change to later steps.
+
+**Open questions for the team.**
+1. Approve or change the logo and colours (D-0025).
+2. GitHub usernames of the other three team members, if they should have access.
+3. JDK choice for Step 1 (Android Studio now, or a standalone JDK 21).
+4. The phone's RAM variant (Settings, About phone).
+5. The GPU server, when known.
