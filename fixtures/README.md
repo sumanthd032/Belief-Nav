@@ -1,0 +1,17 @@
+# Fixtures
+
+Small, versioned test data used by CI in both languages. Nothing here needs the building, the phone or the GPU. Large data never goes here; it lives under `$BELIEFNAV_DATA`.
+
+| Folder | What it holds | Written by | Read by |
+|---|---|---|---|
+| `frames/` | Golden cases for every frame operation (`docs/07 §1`) | `uv run python -m beliefnav_core.frames.golden` (from `server/`) | `beliefnav_core` tests, `core-frames` tests |
+
+## Golden frame fixtures (`frames/`)
+One file per operation, named after it (`alignment_from_fix.json`, `yaw_of.json`, ...). Each file has:
+- `format` (`beliefnav-golden-frames`) and `version` (1);
+- `op`, a short `description` and an absolute `tolerance` (1e-9);
+- `cases`, each with a `name`, an `input` and an `expected` object.
+
+Matrices are nested lists, row by row. Quaternions are `(x, y, z, w)`, the ARCore order. Angles are radians; angle results are compared after wrapping the difference to [-pi, pi), and quaternions are compared up to sign.
+
+Cases named `random N` come from a fixed seed and are computed by the Python implementation, so they test that Python and Kotlin agree. The other cases have expected values written down by hand in the generator, so they test that both are correct. Do not edit the files by hand: change the generator and run it again. A Python test checks that the committed files match the generator.

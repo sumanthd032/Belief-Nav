@@ -1,0 +1,198 @@
+{
+ "format": "beliefnav-golden-frames",
+ "version": 1,
+ "op": "wrap_angle",
+ "description": "Wrap an angle to [-pi, pi)",
+ "tolerance": 1e-09,
+ "cases": [
+  {
+   "name": "zero",
+   "input": {
+    "a": 0.0
+   },
+   "expected": {
+    "a": 0.0
+   }
+  },
+  {
+   "name": "pi maps to minus pi",
+   "input": {
+    "a": 3.141592653589793
+   },
+   "expected": {
+    "a": -3.141592653589793
+   }
+  },
+  {
+   "name": "minus pi stays",
+   "input": {
+    "a": -3.141592653589793
+   },
+   "expected": {
+    "a": -3.141592653589793
+   }
+  },
+  {
+   "name": "three half pi",
+   "input": {
+    "a": 4.71238898038469
+   },
+   "expected": {
+    "a": -1.5707963267948966
+   }
+  },
+  {
+   "name": "minus three half pi",
+   "input": {
+    "a": -4.71238898038469
+   },
+   "expected": {
+    "a": 1.5707963267948966
+   }
+  },
+  {
+   "name": "two pi",
+   "input": {
+    "a": 6.283185307179586
+   },
+   "expected": {
+    "a": 0.0
+   }
+  },
+  {
+   "name": "minus two pi",
+   "input": {
+    "a": -6.283185307179586
+   },
+   "expected": {
+    "a": 0.0
+   }
+  },
+  {
+   "name": "seven",
+   "input": {
+    "a": 7.0
+   },
+   "expected": {
+    "a": 0.7168146928204138
+   }
+  },
+  {
+   "name": "minus ten",
+   "input": {
+    "a": -10.0
+   },
+   "expected": {
+    "a": 2.5663706143591725
+   }
+  },
+  {
+   "name": "random 0",
+   "input": {
+    "a": -2.9940527707760225
+   },
+   "expected": {
+    "a": -2.9940527707760225
+   }
+  },
+  {
+   "name": "random 1",
+   "input": {
+    "a": -19.074693587699514
+   },
+   "expected": {
+    "a": -0.22513766616075515
+   }
+  },
+  {
+   "name": "random 2",
+   "input": {
+    "a": -7.1760648890028556
+   },
+   "expected": {
+    "a": -0.8928795818232693
+   }
+  },
+  {
+   "name": "random 3",
+   "input": {
+    "a": 9.031155597291509
+   },
+   "expected": {
+    "a": 2.7479702901119225
+   }
+  },
+  {
+   "name": "random 4",
+   "input": {
+    "a": -2.3338586329559305
+   },
+   "expected": {
+    "a": -2.3338586329559305
+   }
+  },
+  {
+   "name": "random 5",
+   "input": {
+    "a": -14.953250677071232
+   },
+   "expected": {
+    "a": -2.386880062712059
+   }
+  },
+  {
+   "name": "random 6",
+   "input": {
+    "a": 17.494823210523116
+   },
+   "expected": {
+    "a": -1.354732711015643
+   }
+  },
+  {
+   "name": "random 7",
+   "input": {
+    "a": 12.713344027652923
+   },
+   "expected": {
+    "a": 0.14697341329375035
+   }
+  },
+  {
+   "name": "random 8",
+   "input": {
+    "a": 7.2853466549700485
+   },
+   "expected": {
+    "a": 1.0021613477904623
+   }
+  },
+  {
+   "name": "random 9",
+   "input": {
+    "a": 5.78117805784327
+   },
+   "expected": {
+    "a": -0.5020072493363159
+   }
+  },
+  {
+   "name": "random 10",
+   "input": {
+    "a": -17.72703620001274
+   },
+   "expected": {
+    "a": 1.122519721526018
+   }
+  },
+  {
+   "name": "random 11",
+   "input": {
+    "a": 6.817999256822969
+   },
+   "expected": {
+    "a": 0.5348139496433824
+   }
+  }
+ ]
+}
