@@ -35,8 +35,8 @@ Step 1 is in progress. Plan as agreed on 2026-10-11 (sub-tasks S1.1 to S1.9 in `
 | S1.5 Configuration | done (`82baa4d`) |
 | S1.6 Schemas and contract tests | done (`49cfaa2`) |
 | S1.7 Calibration toolkit | done (`1f79db8`) |
-| S1.8 Synthetic mini-building v0 | done (this commit) |
-| S1.9 CI | next |
+| S1.8 Synthetic mini-building v0 | done (`e5ba767`) |
+| S1.9 CI | done (this commit); pushed to check CI (D-0035) |
 
 Decisions at the start: Kotlin package root `org.beliefnav` (D-0034); push once after S1.9 and again at close (D-0035). Technical decisions so far: Kotlin build conventions (D-0036); config objects, their hash and the `core-contracts` module (D-0037); data contracts (D-0038); calibration toolkit (D-0039); synthetic mini-building (D-0040). `~/.gradle/gradle.properties` now points Gradle at the Android Studio JBR. Technical defaults (a `core-contracts` module, hand-written matrices, JUnit 6, ktlint CLI, unit-suffixed angle fields, JSON Schemas now and OpenAPI in Step 9, Kotlin calibrator application in Step 2) are recorded in `DECISIONS.md` with the sub-task that uses them.
 

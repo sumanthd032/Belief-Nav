@@ -27,6 +27,9 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | kotlinx.serialization | 1.11.0 | github.com/Kotlin/kotlinx.serialization | Apache-2.0 | app | Step 1 | JSON models and fixture parsing |
 | JUnit | 6.1.3 | junit.org | EPL-2.0 | tooling | Step 1 | Kotlin tests |
 | ktlint | 1.8.0 | github.com/pinterest/ktlint | MIT | tooling | Step 1 | Kotlin lint and format |
+| GitHub Actions: checkout, setup-python, setup-java | v7, v7, v6 | github.com/actions | MIT | tooling | Step 1 | CI only |
+| gradle/actions | v6 | github.com/gradle/actions | MIT | tooling | Step 1 | CI: wrapper validation and Gradle caching |
+| Eclipse Temurin JDK | 25 | adoptium.net | GPL-2.0-with-classpath-exception | tooling | Step 1 | CI build JDK |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):
