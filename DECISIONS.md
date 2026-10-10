@@ -102,6 +102,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0031 | One Claude Code session at a time; commits go straight to main | Decision | Minor | 1 | Accepted |
 | D-0032 | An explainer note for the team at every step close | Decision | Minor | 1 | Accepted |
 | D-0033 | Android Studio is installed before Step 1 and its JDK builds everything | Decision | Minor | 1 | Accepted |
+| D-0034 | Kotlin package root is `org.beliefnav` | Decision | Minor | 1 | Accepted |
+| D-0035 | Step 1 pushes after the CI sub-task and at close | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -704,6 +706,44 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** One JDK for the IDE and the command line, no separate install, and no change to the user's shell.
 **Consequences.** The bundled JDK is 25 rather than 21, so Step 1 must pick a Gradle and Kotlin version that supports running on Java 25 and check it in the first build. The Android SDK is installed by the team through the first-run wizard, where they accept the SDK licences themselves.
 **Affects.** `versions.md`, `CLAUDE.md`, `HANDOFF.md`, `STEPS.md` (S1.3, S4.1), `docs/11 §4`.
+
+---
+
+## Decisions from Step 1
+
+### D-0034: Kotlin package root is `org.beliefnav`
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Every Kotlin module needs a package root, and the Android application ID in Step 4 will most likely use the same name. Both are hard to change later.
+**Options considered.** `org.beliefnav` (short, named after the project, no owned domain); `io.github.sumanthd032.beliefnav` (reverse-domain convention on an owned namespace, but long and tied to one account); `edu.bmsce.beliefnav` (ties the project to the college; the real reversed domain `in.ac.bmsce` starts with a Kotlin keyword and would need backticks).
+**Decision.** Kotlin packages start with `org.beliefnav` (for example `org.beliefnav.frames`). Step 4 uses the same root for the application ID unless the team decides otherwise then.
+**Reasons.** Short, neutral and readable; owning the domain does not matter for a research app.
+**Consequences.** Module packages: `org.beliefnav.frames`, `org.beliefnav.contracts`, and later `org.beliefnav.belief`, `org.beliefnav.routing` and so on.
+**Affects.** `apps/android/`, Step 4 (S4.1).
+
+### D-0035: Step 1 pushes after the CI sub-task and at close
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** "CI is green" is an acceptance test of Step 1, which needs a push, while `CLAUDE.md` pushes only at step close or when the team asks. GitHub Actions minutes on a private repository are limited on the free plan.
+**Options considered.** Push only at close; push once after S1.9 and again at close; push after every sub-task.
+**Decision.** In Step 1, Claude pushes to `origin main` once after S1.9 (to fix CI problems before close) and again at step close.
+**Reasons.** CI failures surface while the work is fresh, at the cost of only two to four CI runs.
+**Consequences.** Later steps follow the default rule (push at close) unless the team says otherwise at their start.
+**Affects.** Step 1 only.
 
 ---
 

@@ -72,7 +72,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | Step | Status | Started | Closed | Report |
 |---|---|---|---|---|
 | 0 | Done | 2026-10-11 | 2026-10-11 | D-0030 |
-| 1 | Not started | | | |
+| 1 | In progress | 2026-10-11 | | |
 | 2 | Not started | | | |
 | 3 | Not started | | | |
 | 4 | Not started | | | |
