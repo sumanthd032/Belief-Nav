@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  style:
+    name: Text style and commit messages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Text style (no em dashes, en dashes or emoji)
+        run: python tools/check_text.py --all
+
+      - name: Commit messages in this push
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
+            range="$BEFORE..$AFTER"
+          else
+            range="$AFTER"
+          fi
+          status=0
+          for sha in $(git rev-list --no-merges "$range"); do
+            git log -1 --format=%B "$sha" > /tmp/msg
+            if ! bash tools/hooks/commit-msg /tmp/msg; then
+              echo "::error::commit $sha does not follow the commit rules"
+              status=1
+            fi
+          done
+          exit $status
