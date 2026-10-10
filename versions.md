@@ -50,10 +50,16 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 
 ## Kotlin and Android
 
-To be filled in Steps 1 and 4 (Gradle wrapper, Android Gradle Plugin, Kotlin, Compose BOM, ARCore SDK, SceneView, ML Kit Text Recognition v2, OkHttp, kotlinx.serialization, JUnit 5).
+The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 4 adds the Android Gradle Plugin, Compose BOM, ARCore SDK, SceneView, ML Kit Text Recognition v2 and OkHttp.
 
 | Component | Version | Since |
 |---|---|---|
+| Gradle (wrapper) | 9.8.0, distribution sha256 `bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c` | Step 1 |
+| JDK for builds | Android Studio JBR 25.0.3 (laptop), Temurin 25 (CI); bytecode and JDK API level 17 | Step 1 |
+| Kotlin (Gradle plugin, stdlib, serialization plugin) | 2.4.20 | Step 1 |
+| kotlinx-serialization-json | 1.11.0 | Step 1 |
+| JUnit (BOM, Jupiter) | 6.1.3 | Step 1 |
+| ktlint (CLI, run through Gradle) | 1.8.0 | Step 1 |
 
 ## Web (Map Studio)
 

@@ -22,6 +22,11 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | jsonschema | 4.26.0 | github.com/python-jsonschema/jsonschema | MIT | tooling | Step 1 | Validates example payloads against `schemas/` |
 | Ruff | 0.17.0 | github.com/astral-sh/ruff | MIT | tooling | Step 1 | Python lint and format |
 | uv | 0.12.21 | github.com/astral-sh/uv | MIT OR Apache-2.0 | tooling | Step 1 | Python environments and build backend |
+| Gradle (wrapper and build tool) | 9.8.0 | gradle.org | Apache-2.0 | tooling | Step 1 | `apps/android/gradlew`, `gradle/wrapper/gradle-wrapper.jar` |
+| Kotlin (compiler, stdlib) | 2.4.20 | kotlinlang.org | Apache-2.0 | app | Step 1 | All Kotlin modules |
+| kotlinx.serialization | 1.11.0 | github.com/Kotlin/kotlinx.serialization | Apache-2.0 | app | Step 1 | JSON models and fixture parsing |
+| JUnit | 6.1.3 | junit.org | EPL-2.0 | tooling | Step 1 | Kotlin tests |
+| ktlint | 1.8.0 | github.com/pinterest/ktlint | MIT | tooling | Step 1 | Kotlin lint and format |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):

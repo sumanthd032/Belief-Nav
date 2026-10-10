@@ -104,6 +104,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0033 | Android Studio is installed before Step 1 and its JDK builds everything | Decision | Minor | 1 | Accepted |
 | D-0034 | Kotlin package root is `org.beliefnav` | Decision | Minor | 1 | Accepted |
 | D-0035 | Step 1 pushes after the CI sub-task and at close | Decision | Minor | 1 | Accepted |
+| D-0036 | Kotlin JVM build conventions | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -744,6 +745,27 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** CI failures surface while the work is fresh, at the cost of only two to four CI runs.
 **Consequences.** Later steps follow the default rule (push at close) unless the team says otherwise at their start.
 **Affects.** Step 1 only.
+
+### D-0036: Kotlin JVM build conventions
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (S1.3) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S1.3 sets up the Gradle build for the pure Kotlin/JVM modules on a 12 GB laptop, with JBR 25 as the build JDK (D-0033). The same modules must later run on Android.
+**Options considered.**
+1. Matrix math: a library (EJML) or small hand-written 3x3 and 4x4 types. The filter needs only 4x4 matrices (`docs/06 §6.3`).
+2. Tests: JUnit 5, as written in the plan, or JUnit 6, its successor with the same Jupiter API.
+3. Style: the ktlint Gradle plugin, Spotless, or the ktlint command-line tool run as a Gradle `JavaExec` task.
+4. Shared module settings: a `build-logic` convention plugin, or one block in the root build script that reacts to the Kotlin JVM plugin.
+**Decision.** Hand-written `Vec3`, `Mat3`, `Se3`, `Pose4` and `Quaternion` in `core-frames`. JUnit 6.1.3. ktlint 1.8.0 CLI through `ktlintCheck` and `ktlintFormat`; `./gradlew check` runs both tests and ktlint. Matrix literals keep one matrix row per line, with the `argument-list-wrapping` rule suppressed only on those functions. Root `build.gradle.kts` holds the module conventions: Kotlin and Java bytecode 17, `-Xjdk-release=17` so no newer JDK API slips in, warnings as errors, JUnit platform, a 512 MB test heap, fixtures passed as the `beliefnav.fixtures` system property. `gradle.properties` caps the daemon at 1.5 GB, compiles Kotlin in-process (no second daemon), stops an idle daemon after 15 minutes, and sets HTTP retries for the unstable network. Transform variables are named after what they map (`mapFromAr` is T_{M<-A}).
+**Reasons.** No dependency for small matrices, and the code reads like the spec. JUnit 6 is the maintained line. The ktlint CLI avoids a third-party Gradle plugin and pins the exact ktlint version. A root block is lighter than an included build while there are few modules.
+**Consequences.** If many modules arrive (Step 2 onward), the root block can move into a `build-logic` convention plugin without changing module code. The Android app module (Step 4) uses its own plugin and is not touched by the JVM conventions.
+**Affects.** `apps/android/`, `versions.md`, `THIRD_PARTY.md`, `STEPS.md` (S1.3), `CLAUDE.md` (Commands).
 
 ---
 

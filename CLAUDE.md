@@ -80,6 +80,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Python tests (from Step 1): `cd server && uv run pytest`
 - Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
+- Kotlin tests and ktlint together: `cd apps/android && ./gradlew check`; fix style with `./gradlew ktlintFormat`; stop the daemon afterwards with `./gradlew --stop`
 
 ## Project memory
 Lasting facts about the project, the team and the machines live **in this repository** (`HANDOFF.md`, `DECISIONS.md`, this file), not in a machine's local Claude memory, so every teammate and machine sees them. Update and commit them when something lasting changes.
