@@ -1,0 +1,83 @@
+# BeliefNav (Belief-Nav repository): rules and context for Claude Code
+
+Indoor AR navigation on a normal Android phone: vision-based localization with a calibrated, aliasing-aware floor belief (no building hardware, no barometer), plus need-aware, uncertainty-calibrated guidance. BMSCE capstone project (Dept. of ISE), aimed at ACM IMWUT. Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
+
+This is the **implementation repository**. The research archive (paper PDFs, literature notes, novelty audit, CPU prototypes) is the separate private repository `sumanthd032/BeliefNav-research` (D-0017).
+
+## Start here, every session
+1. Read `HANDOFF.md` (where the work stands and the exact next action).
+2. Check the step in `STEPS.md` and the latest step report in `DECISIONS.md`.
+3. Run `tools/sysmon.sh --brief` and `git status`. Make sure hooks are installed: `git config core.hooksPath` must print `tools/hooks` (otherwise run `tools/install-hooks.sh`).
+4. To begin a step use `/step-start N`; to finish one use `/step-close N`.
+
+## Where things are
+| Need | File |
+|---|---|
+| The whole project explained | `PROJECT.md` |
+| How the system is built | `ARCHITECTURE.md` |
+| The plan (Step 0 to Step 15) | `STEPS.md` |
+| Every decision, plan change and step report | `DECISIONS.md` |
+| Current status and next action | `HANDOFF.md` |
+| Screens, modes, brand, writing for the UI | `UX.md` |
+| Experiment registry | `EXPERIMENTS.md` |
+| Data handling | `PRIVACY.md` |
+| Components and licences | `THIRD_PARTY.md` |
+| GPU server needs | `SERVER_REQUIREMENTS.md` |
+| Pinned versions and model hashes | `versions.md` |
+| Detailed specs (cite as `docs/NN §x`) | `docs/specs/` (index in `docs/specs/README.md`) |
+
+**Authority.** If code and a spec disagree, the spec wins unless an accepted entry in `DECISIONS.md` says otherwise. When a decision changes a spec, edit the spec in the same commit. `docs/NN` means `docs/specs/NN-*.md`. Decisions are cited as `D-NNNN`.
+
+## How to work with this team
+1. **Never assume. Ask.** Hardware, money, people, scope, keys, files and anything the team owns are their decisions. Ask with clear options and a recommendation. For purely technical choices, pick a sensible default, record it in `DECISIONS.md`, and say so in the summary.
+2. **Pause points** (D-0029): at the **start** of each step (plan and every question) and at its **close** (full summary and review). Inside a step, ask only when a decision is genuinely the team's.
+3. **Explain simply.** Short sentences, plain words, concrete commands they can copy.
+4. **Full transparency.** The summary after each step lists everything done on the system: what was installed (with sizes), files created or changed, commands that changed state, commits, pushes, test results, and the `sysmon` state.
+5. **Watch the machine.** Run `tools/sysmon.sh` before heavy work (Gradle builds, model downloads or loads, mapping runs, Android Studio). The laptop has 12 GB RAM: cap Gradle memory, avoid the emulator, never run two heavy jobs at once. Stop and tell the team if RAM, swap, disk or temperature warnings appear.
+6. **Usage limits are real.** At most one or two background agents, no forks, no large fan-outs. Save progress often: commit, and update `HANDOFF.md` whenever a session might end.
+7. **Ask for what you need** (API keys, tokens, files, machine access, building visits) at step start, with the reason and where it will be stored.
+
+## Writing style (enforced by hooks and CI, D-0020)
+- No em dashes, no en dashes, no emoji, no decorative symbols, in code, comments, docs and commit messages. Write ranges as "1 to 2" or "1-2".
+- Plain, human, engineering prose. No filler ("delve", "seamlessly", "it's worth noting"). Vary sentence length naturally; prefer concrete facts and numbers.
+- Main documents describe the current design directly. History, alternatives and changes belong only in `DECISIONS.md` (as neutral "options considered").
+- Code follows each language's standard style: PEP 8 with ruff (Python), the Kotlin coding conventions with ktlint (Kotlin), Prettier and ESLint defaults (TypeScript). Comments match the density of the surrounding code and explain why, not what.
+
+## Git
+- Default branch `main`. **Commit after every finished sub-task, large or small.**
+- Conventional Commits: `type(scope): subject`, subject at most 72 characters, imperative mood. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. Scope is the module or area (`belief`, `routing`, `app`, `server`, `mapping`, `studio`, `docs`, `tooling`). Add the sub-task ID at the end of the subject when there is one: `feat(belief): add mixture spawn and merge (S2.3)`.
+- **No co-author lines, no tool attribution, no "generated with" lines** in commits or pull requests. The project setting `.claude/settings.json` turns Claude's attribution off; the `commit-msg` hook rejects such lines.
+- Never use `--no-verify`. Ask before force-pushing or rewriting history. Push to `origin main` at step close (and when the team asks).
+- The repository is **private**. Do not make it public or copy its contents to public places.
+
+## Hard rules for code
+1. **Frames.** Map frame M: metres, right-handed, **+y up**, gravity = minus y. ARCore world A: +y up. ARCore camera is OpenGL (minus z forward). OpenCV camera is +z forward, +y down. Convert with `F = diag(1, -1, -1)`. `T_{X<-Y}` maps Y into X. All frame math lives in `core-frames` (Kotlin) and `beliefnav_core.frames` (Python), tested on the same golden fixtures. Never re-derive transforms elsewhere.
+2. **Timestamps.** A localization query pairs an image with the ARCore pose **of the same frame timestamp** (ring buffer), never the current pose. Sensor timestamps use `elapsedRealtimeNanos`; convert them into the ARCore base (`docs/17` H1).
+3. **No magic numbers.** Every threshold lives in one config object per component and is logged with every experiment.
+4. **Pinned versions.** Check `versions.md` before adding or upgrading anything; add the row in the same commit. Record model sha256 and prompt-template versions.
+5. **Tests gate done.** A sub-task is complete only when its tests pass. Acceptance criteria come from `STEPS.md` and `docs/10`. CI never needs the building, the phone or the GPU: use fixtures and replays.
+6. **Probabilities are calibrated.** Any new probability (confidence, likelihood, score) needs a calibrator and a reliability or ECE test (`docs/07 §9`).
+7. **Privacy.** Never persist query images unless `study_mode && consent`. No provider API keys anywhere; never ship keys in the app (`PRIVACY.md`).
+8. **Map versions.** Server and client must agree on `map_version`; reject mismatches with HTTP 409.
+9. **GPU memory.** All online models share one GPU. Cap vLLM with `--gpu-memory-utilization`. Prefer pure-PyTorch components and AWQ/GPTQ or bf16 checkpoints.
+10. **Data paths.** Read data from `$BELIEFNAV_DATA` (default `~/bn-data`) and models through `$HF_HOME`. Never write data into the repository. On WSL, never use `/mnt/c` for data.
+11. **One implementation per algorithm.** Phone-side algorithms are pure Kotlin/JVM modules (no Android imports) that also run in the `replay` runner; Python does not re-implement them (D-0023).
+12. **Record third-party code.** Add every new library, model or adapted snippet to `THIRD_PARTY.md` when it is added (D-0027).
+
+## Machines
+| Machine | Facts | Role |
+|---|---|---|
+| Dev laptop | Fedora 44, Ryzen 7 7735HS, 12 GB RAM, Radeon 680M (no CUDA), about 285 GB free disk | Steps 0 to 4, Android Studio (phone over USB), Map Studio development |
+| Phone | Samsung Galaxy A56 5G, ARCore + Depth API, **no barometer** | App, capture and study device |
+| GPU server | **Not confirmed yet** (D-0026). Requirements in `SERVER_REQUIREMENTS.md`. Fallback candidate: remote RTX A5000 24 GB workstation with the stack in WSL2 (D-0015, `docs/11 §2.4`) | Step 5 onward. Step 5 records the confirmed machine here |
+
+## Commands (filled in as the repository grows)
+- Style check: `python3 tools/check_text.py --all`
+- System state: `tools/sysmon.sh` (or `--brief`, `--watch 5`)
+- Hooks: `tools/install-hooks.sh` (once per clone)
+- Logo: `uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py`
+- Python tests (from Step 1): `cd server && uv run pytest`
+- Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
+
+## Project memory
+Lasting facts about the project, the team and the machines live **in this repository** (`HANDOFF.md`, `DECISIONS.md`, this file), not in a machine's local Claude memory, so every teammate and machine sees them. Update and commit them when something lasting changes.
