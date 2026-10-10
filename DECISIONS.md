@@ -112,6 +112,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0041 | Steps 1 to 3 finish autonomously overnight | Plan change | Major | 1 | Accepted |
 | D-0042 | Target building: PJ block, ISE on the 5th floor | Decision | Major | 1 | Accepted |
 | D-0043 | Step 1 report: core foundations and shared contracts | Step report | n/a | 1 | Closed |
+| D-0044 | Contracts 1.1.0 and D-0023 reconfirmed for Step 2 | Decision | Minor | 2 | Accepted |
 
 ---
 
@@ -886,6 +887,27 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** Simulating the real naming pattern tests the cues that will matter in the field: plate digits that change with the floor (CR 401, 501, 601) and lab names that may not change at all.
 **Consequences.** Step 2 builds a PJ-block-like synthetic building (floors 4 to 6) next to the Step 1 fixture. The team can confirm the open facts at any time; Step 6 (first scans) needs them for real.
 **Affects.** `server/sim/`, `PROJECT.md`, Steps 2, 3 and 6.
+
+---
+
+## Decisions from Step 2
+
+### D-0044: Contracts 1.1.0 and D-0023 reconfirmed for Step 2
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.1a) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** D-0023 (phone algorithms as pure Kotlin/JVM modules, evaluated through a replay runner) was to be reconfirmed at the start of Step 2. Planning Step 2 also showed three gaps in the contracts: the phone needs Wi-Fi fingerprints for Wi-Fi evidence (`docs/06 §6.3` mentions a summary file but no format), the replay runner needs a place to write decisions, and the layout of `cov6` was unspecified.
+**Options considered.** For D-0023: keep it, or move to a Python reference implementation. For the gaps: ad hoc files, or new contracts under the versioning rules.
+**Decision.** D-0023 stands: nothing in Step 2 argues against it, and closed-loop evaluation of prompts is done by driving the Kotlin engine from the Python simulator through the replay runner's interactive mode (S2.7). The contracts move to 1.1.0 (a minor version: additions only): `WifiFingerprintSet` (per place, up to 20 strongest access points with mean and spread of RSSI), the `decision` event (action, guidance state, prompt, robust prefix, route length, committed floor) with the enums of `docs/07 §8` and `ARCHITECTURE.md §10`, and the `cov6` convention: covariance of (x, y, z, rx, ry, rz), the camera position in M and a small rotation about the M axes. All schemas, payloads and the mini-building fixture were regenerated.
+**Reasons.** Keeping one engine implementation is worth more than the convenience of Python for evaluation. The additions are backward compatible.
+**Consequences.** Kotlin and Python both carry the new models; the contract tests cover them.
+**Affects.** `docs/06 §2.2`, `schemas/`, `fixtures/payloads/`, `server/beliefnav_core/schemas/`, `apps/android/core-contracts/`.
 
 ---
 

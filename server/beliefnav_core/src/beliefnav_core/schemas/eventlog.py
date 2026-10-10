@@ -157,6 +157,66 @@ class BeliefUpdate(EventBase):
     summary: BeliefSummary
 
 
+class DecisionAction(StrEnum):
+    """Actions of the decision layer (docs/07 §8)."""
+
+    INITIALIZE = "INITIALIZE"
+    DISAMBIGUATE = "DISAMBIGUATE"
+    ROBUST_GUIDE = "ROBUST_GUIDE"
+    GUIDE = "GUIDE"
+    VERIFY = "VERIFY"
+    ASK = "ASK"
+    ARRIVED = "ARRIVED"
+
+
+class GuidanceState(StrEnum):
+    """States of the guidance state machine (ARCHITECTURE.md §10)."""
+
+    LOCATING = "LOCATING"
+    AMBIGUOUS = "AMBIGUOUS"
+    PROMPTING = "PROMPTING"
+    ROBUST_GUIDE = "ROBUST_GUIDE"
+    COMMITTED = "COMMITTED"
+    REALIGNING = "REALIGNING"
+    VERIFYING = "VERIFYING"
+    ARRIVED = "ARRIVED"
+    DEGRADED = "DEGRADED"
+
+
+class PromptInfo(Schema):
+    """A camera prompt: turn by ``yaw_offset_deg`` from the current heading."""
+
+    yaw_offset_deg: float
+    expected_ig_bits: Annotated[float, Field(ge=0.0)]
+    cost_s: Annotated[float, Field(ge=0.0)]
+    label: str | None = None
+
+
+class PrefixStep(Schema):
+    """Turn by ``turn_deg`` (positive is left), then walk ``distance_m``."""
+
+    turn_deg: float
+    distance_m: Annotated[float, Field(ge=0.0)]
+
+
+class PrefixInfo(Schema):
+    steps: list[PrefixStep]
+    length_m: Annotated[float, Field(ge=0.0)]
+
+
+class DecisionEvent(EventBase):
+    """Output of the decision layer: written by the app and the replay runner."""
+
+    type: Literal["decision"] = "decision"
+    action: DecisionAction
+    state: GuidanceState
+    destination: Id | None = None
+    prompt: PromptInfo | None = None
+    prefix: PrefixInfo | None = None
+    route_length_m: Annotated[float, Field(ge=0.0)] | None = None
+    committed_floor: int | None = None
+
+
 class TruthSource(StrEnum):
     SIMULATED = "SIMULATED"
     SURVEYED = "SURVEYED"
@@ -191,6 +251,7 @@ Event = Annotated[
     | NeedPlanEvent
     | VerifyOutcome
     | BeliefUpdate
+    | DecisionEvent
     | GroundTruth
     | SessionEnd,
     Field(discriminator="type"),

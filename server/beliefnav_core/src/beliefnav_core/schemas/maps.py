@@ -240,6 +240,40 @@ class ViewSignatureSet(Schema):
         return self
 
 
+# Wi-Fi fingerprints (docs/07 §3.4b, docs/06 §6.3)
+
+
+class ApStat(Schema):
+    bssid_hash: Id
+    mean_rssi: float = Field(description="dBm")
+    sd_rssi: Annotated[float, Field(gt=0.0, description="dB")]
+    n: Annotated[int, Field(ge=1)]
+
+
+class PlaceFingerprint(Schema):
+    place_node: Id
+    floor: int
+    aps: list[ApStat] = Field(description="strongest access points first")
+
+
+class WifiFingerprintSet(Schema):
+    """Per place: the strongest access points seen while mapping. The phone
+    disables Wi-Fi evidence when the bundle has no such file."""
+
+    schema_version: SchemaVersion
+    building_id: Id
+    map_version: MapVersion
+    max_aps_per_place: Annotated[int, Field(gt=0)] = 20
+    fingerprints: list[PlaceFingerprint]
+
+    @model_validator(mode="after")
+    def _bounded(self) -> WifiFingerprintSet:
+        for f in self.fingerprints:
+            if len(f.aps) > self.max_aps_per_place:
+                raise ValueError(f"place {f.place_node} has too many access points")
+        return self
+
+
 # Bundle and map store files (docs/08 §9)
 
 

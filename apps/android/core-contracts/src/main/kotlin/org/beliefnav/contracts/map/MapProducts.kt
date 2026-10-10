@@ -158,6 +158,34 @@ data class ViewSignatureSet(
     val signatures: List<ViewSignature>,
 )
 
+@Serializable
+data class ApStat(
+    @SerialName("bssid_hash") val bssidHash: String,
+    /** dBm. */
+    @SerialName("mean_rssi") val meanRssi: Double,
+    /** dB. */
+    @SerialName("sd_rssi") val sdRssi: Double,
+    val n: Int,
+)
+
+@Serializable
+data class PlaceFingerprint(
+    @SerialName("place_node") val placeNode: String,
+    val floor: Int,
+    /** Strongest access points first. */
+    val aps: List<ApStat>,
+)
+
+/** Per place, the strongest access points seen while mapping (docs/07 §3.4b). */
+@Serializable
+data class WifiFingerprintSet(
+    @SerialName("schema_version") val schemaVersion: String,
+    @SerialName("building_id") val buildingId: String,
+    @SerialName("map_version") val mapVersion: String,
+    @SerialName("max_aps_per_place") val maxApsPerPlace: Int = 20,
+    val fingerprints: List<PlaceFingerprint>,
+)
+
 /** `floors/<f>.json`: how raster pixels map to the map frame. */
 @Serializable
 data class FloorRaster(

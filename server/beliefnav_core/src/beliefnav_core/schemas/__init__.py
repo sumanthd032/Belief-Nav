@@ -31,6 +31,7 @@ from beliefnav_core.schemas.maps import (
     SceneGraph,
     TextAnchorSet,
     ViewSignatureSet,
+    WifiFingerprintSet,
 )
 
 REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
@@ -60,6 +61,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             ClientCalibration,
             MapManifest,
             BundleManifest,
+            WifiFingerprintSet,
         )
     },
     "eventlog": {"Event": EventLine},

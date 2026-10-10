@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.1.0",
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "max_aps_per_place": 20,
+  "fingerprints": [
+    {
+      "place_node": "F5-C-03",
+      "floor": 5,
+      "aps": [
+        {
+          "bssid_hash": "9c1e7a",
+          "mean_rssi": -52.0,
+          "sd_rssi": 4.0,
+          "n": 40
+        },
+        {
+          "bssid_hash": "44f0b2",
+          "mean_rssi": -71.5,
+          "sd_rssi": 6.5,
+          "n": 31
+        }
+      ]
+    },
+    {
+      "place_node": "F4-C-03",
+      "floor": 4,
+      "aps": [
+        {
+          "bssid_hash": "77aa01",
+          "mean_rssi": -55.0,
+          "sd_rssi": 5.0,
+          "n": 38
+        }
+      ]
+    }
+  ]
+}

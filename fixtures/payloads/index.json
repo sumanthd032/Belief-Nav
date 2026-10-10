@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "payloads": [
     {
       "file": "api/LocalizeMeta.full.json",
@@ -110,6 +110,11 @@
       "file": "map/BundleManifest.default.json",
       "family": "map",
       "model": "BundleManifest"
+    },
+    {
+      "file": "map/WifiFingerprintSet.two_places.json",
+      "family": "map",
+      "model": "WifiFingerprintSet"
     },
     {
       "file": "eventlog/session.jsonl",

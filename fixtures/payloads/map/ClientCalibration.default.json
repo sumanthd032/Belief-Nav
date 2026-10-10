@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "map_version": "bmsce_ise-v0.1-0f3a9c21",
   "calibrator_version": "cal-2026-10-11",
   "ocr_eps_read": 0.05,

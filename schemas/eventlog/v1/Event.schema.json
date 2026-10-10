@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:beliefnav:schemas:eventlog:v1:Event",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "$defs": {
     "ArPose": {
       "additionalProperties": false,
@@ -206,6 +206,110 @@
       "title": "ConformalInfo",
       "type": "object"
     },
+    "DecisionAction": {
+      "description": "Actions of the decision layer (docs/07 \u00a78).",
+      "enum": [
+        "INITIALIZE",
+        "DISAMBIGUATE",
+        "ROBUST_GUIDE",
+        "GUIDE",
+        "VERIFY",
+        "ASK",
+        "ARRIVED"
+      ],
+      "title": "DecisionAction",
+      "type": "string"
+    },
+    "DecisionEvent": {
+      "additionalProperties": false,
+      "description": "Output of the decision layer: written by the app and the replay runner.",
+      "properties": {
+        "t_ns": {
+          "description": "ARCore time base",
+          "title": "T Ns",
+          "type": "integer"
+        },
+        "type": {
+          "const": "decision",
+          "default": "decision",
+          "title": "Type",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/DecisionAction"
+        },
+        "state": {
+          "$ref": "#/$defs/GuidanceState"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Destination"
+        },
+        "prompt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PromptInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "prefix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrefixInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "route_length_m": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Route Length M"
+        },
+        "committed_floor": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Committed Floor"
+        }
+      },
+      "required": [
+        "t_ns",
+        "action",
+        "state"
+      ],
+      "title": "DecisionEvent",
+      "type": "object"
+    },
     "EmptyReason": {
       "enum": [
         "LOW_TEXTURE",
@@ -300,6 +404,22 @@
       "title": "GroundTruth",
       "type": "object"
     },
+    "GuidanceState": {
+      "description": "States of the guidance state machine (ARCHITECTURE.md \u00a710).",
+      "enum": [
+        "LOCATING",
+        "AMBIGUOUS",
+        "PROMPTING",
+        "ROBUST_GUIDE",
+        "COMMITTED",
+        "REALIGNING",
+        "VERIFYING",
+        "ARRIVED",
+        "DEGRADED"
+      ],
+      "title": "GuidanceState",
+      "type": "string"
+    },
     "Hypothesis": {
       "additionalProperties": false,
       "properties": {
@@ -384,7 +504,7 @@
           "type": "array"
         },
         "cov6": {
-          "description": "6x6 matrix, row by row",
+          "description": "covariance of (x, y, z, rx, ry, rz): camera position in M and a small rotation of the camera about the M axes, row by row",
           "items": {
             "type": "number"
           },
@@ -1084,6 +1204,50 @@
       "title": "Pose4",
       "type": "object"
     },
+    "PrefixInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/PrefixStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "length_m": {
+          "minimum": 0.0,
+          "title": "Length M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "steps",
+        "length_m"
+      ],
+      "title": "PrefixInfo",
+      "type": "object"
+    },
+    "PrefixStep": {
+      "additionalProperties": false,
+      "description": "Turn by ``turn_deg`` (positive is left), then walk ``distance_m``.",
+      "properties": {
+        "turn_deg": {
+          "title": "Turn Deg",
+          "type": "number"
+        },
+        "distance_m": {
+          "minimum": 0.0,
+          "title": "Distance M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "turn_deg",
+        "distance_m"
+      ],
+      "title": "PrefixStep",
+      "type": "object"
+    },
     "Priority": {
       "enum": [
         "NORMAL",
@@ -1092,6 +1256,45 @@
       ],
       "title": "Priority",
       "type": "string"
+    },
+    "PromptInfo": {
+      "additionalProperties": false,
+      "description": "A camera prompt: turn by ``yaw_offset_deg`` from the current heading.",
+      "properties": {
+        "yaw_offset_deg": {
+          "title": "Yaw Offset Deg",
+          "type": "number"
+        },
+        "expected_ig_bits": {
+          "minimum": 0.0,
+          "title": "Expected Ig Bits",
+          "type": "number"
+        },
+        "cost_s": {
+          "minimum": 0.0,
+          "title": "Cost S",
+          "type": "number"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "yaw_offset_deg",
+        "expected_ig_bits",
+        "cost_s"
+      ],
+      "title": "PromptInfo",
+      "type": "object"
     },
     "QuestionTemplate": {
       "enum": [
@@ -1513,6 +1716,7 @@
       "ar_pose": "#/$defs/ArPose",
       "belief": "#/$defs/BeliefUpdate",
       "clock_pair": "#/$defs/ClockPairEvent",
+      "decision": "#/$defs/DecisionEvent",
       "ground_truth": "#/$defs/GroundTruth",
       "localize_result": "#/$defs/LocalizeResult",
       "localize_sent": "#/$defs/LocalizeSent",
@@ -1567,6 +1771,9 @@
     },
     {
       "$ref": "#/$defs/BeliefUpdate"
+    },
+    {
+      "$ref": "#/$defs/DecisionEvent"
     },
     {
       "$ref": "#/$defs/GroundTruth"

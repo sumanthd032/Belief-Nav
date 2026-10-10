@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:beliefnav:schemas:api:v1:LocalizeResponse",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "$defs": {
     "EmptyReason": {
       "enum": [
@@ -25,7 +25,7 @@
           "type": "array"
         },
         "cov6": {
-          "description": "6x6 matrix, row by row",
+          "description": "covariance of (x, y, z, rx, ry, rz): camera position in M and a small rotation of the camera about the M axes, row by row",
           "items": {
             "type": "number"
           },

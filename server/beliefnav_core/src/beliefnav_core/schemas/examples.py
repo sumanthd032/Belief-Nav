@@ -507,6 +507,32 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
     ("map", "ClientCalibration", "default"): _client_calibration(),
     ("map", "MapManifest", "default"): _map_manifest(),
     ("map", "BundleManifest", "default"): _bundle_manifest(),
+    ("map", "WifiFingerprintSet", "two_places"): maps.WifiFingerprintSet(
+        schema_version=SCHEMA_VERSION,
+        building_id=BUILDING,
+        map_version=VERSION,
+        fingerprints=[
+            maps.PlaceFingerprint(
+                place_node="F5-C-03",
+                floor=5,
+                aps=[
+                    maps.ApStat(
+                        bssid_hash="9c1e7a", mean_rssi=-52.0, sd_rssi=4.0, n=40
+                    ),
+                    maps.ApStat(
+                        bssid_hash="44f0b2", mean_rssi=-71.5, sd_rssi=6.5, n=31
+                    ),
+                ],
+            ),
+            maps.PlaceFingerprint(
+                place_node="F4-C-03",
+                floor=4,
+                aps=[
+                    maps.ApStat(bssid_hash="77aa01", mean_rssi=-55.0, sd_rssi=5.0, n=38)
+                ],
+            ),
+        ],
+    ),
 }
 
 
@@ -574,6 +600,22 @@ def _event_log() -> list[Schema]:
             response=_localize_response(),
         ),
         eventlog.BeliefUpdate(t_ns=T0 + 701 * ms, summary=_belief_ambiguous()),
+        eventlog.DecisionEvent(
+            t_ns=T0 + 702 * ms,
+            action=eventlog.DecisionAction.DISAMBIGUATE,
+            state=eventlog.GuidanceState.PROMPTING,
+            destination="F3-R-304",
+            prompt=eventlog.PromptInfo(
+                yaw_offset_deg=-90.0,
+                expected_ig_bits=0.71,
+                cost_s=2.5,
+                label="the sign above the door",
+            ),
+            prefix=eventlog.PrefixInfo(
+                steps=[eventlog.PrefixStep(turn_deg=0.0, distance_m=15.0)],
+                length_m=15.0,
+            ),
+        ),
         eventlog.UserAction(
             t_ns=T0 + 900 * ms, action=eventlog.UserActionKind.PROMPT_ALIGNED
         ),
@@ -595,6 +637,14 @@ def _event_log() -> list[Schema]:
             t_ns=T0 + 31_000 * ms,
             action=eventlog.UserActionKind.FLOOR_ANSWER,
             value="2",
+        ),
+        eventlog.DecisionEvent(
+            t_ns=T0 + 31_500 * ms,
+            action=eventlog.DecisionAction.GUIDE,
+            state=eventlog.GuidanceState.COMMITTED,
+            destination="F3-R-304",
+            route_length_m=42.5,
+            committed_floor=3,
         ),
         eventlog.NeedPlanEvent(
             t_ns=T0 + 40_000 * ms, request=_need_request(), response=_need_ok()

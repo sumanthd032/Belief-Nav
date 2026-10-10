@@ -96,7 +96,7 @@ class ContractRoundTripTest {
     }
 
     companion object {
-        const val EVENT_TYPES = 15
+        const val EVENT_TYPES = 16
 
         /** Equal JSON trees; numbers compare by value, so 1e-05 equals 1.0E-5. */
         fun assertJsonEquals(

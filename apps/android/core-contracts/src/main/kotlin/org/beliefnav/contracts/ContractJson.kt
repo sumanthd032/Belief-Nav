@@ -3,7 +3,7 @@ package org.beliefnav.contracts
 import kotlinx.serialization.json.Json
 
 /** Semantic version of the v1 contracts (`beliefnav_core.schemas.common.SCHEMA_VERSION`). */
-const val SCHEMA_VERSION: String = "1.0.0"
+const val SCHEMA_VERSION: String = "1.1.0"
 
 /**
  * JSON settings for every contract, matching the Python side

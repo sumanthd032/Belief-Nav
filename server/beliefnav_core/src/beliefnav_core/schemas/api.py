@@ -88,7 +88,10 @@ class LocalizeLatency(Schema):
 
 class LocalizeHypothesis(Schema):
     T_M_Ccv: Mat4 = Field(description="camera pose in the map, T_{M<-C_cv}")
-    cov6: Mat6
+    cov6: Mat6 = Field(
+        description="covariance of (x, y, z, rx, ry, rz): camera position in M and a "
+        "small rotation of the camera about the M axes, row by row"
+    )
     floor: int
     place_node: Id
     inliers: Annotated[int, Field(ge=0)]

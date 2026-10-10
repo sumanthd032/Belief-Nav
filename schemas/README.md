@@ -12,9 +12,9 @@ The same command rewrites the example payloads in `fixtures/payloads/`. Python t
 |---|---|
 | `api/v1/` | `LocalizeMeta`, `LocalizeResponse`, `NeedRequest`, `NeedResponse`, `VerifyMeta`, `VerifyResponse`, `MapVersionConflict` (HTTP 409 body), `HealthResponse` |
 | `belief/v1/` | `BeliefSummary` |
-| `map/v1/` | `NavGraph`, `SceneGraph`, `TextAnchorSet`, `ViewSignatureSet`, `FloorRaster`, `PublicPlaceSet`, `ClientCalibration`, `MapManifest`, `BundleManifest` |
-| `eventlog/v1/` | `Event`, one line of a JSON-lines event log (15 event types, told apart by `type`) |
+| `map/v1/` | `NavGraph`, `SceneGraph`, `TextAnchorSet`, `ViewSignatureSet`, `FloorRaster`, `PublicPlaceSet`, `ClientCalibration`, `MapManifest`, `BundleManifest`, `WifiFingerprintSet` |
+| `eventlog/v1/` | `Event`, one line of a JSON-lines event log (16 event types, told apart by `type`, including the `decision` trace of the decision layer) |
 
-**Versions.** All v1 contracts are at version 1.0.0 (`x-schema-version` in each file). A breaking change bumps the major version and a new `v2/` folder; both languages change in the same commit (`ARCHITECTURE.md §7.5`).
+**Versions.** All v1 contracts are at version 1.1.0 (`x-schema-version` in each file). A breaking change bumps the major version and a new `v2/` folder; both languages change in the same commit (`ARCHITECTURE.md §7.5`).
 
 **JSON style.** snake_case keys (frame-named matrices keep their spec names, such as `T_A_Cgl`), upper-case enum strings, matrices flattened row by row, optional fields left out when empty, fields with defaults always written, unknown fields rejected.

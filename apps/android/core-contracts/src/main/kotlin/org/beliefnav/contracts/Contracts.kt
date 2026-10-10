@@ -20,6 +20,7 @@ import org.beliefnav.contracts.map.PublicPlaceSet
 import org.beliefnav.contracts.map.SceneGraph
 import org.beliefnav.contracts.map.TextAnchorSet
 import org.beliefnav.contracts.map.ViewSignatureSet
+import org.beliefnav.contracts.map.WifiFingerprintSet
 
 /**
  * Every top-level contract by (family, model name), as in
@@ -46,6 +47,7 @@ object Contracts {
             ("map" to "ClientCalibration") to ClientCalibration.serializer(),
             ("map" to "MapManifest") to MapManifest.serializer(),
             ("map" to "BundleManifest") to BundleManifest.serializer(),
+            ("map" to "WifiFingerprintSet") to WifiFingerprintSet.serializer(),
             ("eventlog" to "Event") to Event.serializer(),
         )
 }

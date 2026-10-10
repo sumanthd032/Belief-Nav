@@ -81,6 +81,7 @@ def _event_types():
         eventlog.NeedPlanEvent,
         eventlog.VerifyOutcome,
         eventlog.BeliefUpdate,
+        eventlog.DecisionEvent,
         eventlog.GroundTruth,
         eventlog.SessionEnd,
     ]

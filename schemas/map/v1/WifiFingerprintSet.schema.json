@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:map:v1:WifiFingerprintSet",
+  "x-schema-version": "1.1.0",
+  "$defs": {
+    "ApStat": {
+      "additionalProperties": false,
+      "properties": {
+        "bssid_hash": {
+          "minLength": 1,
+          "title": "Bssid Hash",
+          "type": "string"
+        },
+        "mean_rssi": {
+          "description": "dBm",
+          "title": "Mean Rssi",
+          "type": "number"
+        },
+        "sd_rssi": {
+          "description": "dB",
+          "exclusiveMinimum": 0.0,
+          "title": "Sd Rssi",
+          "type": "number"
+        },
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bssid_hash",
+        "mean_rssi",
+        "sd_rssi",
+        "n"
+      ],
+      "title": "ApStat",
+      "type": "object"
+    },
+    "PlaceFingerprint": {
+      "additionalProperties": false,
+      "properties": {
+        "place_node": {
+          "minLength": 1,
+          "title": "Place Node",
+          "type": "string"
+        },
+        "floor": {
+          "title": "Floor",
+          "type": "integer"
+        },
+        "aps": {
+          "description": "strongest access points first",
+          "items": {
+            "$ref": "#/$defs/ApStat"
+          },
+          "title": "Aps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "place_node",
+        "floor",
+        "aps"
+      ],
+      "title": "PlaceFingerprint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Per place: the strongest access points seen while mapping. The phone\ndisables Wi-Fi evidence when the bundle has no such file.",
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "building_id": {
+      "minLength": 1,
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "max_aps_per_place": {
+      "default": 20,
+      "exclusiveMinimum": 0,
+      "title": "Max Aps Per Place",
+      "type": "integer"
+    },
+    "fingerprints": {
+      "items": {
+        "$ref": "#/$defs/PlaceFingerprint"
+      },
+      "title": "Fingerprints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "building_id",
+    "map_version",
+    "fingerprints"
+  ],
+  "title": "WifiFingerprintSet",
+  "type": "object"
+}

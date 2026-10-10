@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:beliefnav:schemas:map:v1:FloorRaster",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "additionalProperties": false,
   "description": "``floors/<f>.json``: how raster pixels map to the map frame.",
   "properties": {

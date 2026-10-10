@@ -167,6 +167,50 @@ data class BeliefUpdate(
     val summary: BeliefSummary,
 ) : Event()
 
+/** Actions of the decision layer (docs/07 §8). */
+@Serializable
+enum class DecisionAction { INITIALIZE, DISAMBIGUATE, ROBUST_GUIDE, GUIDE, VERIFY, ASK, ARRIVED }
+
+/** States of the guidance state machine (ARCHITECTURE.md §10). */
+@Serializable
+enum class GuidanceState { LOCATING, AMBIGUOUS, PROMPTING, ROBUST_GUIDE, COMMITTED, REALIGNING, VERIFYING, ARRIVED, DEGRADED }
+
+/** A camera prompt: turn by [yawOffsetDeg] from the current heading. */
+@Serializable
+data class PromptInfo(
+    @SerialName("yaw_offset_deg") val yawOffsetDeg: Double,
+    @SerialName("expected_ig_bits") val expectedIgBits: Double,
+    @SerialName("cost_s") val costS: Double,
+    val label: String? = null,
+)
+
+/** Turn by [turnDeg] (positive is left), then walk [distanceM]. */
+@Serializable
+data class PrefixStep(
+    @SerialName("turn_deg") val turnDeg: Double,
+    @SerialName("distance_m") val distanceM: Double,
+)
+
+@Serializable
+data class PrefixInfo(
+    val steps: List<PrefixStep>,
+    @SerialName("length_m") val lengthM: Double,
+)
+
+/** Output of the decision layer: written by the app and the replay runner. */
+@Serializable
+@SerialName("decision")
+data class DecisionEvent(
+    @SerialName("t_ns") override val tNs: Long,
+    val action: DecisionAction,
+    val state: GuidanceState,
+    val destination: String? = null,
+    val prompt: PromptInfo? = null,
+    val prefix: PrefixInfo? = null,
+    @SerialName("route_length_m") val routeLengthM: Double? = null,
+    @SerialName("committed_floor") val committedFloor: Int? = null,
+) : Event()
+
 @Serializable
 enum class TruthSource { SIMULATED, SURVEYED }
 

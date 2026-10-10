@@ -80,7 +80,9 @@ LocalizeRequest (multipart):
 LocalizeResponse:
   { request_id, map_version, latency_ms: {retrieval, matching, pnp, total},
     hypotheses: [ {
-        T_M_Ccv: f64[16], cov6: f64[36], floor: i32, place_node: str,
+        T_M_Ccv: f64[16], cov6: f64[36],      # cov6: (x, y, z, rx, ry, rz) = camera position in M
+                                               # and a small rotation about the M axes, row by row
+        floor: i32, place_node: str,
         inliers: i32, inlier_ratio: f64, retrieval_sim: f64, alias_margin: f64,
         reproj_px: f64, p_correct: f64 } ]  (≤5, sorted by p_correct),
     reason: enum{LOW_TEXTURE, NO_OVERLAP}? }   # given when hypotheses is empty (§3.4)

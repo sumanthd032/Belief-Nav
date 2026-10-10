@@ -1,5 +1,5 @@
 {
- "schema_version": "1.0.0",
+ "schema_version": "1.1.0",
  "building_id": "mini",
  "map_version": "mini_v0-076692d9",
  "created_at": "2026-10-11T00:00:00Z",
@@ -9,12 +9,12 @@
  ],
  "files": {
   "spec.json": "3804152a5742e88e99fb51cbd14ba4ee06d97ce688f8b5c6e7496c29f3905569",
-  "nav_graph.json": "8d6629fdfe6c41e34dc3d75233caf792e6aac7c3cfadcb701784adabbc5a4655",
-  "scene_graph.json": "a1d30bb794353ffed4b6721fffde763ec8d9c4699b305c91666d19e3276f6fec",
-  "text_anchors.json": "a3af1cb20db81ae9cdd3089cb3e8b8520ce73945b859214a2c411b9a3605e24c",
-  "view_signatures.json": "e68d4aa1069f85daa3c68480b1969e70975ab629743e5d4c56d33045b8ca35ba",
-  "poi_public.json": "9f5c9ba88a00f2164f156fcf43bcfd0c24c63529eda2c86e48591aec525891f2",
-  "calibration_client.json": "ef30398bd9024b3004d99f61b7fef4be3b619d6169cc6f702c0f34566512b3ef",
+  "nav_graph.json": "a1d799834e066d46b41609d7f45f184a7d3b95d08d9767d283066cfeb1864dd0",
+  "scene_graph.json": "bd9f521f73f429163fdcd064f62c7a2c13af204bdba7cc448ea75d79352a3e4d",
+  "text_anchors.json": "636a0a1837860d0b7df6f010be3cabe4985e6edc3cf312b57f77f7a21026b543",
+  "view_signatures.json": "79a6515e9d1f2eacc0491d62690b013999f97ac9c6c51e716f5b14162eb10adf",
+  "poi_public.json": "2f2442f7d0d881aaef2608d434791f91c64dbda118f7c11e5da4672f1f8723f7",
+  "calibration_client.json": "49c5bc2b6f23eb7b385a21344c4c6b38f5ae28c01210f560ff1f6fde8901dd7d",
   "floors/2.json": "896bd8e03b8a2cd974b1fde01bea77bfc8e0614475331c94ff47dfb3571ea2a2",
   "floors/3.json": "eaf0db72f79ad0903c3cc06191cc1a305452bb3e4029138caeef6097b25afe40"
  },
