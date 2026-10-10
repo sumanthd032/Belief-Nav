@@ -44,7 +44,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Code follows each language's standard style: PEP 8 with ruff (Python), the Kotlin coding conventions with ktlint (Kotlin), Prettier and ESLint defaults (TypeScript). Comments match the density of the surrounding code and explain why, not what.
 
 ## Git
-- Default branch `main`. **Commit after every finished sub-task, large or small.**
+- Default branch `main`. **Commit after every finished sub-task, large or small.** Single-track work goes straight to `main`; steps that run in parallel use short-lived branches merged by pull request once CI passes (`STEPS.md`, Calendar and parallel work).
 - Conventional Commits: `type(scope): subject`, subject at most 72 characters, imperative mood. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. Scope is the module or area (`belief`, `routing`, `app`, `server`, `mapping`, `studio`, `docs`, `tooling`). Add the sub-task ID at the end of the subject when there is one: `feat(belief): add mixture spawn and merge (S2.3)`.
 - **No co-author lines, no tool attribution, no "generated with" lines** in commits or pull requests. The project setting `.claude/settings.json` turns Claude's attribution off; the `commit-msg` hook rejects such lines.
 - Never use `--no-verify`. Ask before force-pushing or rewriting history. Push to `origin main` at step close (and when the team asks).
@@ -68,7 +68,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 | Machine | Facts | Role |
 |---|---|---|
 | Dev laptop | Fedora 44, Ryzen 7 7735HS, 12 GB RAM, Radeon 680M (no CUDA), about 285 GB free disk | Steps 0 to 4, Android Studio (phone over USB), Map Studio development |
-| Phone | Samsung Galaxy A56 5G, ARCore + Depth API, **no barometer** | App, capture and study device |
+| Phone | Samsung Galaxy A56 5G, **8 GB RAM, 256 GB storage**, ARCore + Depth API, **no barometer** | App, capture and study device |
 | GPU server | **Not confirmed yet** (D-0026). Requirements in `SERVER_REQUIREMENTS.md`. Fallback candidate: remote RTX A5000 24 GB workstation with the stack in WSL2 (D-0015, `docs/11 §2.4`) | Step 5 onward. Step 5 records the confirmed machine here |
 
 ## Commands (filled in as the repository grows)
