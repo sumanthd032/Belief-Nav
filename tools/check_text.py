@@ -107,10 +107,13 @@ def check_file(path: Path) -> tuple[int, int]:
 
 
 def tracked_files() -> list[Path]:
+    root = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True
+    ).stdout.strip()
     out = subprocess.run(
-        ["git", "ls-files", "-z"], check=True, capture_output=True
+        ["git", "-C", root, "ls-files", "-z"], check=True, capture_output=True
     ).stdout.decode("utf-8")
-    return [Path(p) for p in out.split("\0") if p]
+    return [Path(root) / p for p in out.split("\0") if p]
 
 
 def main(argv: list[str]) -> int:

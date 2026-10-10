@@ -18,7 +18,7 @@ max_swap_pct="${BN_MAX_SWAP_PCT:-50}"
 min_disk_gb="${BN_MIN_DISK_GB:-20}"
 max_temp_c="${BN_MAX_TEMP_C:-90}"
 data_dir="${BELIEFNAV_DATA:-$HOME/bn-data}"
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 mem_field() { awk -v k="$1" '$1 == k":" {print int($2/1024)}' /proc/meminfo; }
 
