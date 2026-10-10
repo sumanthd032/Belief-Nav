@@ -9,7 +9,7 @@ Last updated: 2026-10-11
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 1: Core foundations and shared contracts**, in progress since 2026-10-11 (laptop only) |
+| Current step | **Step 1: Core foundations and shared contracts**, all sub-tasks done 2026-10-11, waiting for `/step-close 1` |
 | Next step | Step 2 (belief engine in simulation) and Step 3 (need engine in simulation) |
 | Steps done | Step 0 |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
@@ -25,7 +25,7 @@ Last updated: 2026-10-11
 - No application code yet. That starts in Step 1.
 
 ## 3. Next action
-Step 1 is in progress. Plan as agreed on 2026-10-11 (sub-tasks S1.1 to S1.9 in `STEPS.md`):
+Step 1: every sub-task is done and CI is green. **Next action: the team runs `/step-close 1`** (acceptance tests, step report, teaching note `docs/notes/step-01.md`, push). Sub-tasks (S1.1 to S1.9 in `STEPS.md`):
 | Sub-task | State |
 |---|---|
 | S1.1 Python workspace | done (`3cf36b8`) |
@@ -36,7 +36,7 @@ Step 1 is in progress. Plan as agreed on 2026-10-11 (sub-tasks S1.1 to S1.9 in `
 | S1.6 Schemas and contract tests | done (`49cfaa2`) |
 | S1.7 Calibration toolkit | done (`1f79db8`) |
 | S1.8 Synthetic mini-building v0 | done (`e5ba767`) |
-| S1.9 CI | done (this commit); pushed to check CI (D-0035) |
+| S1.9 CI | done (`7823dd5`); pushed, CI run 38088935936 green (style, Python, Kotlin) |
 
 Decisions at the start: Kotlin package root `org.beliefnav` (D-0034); push once after S1.9 and again at close (D-0035). Technical decisions so far: Kotlin build conventions (D-0036); config objects, their hash and the `core-contracts` module (D-0037); data contracts (D-0038); calibration toolkit (D-0039); synthetic mini-building (D-0040). `~/.gradle/gradle.properties` now points Gradle at the Android Studio JBR. Technical defaults (a `core-contracts` module, hand-written matrices, JUnit 6, ktlint CLI, unit-suffixed angle fields, JSON Schemas now and OpenAPI in Step 9, Kotlin calibrator application in Step 2) are recorded in `DECISIONS.md` with the sub-task that uses them.
 
