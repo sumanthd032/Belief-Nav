@@ -28,17 +28,26 @@ Add a `Step report` entry to `DECISIONS.md` using the template at the top of tha
 - **Review and analysis**: what we learned and what it changes later.
 - **Open questions for the team.**
 
-## 4. Review and adapt the plan
+## 4. Write the teaching note (D-0032)
+Create `docs/notes/step-NN.md` (two-digit step number) for the four team members, in plain words:
+1. What this step built and why it matters for BeliefNav.
+2. How it works, explained without code first, then mapped to the key files (paths) to open.
+3. One worked example with real numbers from the tests.
+4. Likely examiner questions, each with a short answer.
+5. How to run it and how to demonstrate it in a review.
+6. Words to know (short glossary).
+
+## 5. Review and adapt the plan
 - Fill in the **Review and adapt** section of Step $ARGUMENTS in `STEPS.md` (answer its questions; link the report).
 - If the review changes later steps, edit those steps now and add a `Plan change` entry for each change.
 - Update the status board: `Done`, close date, report ID.
 
-## 5. Hand off
+## 6. Hand off
 - Update `HANDOFF.md`: status, what the next step is, open questions, any machine facts learned.
 - Update `CLAUDE.md` if a lasting fact changed (machines, commands).
-- Commit: `docs(steps): close Step $ARGUMENTS`. Push to `origin main`.
+- Commit: `docs(steps): close Step $ARGUMENTS` (the teaching note can be its own `docs(notes): ...` commit). Push to `origin main`.
 
-## 6. Summarize for the team
+## 7. Summarize for the team
 Give a complete summary in plain words. Include:
 1. What was built and why, in a few sentences.
 2. Everything done on the system: installs (with sizes and locations), files and folders created, services, settings changed, commits and pushes.
