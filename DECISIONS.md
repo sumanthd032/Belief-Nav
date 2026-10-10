@@ -93,7 +93,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0022 | One interface for everyone, with low-vision and wheelchair modes | Decision | Major | 0 | Accepted |
 | D-0023 | Phone-side algorithms are pure Kotlin/JVM modules with a replay runner | Decision | Major | 0 | Accepted |
 | D-0024 | Map Studio is the web app of the build stage | Decision | Minor | 0 | Accepted |
-| D-0025 | Logo and brand colours | Decision | Minor | 0 | Proposed |
+| D-0025 | Logo and brand colours | Decision | Minor | 0 | Accepted |
 | D-0026 | The GPU server is chosen at Step 5; Steps 1 to 4 need no server | Plan change | Major | 0 | Accepted |
 | D-0027 | Licences are not a constraint during development | Decision | Minor | 0 | Accepted |
 | D-0028 | Approvals and ethics are arranged by the team later | Plan change | Minor | 0 | Accepted |
@@ -569,8 +569,8 @@ These decisions were made during the design and feasibility work recorded in the
 | Step | 0 |
 | Type | Decision |
 | Size | Minor |
-| Status | Proposed (waiting for the team's review of the logo) |
-| Decided by | Claude, for team approval |
+| Status | Accepted (approved by the team on 2026-10-11) |
+| Decided by | Claude, approved by team |
 
 **Context.** The team asked for a logo at this stage.
 **Options considered.** A plain location pin; stacked floor plates with a pin; a pin that holds a small bar chart of floor probabilities.
