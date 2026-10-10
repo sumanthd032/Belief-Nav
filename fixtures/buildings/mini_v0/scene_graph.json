@@ -1,0 +1,858 @@
+{
+ "schema_version": "1.0.0",
+ "building_id": "mini",
+ "map_version": "mini_v0-076692d9",
+ "nodes": [
+  {
+   "id": "F2",
+   "kind": "FLOOR",
+   "floor": 2,
+   "xyz": [
+    20.0,
+    0.0,
+    4.0
+   ],
+   "nav_node": "F2-C-00",
+   "label": "Floor 2",
+   "aliases": [],
+   "caption": "",
+   "affordances": [],
+   "text_anchor_ids": [],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": false,
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-201",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    4.0,
+    0.0,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-201",
+   "label": "ISE-201",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-000"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-201",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-202",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    8.0,
+    0.0,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-202",
+   "label": "ISE-202",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-001"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-202",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-203",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    12.0,
+    0.0,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-203",
+   "label": "ISE-203",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-002"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-203",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-204",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    16.0,
+    0.0,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-204",
+   "label": "ISE-204",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-003"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-204",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-205",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    24.0,
+    0.0,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-205",
+   "label": "ISE-205",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-004"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-205",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-206",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    28.0,
+    0.0,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-206",
+   "label": "ISE-206",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-005"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-206",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-207",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    32.0,
+    0.0,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-207",
+   "label": "ISE-207",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-2-006"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-207",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-R-208",
+   "kind": "ROOM",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    36.0,
+    0.0,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F2-D-208",
+   "label": "ISE-208",
+   "aliases": [
+    "HOD Office",
+    "ISE HOD"
+   ],
+   "caption": "Office of the head of the ISE department.",
+   "affordances": [
+    "meet the HOD",
+    "submit forms"
+   ],
+   "text_anchor_ids": [
+    "TA-2-007"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "10:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "STAFF"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-P-XEROX",
+   "kind": "POI",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    20.0,
+    0.0,
+    13.0
+   ],
+   "nav_node": "F2-P-END",
+   "label": "Xerox counter",
+   "aliases": [
+    "Printing",
+    "Photocopy"
+   ],
+   "caption": "A counter that prints, photocopies and scans documents.",
+   "affordances": [
+    "print",
+    "photocopy",
+    "scan"
+   ],
+   "text_anchor_ids": [
+    "TA-2-011"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "open": "08:30",
+      "close": "17:00"
+     }
+    ],
+    "services": [
+     "printing",
+     "photocopy"
+    ],
+    "access": "PUBLIC",
+    "availability_prior": 0.9
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F2-P-WASH",
+   "kind": "POI",
+   "parent": "F2",
+   "floor": 2,
+   "xyz": [
+    21.2,
+    0.0,
+    8.0
+   ],
+   "nav_node": "F2-P-WASH",
+   "label": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "caption": "",
+   "affordances": [
+    "washroom",
+    "drinking water"
+   ],
+   "text_anchor_ids": [
+    "TA-2-012"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3",
+   "kind": "FLOOR",
+   "floor": 3,
+   "xyz": [
+    20.0,
+    3.6,
+    4.0
+   ],
+   "nav_node": "F3-C-00",
+   "label": "Floor 3",
+   "aliases": [],
+   "caption": "",
+   "affordances": [],
+   "text_anchor_ids": [],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": false,
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-301",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    4.0,
+    3.6,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-301",
+   "label": "ISE-301",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-000"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-301",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-302",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    8.0,
+    3.6,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-302",
+   "label": "ISE-302",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-001"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-302",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-303",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    12.0,
+    3.6,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-303",
+   "label": "ISE-303",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-002"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-303",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-304",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    16.0,
+    3.6,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-304",
+   "label": "ISE-304",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-003"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-304",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-305",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    24.0,
+    3.6,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-305",
+   "label": "ISE-305",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-004"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-305",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-306",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    28.0,
+    3.6,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-306",
+   "label": "ISE-306",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-005"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-306",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-307",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    32.0,
+    3.6,
+    -0.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-307",
+   "label": "ISE-307",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-006"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-307",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-R-308",
+   "kind": "ROOM",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    36.0,
+    3.6,
+    8.5
+   ],
+   "extent": [
+    6.0,
+    3.2,
+    5.0
+   ],
+   "nav_node": "F3-D-308",
+   "label": "ISE-308",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating"
+   ],
+   "text_anchor_ids": [
+    "TA-3-007"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "ISE-308",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-P-LIBRARY",
+   "kind": "POI",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    20.0,
+    3.6,
+    13.0
+   ],
+   "nav_node": "F3-P-END",
+   "label": "Library reading room",
+   "aliases": [
+    "Library",
+    "Reading room"
+   ],
+   "caption": "A quiet reading room with desks, charging points and a printer.",
+   "affordances": [
+    "study",
+    "quiet",
+    "charge phone",
+    "print"
+   ],
+   "text_anchor_ids": [
+    "TA-3-011"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "open": "08:00",
+      "close": "20:00"
+     }
+    ],
+    "services": [
+     "printing",
+     "charging"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F3-P-WASH",
+   "kind": "POI",
+   "parent": "F3",
+   "floor": 3,
+   "xyz": [
+    21.2,
+    3.6,
+    8.0
+   ],
+   "nav_node": "F3-P-WASH",
+   "label": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "caption": "",
+   "affordances": [
+    "washroom",
+    "drinking water"
+   ],
+   "text_anchor_ids": [
+    "TA-3-012"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  }
+ ]
+}

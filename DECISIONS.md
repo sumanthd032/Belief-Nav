@@ -108,6 +108,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0037 | Config objects, their hash and the `core-contracts` module | Decision | Minor | 1 | Accepted |
 | D-0038 | Data contracts: JSON style, field changes and cross-language tests | Decision | Minor | 1 | Accepted |
 | D-0039 | Calibration toolkit built on SciPy, fitted in Python, applied on the phone | Decision | Minor | 1 | Accepted |
+| D-0040 | Synthetic mini-building v0 | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -832,6 +833,23 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** The methods are short and well defined; SciPy is already a dependency, and scikit-learn would add a large package for three functions. Applying a calibrator is a few lines, while fitting needs the data and runs offline.
 **Consequences.** Acceptance results (simulated): isotonic calibration of a model three times too sharp brings held-out ECE from above 0.08 to below 0.02; over 4,000 calibration draws, the PAC quantile (n = 300, alpha = delta = 0.1) falls below 90% coverage in at most delta of draws, matching the exact Beta law, while the marginal quantile does so in more than 30%; Learn-then-Test keeps the family-wise error at or below delta for both p-value types and both procedures. One test tolerance was first set below the sampling error of the logistic fit; the test now checks the fit against a Newton reference solution and the truth within four standard errors.
 **Affects.** `server/beliefnav_core/calibration/`, Step 2 (Kotlin calibrator application).
+
+### D-0040: Synthetic mini-building v0
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (S1.8) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (room-number pattern offered to the team at step start; no pattern given, so the default was used) |
+
+**Context.** Steps 2 and 3 simulate the belief and need engines before any real map exists. They need a small building with the aliasing BeliefNav targets: identical floors that differ only in a few cues.
+**Options considered.** A hand-written fixture, or a generator with every number in a hashed spec. Room numbers: the real BMSCE ISE pattern (not known yet), or `ISE-2xx` and `ISE-3xx`.
+**Decision.** `beliefnav_sim.mini_building` generates `fixtures/buildings/mini_v0/` from `MiniBuildingSpec`, a config whose hash names the map version (`mini_v0-<hash>`), so the version is a content hash as `ARCHITECTURE.md §6` requires. Each of floors 2 and 3 has a 40 m main corridor (nodes every 4 m), a side corridor of 8 m, eight rooms `ISE-f01` to `ISE-f08`, identical `EXIT`, `FIRE EXTINGUISHER` and `WASHROOM` signs, stairs (not step-free) and a lift (cost from `RoutingConfig`). Floor 2 has the entrance, a xerox counter and the HOD office (`ISE-208`, staff access, weekday hours); floor 3 has a library reading room (hours Monday to Saturday). Text-anchor legibility follows `docs/07 §3.4a` (1080p focal length times character height over 16 px: 2.34 m for a 25 mm plate). View signatures cover every corridor node and heading bin; the same place on the other floor gets the same base descriptor plus small noise, so cross-floor alias scores are above 0.9, and room plates are the cue that tells the floors apart. Files follow the client-bundle layout of `docs/08 §9`, with JSON in place of the binary signature file and a manifest holding every file hash.
+**Reasons.** A generator keeps the fixture reproducible and easy to change; the hashed spec gives an honest content-based map version. The layout reproduces the worst case of the thesis (look-alike floors, duplicate generic signs, floor-digit room codes) in a building small enough to reason about by hand.
+**Consequences.** If the team later shares the real room-number pattern, the spec changes in one place and the fixture is regenerated. Kotlin verifies every file hash against the manifest, which is the same check the phone will run on real bundles.
+**Affects.** `server/sim/`, `fixtures/buildings/mini_v0/`, Steps 2 and 3.
 
 ---
 

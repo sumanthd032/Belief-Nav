@@ -1,0 +1,208 @@
+{
+ "schema_version": "1.0.0",
+ "building_id": "mini",
+ "map_version": "mini_v0-076692d9",
+ "places": [
+  {
+   "scene_node": "F2-R-201",
+   "name": "ISE-201",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-201"
+  },
+  {
+   "scene_node": "F2-R-202",
+   "name": "ISE-202",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-202"
+  },
+  {
+   "scene_node": "F2-R-203",
+   "name": "ISE-203",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-203"
+  },
+  {
+   "scene_node": "F2-R-204",
+   "name": "ISE-204",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-204"
+  },
+  {
+   "scene_node": "F2-R-205",
+   "name": "ISE-205",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-205"
+  },
+  {
+   "scene_node": "F2-R-206",
+   "name": "ISE-206",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-206"
+  },
+  {
+   "scene_node": "F2-R-207",
+   "name": "ISE-207",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-207"
+  },
+  {
+   "scene_node": "F2-R-208",
+   "name": "ISE-208",
+   "aliases": [
+    "HOD Office",
+    "ISE HOD"
+   ],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-D-208"
+  },
+  {
+   "scene_node": "F2-P-XEROX",
+   "name": "Xerox counter",
+   "aliases": [
+    "Printing",
+    "Photocopy"
+   ],
+   "kind": "POI",
+   "categories": [
+    "printing",
+    "photocopy"
+   ],
+   "floor": 2,
+   "nav_node": "F2-P-END"
+  },
+  {
+   "scene_node": "F2-P-WASH",
+   "name": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "kind": "POI",
+   "categories": [],
+   "floor": 2,
+   "nav_node": "F2-P-WASH"
+  },
+  {
+   "scene_node": "F3-R-301",
+   "name": "ISE-301",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-301"
+  },
+  {
+   "scene_node": "F3-R-302",
+   "name": "ISE-302",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-302"
+  },
+  {
+   "scene_node": "F3-R-303",
+   "name": "ISE-303",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-303"
+  },
+  {
+   "scene_node": "F3-R-304",
+   "name": "ISE-304",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-304"
+  },
+  {
+   "scene_node": "F3-R-305",
+   "name": "ISE-305",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-305"
+  },
+  {
+   "scene_node": "F3-R-306",
+   "name": "ISE-306",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-306"
+  },
+  {
+   "scene_node": "F3-R-307",
+   "name": "ISE-307",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-307"
+  },
+  {
+   "scene_node": "F3-R-308",
+   "name": "ISE-308",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-D-308"
+  },
+  {
+   "scene_node": "F3-P-LIBRARY",
+   "name": "Library reading room",
+   "aliases": [
+    "Library",
+    "Reading room"
+   ],
+   "kind": "POI",
+   "categories": [
+    "printing",
+    "charging"
+   ],
+   "floor": 3,
+   "nav_node": "F3-P-END"
+  },
+  {
+   "scene_node": "F3-P-WASH",
+   "name": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "kind": "POI",
+   "categories": [],
+   "floor": 3,
+   "nav_node": "F3-P-WASH"
+  }
+ ]
+}

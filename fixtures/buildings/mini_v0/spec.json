@@ -1,0 +1,26 @@
+{
+ "building_id": "mini",
+ "floors": [
+  2,
+  3
+ ],
+ "floor_height_m": 3.6,
+ "corridor_z_m": 4.0,
+ "corridor_length_m": 40.0,
+ "node_spacing_m": 4.0,
+ "side_corridor_x_m": 20.0,
+ "side_corridor_length_m": 8.0,
+ "door_offset_m": 1.5,
+ "room_depth_m": 3.0,
+ "corridor_width_m": 2.4,
+ "door_width_m": 1.0,
+ "stairs_length_m": 7.0,
+ "eye_height_m": 1.4,
+ "plate_height_m": 1.6,
+ "legibility_focal_px": 1500.0,
+ "camera_half_fov_deg": 30.0,
+ "descriptor_dim": 16,
+ "floor_noise": 0.15,
+ "alias_distance_m": 10.0,
+ "seed": 20261011
+}

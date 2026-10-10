@@ -1,0 +1,8 @@
+{
+ "schema_version": "1.0.0",
+ "map_version": "mini_v0-076692d9",
+ "calibrator_version": "synthetic-v0",
+ "ocr_eps_read": 0.05,
+ "ocr_eps_mis": 0.01,
+ "floor_answer_reliability": 0.95
+}

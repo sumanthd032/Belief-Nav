@@ -1,0 +1,553 @@
+{
+ "schema_version": "1.0.0",
+ "building_id": "mini",
+ "map_version": "mini_v0-076692d9",
+ "anchors": [
+  {
+   "id": "TA-2-000",
+   "text_raw": "ISE-201",
+   "text_norm": "ISE201",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    4.6,
+    1.6,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-001",
+   "text_raw": "ISE-202",
+   "text_norm": "ISE202",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    8.6,
+    1.6,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-002",
+   "text_raw": "ISE-203",
+   "text_norm": "ISE203",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    12.6,
+    1.6,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-003",
+   "text_raw": "ISE-204",
+   "text_norm": "ISE204",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    16.6,
+    1.6,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-004",
+   "text_raw": "ISE-205",
+   "text_norm": "ISE205",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    24.6,
+    1.6,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-005",
+   "text_raw": "ISE-206",
+   "text_norm": "ISE206",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    28.6,
+    1.6,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-006",
+   "text_raw": "ISE-207",
+   "text_norm": "ISE207",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    32.6,
+    1.6,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-007",
+   "text_raw": "ISE-208",
+   "text_norm": "ISE208",
+   "kind": "ROOM_CODE",
+   "floor": 2,
+   "xyz": [
+    36.6,
+    1.6,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-008",
+   "text_raw": "EXIT",
+   "text_norm": "EXIT",
+   "kind": "GENERIC",
+   "floor": 2,
+   "xyz": [
+    41.0,
+    2.2,
+    4.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 7.5,
+   "char_height_m": 0.08,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-009",
+   "text_raw": "EXIT",
+   "text_norm": "EXIT",
+   "kind": "GENERIC",
+   "floor": 2,
+   "xyz": [
+    -1.0,
+    2.2,
+    4.0
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 7.5,
+   "char_height_m": 0.08,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-010",
+   "text_raw": "FIRE EXTINGUISHER",
+   "text_norm": "FIREEXTINGUISHER",
+   "kind": "GENERIC",
+   "floor": 2,
+   "xyz": [
+    22.0,
+    1.5,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.8125,
+   "char_height_m": 0.03,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-011",
+   "text_raw": "XEROX",
+   "text_norm": "XEROX",
+   "kind": "NAME",
+   "floor": 2,
+   "xyz": [
+    20.0,
+    2.1,
+    13.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 5.625,
+   "char_height_m": 0.06,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-2-012",
+   "text_raw": "WASHROOM",
+   "text_norm": "WASHROOM",
+   "kind": "NAME",
+   "floor": 2,
+   "xyz": [
+    21.2,
+    1.8,
+    8.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 3.75,
+   "char_height_m": 0.04,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-000",
+   "text_raw": "ISE-301",
+   "text_norm": "ISE301",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    4.6,
+    5.2,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-001",
+   "text_raw": "ISE-302",
+   "text_norm": "ISE302",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    8.6,
+    5.2,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-002",
+   "text_raw": "ISE-303",
+   "text_norm": "ISE303",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    12.6,
+    5.2,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-003",
+   "text_raw": "ISE-304",
+   "text_norm": "ISE304",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    16.6,
+    5.2,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-004",
+   "text_raw": "ISE-305",
+   "text_norm": "ISE305",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    24.6,
+    5.2,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-005",
+   "text_raw": "ISE-306",
+   "text_norm": "ISE306",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    28.6,
+    5.2,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-006",
+   "text_raw": "ISE-307",
+   "text_norm": "ISE307",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    32.6,
+    5.2,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-007",
+   "text_raw": "ISE-308",
+   "text_norm": "ISE308",
+   "kind": "ROOM_CODE",
+   "floor": 3,
+   "xyz": [
+    36.6,
+    5.2,
+    5.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.34375,
+   "char_height_m": 0.025,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-008",
+   "text_raw": "EXIT",
+   "text_norm": "EXIT",
+   "kind": "GENERIC",
+   "floor": 3,
+   "xyz": [
+    41.0,
+    5.800000000000001,
+    4.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 7.5,
+   "char_height_m": 0.08,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-009",
+   "text_raw": "EXIT",
+   "text_norm": "EXIT",
+   "kind": "GENERIC",
+   "floor": 3,
+   "xyz": [
+    -1.0,
+    5.800000000000001,
+    4.0
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 7.5,
+   "char_height_m": 0.08,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-010",
+   "text_raw": "FIRE EXTINGUISHER",
+   "text_norm": "FIREEXTINGUISHER",
+   "kind": "GENERIC",
+   "floor": 3,
+   "xyz": [
+    22.0,
+    5.1,
+    2.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 2.8125,
+   "char_height_m": 0.03,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-011",
+   "text_raw": "LIBRARY",
+   "text_norm": "LIBRARY",
+   "kind": "NAME",
+   "floor": 3,
+   "xyz": [
+    20.0,
+    5.7,
+    13.5
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 5.625,
+   "char_height_m": 0.06,
+   "ocr_conf": 0.9
+  },
+  {
+   "id": "TA-3-012",
+   "text_raw": "WASHROOM",
+   "text_norm": "WASHROOM",
+   "kind": "NAME",
+   "floor": 3,
+   "xyz": [
+    21.2,
+    5.4,
+    8.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "n_obs": 10,
+   "legibility_m": 3.75,
+   "char_height_m": 0.04,
+   "ocr_conf": 0.9
+  }
+ ]
+}

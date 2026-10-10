@@ -1,0 +1,22 @@
+{
+ "schema_version": "1.0.0",
+ "building_id": "mini",
+ "map_version": "mini_v0-076692d9",
+ "created_at": "2026-10-11T00:00:00Z",
+ "floors": [
+  2,
+  3
+ ],
+ "files": {
+  "spec.json": "3804152a5742e88e99fb51cbd14ba4ee06d97ce688f8b5c6e7496c29f3905569",
+  "nav_graph.json": "8d6629fdfe6c41e34dc3d75233caf792e6aac7c3cfadcb701784adabbc5a4655",
+  "scene_graph.json": "a1d30bb794353ffed4b6721fffde763ec8d9c4699b305c91666d19e3276f6fec",
+  "text_anchors.json": "a3af1cb20db81ae9cdd3089cb3e8b8520ce73945b859214a2c411b9a3605e24c",
+  "view_signatures.json": "e68d4aa1069f85daa3c68480b1969e70975ab629743e5d4c56d33045b8ca35ba",
+  "poi_public.json": "9f5c9ba88a00f2164f156fcf43bcfd0c24c63529eda2c86e48591aec525891f2",
+  "calibration_client.json": "ef30398bd9024b3004d99f61b7fef4be3b619d6169cc6f702c0f34566512b3ef",
+  "floors/2.json": "896bd8e03b8a2cd974b1fde01bea77bfc8e0614475331c94ff47dfb3571ea2a2",
+  "floors/3.json": "eaf0db72f79ad0903c3cc06191cc1a305452bb3e4029138caeef6097b25afe40"
+ },
+ "size_bytes": 106543
+}
