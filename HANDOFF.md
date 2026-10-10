@@ -26,7 +26,7 @@ Last updated: 2026-10-11
 
 ## 3. Next action
 Start Step 1 with `/step-start 1`, preferably in a **new** Claude Code session opened in this folder. Before that:
-- Android Studio 2026.2.1 (Rabbit 1) is being installed to `~/.local/opt/android-studio` (download in progress on 2026-10-11). Step 1 builds Kotlin with its bundled JDK (JBR).
+- Android Studio 2026.2.1 (Rabbit 1) is installed in `~/.local/opt/android-studio` (menu entry and the `android-studio` command). Its bundled JDK is JBR 25.0.3, which Step 1 uses for Gradle (D-0033). Open it once and run the setup wizard to install the Android SDK and accept its licences (needed by Step 4).
 - `~/.zshrc` sets `JAVA_HOME` to the system JDK 27-ea. Gradle must not use it: Step 1 points Gradle at the Android Studio JBR through `~/.gradle/gradle.properties` (user level, other Java work is unaffected).
 
 ## 4. Open questions for the team
@@ -39,7 +39,7 @@ Start Step 1 with `/step-start 1`, preferably in a **new** Claude Code session o
 Answered on 2026-10-11: logo approved (D-0025); teammates' GitHub access not needed for now; phone is the 8 GB RAM, 256 GB storage variant.
 
 ## 5. Machine facts (verified)
-- Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio being installed (see section 3); Android SDK and adb come with its first-run wizard. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
+- Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio 2026.2.1 installed (see section 3); the Android SDK and adb come with its first-run wizard. The downloaded tarball (1.5 GB) is still in `~/Downloads` and can be deleted. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
 - Phone: Samsung Galaxy A56 5G, 8 GB RAM, 256 GB storage, ARCore with Depth API, no barometer. In the team's hands.
 - GPU server: not confirmed (D-0026).
 

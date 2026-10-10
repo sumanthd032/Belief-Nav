@@ -68,7 +68,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 ## Machines
 | Machine | Facts | Role |
 |---|---|---|
-| Dev laptop | Fedora 44, Ryzen 7 7735HS, 12 GB RAM, Radeon 680M (no CUDA), about 285 GB free disk | Steps 0 to 4, Android Studio (phone over USB), Map Studio development |
+| Dev laptop | Fedora 44, Ryzen 7 7735HS, 12 GB RAM, Radeon 680M (no CUDA), about 284 GB free disk. Android Studio 2026.2.1 in `~/.local/opt/android-studio` (command `android-studio`); builds use its JBR 25.0.3, never the system JDK 27-ea (D-0033) | Steps 0 to 4, Android Studio (phone over USB), Map Studio development |
 | Phone | Samsung Galaxy A56 5G, **8 GB RAM, 256 GB storage**, ARCore + Depth API, **no barometer** | App, capture and study device |
 | GPU server | **Not confirmed yet** (D-0026). Requirements in `SERVER_REQUIREMENTS.md`. Fallback candidate: remote RTX A5000 24 GB workstation with the stack in WSL2 (D-0015, `docs/11 §2.4`) | Step 5 onward. Step 5 records the confirmed machine here |
 

@@ -26,8 +26,10 @@ The machine-specific rows record what was installed on each machine when a step 
 | OS | Fedora Linux 44 | |
 | Node.js | 22.23.1 | Map Studio (Step 8) |
 | System Python | 3.14.8 | not used by the project; uv installs 3.12 |
-| System Java | OpenJDK 27-ea | not used for builds; Android and Gradle use JDK 21 (Step 1 or 4) |
-| Android Studio | not installed yet | Step 4 (or Step 1 for its JDK) |
+| System Java | OpenJDK 27-ea (exported as `JAVA_HOME` by `~/.zshrc`) | not used for builds |
+| Android Studio | 2026.2.1 Rabbit 1, build AI-262.9437.185.2621.16467767; tarball sha256 `f8775c67cf899d9133712a2d7ee3ef7231e07fb16dbe0544c47e5f5babd5931b` | installed 2026-10-11 in `~/.local/opt/android-studio` (3.6 GB) |
+| JBR (JDK bundled with Android Studio) | OpenJDK 25.0.3 (build 25.0.3+-15898627-b508.16) | the JDK for Gradle and Kotlin builds (D-0033) |
+| Android SDK | not installed yet | installed by the Android Studio first-run wizard (team accepts the licences) |
 
 ## Python (server workspace)
 

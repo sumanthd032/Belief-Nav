@@ -101,6 +101,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0030 | Step 0 report: repository and working system | Step report | n/a | 0 | Closed |
 | D-0031 | One Claude Code session at a time; commits go straight to main | Decision | Minor | 1 | Accepted |
 | D-0032 | An explainer note for the team at every step close | Decision | Minor | 1 | Accepted |
+| D-0033 | Android Studio is installed before Step 1 and its JDK builds everything | Decision | Minor | 1 | Accepted |
 
 ---
 
@@ -686,6 +687,23 @@ These decisions were made during the design and feasibility work recorded in the
 **Reasons.** It prepares the team for reviews and the viva, and doubles as onboarding.
 **Consequences.** A little more writing per step. Step 0's note is written now.
 **Affects.** `.claude/skills/step-close/SKILL.md`, `STEPS.md` (How a step runs), `docs/notes/`.
+
+### D-0033: Android Studio is installed before Step 1 and its JDK builds everything
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 1 (before start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (install now); Claude (JDK setup) |
+
+**Context.** Step 1 needs a JDK for the Kotlin JVM modules, and Step 4 needs Android Studio. The system Java is JDK 27 early-access, which Gradle and the Android Gradle Plugin do not support, and `~/.zshrc` exports it as `JAVA_HOME`.
+**Options considered.** A standalone JDK for Step 1 and Android Studio later; or Android Studio now, using its bundled JDK (JBR) for every build.
+**Decision.** Android Studio 2026.2.1 (Rabbit 1) is installed in `~/.local/opt/android-studio` from the official tarball, verified against Google's published sha256. Every Gradle and Kotlin build uses its bundled JBR (OpenJDK 25.0.3), configured at user level in `~/.gradle/gradle.properties` (`org.gradle.java.home`) in Step 1. The shell's `JAVA_HOME` is left unchanged for the team's other work. CI uses a matching JDK through `actions/setup-java`.
+**Reasons.** One JDK for the IDE and the command line, no separate install, and no change to the user's shell.
+**Consequences.** The bundled JDK is 25 rather than 21, so Step 1 must pick a Gradle and Kotlin version that supports running on Java 25 and check it in the first build. The Android SDK is installed by the team through the first-run wizard, where they accept the SDK licences themselves.
+**Affects.** `versions.md`, `CLAUDE.md`, `HANDOFF.md`, `STEPS.md` (S1.3, S4.1), `docs/11 §4`.
 
 ---
 

@@ -158,7 +158,7 @@ After any reboot, someone must sign in once through remote desktop so the keep-a
 ---
 
 ## 4. Dev laptop
-- **Current state (checked 2026-10-02):** no Android SDK or `adb` is installed, and the system Java is **JDK 27 early-access**, which the Android Gradle Plugin may not support. **Install Android Studio** and build with its **bundled JDK 21**, not the system JDK.
+- **Current state (checked 2026-10-11):** Android Studio 2026.2.1 is installed in `~/.local/opt/android-studio`; the Android SDK and `adb` are installed by its first-run wizard. The system Java is **JDK 27 early-access**, and `~/.zshrc` exports it as `JAVA_HOME`. Builds use the **JDK bundled with Android Studio (JBR 25.0.3)**, set for Gradle at user level (D-0033), never the system JDK.
 - **Use it for:** Android Studio (deploy to the physical A56 over USB; ARCore does not run well in the emulator), editing code, VS Code Remote-SSH into WSL on the server, the web verification tool, and staging scan sessions to the server and the archive HDD (§2.6).
 - **12 GB RAM** is tight for Android Studio + Gradle + Chrome. **Upgrade to 32 GB** if possible; the 7735HS platform uses DDR5 SO-DIMMs. Otherwise, close the emulator and use the physical phone.
 - **Radeon 680M:** not useful for this ML stack (ROCm support for this iGPU is unofficial). Do all GPU work on the server.

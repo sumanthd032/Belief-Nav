@@ -149,7 +149,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Sub-tasks.**
 - **S1.1 Python workspace.** `server/` as a uv workspace on Python 3.12 with ruff and pytest; package `beliefnav_core`. Data root and model cache read from `$BELIEFNAV_DATA` and `$HF_HOME`.
 - **S1.2 Frames (Python).** SE(3) helpers, the camera flip `F`, the single-fix alignment `T_{M<-A}` (`docs/07 §1`), 4-DoF extraction (yaw and translation), tilt measurement for the gravity gate. A generator that writes **golden fixtures** (`fixtures/frames/*.json`): random and hand-picked poses, round trips, flips, gravity preservation, known answers.
-- **S1.3 Kotlin JVM build.** Gradle (wrapper pinned) for the pure modules under `apps/android/`, starting with `core-frames`; JUnit 5. The Kotlin frame code passes **the same** golden fixtures. Needs a JDK 21 on the laptop (question at step start: install Android Studio now and use its bundled JDK, or a standalone JDK 21).
+- **S1.3 Kotlin JVM build.** Gradle (wrapper pinned) for the pure modules under `apps/android/`, starting with `core-frames`; JUnit 5. The Kotlin frame code passes **the same** golden fixtures. Builds use the JDK bundled with Android Studio (JBR 25.0.3), set for Gradle in `~/.gradle/gradle.properties` because the shell's `JAVA_HOME` points at JDK 27-ea (D-0033).
 - **S1.4 Clock conversion.** A `ClockMap` in Kotlin that converts `elapsedRealtimeNanos` sensor times into the ARCore time base from logged clock pairs, with tests on synthetic drifting clocks.
 - **S1.5 Configuration.** One config object per component with defaults from `docs/07`, a stable hash of every config, load and save as JSON, and the rule that experiments log the full config. Same defaults mirrored in Kotlin data classes; a test checks both sides agree.
 - **S1.6 Schemas.** Pydantic models for the online API (`LocalizeRequest/Response`, `NeedRequest/Response`, `VerifyRequest/Response`), the belief summary, the navigation graph, place-graph nodes, text anchors, view signatures, map and bundle manifests, and **event-log events** (`ARCHITECTURE.md §7.4`). JSON Schemas exported to `schemas/`. Kotlin serialization models with contract tests on shared example payloads.
@@ -165,7 +165,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - Calibration toolkit tests pass (for example, isotonic calibration on a known miscalibrated simulator reduces ECE below a set bound; the PAC quantile meets its coverage in repeated draws).
 - CI is green.
 
-**What I need from you.** The JDK choice (S1.3). Nothing else.
+**What I need from you.** Nothing; the JDK question is settled (D-0033).
 
 **Risks and fallbacks.**
 - Gradle and the Kotlin daemon are heavy on 12 GB of RAM. Fallback: cap Gradle memory in `gradle.properties`, disable the daemon in CI, watch `sysmon.sh`.
@@ -284,7 +284,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Why now.** The phone's limits (camera streams, clocks, heat) decide several later choices, so they must be measured before mapping starts. And building the UI against the simulated engine lets the team review the user experience long before the building is mapped.
 
 **Sub-tasks.**
-- **S4.1 Tooling.** Install Android Studio and the SDK (about 10 GB), set Gradle memory limits for 12 GB of RAM, connect the A56 over USB with developer options. Record the phone's RAM variant.
+- **S4.1 Tooling.** Android Studio is already installed (D-0033); run its first-run wizard to install the Android SDK and accept the SDK licences (the team does this step), set Gradle memory limits for 12 GB of RAM, connect the A56 over USB with developer options. The phone is the 8 GB RAM, 256 GB storage variant.
 - **S4.2 App skeleton.** Gradle multi-module app on the Step 1 build, Jetpack Compose with Material 3, brand tokens from `UX.md` (light, dark and high-contrast themes), typography scale, every user-facing string in resources, navigation and settings storage.
 - **S4.3 Screens on mock data.** Onboarding (how you get around, vision preferences, permissions explained), home (need by text or voice, named search), candidates and plan, guidance in every state of `ARCHITECTURE.md §10`, arrival and verification, settings, about. A fake server plus a scripted scenario from the Step 2 simulator drive the real engine modules, so the full flow can be demonstrated on the phone without a map.
 - **S4.4 Accessibility.** TalkBack labels and focus order, live announcements, 200 percent font scale, high-contrast theme, text-to-speech with short sounds and haptic patterns, step-free routing switch, Accessibility Scanner pass.
@@ -303,7 +303,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - T1 to T4 and T7 to T10 pass, or their fallback is recorded as a decision.
 
 **What I need from you.**
-- The phone with USB debugging on, and permission to install Android Studio (given).
+- The phone with USB debugging on, and the Android SDK installed through the Android Studio wizard.
 - A corridor with door plates for T1 and T3 (about one hour of walking).
 - Feedback on the screens from all four team members.
 
