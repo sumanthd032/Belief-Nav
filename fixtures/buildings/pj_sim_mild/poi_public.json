@@ -1,0 +1,660 @@
+{
+ "schema_version": "1.1.0",
+ "building_id": "pj_sim_mild",
+ "map_version": "pj_sim_mild_v0-32ca8d0d",
+ "places": [
+  {
+   "scene_node": "F4-R-CR401",
+   "name": "CR 401",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR401"
+  },
+  {
+   "scene_node": "F4-R-CR402",
+   "name": "CR 402",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR402"
+  },
+  {
+   "scene_node": "F4-R-CR403",
+   "name": "CR 403",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR403"
+  },
+  {
+   "scene_node": "F4-R-CR404",
+   "name": "CR 404",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR404"
+  },
+  {
+   "scene_node": "F4-R-CR405",
+   "name": "CR 405",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR405"
+  },
+  {
+   "scene_node": "F4-R-CR406",
+   "name": "CR 406",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR406"
+  },
+  {
+   "scene_node": "F4-R-CR407",
+   "name": "CR 407",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR407"
+  },
+  {
+   "scene_node": "F4-R-CR408",
+   "name": "CR 408",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR408"
+  },
+  {
+   "scene_node": "F4-R-CR409",
+   "name": "CR 409",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR409"
+  },
+  {
+   "scene_node": "F4-R-CR410",
+   "name": "CR 410",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR410"
+  },
+  {
+   "scene_node": "F4-R-CAB1",
+   "name": "DR. ALPHA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB1"
+  },
+  {
+   "scene_node": "F4-R-CAB2",
+   "name": "DR. BRAVO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB2"
+  },
+  {
+   "scene_node": "F4-R-CAB3",
+   "name": "DR. CHARLIE",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB3"
+  },
+  {
+   "scene_node": "F4-R-CAB4",
+   "name": "DR. DELTA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB4"
+  },
+  {
+   "scene_node": "F4-R-CAB5",
+   "name": "DR. ECHO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB5"
+  },
+  {
+   "scene_node": "F4-R-CAB6",
+   "name": "DR. FOXTROT",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB6"
+  },
+  {
+   "scene_node": "F4-R-CR411",
+   "name": "CR 411",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR411"
+  },
+  {
+   "scene_node": "F4-R-CR412",
+   "name": "CR 412",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR412"
+  },
+  {
+   "scene_node": "F4-R-CR413",
+   "name": "CR 413",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR413"
+  },
+  {
+   "scene_node": "F4-R-CR414",
+   "name": "CR 414",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR414"
+  },
+  {
+   "scene_node": "F4-R-CR415",
+   "name": "CR 415",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR415"
+  },
+  {
+   "scene_node": "F4-R-OFFICE",
+   "name": "Department office",
+   "aliases": [
+    "Office"
+   ],
+   "kind": "ROOM",
+   "categories": [
+    "documents"
+   ],
+   "floor": 4,
+   "nav_node": "F4-D-OFFICE"
+  },
+  {
+   "scene_node": "F4-P-WASH",
+   "name": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "kind": "POI",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-N-WASH"
+  },
+  {
+   "scene_node": "F5-R-CR501",
+   "name": "CR 501",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR501"
+  },
+  {
+   "scene_node": "F5-R-CR502",
+   "name": "CR 502",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR502"
+  },
+  {
+   "scene_node": "F5-R-CR503",
+   "name": "CR 503",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR503"
+  },
+  {
+   "scene_node": "F5-R-CR504",
+   "name": "CR 504",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR504"
+  },
+  {
+   "scene_node": "F5-R-CR505",
+   "name": "CR 505",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR505"
+  },
+  {
+   "scene_node": "F5-R-CR506",
+   "name": "CR 506",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR506"
+  },
+  {
+   "scene_node": "F5-R-CR507",
+   "name": "CR 507",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR507"
+  },
+  {
+   "scene_node": "F5-R-CR508",
+   "name": "CR 508",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR508"
+  },
+  {
+   "scene_node": "F5-R-CR509",
+   "name": "CR 509",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR509"
+  },
+  {
+   "scene_node": "F5-R-CR510",
+   "name": "CR 510",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CR510"
+  },
+  {
+   "scene_node": "F5-R-CAB1",
+   "name": "DR. GOLF",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB1"
+  },
+  {
+   "scene_node": "F5-R-CAB2",
+   "name": "DR. HOTEL",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB2"
+  },
+  {
+   "scene_node": "F5-R-CAB3",
+   "name": "DR. INDIA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB3"
+  },
+  {
+   "scene_node": "F5-R-CAB4",
+   "name": "DR. JULIETT",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB4"
+  },
+  {
+   "scene_node": "F5-R-CAB5",
+   "name": "DR. KILO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB5"
+  },
+  {
+   "scene_node": "F5-R-CAB6",
+   "name": "DR. LIMA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB6"
+  },
+  {
+   "scene_node": "F5-R-LAB1",
+   "name": "LAB 1",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [
+    "computers"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-LAB1"
+  },
+  {
+   "scene_node": "F5-R-LAB2",
+   "name": "LAB 2",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [
+    "computers"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-LAB2"
+  },
+  {
+   "scene_node": "F5-R-LAB3",
+   "name": "LAB 3",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [
+    "computers"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-LAB3"
+  },
+  {
+   "scene_node": "F5-R-LAB4",
+   "name": "LAB 4",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [
+    "computers"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-LAB4"
+  },
+  {
+   "scene_node": "F5-R-LAB5",
+   "name": "LAB 5",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [
+    "computers"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-LAB5"
+  },
+  {
+   "scene_node": "F5-R-OFFICE",
+   "name": "ISE Department office",
+   "aliases": [
+    "HOD office",
+    "ISE office"
+   ],
+   "kind": "ROOM",
+   "categories": [
+    "documents"
+   ],
+   "floor": 5,
+   "nav_node": "F5-D-OFFICE"
+  },
+  {
+   "scene_node": "F5-P-WASH",
+   "name": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "kind": "POI",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-N-WASH"
+  },
+  {
+   "scene_node": "F6-R-CR601",
+   "name": "CR 601",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR601"
+  },
+  {
+   "scene_node": "F6-R-CR602",
+   "name": "CR 602",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR602"
+  },
+  {
+   "scene_node": "F6-R-CR603",
+   "name": "CR 603",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR603"
+  },
+  {
+   "scene_node": "F6-R-CR604",
+   "name": "CR 604",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR604"
+  },
+  {
+   "scene_node": "F6-R-CR605",
+   "name": "CR 605",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR605"
+  },
+  {
+   "scene_node": "F6-R-CR606",
+   "name": "CR 606",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR606"
+  },
+  {
+   "scene_node": "F6-R-CR607",
+   "name": "CR 607",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR607"
+  },
+  {
+   "scene_node": "F6-R-CR608",
+   "name": "CR 608",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR608"
+  },
+  {
+   "scene_node": "F6-R-CR609",
+   "name": "CR 609",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR609"
+  },
+  {
+   "scene_node": "F6-R-CR610",
+   "name": "CR 610",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR610"
+  },
+  {
+   "scene_node": "F6-R-CAB1",
+   "name": "DR. MIKE",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB1"
+  },
+  {
+   "scene_node": "F6-R-CAB2",
+   "name": "DR. NOVEMBER",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB2"
+  },
+  {
+   "scene_node": "F6-R-CAB3",
+   "name": "DR. OSCAR",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB3"
+  },
+  {
+   "scene_node": "F6-R-CAB4",
+   "name": "DR. PAPA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB4"
+  },
+  {
+   "scene_node": "F6-R-CAB5",
+   "name": "DR. QUEBEC",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB5"
+  },
+  {
+   "scene_node": "F6-R-CAB6",
+   "name": "DR. ROMEO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB6"
+  },
+  {
+   "scene_node": "F6-R-CR611",
+   "name": "CR 611",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR611"
+  },
+  {
+   "scene_node": "F6-R-CR612",
+   "name": "CR 612",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR612"
+  },
+  {
+   "scene_node": "F6-R-CR613",
+   "name": "CR 613",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR613"
+  },
+  {
+   "scene_node": "F6-R-CR614",
+   "name": "CR 614",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR614"
+  },
+  {
+   "scene_node": "F6-R-CR615",
+   "name": "CR 615",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CR615"
+  },
+  {
+   "scene_node": "F6-R-OFFICE",
+   "name": "Department office",
+   "aliases": [
+    "Office"
+   ],
+   "kind": "ROOM",
+   "categories": [
+    "documents"
+   ],
+   "floor": 6,
+   "nav_node": "F6-D-OFFICE"
+  },
+  {
+   "scene_node": "F6-P-WASH",
+   "name": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "kind": "POI",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-N-WASH"
+  }
+ ]
+}

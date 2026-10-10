@@ -1,0 +1,25 @@
+{
+ "schema_version": "1.1.0",
+ "building_id": "pj_sim_worst",
+ "map_version": "pj_sim_worst_v0-eb2ddc73",
+ "created_at": "2026-10-11T00:00:00Z",
+ "floors": [
+  4,
+  5,
+  6
+ ],
+ "files": {
+  "spec.json": "62fe58748166c78dc1edba14131757bf0ddcb30d7511d67be7c80f8b1548d0d7",
+  "nav_graph.json": "48d6e76596c5b2d3ecf0141f621c93351019aee48a832945f15f73d82a868cca",
+  "scene_graph.json": "1e6ecd694ce11466b3fb13791897e1265c6fcf47e2ead50131b73baf78295d67",
+  "text_anchors.json": "b36da4851fd8be4de48a1ea32aa888ed59b7a6f467677b208bc2ebdb9bff0c87",
+  "view_signatures.json": "126583686b77037e70d7aea754fba2f2ca31651d80a4b78e211cf56d5bfb6b94",
+  "poi_public.json": "a681cebd22a4f23840f5ec8a8f4e0ddece577795248edcfbe70b1e99412a2dfd",
+  "calibration_client.json": "894926c86e96eda5fa5bea20abafda0d25f5239ef618bc5b1949729c99e8ab96",
+  "floors/4.json": "b485d4ad0c6aacef7e0b950118eebc003fc3d27645e228658b5b6e558b5c2e9d",
+  "floors/5.json": "894ae2cf74b830f6519436a806f05b3fc08fdf8522447cbe0510d66fdfa7dd0f",
+  "floors/6.json": "1a83a9ac42f2779bd6606e45b43074a6a975ef4dce7b63bed7d94ca3600294f2",
+  "wifi_fingerprints.json": "1aed901e4bca1117fe25f882682a10d1d04458218231806b753ccda2239d6717"
+ },
+ "size_bytes": 372038
+}

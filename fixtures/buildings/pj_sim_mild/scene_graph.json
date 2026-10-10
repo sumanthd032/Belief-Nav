@@ -1,0 +1,3006 @@
+{
+ "schema_version": "1.1.0",
+ "building_id": "pj_sim_mild",
+ "map_version": "pj_sim_mild_v0-32ca8d0d",
+ "nodes": [
+  {
+   "id": "F4",
+   "kind": "FLOOR",
+   "floor": 4,
+   "xyz": [
+    33.0,
+    14.4,
+    0.0
+   ],
+   "nav_node": "F4-C-00",
+   "label": "Floor 4",
+   "aliases": [],
+   "caption": "",
+   "affordances": [],
+   "text_anchor_ids": [],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": false,
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR401",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    3.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR401",
+   "label": "CR 401",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-000"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 401",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR402",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    6.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR402",
+   "label": "CR 402",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-001"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 402",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR403",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    9.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR403",
+   "label": "CR 403",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-002"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 403",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR404",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    12.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR404",
+   "label": "CR 404",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-003"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 404",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR405",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    15.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR405",
+   "label": "CR 405",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-004"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 405",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR406",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    18.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR406",
+   "label": "CR 406",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-005"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 406",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR407",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    21.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR407",
+   "label": "CR 407",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-006"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 407",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR408",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    24.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR408",
+   "label": "CR 408",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-007"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 408",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR409",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    27.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR409",
+   "label": "CR 409",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-008"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 409",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR410",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    30.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR410",
+   "label": "CR 410",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-009"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 410",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB1",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    33.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB1",
+   "label": "DR. ALPHA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-010"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB2",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    36.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB2",
+   "label": "DR. BRAVO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-011"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB3",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    39.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB3",
+   "label": "DR. CHARLIE",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-012"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB4",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    42.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB4",
+   "label": "DR. DELTA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-013"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB5",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    45.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB5",
+   "label": "DR. ECHO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-014"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB6",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    48.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB6",
+   "label": "DR. FOXTROT",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-015"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR411",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    51.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR411",
+   "label": "CR 411",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-016"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 411",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR412",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    54.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR412",
+   "label": "CR 412",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-017"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 412",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR413",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    57.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR413",
+   "label": "CR 413",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-018"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 413",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR414",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    60.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR414",
+   "label": "CR 414",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-019"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 414",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CR415",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    63.0,
+    14.4,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CR415",
+   "label": "CR 415",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-4-020"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 415",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-OFFICE",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    66.0,
+    14.4,
+    5.0
+   ],
+   "nav_node": "F4-D-OFFICE",
+   "label": "Department office",
+   "aliases": [
+    "Office"
+   ],
+   "caption": "Department office: forms, certificates and the head of department.",
+   "affordances": [
+    "submit forms",
+    "get certificate",
+    "meet HOD"
+   ],
+   "text_anchor_ids": [
+    "TA-4-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "open": "09:00",
+      "close": "17:00"
+     }
+    ],
+    "services": [
+     "documents"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-P-WASH",
+   "kind": "POI",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    0.0,
+    14.4,
+    -3.5
+   ],
+   "nav_node": "F4-N-WASH",
+   "label": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "caption": "",
+   "affordances": [
+    "washroom",
+    "drinking water"
+   ],
+   "text_anchor_ids": [
+    "TA-4-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5",
+   "kind": "FLOOR",
+   "floor": 5,
+   "xyz": [
+    33.0,
+    18.0,
+    0.0
+   ],
+   "nav_node": "F5-C-00",
+   "label": "Floor 5",
+   "aliases": [],
+   "caption": "",
+   "affordances": [],
+   "text_anchor_ids": [],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": false,
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR501",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    3.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR501",
+   "label": "CR 501",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-000"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 501",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR502",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    6.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR502",
+   "label": "CR 502",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-001"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 502",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR503",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    9.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR503",
+   "label": "CR 503",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-002"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 503",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR504",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    12.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR504",
+   "label": "CR 504",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-003"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 504",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR505",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    15.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR505",
+   "label": "CR 505",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-004"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 505",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR506",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    18.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR506",
+   "label": "CR 506",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-005"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 506",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR507",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    21.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR507",
+   "label": "CR 507",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-006"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 507",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR508",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    24.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR508",
+   "label": "CR 508",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-007"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 508",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR509",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    27.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR509",
+   "label": "CR 509",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-008"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 509",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CR510",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    30.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CR510",
+   "label": "CR 510",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-5-009"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 510",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB1",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    33.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB1",
+   "label": "DR. GOLF",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-010"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB2",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    36.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB2",
+   "label": "DR. HOTEL",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-011"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB3",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    39.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB3",
+   "label": "DR. INDIA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-012"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB4",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    42.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB4",
+   "label": "DR. JULIETT",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-013"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB5",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    45.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB5",
+   "label": "DR. KILO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-014"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB6",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    48.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB6",
+   "label": "DR. LIMA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-015"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-LAB1",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    51.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-LAB1",
+   "label": "LAB 1",
+   "aliases": [],
+   "caption": "Computer lab.",
+   "affordances": [
+    "computers",
+    "lab session",
+    "printing"
+   ],
+   "text_anchor_ids": [
+    "TA-5-016"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "F5-LAB1",
+    "services": [
+     "computers"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-LAB2",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    54.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-LAB2",
+   "label": "LAB 2",
+   "aliases": [],
+   "caption": "Computer lab.",
+   "affordances": [
+    "computers",
+    "lab session",
+    "printing"
+   ],
+   "text_anchor_ids": [
+    "TA-5-017"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "F5-LAB2",
+    "services": [
+     "computers"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-LAB3",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    57.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-LAB3",
+   "label": "LAB 3",
+   "aliases": [],
+   "caption": "Computer lab.",
+   "affordances": [
+    "computers",
+    "lab session",
+    "printing"
+   ],
+   "text_anchor_ids": [
+    "TA-5-018"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "F5-LAB3",
+    "services": [
+     "computers"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-LAB4",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    60.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-LAB4",
+   "label": "LAB 4",
+   "aliases": [],
+   "caption": "Computer lab.",
+   "affordances": [
+    "computers",
+    "lab session",
+    "printing"
+   ],
+   "text_anchor_ids": [
+    "TA-5-019"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "F5-LAB4",
+    "services": [
+     "computers"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-LAB5",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    63.0,
+    18.0,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-LAB5",
+   "label": "LAB 5",
+   "aliases": [],
+   "caption": "Computer lab.",
+   "affordances": [
+    "computers",
+    "lab session",
+    "printing"
+   ],
+   "text_anchor_ids": [
+    "TA-5-020"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "F5-LAB5",
+    "services": [
+     "computers"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-OFFICE",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    66.0,
+    18.0,
+    5.0
+   ],
+   "nav_node": "F5-D-OFFICE",
+   "label": "ISE Department office",
+   "aliases": [
+    "HOD office",
+    "ISE office"
+   ],
+   "caption": "Department office: forms, certificates and the head of department.",
+   "affordances": [
+    "submit forms",
+    "get certificate",
+    "meet HOD"
+   ],
+   "text_anchor_ids": [
+    "TA-5-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "open": "09:00",
+      "close": "17:00"
+     }
+    ],
+    "services": [
+     "documents"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-P-WASH",
+   "kind": "POI",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    0.0,
+    18.0,
+    -3.5
+   ],
+   "nav_node": "F5-N-WASH",
+   "label": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "caption": "",
+   "affordances": [
+    "washroom",
+    "drinking water"
+   ],
+   "text_anchor_ids": [
+    "TA-5-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6",
+   "kind": "FLOOR",
+   "floor": 6,
+   "xyz": [
+    33.0,
+    21.6,
+    0.0
+   ],
+   "nav_node": "F6-C-00",
+   "label": "Floor 6",
+   "aliases": [],
+   "caption": "",
+   "affordances": [],
+   "text_anchor_ids": [],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": false,
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR601",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    3.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR601",
+   "label": "CR 601",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-000"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 601",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR602",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    6.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR602",
+   "label": "CR 602",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-001"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 602",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR603",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    9.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR603",
+   "label": "CR 603",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-002"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 603",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR604",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    12.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR604",
+   "label": "CR 604",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-003"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 604",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR605",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    15.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR605",
+   "label": "CR 605",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-004"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 605",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR606",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    18.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR606",
+   "label": "CR 606",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-005"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 606",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR607",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    21.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR607",
+   "label": "CR 607",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-006"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 607",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR608",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    24.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR608",
+   "label": "CR 608",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-007"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 608",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR609",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    27.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR609",
+   "label": "CR 609",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-008"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 609",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR610",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    30.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR610",
+   "label": "CR 610",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-009"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 610",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB1",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    33.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB1",
+   "label": "DR. MIKE",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-010"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB2",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    36.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB2",
+   "label": "DR. NOVEMBER",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-011"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB3",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    39.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB3",
+   "label": "DR. OSCAR",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-012"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB4",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    42.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB4",
+   "label": "DR. PAPA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-013"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB5",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    45.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB5",
+   "label": "DR. QUEBEC",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-014"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB6",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    48.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB6",
+   "label": "DR. ROMEO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-015"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR611",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    51.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR611",
+   "label": "CR 611",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-016"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 611",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR612",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    54.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR612",
+   "label": "CR 612",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-017"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 612",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR613",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    57.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR613",
+   "label": "CR 613",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-018"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 613",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR614",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    60.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR614",
+   "label": "CR 614",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-019"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 614",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CR615",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    63.0,
+    21.6,
+    -5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CR615",
+   "label": "CR 615",
+   "aliases": [],
+   "caption": "Classroom.",
+   "affordances": [
+    "lecture",
+    "seating",
+    "projector"
+   ],
+   "text_anchor_ids": [
+    "TA-6-020"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "timetable_id": "CR 615",
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-OFFICE",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    66.0,
+    21.6,
+    5.0
+   ],
+   "nav_node": "F6-D-OFFICE",
+   "label": "Department office",
+   "aliases": [
+    "Office"
+   ],
+   "caption": "Department office: forms, certificates and the head of department.",
+   "affordances": [
+    "submit forms",
+    "get certificate",
+    "meet HOD"
+   ],
+   "text_anchor_ids": [
+    "TA-6-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "open": "09:00",
+      "close": "17:00"
+     }
+    ],
+    "services": [
+     "documents"
+    ],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-P-WASH",
+   "kind": "POI",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    0.0,
+    21.6,
+    -3.5
+   ],
+   "nav_node": "F6-N-WASH",
+   "label": "Washroom",
+   "aliases": [
+    "Toilet",
+    "Restroom"
+   ],
+   "caption": "",
+   "affordances": [
+    "washroom",
+    "drinking water"
+   ],
+   "text_anchor_ids": [
+    "TA-6-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  }
+ ]
+}

@@ -27,14 +27,14 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, sub-task S2.1b (PJ-block-like synthetic buildings).
+**Next action:** Step 2, sub-task S2.1c (session simulator and event logs).
 
 ### Step 2 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
 |---|---|---|
 | S2.1a Contracts 1.1.0 | `WifiFingerprintSet`, `decision` event, `cov6` convention in `docs/06 §2.2` (D-0044) | done |
-| S2.1b PJ-like buildings | `beliefnav_sim.pj_building`: floors 4 to 6, CR x01 to x10, LAB 1 to 5, named cabins, Wi-Fi fingerprints; worst and mild cases in `fixtures/buildings/` | next |
-| S2.1c Simulator | `beliefnav_sim.session`: walking agent, ARCore drift and resets, server fixes with confusers and calibrated `p_correct`, OCR with digit confusion, Wi-Fi, stairs and lift events, ground truth; event logs | to do |
+| S2.1b PJ-like buildings | `beliefnav_sim.pj_building`: floors 4 to 6, CR x01 to x10, LAB 1 to 5, named cabins, Wi-Fi fingerprints; worst and mild cases in `fixtures/buildings/` | done |
+| S2.1c Simulator | `beliefnav_sim.session`: walking agent, ARCore drift and resets, server fixes with confusers and calibrated `p_correct`, OCR with digit confusion, Wi-Fi, stairs and lift events, ground truth; event logs | next |
 | S2.2 Alignment filter | Kotlin `core-map` (building lookups) and `belief`: 4-DoF EKF, gates, anchor re-expression, render smoother | to do |
 | S2.3 Mixture belief | `belief`: association, `p_D`, spawn, prune, merge, text, Wi-Fi, motion, map-matching, log-linear fusion, integrity, commit | to do |
 | S2.4 Routing | `routing`: line-graph A*, off-route, name search, common prefix, information-seeking prefix | to do |
