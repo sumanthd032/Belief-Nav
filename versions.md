@@ -29,14 +29,24 @@ The machine-specific rows record what was installed on each machine when a step 
 | System Java | OpenJDK 27-ea (exported as `JAVA_HOME` by `~/.zshrc`) | not used for builds |
 | Android Studio | 2026.2.1 Rabbit 1, build AI-262.9437.185.2621.16467767; tarball sha256 `f8775c67cf899d9133712a2d7ee3ef7231e07fb16dbe0544c47e5f5babd5931b` | installed 2026-10-11 in `~/.local/opt/android-studio` (3.6 GB) |
 | JBR (JDK bundled with Android Studio) | OpenJDK 25.0.3 (build 25.0.3+-15898627-b508.16) | the JDK for Gradle and Kotlin builds (D-0033) |
-| Android SDK | not installed yet | installed by the Android Studio first-run wizard (team accepts the licences) |
+| Android SDK | platform android-37.0, build-tools 36.0.0, platform-tools | installed by the team through the Android Studio first-run wizard in `~/Android/Sdk` (4.2 GB) |
 
 ## Python (server workspace)
 
-To be filled in Step 1 (Python 3.12, pytest, ruff, pydantic, numpy, scipy) and Step 5 (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, FastAPI, Uvicorn, vLLM in its own environment).
+The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, FastAPI, Uvicorn, vLLM in its own environment).
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
+| Python | 3.12.14 (uv-managed, `server/.python-version`) | uv python downloads | Step 1 |
+| uv_build (build backend of the workspace members) | 0.12.21 (built into uv) | PyPI | Step 1 |
+| numpy | 2.5.4 | PyPI | Step 1 |
+| scipy | 1.18.1 | PyPI | Step 1 |
+| pydantic | 2.14.0 (pydantic-core 2.50.0) | PyPI | Step 1 |
+| matplotlib | 3.11.2 | PyPI | Step 1 |
+| pytest (dev) | 9.1.1 | PyPI | Step 1 |
+| hypothesis (dev) | 6.168.5 | PyPI | Step 1 |
+| jsonschema (dev) | 4.26.0 | PyPI | Step 1 |
+| ruff (dev) | 0.17.0 | PyPI | Step 1 |
 
 ## Kotlin and Android
 

@@ -1,0 +1,15 @@
+[project]
+name = "beliefnav-core"
+version = "0.1.0"
+description = "Frames, configuration, schemas and calibration shared by every BeliefNav server component"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.4",
+    "scipy==1.18.1",
+    "pydantic==2.14.0",
+    "matplotlib==3.11.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13"]
+build-backend = "uv_build"

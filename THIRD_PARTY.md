@@ -13,6 +13,15 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 |---|---|---|---|---|---|---|
 | Noto Sans (Bold) | 20251201 (Fedora package) | Google Fonts / Noto project | OFL-1.1 | tooling (glyph outlines in the logo wordmark) | Step 0 | Outlines converted to paths in `design/brand/*.svg` |
 | fontTools | 4.66.1 | github.com/fonttools/fonttools | MIT | tooling | Step 0 | `design/brand/build_logo.py` |
+| NumPy | 2.5.4 | numpy.org | BSD-3-Clause | server | Step 1 | Arrays and linear algebra in `beliefnav_core` |
+| SciPy | 1.18.1 | scipy.org | BSD-3-Clause | server | Step 1 | Statistics, optimisation, isotonic regression |
+| Pydantic | 2.14.0 | github.com/pydantic/pydantic | MIT | server | Step 1 | Data models and JSON Schema export |
+| Matplotlib | 3.11.2 | matplotlib.org | PSF-based (Matplotlib licence) | server | Step 1 | Reliability diagrams and evaluation plots |
+| pytest | 9.1.1 | pytest.org | MIT | tooling | Step 1 | Python tests |
+| Hypothesis | 6.168.5 | hypothesis.works | MPL-2.0 | tooling | Step 1 | Property-based tests |
+| jsonschema | 4.26.0 | github.com/python-jsonschema/jsonschema | MIT | tooling | Step 1 | Validates example payloads against `schemas/` |
+| Ruff | 0.17.0 | github.com/astral-sh/ruff | MIT | tooling | Step 1 | Python lint and format |
+| uv | 0.12.21 | github.com/astral-sh/uv | MIT OR Apache-2.0 | tooling | Step 1 | Python environments and build backend |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):

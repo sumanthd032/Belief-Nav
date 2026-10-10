@@ -78,6 +78,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Hooks: `tools/install-hooks.sh` (once per clone)
 - Logo: `uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py`
 - Python tests (from Step 1): `cd server && uv run pytest`
+- Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
 
 ## Project memory

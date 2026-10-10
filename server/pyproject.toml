@@ -1,0 +1,39 @@
+[project]
+name = "beliefnav-server"
+version = "0.1.0"
+description = "BeliefNav server workspace: shared core, simulation and (later) services"
+requires-python = ">=3.12,<3.13"
+dependencies = ["beliefnav-core", "beliefnav-sim"]
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+    "hypothesis==6.168.5",
+    "jsonschema==4.26.0",
+    "ruff==0.17.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["beliefnav_core", "sim"]
+
+[tool.uv.sources]
+beliefnav-core = { workspace = true }
+beliefnav-sim = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["beliefnav_core/tests", "sim/tests"]
+addopts = ["-ra", "--strict-markers"]
+markers = ["slow: statistical tests with many repeated draws"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["beliefnav_core", "beliefnav_sim"]

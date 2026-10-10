@@ -1,0 +1,13 @@
+[project]
+name = "beliefnav-sim"
+version = "0.1.0"
+description = "Synthetic buildings, scenarios and event logs for BeliefNav tests and experiments"
+requires-python = ">=3.12,<3.13"
+dependencies = ["beliefnav-core"]
+
+[tool.uv.sources]
+beliefnav-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13"]
+build-backend = "uv_build"
