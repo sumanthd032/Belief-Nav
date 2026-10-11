@@ -38,9 +38,9 @@ def test_top_n_and_order():
     [
         ("Take me to CR 504", "F5-R-CR504"),
         ("where is cr504", "F5-R-CR504"),
-        ("I have to meet Dr. Golf", "F5-R-CAB1"),
+        ("I have to meet Dr. Mike", "F5-R-CAB1"),
         ("Where is the HOD office?", "F5-R-OFFICE"),
-        ("directions to DR GOLFF", "F5-R-CAB1"),
+        ("directions to DR NOVEMBAR", "F5-R-CAB2"),
     ],
 )
 def test_named_places_are_always_recalled(need, place):

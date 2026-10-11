@@ -8,60 +8,114 @@
  ],
  "ise_floor": 5,
  "floor_height_m": 3.6,
- "corridor_length_m": 66.0,
+ "width_m": 60.0,
+ "depth_m": 36.0,
  "node_spacing_m": 3.0,
- "classroom_x_m": [
-  3.0,
-  6.0,
-  9.0,
-  12.0,
-  15.0,
+ "horizontal_z_m": [
+  0.0,
   18.0,
-  21.0,
+  36.0
+ ],
+ "vertical_x_m": [
+  15.0,
+  45.0
+ ],
+ "top_classroom_x_m": [
+  6.0,
+  15.0,
   24.0,
+  33.0,
+  51.0
+ ],
+ "bottom_classroom_x_m": [
+  54.0,
+  45.0,
+  36.0,
   27.0,
+  9.0
+ ],
+ "lab_doors": [
+  [
+   0,
+   9.0
+  ],
+  [
+   1,
+   9.0
+  ],
+  [
+   0,
+   27.0
+  ],
+  [
+   1,
+   27.0
+  ],
+  [
+   0,
+   33.0
+  ]
+ ],
+ "cabin_vertical_z_m": [
+  6.0,
+  12.0,
+  24.0,
   30.0
  ],
- "cabin_x_m": [
-  33.0,
-  36.0,
-  39.0,
-  42.0,
-  45.0,
-  48.0
+ "cabin_horizontal_x_m": [
+  24.0,
+  36.0
  ],
- "lab_x_m": [
-  51.0,
-  54.0,
-  57.0,
-  60.0,
-  63.0
- ],
+ "office_x_m": 30.0,
+ "north_entry_x_m": 42.0,
+ "south_entry_x_m": 18.0,
+ "washroom_x_m": 45.0,
  "door_offset_m": 1.5,
  "room_depth_m": 3.5,
  "corridor_width_m": 2.6,
  "door_width_m": 1.0,
- "lobby_offset_m": 2.5,
- "stairs_offset_m": 2.0,
+ "entry_offset_m": 3.0,
+ "lift_offset_m": 2.5,
  "stairs_length_m": 7.0,
  "eye_height_m": 1.4,
  "plate_height_m": 1.6,
  "sign_height_m": 2.2,
+ "mural_height_m": 1.8,
  "plate_char_m": 0.025,
  "cabin_char_m": 0.02,
  "lab_char_m": 0.04,
  "sign_char_m": 0.06,
  "exit_char_m": 0.08,
+ "mural_char_m": 0.2,
+ "mural_range_m": 25.0,
+ "mural_weight": 5.0,
  "legibility_focal_px": 1500.0,
  "camera_half_fov_deg": 30.0,
  "descriptor_dim": 16,
  "floor_noise": 0.15,
+ "place_noise": 0.3,
  "alias_distance_m": 10.0,
- "ap_x_m": [
-  8.0,
-  25.0,
-  42.0,
-  59.0
+ "ap_xz_m": [
+  [
+   7.5,
+   0.0
+  ],
+  [
+   52.5,
+   0.0
+  ],
+  [
+   27.0,
+   18.0
+  ],
+  [
+   7.5,
+   36.0
+  ],
+  [
+   52.5,
+   36.0
+  ]
  ],
  "ap_height_m": 2.8,
  "ap_p0_dbm": -35.0,

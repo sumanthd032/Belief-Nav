@@ -48,7 +48,8 @@ class BuildingMapTest {
             assertEquals(s.textIds.toSet(), ids.toSet(), "${s.node} bin ${s.bin}")
             checked++
         }
-        assertEquals(552, checked)
+        // 83 corridor places per floor, 3 floors, 8 heading bins.
+        assertEquals(3 * 83 * 8, checked)
     }
 
     @Test
@@ -63,8 +64,22 @@ class BuildingMapTest {
     @Test
     fun `lift, stairs and wifi lookups`() {
         assertEquals(setOf(4, 5, 6), map.liftNodes.keys)
-        assertEquals(2, map.stairsNodes.getValue(5).size)
+        assertEquals(3, map.stairsNodes.getValue(5).size)
         assertTrue(map.fingerprint("F5-C-03")!!.aps.isNotEmpty())
+    }
+
+    @Test
+    fun `look-alike views are the other floors and the half-turn twin`() {
+        // On the top corridor at x = 9 looking east: the same view on floors 4 and 6, and the
+        // view half a turn about the floor centre (x = 51 on the bottom corridor, looking west).
+        val twins = map.lookAlikes("F5-C-03", 6, 0.85, 5, 10.0)
+        val floors = twins.map { map.nodes.getValue(it.node).floor }.toSet()
+        assertTrue(setOf(4, 6).all { it in floors }, "twins $twins")
+        val half = twins.map { map.nodes.getValue(it.node) }.filter { it.floor == 5 }
+        assertEquals(listOf(51.0 to 36.0), half.map { it.xyz[0] to it.xyz[2] })
+        assertTrue(twins.zipWithNext().all { (a, b) -> a.similarity >= b.similarity })
+        // Looking north at x = 15, z = 9 faces floor 5's first mural: no look-alike survives.
+        assertTrue(map.lookAlikes("F5-C-65", 0, 0.85, 5, 10.0).isEmpty())
     }
 
     @Test

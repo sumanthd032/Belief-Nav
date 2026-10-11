@@ -27,6 +27,19 @@ data class WalkSegment(
     val halfWidth: Double,
 )
 
+/** A view that looks like another one: its node, heading bin and descriptor similarity. */
+data class LookAlike(
+    val node: String,
+    val bin: Int,
+    val similarity: Double,
+)
+
+private data class LookAlikeQuery(
+    val minSimilarity: Double,
+    val maxCount: Int,
+    val exclusionM: Double,
+)
+
 /**
  * A building as the phone sees it: the client bundle (docs/08 §9) with the
  * lookups the engine needs. All positions are in the map frame M.
@@ -134,6 +147,49 @@ class BuildingMap(
     }
 
     fun fingerprint(placeNode: String): PlaceFingerprint? = fingerprints[placeNode]
+
+    private var lookAlikeTable: Pair<LookAlikeQuery, Map<Pair<String, Int>, List<LookAlike>>>? = null
+
+    /**
+     * Views that look like the view at ([node], [bin]) (docs/07 §3.3): the
+     * descriptors of the bundle's view signatures have cosine similarity at
+     * least [minSimilarity], and the view is on another floor or farther than
+     * [exclusionM] on the same floor. At most [maxCount], most similar first.
+     * The table is built once per query setting.
+     */
+    fun lookAlikes(
+        node: String,
+        bin: Int,
+        minSimilarity: Double,
+        maxCount: Int,
+        exclusionM: Double,
+    ): List<LookAlike> {
+        val q = LookAlikeQuery(minSimilarity, maxCount, exclusionM)
+        val table = lookAlikeTable?.takeIf { it.first == q }?.second ?: buildLookAlikes(q).also { lookAlikeTable = q to it }
+        return table[node to bin] ?: emptyList()
+    }
+
+    private fun buildLookAlikes(q: LookAlikeQuery): Map<Pair<String, Int>, List<LookAlike>> {
+        val sigs = signatures?.signatures ?: return emptyMap()
+        val vecs = sigs.map { descriptor(it.node, it.bin)!! }
+        val at = sigs.map { nodes.getValue(it.node) }
+        val out = HashMap<Pair<String, Int>, List<LookAlike>>()
+        for (i in sigs.indices) {
+            val found = ArrayList<LookAlike>()
+            for (j in sigs.indices) {
+                if (i == j) continue
+                val near = at[i].floor == at[j].floor && hypot(at[i].xyz[0] - at[j].xyz[0], at[i].xyz[2] - at[j].xyz[2]) <= q.exclusionM
+                if (near) continue
+                var sim = 0.0
+                for (k in vecs[i].indices) sim += vecs[i][k] * vecs[j][k]
+                if (sim >= q.minSimilarity) found += LookAlike(sigs[j].node, sigs[j].bin, sim)
+            }
+            if (found.isNotEmpty()) {
+                out[sigs[i].node to sigs[i].bin] = found.sortedByDescending { it.similarity }.take(q.maxCount)
+            }
+        }
+        return out
+    }
 
     /**
      * Anchors on [floor] that a camera at [eye] looking along [heading] can

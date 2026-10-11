@@ -65,6 +65,10 @@ data class MixtureConfig(
     @SerialName("alias_pos_sd_m") val aliasPosSdM: Double = 1.0,
     @SerialName("alias_height_sd_m") val aliasHeightSdM: Double = 0.3,
     @SerialName("alias_yaw_sd_deg") val aliasYawSdDeg: Double = 5.0,
+    /** Look-alike views: cosine at least this, on another floor or beyond the exclusion distance (§3.3). */
+    @SerialName("lookalike_min_similarity") val lookalikeMinSimilarity: Double = 0.85,
+    @SerialName("max_lookalikes") val maxLookalikes: Int = 5,
+    @SerialName("lookalike_exclusion_m") val lookalikeExclusionM: Double = 10.0,
     /** Base rate of correct fixes in the p_correct calibrator's training data. */
     @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.5,
 )

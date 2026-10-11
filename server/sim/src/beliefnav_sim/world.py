@@ -71,6 +71,32 @@ class World:
         node = self.nearest_place(xyz, floor)
         return self.signature[(node.id, fr.heading_bin(heading, self.bins))]
 
+    def descriptor(self, signature: m.ViewSignature) -> np.ndarray:
+        v = np.asarray(signature.descriptor, dtype=np.float64)
+        return v / np.linalg.norm(v)
+
+    def lookalike_images(
+        self, pose: np.ndarray, floor: int
+    ) -> list[tuple[np.ndarray, int]]:
+        """Camera poses that see a look-alike view: the same pose on every other
+        floor and, where the floor plan has half-turn symmetry, the pose turned
+        half a turn about the floor centre on every floor."""
+        turns = [False, True] if hasattr(self.spec, "width_m") else [False]
+        out = []
+        for g in self.floors:
+            for turn in turns:
+                if g == floor and not turn:
+                    continue
+                img = pose.copy()
+                img[1, 3] += self.floor_y[g] - self.floor_y[floor]
+                if turn:
+                    cx, cz = pj.centre(self.spec)
+                    img[:3, :3] = fr.rot_y(math.pi) @ pose[:3, :3]
+                    img[0, 3] = 2.0 * cx - pose[0, 3]
+                    img[2, 3] = 2.0 * cz - pose[2, 3]
+                out.append((img, g))
+        return out
+
     def route(
         self, start: str, goal: str, rng: np.random.Generator, step_free: bool = False
     ) -> list[str]:

@@ -85,6 +85,12 @@ class MixtureConfig(Config):
     alias_pos_sd_m: float = 1.0
     alias_height_sd_m: float = 0.3
     alias_yaw_sd_deg: float = 5.0
+    # Look-alike views (docs/07 §3.3): views whose descriptors have at least
+    # this cosine similarity, on another floor or farther than the exclusion
+    # distance on the same floor. Each fix spawns twins at the best few.
+    lookalike_min_similarity: float = 0.85
+    max_lookalikes: int = 5
+    lookalike_exclusion_m: float = 10.0
     # Base rate of correct fixes in the p_correct calibrator's training data,
     # used to turn p_correct into a likelihood ratio.
     fix_prior_correct: float = 0.5
@@ -318,7 +324,7 @@ class NeedConfig(Config):
     # fitted on verification data (fit_half_life).
     verification_half_life_h: float = 2.0
     # C_fail: walking to the help desk plus this penalty (§6.1).
-    fallback_penalty_m: float = 60.0
+    fallback_penalty_m: float = 200.0
     # Larger sets are cut to the most probable members before the DP (§6.2).
     dp_max_candidates: int = 12
     # Below this posterior a verified target is failed and the DP re-solved (§6.3).

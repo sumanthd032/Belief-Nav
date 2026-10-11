@@ -1,16 +1,16 @@
 {
  "schema_version": "1.1.0",
  "building_id": "pj_sim_mild",
- "map_version": "pj_sim_mild_v0-32ca8d0d",
+ "map_version": "pj_sim_mild_v0-16388c18",
  "nodes": [
   {
    "id": "F4",
    "kind": "FLOOR",
    "floor": 4,
    "xyz": [
-    33.0,
+    30.0,
     14.4,
-    0.0
+    18.0
    ],
    "nav_node": "F4-C-00",
    "label": "Floor 4",
@@ -34,7 +34,7 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    3.0,
+    6.0,
     14.4,
     -5.0
    ],
@@ -73,9 +73,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    6.0,
+    15.0,
     14.4,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -112,7 +112,7 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    9.0,
+    24.0,
     14.4,
     -5.0
    ],
@@ -151,9 +151,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    12.0,
+    33.0,
     14.4,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -190,7 +190,7 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    15.0,
+    51.0,
     14.4,
     -5.0
    ],
@@ -229,9 +229,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    18.0,
+    54.0,
     14.4,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -268,9 +268,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    21.0,
+    45.0,
     14.4,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -307,9 +307,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    24.0,
+    36.0,
     14.4,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -348,7 +348,7 @@
    "xyz": [
     27.0,
     14.4,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -385,9 +385,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    30.0,
+    9.0,
     14.4,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -419,27 +419,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB1",
+   "id": "F4-R-CR411",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    33.0,
+    10.0,
     14.4,
-    -5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB1",
-   "label": "DR. ALPHA",
+   "nav_node": "F4-D-CR411",
+   "label": "CR 411",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-4-010"
@@ -448,19 +449,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 411",
     "services": [],
     "access": "PUBLIC"
    },
@@ -469,27 +458,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB2",
+   "id": "F4-R-CR412",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    36.0,
+    50.0,
     14.4,
-    5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB2",
-   "label": "DR. BRAVO",
+   "nav_node": "F4-D-CR412",
+   "label": "CR 412",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-4-011"
@@ -498,19 +488,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 412",
     "services": [],
     "access": "PUBLIC"
    },
@@ -519,27 +497,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB3",
+   "id": "F4-R-CR413",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    39.0,
+    10.0,
     14.4,
-    -5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB3",
-   "label": "DR. CHARLIE",
+   "nav_node": "F4-D-CR413",
+   "label": "CR 413",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-4-012"
@@ -548,19 +527,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 413",
     "services": [],
     "access": "PUBLIC"
    },
@@ -569,27 +536,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB4",
+   "id": "F4-R-CR414",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    42.0,
+    50.0,
     14.4,
-    5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB4",
-   "label": "DR. DELTA",
+   "nav_node": "F4-D-CR414",
+   "label": "CR 414",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-4-013"
@@ -598,19 +566,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 414",
     "services": [],
     "access": "PUBLIC"
    },
@@ -619,27 +575,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB5",
+   "id": "F4-R-CR415",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    45.0,
+    10.0,
     14.4,
-    -5.0
+    33.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB5",
-   "label": "DR. ECHO",
+   "nav_node": "F4-D-CR415",
+   "label": "CR 415",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-4-014"
@@ -648,19 +605,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 415",
     "services": [],
     "access": "PUBLIC"
    },
@@ -669,22 +614,22 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CAB6",
+   "id": "F4-R-CAB1",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    48.0,
+    20.0,
     14.4,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CAB6",
-   "label": "DR. FOXTROT",
+   "nav_node": "F4-D-CAB1",
+   "label": "DR. ALPHA",
    "aliases": [],
    "caption": "Lecturer's cabin.",
    "affordances": [
@@ -719,28 +664,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CR411",
+   "id": "F4-R-CAB2",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    51.0,
+    20.0,
     14.4,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CR411",
-   "label": "CR 411",
+   "nav_node": "F4-D-CAB2",
+   "label": "DR. BRAVO",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-4-016"
@@ -749,7 +693,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 411",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -758,28 +714,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CR412",
+   "id": "F4-R-CAB3",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    54.0,
+    20.0,
     14.4,
-    5.0
+    24.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CR412",
-   "label": "CR 412",
+   "nav_node": "F4-D-CAB3",
+   "label": "DR. CHARLIE",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-4-017"
@@ -788,7 +743,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 412",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -797,28 +764,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CR413",
+   "id": "F4-R-CAB4",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    57.0,
+    20.0,
     14.4,
-    -5.0
+    30.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CR413",
-   "label": "CR 413",
+   "nav_node": "F4-D-CAB4",
+   "label": "DR. DELTA",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-4-018"
@@ -827,7 +793,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 413",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -836,28 +814,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CR414",
+   "id": "F4-R-CAB5",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    60.0,
+    40.0,
     14.4,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CR414",
-   "label": "CR 414",
+   "nav_node": "F4-D-CAB5",
+   "label": "DR. ECHO",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-4-019"
@@ -866,7 +843,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 414",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -875,28 +864,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F4-R-CR415",
+   "id": "F4-R-CAB6",
    "kind": "ROOM",
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    63.0,
+    40.0,
     14.4,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F4-D-CR415",
-   "label": "CR 415",
+   "nav_node": "F4-D-CAB6",
+   "label": "DR. FOXTROT",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-4-020"
@@ -905,7 +893,319 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 415",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB7",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    40.0,
+    14.4,
+    24.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB7",
+   "label": "DR. GOLF",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-021"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB8",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    40.0,
+    14.4,
+    30.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB8",
+   "label": "DR. HOTEL",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-022"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB9",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    24.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB9",
+   "label": "DR. INDIA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-023"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB10",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    36.0,
+    14.4,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB10",
+   "label": "DR. JULIETT",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB11",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    24.0,
+    14.4,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB11",
+   "label": "DR. KILO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F4-R-CAB12",
+   "kind": "ROOM",
+   "parent": "F4",
+   "floor": 4,
+   "xyz": [
+    36.0,
+    14.4,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F4-D-CAB12",
+   "label": "DR. LIMA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-4-026"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -919,9 +1219,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    66.0,
+    30.0,
     14.4,
-    5.0
+    13.0
    ],
    "nav_node": "F4-D-OFFICE",
    "label": "Department office",
@@ -935,7 +1235,7 @@
     "meet HOD"
    ],
    "text_anchor_ids": [
-    "TA-4-025"
+    "TA-4-027"
    ],
    "class_hist": {},
    "n_obs": 0,
@@ -970,9 +1270,9 @@
    "parent": "F4",
    "floor": 4,
    "xyz": [
-    0.0,
+    45.0,
     14.4,
-    -3.5
+    -3.0
    ],
    "nav_node": "F4-N-WASH",
    "label": "Washroom",
@@ -986,7 +1286,7 @@
     "drinking water"
    ],
    "text_anchor_ids": [
-    "TA-4-024"
+    "TA-4-035"
    ],
    "class_hist": {},
    "n_obs": 0,
@@ -1004,9 +1304,9 @@
    "kind": "FLOOR",
    "floor": 5,
    "xyz": [
-    33.0,
+    30.0,
     18.0,
-    0.0
+    18.0
    ],
    "nav_node": "F5-C-00",
    "label": "Floor 5",
@@ -1030,7 +1330,7 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    3.0,
+    6.0,
     18.0,
     -5.0
    ],
@@ -1069,9 +1369,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    6.0,
+    15.0,
     18.0,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -1108,7 +1408,7 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    9.0,
+    24.0,
     18.0,
     -5.0
    ],
@@ -1147,9 +1447,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    12.0,
+    33.0,
     18.0,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -1186,7 +1486,7 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    15.0,
+    51.0,
     18.0,
     -5.0
    ],
@@ -1225,9 +1525,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
+    54.0,
     18.0,
-    18.0,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -1264,9 +1564,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    21.0,
+    45.0,
     18.0,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -1303,9 +1603,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    24.0,
+    36.0,
     18.0,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -1344,7 +1644,7 @@
    "xyz": [
     27.0,
     18.0,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -1381,9 +1681,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    30.0,
+    9.0,
     18.0,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -1415,27 +1715,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB1",
+   "id": "F5-R-LAB1",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    33.0,
+    10.0,
     18.0,
-    -5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB1",
-   "label": "DR. GOLF",
+   "nav_node": "F5-D-LAB1",
+   "label": "LAB 1",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Computer lab.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "computers",
+    "lab session",
+    "printing"
    ],
    "text_anchor_ids": [
     "TA-5-010"
@@ -1444,20 +1745,10 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
+    "timetable_id": "F5-LAB1",
+    "services": [
+     "computers"
     ],
-    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1465,27 +1756,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB2",
+   "id": "F5-R-LAB2",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    36.0,
+    50.0,
     18.0,
-    5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB2",
-   "label": "DR. HOTEL",
+   "nav_node": "F5-D-LAB2",
+   "label": "LAB 2",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Computer lab.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "computers",
+    "lab session",
+    "printing"
    ],
    "text_anchor_ids": [
     "TA-5-011"
@@ -1494,20 +1786,10 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
+    "timetable_id": "F5-LAB2",
+    "services": [
+     "computers"
     ],
-    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1515,27 +1797,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB3",
+   "id": "F5-R-LAB3",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    39.0,
+    10.0,
     18.0,
-    -5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB3",
-   "label": "DR. INDIA",
+   "nav_node": "F5-D-LAB3",
+   "label": "LAB 3",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Computer lab.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "computers",
+    "lab session",
+    "printing"
    ],
    "text_anchor_ids": [
     "TA-5-012"
@@ -1544,20 +1827,10 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
+    "timetable_id": "F5-LAB3",
+    "services": [
+     "computers"
     ],
-    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1565,27 +1838,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB4",
+   "id": "F5-R-LAB4",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    42.0,
+    50.0,
     18.0,
-    5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB4",
-   "label": "DR. JULIETT",
+   "nav_node": "F5-D-LAB4",
+   "label": "LAB 4",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Computer lab.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "computers",
+    "lab session",
+    "printing"
    ],
    "text_anchor_ids": [
     "TA-5-013"
@@ -1594,20 +1868,10 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
+    "timetable_id": "F5-LAB4",
+    "services": [
+     "computers"
     ],
-    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1615,27 +1879,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB5",
+   "id": "F5-R-LAB5",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    45.0,
+    10.0,
     18.0,
-    -5.0
+    33.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB5",
-   "label": "DR. KILO",
+   "nav_node": "F5-D-LAB5",
+   "label": "LAB 5",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Computer lab.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "computers",
+    "lab session",
+    "printing"
    ],
    "text_anchor_ids": [
     "TA-5-014"
@@ -1644,20 +1909,10 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
+    "timetable_id": "F5-LAB5",
+    "services": [
+     "computers"
     ],
-    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1665,22 +1920,22 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-CAB6",
+   "id": "F5-R-CAB1",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    48.0,
+    20.0,
     18.0,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-CAB6",
-   "label": "DR. LIMA",
+   "nav_node": "F5-D-CAB1",
+   "label": "DR. MIKE",
    "aliases": [],
    "caption": "Lecturer's cabin.",
    "affordances": [
@@ -1715,28 +1970,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-LAB1",
+   "id": "F5-R-CAB2",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    51.0,
+    20.0,
     18.0,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-LAB1",
-   "label": "LAB 1",
+   "nav_node": "F5-D-CAB2",
+   "label": "DR. NOVEMBER",
    "aliases": [],
-   "caption": "Computer lab.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "computers",
-    "lab session",
-    "printing"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-5-016"
@@ -1745,10 +1999,20 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "F5-LAB1",
-    "services": [
-     "computers"
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
     ],
+    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1756,28 +2020,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-LAB2",
+   "id": "F5-R-CAB3",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    54.0,
+    20.0,
     18.0,
-    5.0
+    24.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-LAB2",
-   "label": "LAB 2",
+   "nav_node": "F5-D-CAB3",
+   "label": "DR. OSCAR",
    "aliases": [],
-   "caption": "Computer lab.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "computers",
-    "lab session",
-    "printing"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-5-017"
@@ -1786,10 +2049,20 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "F5-LAB2",
-    "services": [
-     "computers"
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
     ],
+    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1797,28 +2070,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-LAB3",
+   "id": "F5-R-CAB4",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    57.0,
+    20.0,
     18.0,
-    -5.0
+    30.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-LAB3",
-   "label": "LAB 3",
+   "nav_node": "F5-D-CAB4",
+   "label": "DR. PAPA",
    "aliases": [],
-   "caption": "Computer lab.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "computers",
-    "lab session",
-    "printing"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-5-018"
@@ -1827,10 +2099,20 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "F5-LAB3",
-    "services": [
-     "computers"
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
     ],
+    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1838,28 +2120,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-LAB4",
+   "id": "F5-R-CAB5",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    60.0,
+    40.0,
     18.0,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-LAB4",
-   "label": "LAB 4",
+   "nav_node": "F5-D-CAB5",
+   "label": "DR. QUEBEC",
    "aliases": [],
-   "caption": "Computer lab.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "computers",
-    "lab session",
-    "printing"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-5-019"
@@ -1868,10 +2149,20 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "F5-LAB4",
-    "services": [
-     "computers"
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
     ],
+    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1879,28 +2170,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F5-R-LAB5",
+   "id": "F5-R-CAB6",
    "kind": "ROOM",
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    63.0,
+    40.0,
     18.0,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F5-D-LAB5",
-   "label": "LAB 5",
+   "nav_node": "F5-D-CAB6",
+   "label": "DR. ROMEO",
    "aliases": [],
-   "caption": "Computer lab.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "computers",
-    "lab session",
-    "printing"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-5-020"
@@ -1909,10 +2199,320 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "F5-LAB5",
-    "services": [
-     "computers"
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
     ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB7",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    40.0,
+    18.0,
+    24.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB7",
+   "label": "DR. SIERRA",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-021"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB8",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    40.0,
+    18.0,
+    30.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB8",
+   "label": "DR. TANGO",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-022"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB9",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    24.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB9",
+   "label": "DR. UNIFORM",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-023"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB10",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    36.0,
+    18.0,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB10",
+   "label": "DR. VICTOR",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB11",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    24.0,
+    18.0,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB11",
+   "label": "DR. WHISKEY",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F5-R-CAB12",
+   "kind": "ROOM",
+   "parent": "F5",
+   "floor": 5,
+   "xyz": [
+    36.0,
+    18.0,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F5-D-CAB12",
+   "label": "DR. XRAY",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-5-026"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
     "access": "PUBLIC"
    },
    "verified": true,
@@ -1925,9 +2525,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    66.0,
+    30.0,
     18.0,
-    5.0
+    13.0
    ],
    "nav_node": "F5-D-OFFICE",
    "label": "ISE Department office",
@@ -1942,7 +2542,7 @@
     "meet HOD"
    ],
    "text_anchor_ids": [
-    "TA-5-025"
+    "TA-5-027"
    ],
    "class_hist": {},
    "n_obs": 0,
@@ -1977,9 +2577,9 @@
    "parent": "F5",
    "floor": 5,
    "xyz": [
-    0.0,
+    45.0,
     18.0,
-    -3.5
+    -3.0
    ],
    "nav_node": "F5-N-WASH",
    "label": "Washroom",
@@ -1993,7 +2593,7 @@
     "drinking water"
    ],
    "text_anchor_ids": [
-    "TA-5-024"
+    "TA-5-035"
    ],
    "class_hist": {},
    "n_obs": 0,
@@ -2011,9 +2611,9 @@
    "kind": "FLOOR",
    "floor": 6,
    "xyz": [
-    33.0,
+    30.0,
     21.6,
-    0.0
+    18.0
    ],
    "nav_node": "F6-C-00",
    "label": "Floor 6",
@@ -2037,7 +2637,7 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    3.0,
+    6.0,
     21.6,
     -5.0
    ],
@@ -2076,9 +2676,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    6.0,
+    15.0,
     21.6,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -2115,7 +2715,7 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    9.0,
+    24.0,
     21.6,
     -5.0
    ],
@@ -2154,9 +2754,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    12.0,
+    33.0,
     21.6,
-    5.0
+    -5.0
    ],
    "extent": [
     3.0,
@@ -2193,7 +2793,7 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    15.0,
+    51.0,
     21.6,
     -5.0
    ],
@@ -2232,9 +2832,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    18.0,
+    54.0,
     21.6,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -2271,9 +2871,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    21.0,
+    45.0,
     21.6,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -2310,9 +2910,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    24.0,
+    36.0,
     21.6,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -2351,7 +2951,7 @@
    "xyz": [
     27.0,
     21.6,
-    -5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -2388,9 +2988,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    30.0,
+    9.0,
     21.6,
-    5.0
+    41.0
    ],
    "extent": [
     3.0,
@@ -2422,27 +3022,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB1",
+   "id": "F6-R-CR611",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    33.0,
+    10.0,
     21.6,
-    -5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB1",
-   "label": "DR. MIKE",
+   "nav_node": "F6-D-CR611",
+   "label": "CR 611",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-6-010"
@@ -2451,19 +3052,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 611",
     "services": [],
     "access": "PUBLIC"
    },
@@ -2472,27 +3061,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB2",
+   "id": "F6-R-CR612",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    36.0,
+    50.0,
     21.6,
-    5.0
+    9.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB2",
-   "label": "DR. NOVEMBER",
+   "nav_node": "F6-D-CR612",
+   "label": "CR 612",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-6-011"
@@ -2501,19 +3091,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 612",
     "services": [],
     "access": "PUBLIC"
    },
@@ -2522,27 +3100,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB3",
+   "id": "F6-R-CR613",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    39.0,
+    10.0,
     21.6,
-    -5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB3",
-   "label": "DR. OSCAR",
+   "nav_node": "F6-D-CR613",
+   "label": "CR 613",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-6-012"
@@ -2551,19 +3130,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 613",
     "services": [],
     "access": "PUBLIC"
    },
@@ -2572,27 +3139,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB4",
+   "id": "F6-R-CR614",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    42.0,
+    50.0,
     21.6,
-    5.0
+    27.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB4",
-   "label": "DR. PAPA",
+   "nav_node": "F6-D-CR614",
+   "label": "CR 614",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-6-013"
@@ -2601,19 +3169,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 614",
     "services": [],
     "access": "PUBLIC"
    },
@@ -2622,27 +3178,28 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB5",
+   "id": "F6-R-CR615",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    45.0,
+    10.0,
     21.6,
-    -5.0
+    33.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB5",
-   "label": "DR. QUEBEC",
+   "nav_node": "F6-D-CR615",
+   "label": "CR 615",
    "aliases": [],
-   "caption": "Lecturer's cabin.",
+   "caption": "Classroom.",
    "affordances": [
-    "meet lecturer",
-    "submit assignment"
+    "lecture",
+    "seating",
+    "projector"
    ],
    "text_anchor_ids": [
     "TA-6-014"
@@ -2651,19 +3208,7 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "hours": [
-     {
-      "days": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ],
-      "open": "09:00",
-      "close": "16:30"
-     }
-    ],
+    "timetable_id": "CR 615",
     "services": [],
     "access": "PUBLIC"
    },
@@ -2672,22 +3217,22 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CAB6",
+   "id": "F6-R-CAB1",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    48.0,
+    20.0,
     21.6,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CAB6",
-   "label": "DR. ROMEO",
+   "nav_node": "F6-D-CAB1",
+   "label": "DR. YANKEE",
    "aliases": [],
    "caption": "Lecturer's cabin.",
    "affordances": [
@@ -2722,28 +3267,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CR611",
+   "id": "F6-R-CAB2",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    51.0,
+    20.0,
     21.6,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CR611",
-   "label": "CR 611",
+   "nav_node": "F6-D-CAB2",
+   "label": "DR. ZULU",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-6-016"
@@ -2752,7 +3296,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 611",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -2761,28 +3317,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CR612",
+   "id": "F6-R-CAB3",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    54.0,
+    20.0,
     21.6,
-    5.0
+    24.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CR612",
-   "label": "CR 612",
+   "nav_node": "F6-D-CAB3",
+   "label": "DR. ASTER",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-6-017"
@@ -2791,7 +3346,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 612",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -2800,28 +3367,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CR613",
+   "id": "F6-R-CAB4",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    57.0,
+    20.0,
     21.6,
-    -5.0
+    30.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CR613",
-   "label": "CR 613",
+   "nav_node": "F6-D-CAB4",
+   "label": "DR. BIRCH",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-6-018"
@@ -2830,7 +3396,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 613",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -2839,28 +3417,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CR614",
+   "id": "F6-R-CAB5",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    60.0,
+    40.0,
     21.6,
-    5.0
+    6.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CR614",
-   "label": "CR 614",
+   "nav_node": "F6-D-CAB5",
+   "label": "DR. CEDAR",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-6-019"
@@ -2869,7 +3446,19 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 614",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -2878,28 +3467,27 @@
    "updated_at": "2026-10-11T00:00:00Z"
   },
   {
-   "id": "F6-R-CR615",
+   "id": "F6-R-CAB6",
    "kind": "ROOM",
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    63.0,
+    40.0,
     21.6,
-    -5.0
+    12.0
    ],
    "extent": [
     3.0,
     3.2,
     7.0
    ],
-   "nav_node": "F6-D-CR615",
-   "label": "CR 615",
+   "nav_node": "F6-D-CAB6",
+   "label": "DR. DAHLIA",
    "aliases": [],
-   "caption": "Classroom.",
+   "caption": "Lecturer's cabin.",
    "affordances": [
-    "lecture",
-    "seating",
-    "projector"
+    "meet lecturer",
+    "submit assignment"
    ],
    "text_anchor_ids": [
     "TA-6-020"
@@ -2908,7 +3496,319 @@
    "n_obs": 0,
    "embedding_idx": -1,
    "knowledge": {
-    "timetable_id": "CR 615",
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB7",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    40.0,
+    21.6,
+    24.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB7",
+   "label": "DR. ELM",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-021"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB8",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    40.0,
+    21.6,
+    30.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB8",
+   "label": "DR. FERN",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-022"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB9",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    24.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB9",
+   "label": "DR. HAZEL",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-023"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB10",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    36.0,
+    21.6,
+    5.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB10",
+   "label": "DR. IRIS",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-024"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB11",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    24.0,
+    21.6,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB11",
+   "label": "DR. JUNIPER",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-025"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
+    "services": [],
+    "access": "PUBLIC"
+   },
+   "verified": true,
+   "verified_by": "generator",
+   "updated_at": "2026-10-11T00:00:00Z"
+  },
+  {
+   "id": "F6-R-CAB12",
+   "kind": "ROOM",
+   "parent": "F6",
+   "floor": 6,
+   "xyz": [
+    36.0,
+    21.6,
+    31.0
+   ],
+   "extent": [
+    3.0,
+    3.2,
+    7.0
+   ],
+   "nav_node": "F6-D-CAB12",
+   "label": "DR. LAUREL",
+   "aliases": [],
+   "caption": "Lecturer's cabin.",
+   "affordances": [
+    "meet lecturer",
+    "submit assignment"
+   ],
+   "text_anchor_ids": [
+    "TA-6-026"
+   ],
+   "class_hist": {},
+   "n_obs": 0,
+   "embedding_idx": -1,
+   "knowledge": {
+    "hours": [
+     {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "open": "09:00",
+      "close": "16:30"
+     }
+    ],
     "services": [],
     "access": "PUBLIC"
    },
@@ -2922,9 +3822,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    66.0,
+    30.0,
     21.6,
-    5.0
+    13.0
    ],
    "nav_node": "F6-D-OFFICE",
    "label": "Department office",
@@ -2938,7 +3838,7 @@
     "meet HOD"
    ],
    "text_anchor_ids": [
-    "TA-6-025"
+    "TA-6-027"
    ],
    "class_hist": {},
    "n_obs": 0,
@@ -2973,9 +3873,9 @@
    "parent": "F6",
    "floor": 6,
    "xyz": [
-    0.0,
+    45.0,
     21.6,
-    -3.5
+    -3.0
    ],
    "nav_node": "F6-N-WASH",
    "label": "Washroom",
@@ -2989,7 +3889,7 @@
     "drinking water"
    ],
    "text_anchor_ids": [
-    "TA-6-024"
+    "TA-6-035"
    ],
    "class_hist": {},
    "n_obs": 0,

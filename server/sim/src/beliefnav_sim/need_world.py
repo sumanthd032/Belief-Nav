@@ -388,7 +388,7 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
             _obj(
                 f"F{f}-O-WATER",
                 f,
-                (1.2, y, -1.6),
+                (43.5, y, -1.6),
                 f"F{f}-N-WASH",
                 "Water dispenser",
                 ["water cooler", "drinking water"],
@@ -398,8 +398,8 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
             _obj(
                 f"F{f}-O-BENCH",
                 f,
-                (37.5, y, 1.3),
-                f"F{f}-C-12",
+                (24.0, y, 19.3),
+                pj.corridor_node_id(spec, f, 24.0, 18.0),
                 "Corridor bench",
                 ["bench", "seats"],
                 ["seating", "wait"],
@@ -408,8 +408,8 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
             _obj(
                 f"F{f}-O-NOTICE",
                 f,
-                (1.5, y, 1.4),
-                f"F{f}-C-00",
+                (1.5, y, -1.3),
+                pj.corridor_node_id(spec, f, 0.0, 0.0),
                 "Notice board",
                 ["circulars", "exam notices"],
                 ["exam schedule", "notices"],
@@ -418,7 +418,7 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
             _obj(
                 f"F{f}-O-FIRSTAID",
                 f,
-                (66.0, y, 4.0),
+                (30.0, y, 13.0),
                 f"F{f}-D-OFFICE",
                 "First-aid kit in the office",
                 ["first aid box"],
@@ -431,8 +431,8 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
         _obj(
             "F4-O-COPY",
             4,
-            (3.0, 14.4, -2.5),
-            "F4-N-WASH",
+            (39.0, 14.4, -2.5),
+            "F4-E-N",
             "Print and copy counter",
             ["xerox", "printout shop"],
             ["print", "photocopy", "scan"],
@@ -443,7 +443,7 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
         _obj(
             "F5-O-PRINTER-OFFICE",
             5,
-            (66.0, 18.0, 4.5),
+            (30.0, 18.0, 13.5),
             "F5-D-OFFICE",
             "Office printer",
             ["department printer"],
@@ -455,7 +455,7 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
         _obj(
             "F5-O-CHARGE",
             5,
-            (0.5, 18.0, 2.0),
+            (42.0, 18.0, -5.0),
             "F5-LIFT",
             "Charging station",
             ["phone charging", "power sockets"],
@@ -465,8 +465,8 @@ def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
         _obj(
             "F6-O-READING",
             6,
-            (40.0, 21.6, -3.0),
-            "F6-C-13",
+            (36.0, 21.6, 19.5),
+            pj.corridor_node_id(spec, 6, 36.0, 18.0),
             "Reading corner",
             ["study corner", "quiet area"],
             ["quiet", "study", "seating", "charging"],
@@ -594,6 +594,7 @@ def generate(world: NeedWorld, n: int, seed: int) -> list[Need]:
     """``n`` needs with context times in working hours (Mon to Sat, 08:30 to 18:30)."""
     rng = np.random.default_rng(seed)
     named = _named_intents(world)
+    n_corridor = len(pj.corridor_points(pj.WORST))
     out = []
     monday = WEEK_START
     for i in range(n):
@@ -601,7 +602,7 @@ def generate(world: NeedWorld, n: int, seed: int) -> list[Need]:
         minutes = int(rng.integers(8 * 60 + 30, 18 * 60 + 30))
         t = monday + timedelta(days=day, minutes=minutes)
         floor = int(rng.choice(pj.WORST.floors))
-        start = f"F{floor}-C-{int(rng.integers(0, 23)):02d}"
+        start = f"F{floor}-C-{int(rng.integers(0, n_corridor)):02d}"
         k = int(rng.integers(0, 8))
         if rng.random() < world.cfg.named_share:
             pid, _, phrasings = named[int(rng.integers(len(named)))]

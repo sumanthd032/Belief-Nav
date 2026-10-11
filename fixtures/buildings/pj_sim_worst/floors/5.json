@@ -1,9 +1,9 @@
 {
  "floor": 5,
- "width_px": 740,
- "height_px": 180,
+ "width_px": 840,
+ "height_px": 600,
  "metres_per_px": 0.1,
- "origin_x_m": -4.0,
- "origin_z_m": -9.0,
+ "origin_x_m": -12.0,
+ "origin_z_m": -12.0,
  "floor_y_m": 18.0
 }

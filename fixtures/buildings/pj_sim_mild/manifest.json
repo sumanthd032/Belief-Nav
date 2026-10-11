@@ -1,7 +1,7 @@
 {
  "schema_version": "1.1.0",
  "building_id": "pj_sim_mild",
- "map_version": "pj_sim_mild_v0-32ca8d0d",
+ "map_version": "pj_sim_mild_v0-16388c18",
  "created_at": "2026-10-11T00:00:00Z",
  "floors": [
   4,
@@ -9,17 +9,17 @@
   6
  ],
  "files": {
-  "spec.json": "4badd200c3f38484098bade0af791b88cebb315d69bb239920a35b040e0f2a60",
-  "nav_graph.json": "79b74f7ea34d53d3793ad5ce7651dbccaabc0618270b6fa95b0c31fff22e3c15",
-  "scene_graph.json": "3f48cd14c9fa23d3db16e60d6c5a76b7701c221a9b64d7382811f18784b48bba",
-  "text_anchors.json": "d531778f28836d04f746bb4aeb3bc946c2586d141548ccdd9268fe0e7819ecd8",
-  "view_signatures.json": "372002450fea8fcd1bf1b88e130e8c649861dc0d5cc5d65d2e6752bd7bad1c67",
-  "poi_public.json": "f78b1eab7d260d3832ce18b9c9f5b2695c89572086a01c8edfd5dcb9861b115c",
-  "calibration_client.json": "08e2a273a46ea928c9f8bb02ec3dce9e312f9a215f449e2ab3b3258101b9196f",
-  "floors/4.json": "b485d4ad0c6aacef7e0b950118eebc003fc3d27645e228658b5b6e558b5c2e9d",
-  "floors/5.json": "894ae2cf74b830f6519436a806f05b3fc08fdf8522447cbe0510d66fdfa7dd0f",
-  "floors/6.json": "1a83a9ac42f2779bd6606e45b43074a6a975ef4dce7b63bed7d94ca3600294f2",
-  "wifi_fingerprints.json": "6e2a2260ec6308cdade3ffdf169d924f0f30d26dcff19dd36a74b8796a1e63a1"
+  "spec.json": "cdd360cb30438d4fe99b4e5ad0e00c7ddf79cb5c9c619550de62d29a7c0f34bf",
+  "nav_graph.json": "129832b181a179da4e990ad73bea650455ed607cceef83b05eb9966171c9cac0",
+  "scene_graph.json": "0de6b74e42a1d68eaa7d977db7bc01eb335b2da84185a1e34f4fa2ba7ac96870",
+  "text_anchors.json": "54608d8f329cf454c9433774258079ec73e3278f7e02b4b7eb13e36e708ac2c8",
+  "view_signatures.json": "3ac5241829c15694675545c959266c02d41224a578d36a434c6b77246c73f07e",
+  "poi_public.json": "832caf74504e18c684e649fea70ea37c52e544eb926d40d3b3c71e2a1b335850",
+  "calibration_client.json": "19e2379526498ed56f1ddfa8fd528c018297d532e888be5749f7d383288896c5",
+  "floors/4.json": "a88284c40c19452f716d2e2505a4c78fe425f4c8de39b94de612093af82a1a93",
+  "floors/5.json": "ec7529b82095a7308c705f431e28269cd84bf2a1bd076d22eb9f22f5697b6b86",
+  "floors/6.json": "9d505638dc8939bcd8be527d58e0d45a384e2adfc8f84e37aca5ed339b80ce83",
+  "wifi_fingerprints.json": "2072a04a7d65021f133ea78654b3cd81e5ee9941f3cf13be8c140ceb819dab67"
  },
- "size_bytes": 371491
+ "size_bytes": 1073456
 }

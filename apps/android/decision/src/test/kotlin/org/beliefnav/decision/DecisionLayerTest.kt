@@ -131,12 +131,14 @@ class DecisionLayerTest {
     fun `an ambiguous belief gets a camera prompt`() {
         val s = Script()
         s.decision.destination = "F5-D-CR508"
+        // At x = 33 facing east, the floor-deciding plate of CR 504 is 45 degrees to the left.
+        s.x = 33.0
         s.step()
         s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
         val d = s.decision.decide(s.t)
         assertEquals(DecisionAction.DISAMBIGUATE, d.action)
         assertEquals(GuidanceState.PROMPTING, d.state)
-        assertEquals(-45.0, d.prompt!!.yawOffsetDeg, 1e-9)
+        assertEquals(45.0, d.prompt!!.yawOffsetDeg, 1e-9)
         // The cooldown stops an immediate second prompt.
         assertTrue(s.decision.decide(s.t + 1).action != DecisionAction.DISAMBIGUATE)
     }
@@ -158,20 +160,20 @@ class DecisionLayerTest {
     @Test
     fun `committed guidance, then verify and arrive`() {
         val s = Script()
-        s.decision.destination = "F5-D-CR510"
+        s.decision.destination = "F5-D-CR504"
         s.commitOnFloor5()
         val guide = s.decision.decide(s.t)
         assertEquals(DecisionAction.GUIDE, guide.action)
         assertEquals(5, guide.committedFloor)
         assertTrue(guide.routeLengthM!! > 15.0)
-        // Walk to x = 26, within 6 m of the door of CR 510 at x = 30.
-        while (s.x < 26.0) {
+        // Walk to x = 28, within 6 m of the door of CR 504 at x = 33.
+        while (s.x < 28.0) {
             s.x += 0.25
             s.step()
             if (s.x.toInt() % 2 == 0) s.fix(s.hyp(0, 0.75))
         }
         assertEquals(DecisionAction.VERIFY, s.decision.decide(s.t).action)
-        while (s.x < 29.5) {
+        while (s.x < 32.5) {
             s.x += 0.25
             s.step()
             s.fix(s.hyp(0, 0.75))

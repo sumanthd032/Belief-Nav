@@ -1,7 +1,7 @@
 {
  "schema_version": "1.1.0",
  "building_id": "pj_sim_mild",
- "map_version": "pj_sim_mild_v0-32ca8d0d",
+ "map_version": "pj_sim_mild_v0-16388c18",
  "places": [
   {
    "scene_node": "F4-R-CR401",
@@ -94,6 +94,51 @@
    "nav_node": "F4-D-CR410"
   },
   {
+   "scene_node": "F4-R-CR411",
+   "name": "CR 411",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR411"
+  },
+  {
+   "scene_node": "F4-R-CR412",
+   "name": "CR 412",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR412"
+  },
+  {
+   "scene_node": "F4-R-CR413",
+   "name": "CR 413",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR413"
+  },
+  {
+   "scene_node": "F4-R-CR414",
+   "name": "CR 414",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR414"
+  },
+  {
+   "scene_node": "F4-R-CR415",
+   "name": "CR 415",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CR415"
+  },
+  {
    "scene_node": "F4-R-CAB1",
    "name": "DR. ALPHA",
    "aliases": [],
@@ -148,49 +193,58 @@
    "nav_node": "F4-D-CAB6"
   },
   {
-   "scene_node": "F4-R-CR411",
-   "name": "CR 411",
+   "scene_node": "F4-R-CAB7",
+   "name": "DR. GOLF",
    "aliases": [],
    "kind": "ROOM",
    "categories": [],
    "floor": 4,
-   "nav_node": "F4-D-CR411"
+   "nav_node": "F4-D-CAB7"
   },
   {
-   "scene_node": "F4-R-CR412",
-   "name": "CR 412",
+   "scene_node": "F4-R-CAB8",
+   "name": "DR. HOTEL",
    "aliases": [],
    "kind": "ROOM",
    "categories": [],
    "floor": 4,
-   "nav_node": "F4-D-CR412"
+   "nav_node": "F4-D-CAB8"
   },
   {
-   "scene_node": "F4-R-CR413",
-   "name": "CR 413",
+   "scene_node": "F4-R-CAB9",
+   "name": "DR. INDIA",
    "aliases": [],
    "kind": "ROOM",
    "categories": [],
    "floor": 4,
-   "nav_node": "F4-D-CR413"
+   "nav_node": "F4-D-CAB9"
   },
   {
-   "scene_node": "F4-R-CR414",
-   "name": "CR 414",
+   "scene_node": "F4-R-CAB10",
+   "name": "DR. JULIETT",
    "aliases": [],
    "kind": "ROOM",
    "categories": [],
    "floor": 4,
-   "nav_node": "F4-D-CR414"
+   "nav_node": "F4-D-CAB10"
   },
   {
-   "scene_node": "F4-R-CR415",
-   "name": "CR 415",
+   "scene_node": "F4-R-CAB11",
+   "name": "DR. KILO",
    "aliases": [],
    "kind": "ROOM",
    "categories": [],
    "floor": 4,
-   "nav_node": "F4-D-CR415"
+   "nav_node": "F4-D-CAB11"
+  },
+  {
+   "scene_node": "F4-R-CAB12",
+   "name": "DR. LIMA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 4,
+   "nav_node": "F4-D-CAB12"
   },
   {
    "scene_node": "F4-R-OFFICE",
@@ -308,60 +362,6 @@
    "nav_node": "F5-D-CR510"
   },
   {
-   "scene_node": "F5-R-CAB1",
-   "name": "DR. GOLF",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB1"
-  },
-  {
-   "scene_node": "F5-R-CAB2",
-   "name": "DR. HOTEL",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB2"
-  },
-  {
-   "scene_node": "F5-R-CAB3",
-   "name": "DR. INDIA",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB3"
-  },
-  {
-   "scene_node": "F5-R-CAB4",
-   "name": "DR. JULIETT",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB4"
-  },
-  {
-   "scene_node": "F5-R-CAB5",
-   "name": "DR. KILO",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB5"
-  },
-  {
-   "scene_node": "F5-R-CAB6",
-   "name": "DR. LIMA",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 5,
-   "nav_node": "F5-D-CAB6"
-  },
-  {
    "scene_node": "F5-R-LAB1",
    "name": "LAB 1",
    "aliases": [],
@@ -415,6 +415,114 @@
    ],
    "floor": 5,
    "nav_node": "F5-D-LAB5"
+  },
+  {
+   "scene_node": "F5-R-CAB1",
+   "name": "DR. MIKE",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB1"
+  },
+  {
+   "scene_node": "F5-R-CAB2",
+   "name": "DR. NOVEMBER",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB2"
+  },
+  {
+   "scene_node": "F5-R-CAB3",
+   "name": "DR. OSCAR",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB3"
+  },
+  {
+   "scene_node": "F5-R-CAB4",
+   "name": "DR. PAPA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB4"
+  },
+  {
+   "scene_node": "F5-R-CAB5",
+   "name": "DR. QUEBEC",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB5"
+  },
+  {
+   "scene_node": "F5-R-CAB6",
+   "name": "DR. ROMEO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB6"
+  },
+  {
+   "scene_node": "F5-R-CAB7",
+   "name": "DR. SIERRA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB7"
+  },
+  {
+   "scene_node": "F5-R-CAB8",
+   "name": "DR. TANGO",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB8"
+  },
+  {
+   "scene_node": "F5-R-CAB9",
+   "name": "DR. UNIFORM",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB9"
+  },
+  {
+   "scene_node": "F5-R-CAB10",
+   "name": "DR. VICTOR",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB10"
+  },
+  {
+   "scene_node": "F5-R-CAB11",
+   "name": "DR. WHISKEY",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB11"
+  },
+  {
+   "scene_node": "F5-R-CAB12",
+   "name": "DR. XRAY",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 5,
+   "nav_node": "F5-D-CAB12"
   },
   {
    "scene_node": "F5-R-OFFICE",
@@ -533,60 +641,6 @@
    "nav_node": "F6-D-CR610"
   },
   {
-   "scene_node": "F6-R-CAB1",
-   "name": "DR. MIKE",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB1"
-  },
-  {
-   "scene_node": "F6-R-CAB2",
-   "name": "DR. NOVEMBER",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB2"
-  },
-  {
-   "scene_node": "F6-R-CAB3",
-   "name": "DR. OSCAR",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB3"
-  },
-  {
-   "scene_node": "F6-R-CAB4",
-   "name": "DR. PAPA",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB4"
-  },
-  {
-   "scene_node": "F6-R-CAB5",
-   "name": "DR. QUEBEC",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB5"
-  },
-  {
-   "scene_node": "F6-R-CAB6",
-   "name": "DR. ROMEO",
-   "aliases": [],
-   "kind": "ROOM",
-   "categories": [],
-   "floor": 6,
-   "nav_node": "F6-D-CAB6"
-  },
-  {
    "scene_node": "F6-R-CR611",
    "name": "CR 611",
    "aliases": [],
@@ -630,6 +684,114 @@
    "categories": [],
    "floor": 6,
    "nav_node": "F6-D-CR615"
+  },
+  {
+   "scene_node": "F6-R-CAB1",
+   "name": "DR. YANKEE",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB1"
+  },
+  {
+   "scene_node": "F6-R-CAB2",
+   "name": "DR. ZULU",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB2"
+  },
+  {
+   "scene_node": "F6-R-CAB3",
+   "name": "DR. ASTER",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB3"
+  },
+  {
+   "scene_node": "F6-R-CAB4",
+   "name": "DR. BIRCH",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB4"
+  },
+  {
+   "scene_node": "F6-R-CAB5",
+   "name": "DR. CEDAR",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB5"
+  },
+  {
+   "scene_node": "F6-R-CAB6",
+   "name": "DR. DAHLIA",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB6"
+  },
+  {
+   "scene_node": "F6-R-CAB7",
+   "name": "DR. ELM",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB7"
+  },
+  {
+   "scene_node": "F6-R-CAB8",
+   "name": "DR. FERN",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB8"
+  },
+  {
+   "scene_node": "F6-R-CAB9",
+   "name": "DR. HAZEL",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB9"
+  },
+  {
+   "scene_node": "F6-R-CAB10",
+   "name": "DR. IRIS",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB10"
+  },
+  {
+   "scene_node": "F6-R-CAB11",
+   "name": "DR. JUNIPER",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB11"
+  },
+  {
+   "scene_node": "F6-R-CAB12",
+   "name": "DR. LAUREL",
+   "aliases": [],
+   "kind": "ROOM",
+   "categories": [],
+   "floor": 6,
+   "nav_node": "F6-D-CAB12"
   },
   {
    "scene_node": "F6-R-OFFICE",

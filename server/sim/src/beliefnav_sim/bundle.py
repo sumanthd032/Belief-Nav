@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -55,6 +56,25 @@ def view_direction(heading: float) -> np.ndarray:
     return fr.view_direction(heading)
 
 
+def _in_view(
+    eye: np.ndarray,
+    look: np.ndarray,
+    xyz: Any,
+    normal: Any,
+    max_range: float,
+    half_fov: float,
+    max_facing: float,
+) -> bool:
+    to = np.asarray(xyz) - eye
+    dist = float(np.linalg.norm(to))
+    if dist == 0.0 or dist > max_range:
+        return False
+    u = to / dist
+    if math.acos(np.clip(u @ look, -1.0, 1.0)) > half_fov:
+        return False
+    return math.acos(np.clip(-u @ np.asarray(normal), -1.0, 1.0)) <= max_facing
+
+
 def legible_anchors(
     spec: Any,
     anchors: list[m.TextAnchor],
@@ -71,34 +91,82 @@ def legible_anchors(
     look = view_direction(yaw)
     max_facing = math.radians(BeliefConfig().text.max_facing_deg)
     half_fov = math.radians(spec.camera_half_fov_deg)
-    out = []
-    for a in anchors:
-        if a.floor != floor:
-            continue
-        to = np.asarray(a.xyz) - eye
-        dist = float(np.linalg.norm(to))
-        if dist == 0.0 or dist > a.legibility_m * range_scale:
-            continue
-        u = to / dist
-        if math.acos(np.clip(u @ look, -1.0, 1.0)) > half_fov:
-            continue
-        if math.acos(np.clip(-u @ np.asarray(a.normal), -1.0, 1.0)) > max_facing:
-            continue
-        out.append(a.id)
-    return out
+    return [
+        a.id
+        for a in anchors
+        if a.floor == floor
+        and _in_view(
+            eye,
+            look,
+            a.xyz,
+            a.normal,
+            a.legibility_m * range_scale,
+            half_fov,
+            max_facing,
+        )
+    ]
+
+
+@dataclass(frozen=True)
+class Landmark:
+    """A large, distinctive wall feature (a mural or plaque). It is visible
+    from far away and unique, so every view that contains it looks unlike
+    any other view."""
+
+    id: str
+    floor: int
+    xyz: tuple[float, float, float]
+    normal: tuple[float, float, float]
+    range_m: float
+    weight: float
+
+
+def visible_landmarks(
+    spec: Any, landmarks: Sequence[Landmark], floor: int, eye: np.ndarray, yaw: float
+) -> list[Landmark]:
+    look = view_direction(yaw)
+    max_facing = math.radians(BeliefConfig().text.max_facing_deg)
+    half_fov = math.radians(spec.camera_half_fov_deg)
+    return [
+        lm
+        for lm in landmarks
+        if lm.floor == floor
+        and _in_view(eye, look, lm.xyz, lm.normal, lm.range_m, half_fov, max_facing)
+    ]
+
+
+def _seed_of(text: str) -> int:
+    return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)
+
+
+def _grid_key(n: m.NavNode, b: int) -> tuple[int, ...]:
+    return (round(n.xyz[0]), round(n.xyz[2]), b)
+
+
+def _along_x(n: m.NavNode, look: np.ndarray) -> float:
+    return abs(float(look[0]))
 
 
 def view_signatures(
-    spec: Any, version: str, nav: m.NavGraph, anchors: m.TextAnchorSet
+    spec: Any,
+    version: str,
+    nav: m.NavGraph,
+    anchors: m.TextAnchorSet,
+    key: Callable[[m.NavNode, int], tuple[int, ...]] = _grid_key,
+    along: Callable[[m.NavNode, np.ndarray], float] = _along_x,
+    landmarks: Sequence[Landmark] = (),
 ) -> m.ViewSignatureSet:
     """Synthetic view signatures for every corridor node and heading bin.
 
-    The view at a place looks the same on every floor: the base descriptor
-    depends only on (x, z, bin), and each floor adds small noise. Views along
-    the corridor are more localizable than views of a wall, and legible text
-    adds to it.
+    Views with the same appearance ``key`` share a base descriptor: by
+    default the key is the position and heading bin, so a place looks the
+    same on every floor. Each floor adds small noise, ``spec.place_noise``
+    (when present) adds local details shared by the floors, and visible
+    landmarks add a strong unique component. Views along a corridor are more
+    localizable than views of a wall; legible text and landmarks add to it.
     """
     bins = ActiveConfig().heading_bins
+    place_noise = float(getattr(spec, "place_noise", 0.0))
     places = [
         n
         for n in nav.nodes
@@ -111,18 +179,31 @@ def view_signatures(
             yaw = fr.wrap_angle(2.0 * math.pi * b / bins)
             ix, iz = round(n.xyz[0]), round(n.xyz[2])
             # Seed sequences need non-negative entries: corridors lie at x, z >= 0.
-            base = np.random.default_rng([spec.seed, ix, iz, b]).normal(
+            base = np.random.default_rng([spec.seed, *key(n, b)]).normal(
                 size=spec.descriptor_dim
             )
             noise = np.random.default_rng([spec.seed, ix, iz, b, n.floor]).normal(
                 size=spec.descriptor_dim
             )
             vec = base + spec.floor_noise * noise
+            if place_noise > 0.0:
+                local = np.random.default_rng([spec.seed, ix, iz, b, 0, 1]).normal(
+                    size=spec.descriptor_dim
+                )
+                vec = vec + place_noise * local
+            seen = visible_landmarks(spec, landmarks, n.floor, eye, yaw)
+            for lm in seen:
+                u = np.random.default_rng([spec.seed, _seed_of(lm.id)]).normal(
+                    size=spec.descriptor_dim
+                )
+                vec = vec + lm.weight * u / np.linalg.norm(u)
             vec /= np.linalg.norm(vec)
             look = view_direction(yaw)
-            along = abs(look[0])  # 1 when looking along the corridor, 0 at a wall
             text = legible_anchors(spec, anchors.anchors, n.floor, eye, yaw)
-            loc = min(0.95, 0.35 + 0.45 * along + 0.1 * len(text))
+            loc = min(
+                0.95,
+                0.35 + 0.45 * along(n, look) + 0.1 * len(text) + 0.15 * len(seen),
+            )
             rows.append((n, b, vec, text, loc))
     vecs = np.array([r[2] for r in rows])
     sims = vecs @ vecs.T

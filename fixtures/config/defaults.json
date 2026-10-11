@@ -48,6 +48,9 @@
         "alias_pos_sd_m": 1.0,
         "alias_height_sd_m": 0.3,
         "alias_yaw_sd_deg": 5.0,
+        "lookalike_min_similarity": 0.85,
+        "max_lookalikes": 5,
+        "lookalike_exclusion_m": 10.0,
         "fix_prior_correct": 0.5
       },
       "text": {
@@ -199,7 +202,7 @@
       "distance_ref_m": 50.0,
       "default_availability_prior": 0.95,
       "verification_half_life_h": 2.0,
-      "fallback_penalty_m": 60.0,
+      "fallback_penalty_m": 200.0,
       "dp_max_candidates": 12,
       "replan_threshold": 0.2,
       "verify_radius_m": 6.0,
@@ -210,12 +213,12 @@
   },
   "hashes": {
     "clock": "2e40b023c09c1d6292eb2f04b53d861b1540c2f5f1f8c9623e828cabc0a3228d",
-    "belief": "e7bbc9ed3f9b9253308de65135a8fdfa243b21f0535fa33d0a0db9fdfdf8cc77",
+    "belief": "b70485cd42fc759939a745a3df3f3165e8e5e959ed830a90a08bfcd5c3b1d1ef",
     "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "40a76bef8beb9a2b350e218771fc02b5adaef2f1b0b3a50eca60effd89e48654"
+    "need": "5c3d560dde234b682f8f170d414682c28dffea002291c39d1ef73d748acecb53"
   }
 }

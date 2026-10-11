@@ -30,14 +30,17 @@ import org.beliefnav.frames.viewHeading
 import org.beliefnav.frames.wrapAngle
 import org.beliefnav.frames.yawOf
 import org.beliefnav.map.BuildingMap
+import org.beliefnav.map.LookAlike
 import org.beliefnav.map.TextMatch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** One belief component: a 4-DoF alignment hypothesis with a log weight. */
@@ -305,13 +308,59 @@ class BeliefEngine(
         comps += Component(nextId++, g, logW, tNs, tNs, source).also { c -> lastPose?.let { c.view = cameraView(c, it) } }
     }
 
+    /** Look-alike views of the view at ([place], [bin]) (docs/07 §3.3). */
+    private fun lookAlikesOf(
+        place: String,
+        bin: Int,
+    ): List<LookAlike> =
+        map.lookAlikes(
+            place,
+            bin,
+            cfg.mixture.lookalikeMinSimilarity,
+            cfg.mixture.maxLookalikes,
+            cfg.mixture.lookalikeExclusionM,
+        )
+
     /**
-     * Spawns a component from a fix together with its floor twins: the same
-     * pose on every other floor. A fix may itself be a confuser from a
-     * look-alike floor (docs/07 §3.3), so its twins start with the weight of
-     * that explanation, (1 - p) a / (F - 1) relative to p, scaled by how
-     * aliased the view is. Without twins, a lone confuser would make a
-     * one-component belief that is certain by normalisation alone.
+     * The state under which the camera stands at the look-alike view [to]
+     * instead of the view at ([from], [fromBin]): the camera position p maps
+     * to R(d) (p - n) + n' and the yaw to yaw + d, where n and n' are the two
+     * view nodes and d the turn between their heading bins. For the same view
+     * on another floor this is the floor shift; for a half-turn twin it turns
+     * the alignment half a turn about the floor centre.
+     */
+    private fun twinOf(
+        g: Gauss4,
+        from: String,
+        fromBin: Int,
+        to: LookAlike,
+    ): Gauss4 {
+        val delta = 2.0 * PI * (to.bin - fromBin) / map.headingBins
+        val n = map.position(from)
+        val n2 = map.position(to.node)
+        val r = rotY(delta)
+        val t = r * (Vec3(g.mean[0], g.mean[1], g.mean[2]) - n) + n2
+        val c = cos(delta)
+        val s = sin(delta)
+        val j =
+            Mat.of(
+                doubleArrayOf(c, 0.0, s, 0.0),
+                doubleArrayOf(0.0, 1.0, 0.0, 0.0),
+                doubleArrayOf(-s, 0.0, c, 0.0),
+                doubleArrayOf(0.0, 0.0, 0.0, 1.0),
+            )
+        val mean = doubleArrayOf(t.x, t.y, t.z, wrapAngle(g.mean[3] + delta))
+        return Gauss4(mean, (j * g.cov * j.transpose()).symmetrized())
+    }
+
+    /**
+     * Spawns a component from a fix together with its twins: the same camera
+     * at every look-alike view, on other floors and on the same floor (docs/07
+     * §3.3). A fix may itself be a confuser from a look-alike view, so its
+     * twins start with the weight of that explanation, (1 - p) a / K relative
+     * to p for K twins, scaled by how aliased the view is. Without twins, a
+     * lone confuser would make a one-component belief that is certain by
+     * normalisation alone.
      */
     private fun spawnWithTwins(
         m: FixMeasurement,
@@ -320,20 +369,17 @@ class BeliefEngine(
     ) {
         val g = Ekf4.fromMeasurement(m)
         spawn(g, logW, tNs, HypothesisSource.SERVER)
-        val nFloors = map.floors.size
-        if (nFloors < 2) return
         val c = comps.last()
         val view = c.view ?: return
-        val alias = view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins))?.aliasScore } ?: 1.0
+        val place = view.place ?: return
+        val bin = headingBin(view.heading, map.headingBins)
+        val twins = lookAlikesOf(place, bin)
+        if (twins.isEmpty()) return
+        val alias = map.signature(place, bin)?.aliasScore ?: 1.0
         val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
         val share = cfg.mixture.aliasConfuserShare
-        val twinLog = logW + ln((1.0 - p) * share * alias.coerceIn(P_EPS, 1.0) / ((nFloors - 1) * p))
-        for (f in map.floors) {
-            if (f == view.floor) continue
-            val dy = map.floorY.getValue(f) - map.floorY.getValue(view.floor)
-            val mean = g.mean.copyOf().also { it[1] += dy }
-            spawn(Gauss4(mean, g.cov), twinLog, tNs, HypothesisSource.SERVER)
-        }
+        val twinLog = logW + ln((1.0 - p) * share * alias.coerceIn(P_EPS, 1.0) / (twins.size * p))
+        for (l in twins) spawn(twinOf(g, place, bin, l), twinLog, tNs, HypothesisSource.SERVER)
     }
 
     private fun refreshViews() {
@@ -508,9 +554,9 @@ class BeliefEngine(
 
     /**
      * The aliasing-aware weight update (docs/07 §3.3). Under component j each
-     * fix is, by gating, its own fix (at j's pose), a floor alias (at j's pose
-     * shifted to another floor) or unexplained, with likelihood
-     * p_D(j) * odds(p_correct), the per-floor confuser rate, or a small
+     * fix is, by gating, its own fix (at j's pose), an alias (at one of j's
+     * look-alike twins) or unexplained, with likelihood
+     * p_D(j) * odds(p_correct), the confuser rate per twin, or a small
      * constant; a missing own fix costs (1 - p_D(j)). Gating uses the
      * component covariance plus the confuser spread; the strict Mahalanobis
      * gate only decides which fix updates the component's state.
@@ -522,15 +568,16 @@ class BeliefEngine(
     ) {
         val mix = cfg.mixture
         val prior = mix.fixPriorCorrect
-        val nFloors = map.floors.size
-        val confuser = if (nFloors > 1) mix.aliasConfuserShare / (nFloors - 1) else 0.0
         val gatedAny = BooleanArray(ms.size)
         val bestFor = arrayOfNulls<Ekf4.Update>(comps.size)
         val logLik = DoubleArray(comps.size)
         for ((j, c) in comps.withIndex()) {
             val view = cameraView(c, pose)
-            val sig = view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins)) }
+            val bin = headingBin(view.heading, map.headingBins)
+            val sig = view.place?.let { map.signature(it, bin) }
             val pD = if (mix.useNegativeEvidence) sig?.localizability ?: mix.defaultPDetect else mix.defaultPDetect
+            val twins = view.place?.let { place -> lookAlikesOf(place, bin).map { twinOf(c.g, place, bin, it) } } ?: emptyList()
+            val confuser = mix.aliasConfuserShare / max(1, twins.size)
             var ownBest = -1
             var ownOdds = 0.0
             val kind = IntArray(ms.size) { UNEXPLAINED }
@@ -557,11 +604,12 @@ class BeliefEngine(
                     }
                     continue
                 }
-                for (g in map.floors) {
-                    if (g == view.floor) continue
-                    val dy = map.floorY.getValue(g) - map.floorY.getValue(view.floor)
-                    val nu = u.innovation.copyOf().also { it[1] -= dy }
-                    if (mahalanobis(nu, soft) < gateD2) kind[i] = ALIAS
+                for (tw in twins) {
+                    val ut = Ekf4.evaluate(tw, m)
+                    if (mahalanobis(ut.innovation, (ut.s + aliasSpread).inverse()) < gateD2) {
+                        kind[i] = ALIAS
+                        break
+                    }
                 }
             }
             var ll = 0.0

@@ -22,19 +22,20 @@ class ActiveSelectorTest {
         x: Double,
         heading: Double,
         w5: Double = 0.5,
+        z: Double = 0.0,
     ) = listOf(5 to w5, 6 to 1.0 - w5).map { (f, w) ->
-        val eye = Vec3(x, worst.floorY.getValue(f) + 1.4, 0.0)
+        val eye = Vec3(x, worst.floorY.getValue(f) + 1.4, z)
         WeightedView(w, CameraView(eye, heading, f, worst.nearestPlace(eye, f)!!.id))
     }
 
     @Test
     fun `the prompt points at the room plate`() {
-        // Facing east (+x) at x = 12: the plate of CR 504 / CR 604 is on the north wall to the
-        // right. Turning 45 or 90 degrees right both bring it into view; the diagonal view is
-        // also more localizable, so 45 degrees wins on information and on cost.
-        val hyps = twoFloors(12.0, -PI / 2)
+        // Facing east (+x) on the top corridor at x = 33: the plate of CR 504 / CR 604 is on
+        // the north wall, to the left. Turning 45 or 90 degrees left both bring it into view;
+        // 45 degrees costs less.
+        val hyps = twoFloors(33.0, -PI / 2)
         val p = selector.best(hyps, defaultLoc = defaultLoc)!!
-        assertEquals(-PI / 4, p.yawOffsetRad, 1e-9)
+        assertEquals(PI / 4, p.yawOffsetRad, 1e-9)
         assertTrue(p.igBits >= selector.infoGain(hyps, -PI / 2, defaultLoc))
         assertEquals("the room number", p.label)
         assertTrue(p.igBits > 0.3, "IG ${p.igBits}")
@@ -70,8 +71,9 @@ class ActiveSelectorTest {
 
     @Test
     fun `the information-seeking prefix walks toward the deciding sign`() {
-        // Floors 5 and 6 differ at the east end: ISE DEPARTMENT OFFICE against DEPARTMENT OFFICE.
-        val hyps = twoFloors(48.0, -PI / 2)
+        // On the middle corridor at x = 18 facing east, floors 5 and 6 differ 12 m ahead:
+        // ISE DEPARTMENT OFFICE against DEPARTMENT OFFICE.
+        val hyps = twoFloors(18.0, -PI / 2, z = 18.0)
         val long = listOf(Step(0.0, 16.0))
         val short = listOf(Step(0.0, 6.0))
         val longBits = selector.prefixInformation(hyps, long, defaultLoc)

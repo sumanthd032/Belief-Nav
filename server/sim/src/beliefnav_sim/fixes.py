@@ -3,8 +3,10 @@
 For a query from a known true camera pose it returns what a real server
 plausibly would on look-alike floors:
 - the correct fix, with probability equal to the view's localizability;
-- confusers: the same place on another floor, more likely where views look
-  alike (alias score), with features that overlap those of correct fixes;
+- confusers: look-alike views (the same place on another floor, or the
+  half-turn twin on any floor), each more likely the more its view
+  resembles the true one, within a budget of expected confusers per query,
+  with features that overlap those of correct fixes;
 - occasional gross outliers, some of them tilted (the gravity gate's job).
 ``p_correct`` comes from a logistic calibrator fitted on simulated training
 fixes, as the real server will fit one on held-out mapping frames.
@@ -37,6 +39,9 @@ class FixModelConfig(Config):
     success_scale: float = 1.0
     confuser_rate: float = 0.7
     confuser_alias_power: float = 4.0
+    # Expected look-alike weight per query above which confusers are thinned,
+    # so a place with many look-alikes does not return all of them.
+    confuser_budget: float = 1.5
     outlier_prob: float = 0.05
     tilted_outlier_share: float = 0.5
     tilted_outlier_min_deg: float = 5.0
@@ -151,15 +156,17 @@ def localize(
     candidates: list[tuple[np.ndarray, int, int, float]] = []
     if rng.random() < min(1.0, cfg.success_scale * view.localizability):
         candidates.append((true_m_cgl, floor, CORRECT, view.localizability))
-    for g in world.floors:
-        if g == floor:
-            continue
-        other = world.view(pos, g, heading)
-        p_conf = cfg.confuser_rate * other.alias_score**cfg.confuser_alias_power
-        if rng.random() < p_conf:
-            shifted = true_m_cgl.copy()
-            shifted[1, 3] += world.floor_y[g] - world.floor_y[floor]
-            candidates.append((shifted, g, CONFUSER, other.localizability))
+    own = world.descriptor(view)
+    images = []
+    for img, g in world.lookalike_images(true_m_cgl, floor):
+        other = world.view(img[:3, 3], g, fr.view_heading(img[:3, :3]))
+        sim = max(0.0, float(own @ world.descriptor(other)))
+        images.append((img, g, other, sim**cfg.confuser_alias_power))
+    total = sum(w for *_, w in images)
+    thin = min(1.0, cfg.confuser_budget / total) if total > 0.0 else 1.0
+    for img, g, other, w in images:
+        if rng.random() < cfg.confuser_rate * w * thin:
+            candidates.append((img, g, CONFUSER, other.localizability))
     if rng.random() < cfg.outlier_prob:
         node = world.place_nodes[rng.integers(len(world.place_nodes))]
         r = fr.rot_y(rng.uniform(-math.pi, math.pi)) @ true_m_cgl[:3, :3]

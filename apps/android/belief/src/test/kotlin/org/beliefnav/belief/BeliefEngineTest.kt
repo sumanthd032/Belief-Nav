@@ -25,6 +25,7 @@ import org.beliefnav.frames.Pose4
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
 import org.beliefnav.frames.cvFromGl
+import org.beliefnav.frames.headingBin
 import org.beliefnav.frames.rotX
 import org.beliefnav.frames.rotY
 import org.beliefnav.frames.rotZ
@@ -52,6 +53,7 @@ class BeliefEngineTest {
         val engine = BeliefEngine(map)
         var t = 1_000_000_000_000L
         var x = 3.0
+        var z = 0.0
         var heading = -PI / 2
         private var req = 0
 
@@ -61,7 +63,7 @@ class BeliefEngineTest {
 
         fun camMap(): Se3 {
             val r = rotY(heading) * rotX(-0.17) * rotZ(PI / 2)
-            return Se3(r, Vec3(x, 18.0 + 1.4, 0.0))
+            return Se3(r, Vec3(x, 18.0 + 1.4, z))
         }
 
         fun camAr(): Se3 = truth.toSe3().inverse() * camMap()
@@ -161,25 +163,31 @@ class BeliefEngineTest {
     @Test
     fun `a room plate settles the floor and a repeated lab sign does not`() {
         val s = Script()
-        s.x = 12.0
+        s.x = 33.0
         s.step()
         s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
         val before = s.floorP(5)
-        // Face the plate of CR 504 (north wall, x = 12.6) and read it at high resolution.
-        s.heading = PI
+        // Face the plate of CR 504 (north wall of the top corridor, x = 33.6) and read it at
+        // high resolution.
+        s.heading = 0.0
         s.step()
         s.engine.onEvent(OcrResult(s.t + 1, s.t, true, listOf(OcrString("CR 504", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))))
         assertTrue(s.floorP(5) > 0.9 && s.floorP(5) > before, "after plate P(floor 5) = ${s.floorP(5)}")
 
+        // LAB 1 faces the west vertical corridor at z = 9 on every floor of the worst case.
         val s2 = Script()
-        s2.x = 51.0
+        s2.x = 15.0
+        s2.z = 9.0
         s2.step()
         s2.fix(s2.hyp(0, 0.5), s2.hyp(1, 0.5))
         val b2 = s2.floorP(5)
-        s2.heading = 0.0
+        s2.heading = PI / 2
         s2.step()
         s2.engine.onEvent(OcrResult(s2.t + 1, s2.t, true, listOf(OcrString("LAB 1", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))))
-        assertEquals(b2, s2.floorP(5), 1e-6)
+        // The sign rules out the half-turn twins (they would read LAB 4), whose weight differs
+        // a little between floors, but it says nothing about the floor itself.
+        assertEquals(b2, s2.floorP(5), 0.05)
+        assertTrue(s2.floorP(5) < 0.9)
     }
 
     @Test
@@ -197,9 +205,10 @@ class BeliefEngineTest {
         a.fix(a.hyp(0, 0.5), a.hyp(1, 0.5))
         val prior5 = a.floorP(5)
         a.engine.onEvent(UserAction(a.t + 2, UserActionKind.FLOOR_ANSWER, "5"))
-        // Reliability 0.95 against 0.05 / 2 for each other floor: odds times 38.
+        // Reliability 0.95 against 0.05 / 2 for each other floor: odds times 38, or more when
+        // look-alike twins on the other floors fall below the prune weight.
         val odds = a.floorP(5) / (1 - a.floorP(5))
-        assertEquals(38.0 * prior5 / (1 - prior5), odds, 1e-6)
+        assertTrue(odds >= 38.0 * prior5 / (1 - prior5) - 1e-6, "odds $odds")
     }
 
     @Test
@@ -207,8 +216,13 @@ class BeliefEngineTest {
         val s = Script()
         s.step()
         s.fix(s.hyp(0, 0.7), s.hyp(1, 0.6, tiltRad = Math.toRadians(8.0)))
-        // Only the untilted fix spawned: one component and its two floor twins.
-        assertEquals(3, s.engine.components.size)
+        // Only the untilted fix spawned: one component and its look-alike twins.
+        val first =
+            s.engine.components
+                .first()
+                .view!!
+        val twins = map.lookAlikes(first.place!!, headingBin(first.heading, map.headingBins), 0.85, 5, 10.0)
+        assertEquals(1 + twins.size, s.engine.components.size)
         assertEquals(
             5,
             s.engine.components

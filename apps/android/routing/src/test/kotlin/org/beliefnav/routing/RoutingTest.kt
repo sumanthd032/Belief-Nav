@@ -101,8 +101,9 @@ class RoutingTest {
     @Test
     fun `step-free routes take the lift`() {
         val r = Router(pj.nav)
-        val stairs = r.route("F5-C-11", "F4-D-CR403")!!
-        val stepFree = r.route("F5-C-11", "F4-D-CR403", RouteConstraints(stepFree = true))!!
+        // From the west end of the middle corridor the west stairs beat the lift at the north entry.
+        val stairs = r.route("F5-C-21", "F4-D-LAB3")!!
+        val stepFree = r.route("F5-C-21", "F4-D-LAB3", RouteConstraints(stepFree = true))!!
         assertTrue(stairs.arcs.any { it.edge.kind == EdgeKind.STAIRS })
         assertTrue(stepFree.arcs.none { it.edge.kind == EdgeKind.STAIRS })
         assertTrue(stepFree.arcs.any { it.edge.kind == EdgeKind.LIFT })
@@ -164,14 +165,15 @@ class RoutingTest {
 
     @Test
     fun `look-alike floors share the walk to the same staircase`() {
-        // Hypotheses on floors 5 and 6 at x = 12 facing east; the target is on floor 4.
+        // Hypotheses on floors 5 and 6 on the top corridor at x = 6 facing west; the target,
+        // LAB 1 on floor 4, is reached by the west stairs from either floor.
         val r = Router(pj.nav)
         val cp = CommonPrefix()
         val routes =
             listOf(5, 6).map { f ->
-                val route = r.route("F$f-C-04", "F4-D-CR403")!!
-                val camera = Vec3(12.2, pj.floorY.getValue(f) + 1.4, 0.1)
-                cp.steps(cp.polyline(camera, route.nodes.map { r.position(it) }), -PI / 2)
+                val route = r.route("F$f-C-02", "F4-D-LAB1")!!
+                val camera = Vec3(6.2, pj.floorY.getValue(f) + 1.4, 0.1)
+                cp.steps(cp.polyline(camera, route.nodes.map { r.position(it) }), PI / 2)
             }
         val prefix = cp.longest(routes)
         assertTrue(cp.usable(prefix), "prefix $prefix")

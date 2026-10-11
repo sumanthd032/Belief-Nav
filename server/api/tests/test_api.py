@@ -60,7 +60,7 @@ def test_health_without_services_is_degraded():
 
 
 def test_need_returns_a_set_and_a_plan(client, service):
-    r = client.post("/v1/need", json=need(service, "Where can I take a printout?"))
+    r = client.post("/v1/need", json=need(service, "Where is the xerox?"))
     assert r.status_code == 200
     body = r.json()
     jsonschema.validate(body, schema("NeedResponse"))
