@@ -203,6 +203,13 @@ class RoutingConfig(Config):
     turn_cost_quarter: float = 1.0
     turn_cost_uturn: float = 1.5
     reliable_max_detour_frac: float = 0.10
+    # Line-graph A* weights, in metres (§7.2). A 90 degree turn costs
+    # turn_weight_m; reliability is off by default and ablated.
+    turn_weight_m: float = 3.0
+    floor_change_weight_m: float = 10.0
+    reliability_weight_m: float = 0.0
+    # Consecutive segments bending less than this read as one straight step.
+    prefix_merge_turn_deg: float = 20.0
     # Lift edges cost wait plus travel, as metres at walking speed (docs/08 §7).
     lift_wait_s: float = 30.0
     lift_s_per_floor: float = 5.0
@@ -211,6 +218,11 @@ class RoutingConfig(Config):
     offroute_cross_track_m: float = 3.0
     offroute_duration_s: float = 3.0
     offroute_backtrack_m: float = 5.0
+    # Hysteresis: back on route only after this long this close.
+    onroute_cross_track_m: float = 1.5
+    onroute_duration_s: float = 2.0
+    # Named-destination search.
+    name_min_similarity: float = 0.6
 
 
 class DecisionConfig(Config):

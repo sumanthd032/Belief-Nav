@@ -170,12 +170,22 @@ data class RoutingConfig(
     @SerialName("turn_cost_quarter") val turnCostQuarter: Double = 1.0,
     @SerialName("turn_cost_uturn") val turnCostUturn: Double = 1.5,
     @SerialName("reliable_max_detour_frac") val reliableMaxDetourFrac: Double = 0.10,
+    /** Line-graph A* weights in metres (§7.2); reliability is off by default and ablated. */
+    @SerialName("turn_weight_m") val turnWeightM: Double = 3.0,
+    @SerialName("floor_change_weight_m") val floorChangeWeightM: Double = 10.0,
+    @SerialName("reliability_weight_m") val reliabilityWeightM: Double = 0.0,
+    /** Consecutive segments bending less than this read as one straight step. */
+    @SerialName("prefix_merge_turn_deg") val prefixMergeTurnDeg: Double = 20.0,
     @SerialName("lift_wait_s") val liftWaitS: Double = 30.0,
     @SerialName("lift_s_per_floor") val liftSPerFloor: Double = 5.0,
     @SerialName("walk_speed_m_s") val walkSpeedMS: Double = 1.2,
     @SerialName("offroute_cross_track_m") val offrouteCrossTrackM: Double = 3.0,
     @SerialName("offroute_duration_s") val offrouteDurationS: Double = 3.0,
     @SerialName("offroute_backtrack_m") val offrouteBacktrackM: Double = 5.0,
+    /** Hysteresis: back on route only after this long this close. */
+    @SerialName("onroute_cross_track_m") val onrouteCrossTrackM: Double = 1.5,
+    @SerialName("onroute_duration_s") val onrouteDurationS: Double = 2.0,
+    @SerialName("name_min_similarity") val nameMinSimilarity: Double = 0.6,
 )
 
 /** Dual-belief decision layer (docs/07 §8). */

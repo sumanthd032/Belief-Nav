@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, sub-task S2.4 (routing module).
+**Next action:** Step 2, sub-task S2.5 (prompts in `active`, including the information-seeking prefix).
 
 ### Step 2 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
@@ -37,8 +37,8 @@ Last updated: 2026-10-11
 | S2.1c Simulator | `beliefnav_sim.session`: walking agent, ARCore drift and resets, server fixes with confusers and calibrated `p_correct`, OCR with digit confusion, Wi-Fi, stairs and lift events, ground truth; event logs (D-0045) | done |
 | S2.2 Alignment filter | Kotlin `core-map` (building lookups) and `belief`: 4-DoF EKF, gates, anchor re-expression, render smoother (D-0046) | done |
 | S2.3 Mixture belief | `belief`: association, `p_D`, spawn, prune, merge, text, Wi-Fi, motion, map-matching, log-linear fusion, integrity, commit (D-0047) | done |
-| S2.4 Routing | `routing`: line-graph A*, off-route, name search, common prefix, information-seeking prefix | next |
-| S2.5 Prompts | `active`: observation model, information gain per second, fallback, walking and wheelchair effort | to do |
+| S2.4 Routing | `routing`: line-graph A*, off-route, name search, common prefix (the information-seeking choice moves to `active`) | done |
+| S2.5 Prompts | `active`: observation model, information gain per second, fallback, walking and wheelchair effort, information-seeking prefix | next |
 | S2.6 Decision layer | `decision`: policy table and guidance state machine | to do |
 | S2.7 Replay runner | `replay`: batch (log in, trace out) and interactive (stdin/stdout, for closed-loop prompts) | to do |
 | S2.8 Evaluation | `server/eval` (`beliefnav_eval`): integrity-availability, TTC, ablations, LTT for `tau_commit`, prompts vs passive vs random, prefix availability; `EXPERIMENTS.md` rows | to do |
