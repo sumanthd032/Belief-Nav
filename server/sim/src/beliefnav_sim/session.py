@@ -208,6 +208,13 @@ class SessionSim:
                 config_hashes={"sim": c.config_hash()},
             )
         )
+        self._emit(
+            ev.UserAction(
+                t_ns=self._ns(),
+                action=ev.UserActionKind.DESTINATION_SELECTED,
+                value=self.scenario.destination,
+            )
+        )
 
     # Helpers
 

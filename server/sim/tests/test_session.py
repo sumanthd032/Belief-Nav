@@ -162,3 +162,13 @@ def test_prompt_is_followed_in_closed_loop():
         isinstance(e, ev.LocalizeSent) and e.high_res and e.priority.value == "ACTIVE"
         for e in events
     )
+
+
+def test_regression_logs_are_current():
+    from beliefnav_sim import regression
+
+    for name, text in regression.render().items():
+        path = regression.default_dir() / name
+        assert path.read_text(encoding="utf-8") == text, (
+            f"{path} is stale: run `uv run python -m beliefnav_sim.regression`"
+        )

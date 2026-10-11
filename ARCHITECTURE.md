@@ -118,7 +118,7 @@ One app with three modes. **User mode** is what visitors see. **Capture mode** i
 | `active` | **Pure Kotlin/JVM** | Information-gain action selection over view signatures |
 | `routing` | **Pure Kotlin/JVM** | Line-graph A*, accessibility and reliability costs, common-prefix extraction, off-route detection, named-destination search |
 | `decision` | **Pure Kotlin/JVM** | The dual-belief decision layer (`docs/07 §8`) and the guidance state machine (section 10) |
-| `replay` | **JVM command line** | Reads an event log (simulated or recorded), drives the pure modules exactly as the app does, writes the belief and decision trace |
+| `replay` | **JVM command line** | Reads an event log (simulated or recorded), drives the pure modules exactly as the app does, writes the belief and decision trace. Interactive mode (one event per stdin line, one `{"out": [...]}` line back) lets the Python simulator close the loop for prompt experiments |
 
 **Threads (`docs/06 §6`).** The GL thread runs `session.update()`, rendering and ring-buffer pushes at 30 Hz. A frame worker encodes JPEGs and runs OCR (about 1 Hz). The network scope handles requests with at most one `/localize` in flight per priority. The belief loop predicts at 10 Hz and updates on events. Sensor listeners run at 100 to 200 Hz. Heavy work never runs on the GL thread.
 

@@ -16,7 +16,7 @@ Last updated: 2026-10-11
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0048), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0049), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Tooling: `tools/check_text.py`, `tools/hooks/` (pre-commit, commit-msg), `tools/sysmon.sh`, `tools/install-hooks.sh`.
 - Brand: `design/brand/` (logo, app icon, lockups, generator).
@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, sub-task S2.7 (replay runner, batch and interactive).
+**Next action:** Step 2, sub-task S2.8 (evaluation on simulation in `server/eval`).
 
 ### Step 2 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
@@ -40,8 +40,8 @@ Last updated: 2026-10-11
 | S2.4 Routing | `routing`: line-graph A*, off-route, name search, common prefix (the information-seeking choice moves to `active`) | done |
 | S2.5 Prompts | `active`: observation model, information gain per second, fallback, walking and wheelchair effort, information-seeking prefix | done |
 | S2.6 Decision layer | `decision`: policy table and guidance state machine (D-0048) | done |
-| S2.7 Replay runner | `replay`: batch (log in, trace out) and interactive (stdin/stdout, for closed-loop prompts) | next |
-| S2.8 Evaluation | `server/eval` (`beliefnav_eval`): integrity-availability, TTC, ablations, LTT for `tau_commit`, prompts vs passive vs random, prefix availability; `EXPERIMENTS.md` rows | to do |
+| S2.7 Replay runner | `replay`: batch (log in, trace out) and interactive (stdin/stdout, for closed-loop prompts); regression logs in `fixtures/eventlogs` | done |
+| S2.8 Evaluation | `server/eval` (`beliefnav_eval`): integrity-availability, TTC, ablations, LTT for `tau_commit`, prompts vs passive vs random, prefix availability; `EXPERIMENTS.md` rows | next |
 | S2.9 Tests and CI | unit tests per `docs/06 §10`, replay regression logs, CI | to do |
 
 ## 4. Open questions for the team

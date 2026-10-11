@@ -80,6 +80,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Python tests (from Step 1): `cd server && uv run pytest`
 - Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
+- Replay runner: `cd apps/android && ./gradlew :replay:installDist`, then `replay/build/install/replay/bin/replay --bundle DIR --log FILE --out TRACE` (set `JAVA_HOME` to the Android Studio JBR)
 - Kotlin tests and ktlint together: `cd apps/android && ./gradlew check`; fix style with `./gradlew ktlintFormat`; stop the daemon afterwards with `./gradlew --stop`
 
 ## Project memory
