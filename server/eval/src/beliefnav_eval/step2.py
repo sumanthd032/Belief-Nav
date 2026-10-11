@@ -47,7 +47,7 @@ class Step2Config(Config):
     """Every number of the Step 2 evaluation."""
 
     n_train: int = 100
-    n_cal: int = 150
+    n_cal: int = 600
     n_test: int = 150
     n_closed_loop: int = 80
     seed_train: int = 101
@@ -442,7 +442,9 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         ltt_doc,
         {"data": "simulated"},
     )
-    tau_star = ltt_doc["worst"]["tau_star"] or cfg.default_tau
+    # Closed-loop runs use the operating threshold: a certified tau with very low
+    # availability would leave nothing to compare.
+    tau_star = cfg.default_tau
 
     # E-02-05: prompts against passive and random, closed loop.
     rep.add(
@@ -450,7 +452,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         "",
         f"{cfg.n_closed_loop} scenarios, each run three times with the same seed: the simulated user "
         "follows the engine's information-gain prompts, turns to a random direction from the same "
-        "action set when prompted, or ignores prompts (passive). The engine commits at the certified "
+        "action set when prompted, or ignores prompts (passive). The engine commits at the operating "
         f"tau = {tau_star}. Run with Wi-Fi evidence off (camera and text only) and on.",
         "",
     )
