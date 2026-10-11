@@ -1,0 +1,147 @@
+package org.beliefnav.app.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.beliefnav.app.R
+import org.beliefnav.app.settings.AppSettings
+import org.beliefnav.app.settings.Mobility
+import org.beliefnav.app.ui.theme.LocalDimens
+import org.beliefnav.app.ui.theme.Spacing
+
+/** Onboarding (UX.md 5.1): three short pages, then preferences. */
+@Composable
+fun OnboardingScreen(
+    settings: AppSettings,
+    onChange: ((AppSettings) -> AppSettings) -> Unit,
+    onDone: () -> Unit,
+) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    Scaffold { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l),
+        ) {
+            when (page) {
+                0 -> {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(LOGO_DP.dp),
+                    )
+                    Title(stringResource(R.string.onb_what_title))
+                    Text(stringResource(R.string.onb_what_body), style = MaterialTheme.typography.bodyLarge)
+                }
+
+                1 -> {
+                    Title(stringResource(R.string.onb_how_title))
+                    Text(stringResource(R.string.onb_how_body), style = MaterialTheme.typography.bodyLarge)
+                }
+
+                2 -> {
+                    Title(stringResource(R.string.onb_perm_title))
+                    for (id in listOf(R.string.onb_perm_camera, R.string.onb_perm_location, R.string.onb_perm_mic)) {
+                        Text(stringResource(id), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+
+                else -> {
+                    Preferences(settings, onChange)
+                }
+            }
+            Spacer(Modifier.heightIn(min = Spacing.l))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                val last = page >= PAGES - 1
+                Button(
+                    onClick = { if (last) onDone() else page++ },
+                    modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                ) { Text(stringResource(if (last) R.string.action_finish_onboarding else R.string.action_next)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Preferences(
+    settings: AppSettings,
+    onChange: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    Title(stringResource(R.string.onb_pref_title))
+    Text(stringResource(R.string.onb_pref_mobility), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup()) {
+        for ((value, label) in listOf(
+            Mobility.WALKING to R.string.mobility_walking,
+            Mobility.AVOID_STAIRS to R.string.mobility_avoid_stairs,
+            Mobility.WHEELCHAIR to R.string.mobility_wheelchair,
+        )) {
+            Radio(stringResource(label), settings.mobility == value) { onChange { it.copy(mobility = value) } }
+        }
+    }
+    Text(stringResource(R.string.onb_pref_vision), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup()) {
+        Radio(stringResource(R.string.action_yes), settings.lowVision) {
+            onChange { it.copy(lowVision = true, highContrast = true, voiceGuidance = true) }
+        }
+        Radio(stringResource(R.string.action_no), !settings.lowVision) { onChange { it.copy(lowVision = false, highContrast = false) } }
+    }
+    Text(stringResource(R.string.onb_pref_note), style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun Title(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+private fun Radio(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = LocalDimens.current.touchTarget)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, Modifier.padding(start = Spacing.s))
+    }
+}
+
+private const val PAGES = 4
+private const val LOGO_DP = 96

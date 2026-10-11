@@ -1,0 +1,21 @@
+package org.beliefnav.app
+
+/** Every threshold of the app's presentation layer (CLAUDE.md rule 3). */
+data class UiConfig(
+    /** Distances below this are shown to the metre, above it to [coarseStepM] (UX.md section 8). */
+    val fineDistanceLimitM: Double = 20.0,
+    val coarseStepM: Double = 5.0,
+    /** Turns smaller than this read as "straight". */
+    val straightMaxDeg: Double = 30.0,
+    /** Turns larger than this read as "turn around". */
+    val aroundMinDeg: Double = 135.0,
+    /** A floor appears in the "Floor 4 or 5?" chip when its belief weight is at least this. */
+    val chipFloorMinWeight: Double = 0.1,
+    /** Satisfaction probability words of the results list (UX.md 5.3). */
+    val likelyMin: Double = 0.6,
+    val possibleMin: Double = 0.3,
+    /** Demo walk playback speed (1 is real time). */
+    val demoSpeed: Double = 1.0,
+    /** Taps on the version number that unlock the developer menu (UX.md 5.7). */
+    val developerTaps: Int = 7,
+)

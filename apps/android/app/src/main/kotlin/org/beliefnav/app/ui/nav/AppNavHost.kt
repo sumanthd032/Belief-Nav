@@ -1,95 +1,157 @@
 package org.beliefnav.app.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.beliefnav.app.R
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.SettingsStore
+import org.beliefnav.app.ui.AppViewModel
+import org.beliefnav.app.ui.screens.AboutScreen
+import org.beliefnav.app.ui.screens.DeveloperScreen
+import org.beliefnav.app.ui.screens.GuidanceScreen
+import org.beliefnav.app.ui.screens.HomeScreen
+import org.beliefnav.app.ui.screens.OnboardingScreen
 import org.beliefnav.app.ui.screens.PlaceholderScreen
+import org.beliefnav.app.ui.screens.ResultsScreen
 import org.beliefnav.app.ui.screens.SettingsContent
+import org.beliefnav.app.ui.screens.StateGallery
 
 /** The app's navigation graph (UX.md section 4). */
 @Composable
 fun AppNavHost(
     settings: AppSettings,
     store: SettingsStore,
+    vm: AppViewModel,
 ) {
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
     val back: () -> Unit = { nav.popBackStack() }
-
-    @Composable
-    fun label(id: Int) = stringResource(id)
+    val change: ((AppSettings) -> AppSettings) -> Unit = { f -> scope.launch { store.update(f) } }
+    val demo by vm.demo.collectAsStateWithLifecycle()
+    val response by vm.response.collectAsStateWithLifecycle()
+    val stops by vm.stops.collectAsStateWithLifecycle()
+    val helpDeskName = stringResource(R.string.action_go_help_desk)
 
     NavHost(nav, startDestination = if (settings.onboardingDone) Home else Onboarding) {
         composable<Onboarding> {
-            PlaceholderScreen(
-                label(R.string.title_onboarding),
-                null,
-                listOf(
-                    label(R.string.action_finish_onboarding) to {
-                        scope.launch { store.update { it.copy(onboardingDone = true) } }
-                        nav.navigate(Home) { popUpTo(Onboarding) { inclusive = true } }
-                    },
-                ),
-            )
+            OnboardingScreen(settings, change) {
+                change { it.copy(onboardingDone = true) }
+                nav.navigate(Home) { popUpTo(Onboarding) { inclusive = true } }
+            }
         }
         composable<Home> {
-            PlaceholderScreen(
-                label(R.string.title_home),
-                null,
-                listOf(
-                    label(R.string.title_results) to { nav.navigate(Results) },
-                    label(R.string.title_settings) to { nav.navigate(SettingsScreen) },
-                ),
+            HomeScreen(
+                demo = demo,
+                needOnline = true,
+                onNeed = { text ->
+                    vm.askNeed(text, settings.stepFree)
+                    nav.navigate(Results)
+                },
+                searchPlaces = vm::searchPlaces,
+                onPlace = { stop ->
+                    vm.startGuidance(listOf(stop), settings.stepFree)
+                    nav.navigate(Guidance)
+                },
+                onDemoWalk = {
+                    vm.startDemoWalk(settings.stepFree)
+                    nav.navigate(Guidance)
+                },
+                onSettings = { nav.navigate(SettingsScreen) },
             )
         }
         composable<Results> {
-            PlaceholderScreen(label(R.string.title_results), back, listOf(label(R.string.title_guidance) to { nav.navigate(Guidance) }))
-        }
-        composable<Guidance> {
-            PlaceholderScreen(label(R.string.title_guidance), back, listOf(label(R.string.title_arrival) to { nav.navigate(Arrival) }))
-        }
-        composable<Arrival> {
-            PlaceholderScreen(
-                label(R.string.title_arrival),
-                back,
-                listOf(label(R.string.title_home) to { nav.navigate(Home) { popUpTo(Home) { inclusive = true } } }),
-            )
-        }
-        composable<SettingsScreen> {
-            SettingsContent(
-                settings = settings,
-                onChange = { change -> scope.launch { store.update(change) } },
-                onAbout = { nav.navigate(About) },
+            ResultsScreen(
+                need = vm.needText,
+                response = response,
+                cfg = vm.cfg,
+                onAnswer = { vm.askNeed(vm.needText, settings.stepFree, it) },
+                onStart = {
+                    vm.startGuidance(vm.planStops(), settings.stepFree)
+                    nav.navigate(Guidance)
+                },
+                onHelpDesk = {
+                    vm.helpDesk()?.let { vm.startGuidance(listOf(it.copy(name = helpDeskName)), settings.stepFree) }
+                    nav.navigate(Guidance)
+                },
                 onBack = back,
             )
         }
+        composable<Guidance> {
+            val walk by vm.walk.collectAsStateWithLifecycle()
+            val w = walk
+            val view by (w?.view ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
+            val pose by (w?.pose ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
+            val ahead by (w?.ahead ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
+            val finished by (w?.finished ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
+            var paused by remember(w) { mutableStateOf(false) }
+            val next = stops.getOrNull(1)
+            GuidanceScreen(
+                view = view,
+                destination = stops.firstOrNull()?.name.orEmpty(),
+                pose = pose,
+                ahead = ahead,
+                nav = demo?.map?.nav,
+                nextStop =
+                    next?.let { n ->
+                        stops.firstOrNull()?.let { here -> vm.legDistance(here, n, settings.stepFree) }?.let { n.name to it }
+                    },
+                finished = finished,
+                paused = paused,
+                showMinimap = !settings.lowVision,
+                cfg = vm.cfg,
+                onPause = {
+                    paused = !paused
+                    w?.paused = paused
+                },
+                onEnd = {
+                    vm.endGuidance()
+                    nav.popBackStack(Home, inclusive = false)
+                },
+                onWorks = {
+                    vm.endGuidance()
+                    nav.popBackStack(Home, inclusive = false)
+                },
+                onDoesNotWork = {
+                    vm.nextStop(settings.stepFree)
+                    if (stops.size <= 1) nav.popBackStack(Home, inclusive = false)
+                },
+            )
+        }
+        composable<SettingsScreen> {
+            SettingsContent(settings = settings, onChange = change, onAbout = { nav.navigate(About) }, onBack = back)
+        }
         composable<About> {
-            PlaceholderScreen(
-                label(R.string.title_about),
-                back,
-                if (settings.developerUnlocked) listOf(label(R.string.title_developer) to { nav.navigate(Developer) }) else emptyList(),
+            AboutScreen(
+                mapVersion = demo?.map?.mapVersion,
+                developerUnlocked = settings.developerUnlocked,
+                taps = vm.cfg.developerTaps,
+                onUnlock = { change { it.copy(developerUnlocked = true) } },
+                onDeveloper = { nav.navigate(Developer) },
+                onBack = back,
             )
         }
         composable<Developer> {
-            PlaceholderScreen(
-                label(R.string.title_developer),
-                back,
-                listOf(
-                    label(R.string.title_capture) to { nav.navigate(Capture) },
-                    label(R.string.title_study) to { nav.navigate(Study) },
-                    label(R.string.title_diagnostics) to { nav.navigate(Diagnostics) },
-                ),
+            DeveloperScreen(
+                onCapture = { nav.navigate(Capture) },
+                onStudy = { nav.navigate(Study) },
+                onGallery = { nav.navigate(StateGallery) },
+                onBack = back,
             )
         }
-        composable<Capture> { PlaceholderScreen(label(R.string.title_capture), back, emptyList()) }
-        composable<Study> { PlaceholderScreen(label(R.string.title_study), back, emptyList()) }
-        composable<Diagnostics> { PlaceholderScreen(label(R.string.title_diagnostics), back, emptyList()) }
+        composable<StateGallery> { StateGallery(vm.cfg, !settings.lowVision, back) }
+        composable<Capture> { PlaceholderScreen(stringResource(R.string.title_capture), back, emptyList()) }
+        composable<Study> { PlaceholderScreen(stringResource(R.string.title_study), back, emptyList()) }
+        composable<Diagnostics> { PlaceholderScreen(stringResource(R.string.title_diagnostics), back, emptyList()) }
     }
 }

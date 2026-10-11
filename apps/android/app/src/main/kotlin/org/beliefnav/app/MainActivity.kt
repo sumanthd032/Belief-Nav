@@ -10,8 +10,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.ThemeChoice
+import org.beliefnav.app.ui.AppViewModel
 import org.beliefnav.app.ui.nav.AppNavHost
 import org.beliefnav.app.ui.theme.BeliefNavTheme
 import org.beliefnav.app.ui.theme.ColorMode
@@ -33,7 +35,8 @@ class MainActivity : ComponentActivity() {
                     }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            BeliefNavTheme(mode, s.lowVision) { AppNavHost(s, store) }
+            val vm: AppViewModel = viewModel()
+            BeliefNavTheme(mode, s.lowVision) { AppNavHost(s, store, vm) }
         }
     }
 }

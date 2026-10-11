@@ -1,0 +1,257 @@
+package org.beliefnav.app.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.beliefnav.app.R
+import org.beliefnav.app.UiConfig
+import org.beliefnav.app.demo.MapPose
+import org.beliefnav.app.guidance.GuidanceView
+import org.beliefnav.app.guidance.Instruction
+import org.beliefnav.app.guidance.RouteAhead
+import org.beliefnav.app.guidance.roundDistance
+import org.beliefnav.app.guidance.turnOf
+import org.beliefnav.app.ui.theme.LocalDimens
+import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.app.ui.theme.Tokens
+import org.beliefnav.contracts.eventlog.GuidanceState
+import org.beliefnav.contracts.map.NavGraph
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Guidance (UX.md 5.4 to 5.6): one screen whose content follows the guidance state. */
+@Composable
+fun GuidanceScreen(
+    view: GuidanceView?,
+    destination: String,
+    pose: MapPose?,
+    ahead: RouteAhead?,
+    nav: NavGraph?,
+    nextStop: Pair<String, Int>?,
+    finished: Boolean,
+    paused: Boolean,
+    showMinimap: Boolean,
+    cfg: UiConfig,
+    onPause: () -> Unit,
+    onEnd: () -> Unit,
+    onWorks: () -> Unit,
+    onDoesNotWork: () -> Unit,
+) {
+    var steps by remember { mutableStateOf(false) }
+    var skipped by remember { mutableStateOf<Double?>(null) }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Tokens.Brand.ink)))) {
+        Text(
+            stringResource(R.string.guidance_demo_backdrop),
+            color = Color.White.copy(alpha = BACKDROP_ALPHA),
+            modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
+        )
+        Row(
+            Modifier.fillMaxWidth().safeDrawingPadding().padding(Spacing.l),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            view?.let { StatusChip(it.chip) }
+            if (showMinimap && nav != null && pose != null) Minimap(nav, pose)
+        }
+        val prompt = view?.promptYawDeg
+        if (prompt != null && skipped != prompt) {
+            PromptOverlay(prompt, view, destination) { skipped = prompt }
+        }
+        Surface(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = Tokens.RadiusDp.GUIDANCE_SHEET.dp, topEnd = Tokens.RadiusDp.GUIDANCE_SHEET.dp),
+        ) {
+            Column(Modifier.safeDrawingPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                val arrived = view?.state == GuidanceState.ARRIVED
+                val text =
+                    when {
+                        view == null -> stringResource(R.string.chip_locating)
+                        arrived -> stringResource(R.string.arrival_confirm, destination)
+                        else -> instructionText(view.instruction, destination)
+                    }
+                Text(
+                    text,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note))
+                if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note))
+                if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt))
+                view?.remainingM?.let { if (!arrived) Text(stringResource(R.string.guidance_destination, destination, it)) }
+                if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished))
+                val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+                if (arrived) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        Button(onWorks, target) { Text(stringResource(R.string.action_works)) }
+                        OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_does_not_work)) }
+                    }
+                    if (nextStop != null) {
+                        Text(stringResource(R.string.arrival_next, nextStop.first, nextStop.second))
+                    } else {
+                        Text(stringResource(R.string.arrival_none_left))
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        OutlinedButton(
+                            onPause,
+                            target,
+                        ) { Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause)) }
+                        OutlinedButton({ steps = true }, target) { Text(stringResource(R.string.action_steps)) }
+                        Button(onEnd, target) { Text(stringResource(R.string.action_end)) }
+                    }
+                }
+            }
+        }
+    }
+    if (steps) StepsDialog(ahead, cfg) { steps = false }
+}
+
+/** An arrow at the screen edge toward the prompt direction, with the instruction and Skip (UX.md 5.5). */
+@Composable
+private fun PromptOverlay(
+    yawDeg: Double,
+    view: GuidanceView,
+    destination: String,
+    onSkip: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        val left = yawDeg > 0
+        Surface(
+            Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd).padding(Spacing.m),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Column(Modifier.padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    if (left) Icons.AutoMirrored.Filled.ArrowBack else Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(LocalDimens.current.icon * ARROW_SCALE),
+                )
+                Text(
+                    instructionText(view.instruction, destination),
+                    Modifier.padding(Spacing.s),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                TextButton(onSkip, Modifier.heightIn(min = LocalDimens.current.touchTarget)) { Text(stringResource(R.string.action_skip)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepsDialog(
+    ahead: RouteAhead?,
+    cfg: UiConfig,
+    onClose: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.action_close)) } },
+        title = { Text(stringResource(R.string.guidance_steps_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                if (ahead == null || (ahead.steps.isEmpty() && ahead.vertical == null)) {
+                    Text(stringResource(R.string.guidance_no_steps))
+                } else {
+                    for ((turn, d) in ahead.steps) {
+                        Text(instructionText(Instruction.Walk(turnOf(turn, cfg), roundDistance(d, cfg)), ""))
+                    }
+                    ahead.vertical?.let { (kind, floor) -> Text(instructionText(Instruction.Vertical(kind, floor, 0), "")) }
+                }
+            }
+        },
+    )
+}
+
+/** The floor's corridors, the route ahead and the person (hidden in low-vision mode, UX.md 9.1). */
+@Composable
+private fun Minimap(
+    nav: NavGraph,
+    pose: MapPose,
+) {
+    val nodes = remember(nav) { nav.nodes.associateBy { it.id } }
+    val edges =
+        remember(nav, pose.floor) {
+            nav.edges.filter {
+                nodes.getValue(it.u).floor == pose.floor &&
+                    nodes.getValue(it.v).floor == pose.floor
+            }
+        }
+    val description = stringResource(R.string.guidance_minimap)
+    val line = MaterialTheme.colorScheme.outline
+    val route = MaterialTheme.colorScheme.primary
+    val me = MaterialTheme.colorScheme.secondary
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = MINIMAP_ALPHA)) {
+        Canvas(Modifier.size(MINIMAP_DP.dp).padding(Spacing.s).semantics { contentDescription = description }) {
+            val xs = edges.flatMap { listOf(nodes.getValue(it.u).xyz[0], nodes.getValue(it.v).xyz[0]) }
+            val zs = edges.flatMap { listOf(nodes.getValue(it.u).xyz[2], nodes.getValue(it.v).xyz[2]) }
+            if (xs.isEmpty()) return@Canvas
+            val minX = xs.min()
+            val minZ = zs.min()
+            val scale =
+                minOf(
+                    size.width / (xs.max() - minX).coerceAtLeast(1.0),
+                    size.height / (zs.max() - minZ).coerceAtLeast(1.0),
+                ).toFloat()
+
+            fun at(
+                x: Double,
+                z: Double,
+            ) = Offset(((x - minX) * scale).toFloat(), ((z - minZ) * scale).toFloat())
+            for (e in edges) {
+                val a = nodes.getValue(e.u).xyz
+                val b = nodes.getValue(e.v).xyz
+                drawLine(line, at(a[0], a[2]), at(b[0], b[2]), strokeWidth = STROKE)
+            }
+            pose.route.zipWithNext { a, b -> drawLine(route, at(a.first, a.second), at(b.first, b.second), strokeWidth = STROKE * 2) }
+            val p = at(pose.x, pose.z)
+            drawCircle(me, radius = DOT, center = p)
+            val look = Offset(-sin(pose.heading).toFloat(), -cos(pose.heading).toFloat()) * (DOT * 2)
+            drawLine(me, p, p + look, strokeWidth = STROKE * 2)
+        }
+    }
+}
+
+private const val BACKDROP_ALPHA = 0.6f
+private const val ARROW_SCALE = 2f
+private const val MINIMAP_DP = 140
+private const val MINIMAP_ALPHA = 0.9f
+private const val STROKE = 3f
+private const val DOT = 9f

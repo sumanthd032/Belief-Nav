@@ -82,6 +82,9 @@ fun SettingsContent(
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = Spacing.m))
+            Section(stringResource(R.string.settings_privacy))
+            Text(stringResource(R.string.privacy_summary))
+            HorizontalDivider(Modifier.padding(vertical = Spacing.m))
             Choice(stringResource(R.string.title_about), selected = null, onClick = onAbout)
         }
     }

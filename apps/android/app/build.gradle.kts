@@ -4,6 +4,44 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/**
+ * Copies the demo data into the app's assets at build time: the synthetic PJ
+ * bundle and one simulated walk from `fixtures/`, so the screens can run the
+ * real engine on the phone without a map (S4.3). Nothing is duplicated in
+ * the repository.
+ */
+abstract class CopyDemoAssets : DefaultTask() {
+    @get:InputDirectory
+    abstract val bundle: DirectoryProperty
+
+    @get:InputFile
+    abstract val walk: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        bundle.get().asFile.copyRecursively(File(out, "demo/bundle"))
+        walk.get().asFile.copyTo(File(out, "demo/walk.jsonl"))
+    }
+}
+
+val demoAssets =
+    tasks.register<CopyDemoAssets>("copyDemoAssets") {
+        bundle.set(rootProject.layout.projectDirectory.dir("../../fixtures/buildings/pj_sim_worst"))
+        walk.set(rootProject.layout.projectDirectory.file("../../fixtures/eventlogs/pj_worst_stairs.jsonl"))
+        outputDir.set(layout.buildDirectory.dir("generated/demoAssets"))
+    }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(demoAssets, CopyDemoAssets::outputDir)
+    }
+}
+
 android {
     namespace = "org.beliefnav.app"
     compileSdk = 37
@@ -31,11 +69,15 @@ android {
             it.useJUnitPlatform()
             // The design tokens test reads the single source of the tokens.
             it.systemProperty("beliefnav.design", rootProject.file("../../design").absolutePath)
+            it.systemProperty("beliefnav.fixtures", rootProject.file("../../fixtures").absolutePath)
         }
     }
 }
 
 dependencies {
+    // The phone engine (pure Kotlin/JVM modules, D-0023).
+    implementation(project(":decision"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

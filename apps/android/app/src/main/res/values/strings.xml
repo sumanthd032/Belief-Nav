@@ -3,21 +3,143 @@
     <string name="app_name">BeliefNav</string>
 
     <!-- Screen titles (UX.md section 4). -->
-    <string name="title_onboarding">Welcome</string>
-    <string name="title_home">Where to?</string>
-    <string name="title_results">Places for your need</string>
-    <string name="title_guidance">Guidance</string>
-    <string name="title_arrival">Arrived</string>
+    <string name="title_home">BeliefNav</string>
+    <string name="title_results">Places that can help</string>
     <string name="title_settings">Settings</string>
     <string name="title_about">About</string>
     <string name="title_developer">Developer</string>
     <string name="title_capture">Capture mode</string>
     <string name="title_study">Study mode</string>
     <string name="title_diagnostics">Diagnostics</string>
+    <string name="title_state_gallery">Guidance states</string>
 
     <!-- Actions. -->
     <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
     <string name="action_finish_onboarding">Start</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_search">Search</string>
+    <string name="action_start">Start</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_steps">Steps</string>
+    <string name="action_end">End</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_close">Close</string>
+    <string name="action_works">Works</string>
+    <string name="action_does_not_work">Does not work</string>
+    <string name="action_go_help_desk">Go to the help desk</string>
+    <string name="action_demo_walk">Try a demo walk</string>
+    <string name="action_yes">Yes</string>
+    <string name="action_no">No</string>
+
+    <!-- Onboarding (UX.md 5.1). -->
+    <string name="onb_what_title">What BeliefNav does</string>
+    <string name="onb_what_body">Tell BeliefNav what you need. It finds places that can help and guides you there with the camera.</string>
+    <string name="onb_how_title">When it is not sure</string>
+    <string name="onb_how_body">When it is not sure where you are, it says so, and may ask you to point the camera somewhere.</string>
+    <string name="onb_perm_title">What the app will ask for</string>
+    <string name="onb_perm_camera">Camera: to see where you are.</string>
+    <string name="onb_perm_location">Location: Android needs it for Wi-Fi scans.</string>
+    <string name="onb_perm_mic">Microphone: only if you speak your need. Speech is recognised on this phone and never sent anywhere.</string>
+    <string name="onb_pref_title">A little about you</string>
+    <string name="onb_pref_mobility">How do you get around?</string>
+    <string name="onb_pref_vision">Would larger text and spoken guidance help?</string>
+    <string name="onb_pref_note">You can change these later in Settings.</string>
+
+    <!-- Home (UX.md 5.2). -->
+    <string name="home_need_label">What do you need?</string>
+    <string name="home_need_hint">I need to print my assignment</string>
+    <string name="home_place_label">Or go to a place</string>
+    <string name="home_place_hint">Room, office or person</string>
+    <string name="home_suggestions">Suggestions</string>
+    <string name="home_building">Building: %1$s (map %2$s)</string>
+    <string name="home_demo_building">Synthetic PJ block (demo)</string>
+    <string name="home_need_offline">Need search is offline. You can still search by room or name.</string>
+    <string name="home_loading">Loading the map</string>
+    <string name="home_no_places">No place with that name.</string>
+    <string name="suggest_water">water</string>
+    <string name="suggest_printer">printer</string>
+    <string name="suggest_washroom">washroom</string>
+    <string name="suggest_seat">a seat</string>
+    <string name="suggest_lecturer">a lecturer</string>
+
+    <!-- Results (UX.md 5.3). -->
+    <string name="results_promise">One of these should work</string>
+    <string name="likelihood_likely">Likely</string>
+    <string name="likelihood_possible">Possible</string>
+    <string name="likelihood_unlikely">Unlikely</string>
+    <string name="results_row">Floor %1$d, %2$d m</string>
+    <string name="results_plan_one">Plan: go to 1</string>
+    <string name="results_plan_two">Plan: try 1, then 2 if needed</string>
+    <string name="results_plan_more">Plan: try 1, then the others in order if needed</string>
+    <string name="results_walk">About %1$d m of walking expected</string>
+    <string name="results_empty">I could not find a place for that. The help desk can help.</string>
+    <string name="details_why">Why this place: %1$s</string>
+    <plurals name="details_coverage">
+        <item quantity="one">One of the places in this list works at least %1$d time out of 100.</item>
+        <item quantity="other">One of the places in this list works at least %1$d times out of 100.</item>
+    </plurals>
+    <string name="details_likelihood">Chance it works: %1$s</string>
+
+    <!-- Guidance status chips (UX.md section 6). -->
+    <string name="chip_locating">Finding where you are</string>
+    <string name="chip_floor_or">Floor %1$d or %2$d?</string>
+    <string name="chip_floor_maybe">Floor %1$d?</string>
+    <string name="chip_floor">Floor %1$d</string>
+    <string name="chip_adjusting">Adjusting</string>
+    <string name="chip_offline">Offline</string>
+
+    <!-- Guidance instructions (UX.md sections 6 and 8). -->
+    <string name="instr_hold_up">Hold the phone up and look along the corridor</string>
+    <string name="instr_look_around">Look around slowly</string>
+    <string name="instr_walk_straight">Walk straight about %1$d m</string>
+    <string name="instr_walk_left">Turn left, then walk about %1$d m</string>
+    <string name="instr_walk_right">Turn right, then walk about %1$d m</string>
+    <string name="instr_walk_around">Turn around, then walk about %1$d m</string>
+    <string name="instr_turn_left_in">Turn left in %1$d m</string>
+    <string name="instr_turn_right_in">Turn right in %1$d m</string>
+    <string name="instr_turn_around_in">Turn around in %1$d m</string>
+    <string name="instr_straight_in">Keep going straight for %1$d m</string>
+    <string name="instr_turn_left_now">Turn left now</string>
+    <string name="instr_turn_right_now">Turn right now</string>
+    <string name="instr_turn_around_now">Turn around</string>
+    <string name="instr_stairs_in">Take the stairs to floor %1$d in %2$d m</string>
+    <string name="instr_stairs_now">Take the stairs to floor %1$d</string>
+    <string name="instr_lift_in">Take the lift to floor %1$d in %2$d m</string>
+    <string name="instr_lift_now">Take the lift to floor %1$d</string>
+    <string name="instr_arrive_in">Your destination is %1$d m ahead</string>
+    <string name="instr_arrive_here">Your destination is here</string>
+    <string name="instr_point_ahead_room">Point the camera at the room number ahead</string>
+    <string name="instr_point_left_room">Point the camera at the room number on your left</string>
+    <string name="instr_point_right_room">Point the camera at the room number on your right</string>
+    <string name="instr_point_behind_room">Turn around and point the camera at the room number</string>
+    <string name="instr_point_ahead_name">Point the camera at the name sign ahead</string>
+    <string name="instr_point_left_name">Point the camera at the name sign on your left</string>
+    <string name="instr_point_right_name">Point the camera at the name sign on your right</string>
+    <string name="instr_point_behind_name">Turn around and point the camera at the name sign</string>
+    <string name="instr_point_ahead_sign">Point the camera at the sign ahead</string>
+    <string name="instr_point_left_sign">Point the camera at the sign on your left</string>
+    <string name="instr_point_right_sign">Point the camera at the sign on your right</string>
+    <string name="instr_point_behind_sign">Turn around and point the camera at the sign</string>
+    <string name="instr_point_ahead_any">Point the camera ahead</string>
+    <string name="instr_point_left_any">Point the camera to your left</string>
+    <string name="instr_point_right_any">Point the camera to your right</string>
+    <string name="instr_point_behind_any">Turn around and point the camera behind you</string>
+    <string name="instr_checking">Checking %1$s</string>
+    <string name="instr_arrived">You have arrived at %1$s</string>
+    <string name="guidance_robust_note">This is right on either floor.</string>
+    <string name="guidance_limited_note">Limited: no connection to the server.</string>
+    <string name="guidance_destination">%1$s, %2$d m away</string>
+    <string name="guidance_demo_backdrop">Demo walk: the camera view appears here on a real walk.</string>
+    <string name="guidance_minimap">Map of this floor with your position</string>
+    <string name="guidance_why_prompt">It tells me the floor.</string>
+    <string name="guidance_steps_title">Steps ahead</string>
+    <string name="guidance_no_steps">The steps appear once the floor is known.</string>
+    <string name="guidance_demo_finished">The demo walk has ended.</string>
+    <string name="arrival_confirm">You have arrived. %1$s is here.</string>
+    <string name="arrival_next">Next: %1$s, %2$d m.</string>
+    <string name="arrival_none_left">No other place in the plan. The help desk can help.</string>
 
     <!-- Settings (UX.md 5.7). -->
     <string name="settings_mobility">How you get around</string>
@@ -34,6 +156,15 @@
     <string name="theme_system">Follow the phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="privacy_summary">Camera frames go to the BeliefNav server only to find where you are, and are not kept. Your settings stay on this phone.</string>
+
+    <!-- About and developer. -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_map">Map: %1$s</string>
+    <string name="about_licences">Built with Jetpack Compose, AndroidX and Kotlin (Apache 2.0). The full list is in THIRD_PARTY.md.</string>
+    <string name="about_dev_unlocked">Developer menu unlocked</string>
+    <string name="dev_note">Capture and study modes are built later in Step 4.</string>
 
     <string name="placeholder_note">This screen is filled in during Step 4.</string>
 </resources>

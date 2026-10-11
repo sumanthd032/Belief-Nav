@@ -16,7 +16,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0066), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0068), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`, pure JVM, D-0023): `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (the phone engine and its replay runner).
 - Python (`server`, uv workspace): `beliefnav_core` (frames, schemas, configs, calibration), `beliefnav_sim` (synthetic PJ buildings, session simulator, need world), `beliefnav_eval` (Step 2 and 3 evaluations), `beliefnav_need` (the need engine), `beliefnav_api` (FastAPI `/v1/need`, `/v1/verify`, `/healthz`).
@@ -25,15 +25,15 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.3 (screens on mock data).
+**Next action:** Step 4, sub-task S4.4 (accessibility: TalkBack, speech, haptics, font scale, Accessibility Scanner).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
 |---|---|---|
 | S4.1 Tooling | Gradle memory limits, `app` module, phone over USB (D-0067) | done |
 | S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | done |
-| S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine | next |
-| S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | to do |
+| S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine (D-0068) | done |
+| S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | next |
 | S4.5 ARCore session | pose and tracking display, camera configs, capability report | to do |
 | S4.6 Capture paths | ring buffer, VGA JPEG, asynchronous high-resolution readback | to do |
 | S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | to do |

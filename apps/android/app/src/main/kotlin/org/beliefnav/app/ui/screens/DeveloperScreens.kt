@@ -1,0 +1,91 @@
+package org.beliefnav.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import org.beliefnav.app.R
+import org.beliefnav.app.UiConfig
+import org.beliefnav.app.guidance.Chip
+import org.beliefnav.app.guidance.GuidanceView
+import org.beliefnav.app.guidance.Instruction
+import org.beliefnav.app.guidance.PromptTarget
+import org.beliefnav.app.guidance.RouteAhead
+import org.beliefnav.app.guidance.Turn
+import org.beliefnav.app.ui.theme.LocalDimens
+import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.contracts.eventlog.GuidanceState
+
+/** Developer menu (UX.md 4): capture, study and diagnostics. */
+@Composable
+fun DeveloperScreen(
+    onCapture: () -> Unit,
+    onStudy: () -> Unit,
+    onGallery: () -> Unit,
+    onBack: () -> Unit,
+) {
+    ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            val m = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
+            Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
+            Button(onStudy, m) { Text(stringResource(R.string.title_study)) }
+            Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
+            Text(stringResource(R.string.dev_note))
+        }
+    }
+}
+
+/** Every guidance state with sample content, for reviews and screenshots in each theme. */
+val galleryViews: List<GuidanceView> =
+    listOf(
+        GuidanceView(GuidanceState.LOCATING, Chip.Locating, Instruction.HoldUp),
+        GuidanceView(GuidanceState.AMBIGUOUS, Chip.Floors(listOf(5, 4)), Instruction.LookAround),
+        GuidanceView(
+            GuidanceState.PROMPTING,
+            Chip.Floors(listOf(5, 4)),
+            Instruction.Point(Turn.LEFT, PromptTarget.ROOM_NUMBER),
+            promptYawDeg = 45.0,
+        ),
+        GuidanceView(GuidanceState.ROBUST_GUIDE, Chip.Floors(listOf(5, 4)), Instruction.Walk(Turn.STRAIGHT, 15), robust = true),
+        GuidanceView(GuidanceState.COMMITTED, Chip.Committed(5), Instruction.TurnIn(Turn.RIGHT, 12), remainingM = 48),
+        GuidanceView(GuidanceState.REALIGNING, Chip.Adjusting, Instruction.TurnIn(Turn.RIGHT, 12), remainingM = 48),
+        GuidanceView(GuidanceState.VERIFYING, Chip.Committed(5), Instruction.Checking, remainingM = 3),
+        GuidanceView(GuidanceState.ARRIVED, Chip.Committed(5), Instruction.Arrived),
+        GuidanceView(GuidanceState.DEGRADED, Chip.Offline, Instruction.TurnIn(Turn.RIGHT, 12), limited = true),
+    )
+
+@Composable
+fun StateGallery(
+    cfg: UiConfig,
+    showMinimap: Boolean,
+    onBack: () -> Unit,
+) {
+    val pager = rememberPagerState { galleryViews.size }
+    HorizontalPager(pager) { i ->
+        GuidanceScreen(
+            view = galleryViews[i],
+            destination = "LAB 1",
+            pose = null,
+            ahead = RouteAhead(listOf(0.0 to 12.0, -90.0 to 36.0), null, 48.0),
+            nav = null,
+            nextStop = if (galleryViews[i].state == GuidanceState.ARRIVED) "Copy counter" to 40 else null,
+            finished = false,
+            paused = false,
+            showMinimap = showMinimap,
+            cfg = cfg,
+            onPause = {},
+            onEnd = onBack,
+            onWorks = onBack,
+            onDoesNotWork = {},
+        )
+    }
+}

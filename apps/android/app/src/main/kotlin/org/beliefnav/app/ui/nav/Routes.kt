@@ -36,3 +36,6 @@ object Study
 
 @Serializable
 object Diagnostics
+
+@Serializable
+object StateGallery
