@@ -98,7 +98,7 @@ def run_search(
     satisfies: ArrayLike,
     true_d0: ArrayLike,
     true_fail0: float,
-    verifier: Callable[[bool], float],
+    verifier: Callable[[int, bool], float],
     calib: VerifierCalibration,
     cfg: NeedConfig,
     confirm_on_arrival: bool = False,
@@ -106,7 +106,8 @@ def run_search(
     """One closed-loop search with ground truth ``satisfies`` (per position).
 
     ``true_d0`` and ``true_fail0`` are costs from the true start (the plan
-    uses the belief-averaged ones). ``verifier(sat)`` draws a ``p_yes``.
+    uses the belief-averaged ones). ``verifier(c, sat)`` gives the ``p_yes``
+    seen at position ``c``.
     Named-room lookups are checked by the user, who reads the door plate.
     With ``confirm_on_arrival`` the user is the final judge everywhere.
     """
@@ -135,7 +136,7 @@ def run_search(
             p[c] = 0.0
             order = _replan(problem, p, left, here, cfg)
             continue
-        said_yes = verifier(sat) >= calib.tau
+        said_yes = verifier(c, sat) >= calib.tau
         if said_yes:
             end: End = "satisfied" if sat else "false_accept"
             return SearchOutcome(end, walked, visits, checks, c)

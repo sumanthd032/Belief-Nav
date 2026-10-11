@@ -277,7 +277,7 @@ q(S, c) = 1 − p_c / (1 − Σ_{m ∈ S} p_m)          (exclusive outcomes: one
 1. When the user is within 6 m of the current target and the target is in view, the app captures a frame.
 2. It runs on-device OCR for "CLOSED", "OUT OF ORDER", hours on boards, and similar. It also sends the frame and a templated yes/no question to the server VLM (e.g., "Is there a working printer / an open counter visible?").
 3. The outcome updates `p_c` by Bayes' rule, using the verifier's measured sensitivity/specificity (§9): `p_c ← P(sat | o) = p_c·P(o|sat) / [p_c·P(o|sat) + (1−p_c)·P(o|¬sat)]`.
-4. If the posterior falls below 0.2, the target is marked failed and the DP is re-solved from the current location over the remaining candidates.
+4. If the posterior falls below 0.2, the target is marked failed and the DP is re-solved from the current location over the remaining candidates. If a "no" leaves the posterior at 0.2 or more, the verifier is too weak to decide and the person is asked with one tap. For a named room the person reads the door plate, so no verifier is needed.
 5. The user can always override ("this works" / "not this one"). Overrides are logged as labels.
 
 ### 6.4 End-to-end outcome guarantee (verifier-aware)
@@ -288,8 +288,8 @@ q(S, c) = 1 − p_c / (1 − Σ_{m ∈ S} p_m)          (exclusive outcomes: one
 **Certified procedure (Learn-then-Test).**
 - Treat the conformal parameter (λ, t) and the verifier's accept threshold τ_v as a joint parameter θ.
 - Define the bad outcome B as: "the user ends at a non-satisfying place, or exhausts the set without satisfaction".
-- For each θ on a grid, estimate the risk `R(θ) = P(B)` by **replaying calibration needs through the full sequential procedure**: the DP order, plus recorded or simulated verification outcomes drawn from the measured verifier confusion matrix.
-- Apply Learn-then-Test (Angelopoulos et al.) with family-wise error control. The output is the set of θ certified to satisfy `R(θ) ≤ α_out` with probability ≥ 1 − δ.
+- For each θ on a grid, estimate the risk `R(θ) = P(B)` by **replaying calibration needs through the full sequential procedure**: the set, the clarifying question, the DP order, and recorded or simulated verification outcomes drawn from the measured verifier confusion matrix. The set parameter t is the Mondrian PAC threshold at a level on a grid, fitted on `D_cal1`. A need that nothing can satisfy at that time is bad only if the search ends at a non-satisfying place.
+- Apply Learn-then-Test (Angelopoulos et al.) with family-wise error control: settings are ordered by their replayed risk on `D_cal1` and tested in that order on `D_cal2` with binomial p-values (fixed-sequence testing). The output is the set of θ certified to satisfy `R(θ) ≤ α_out` with probability ≥ 1 − δ.
 - Among certified θ, pick the one with the smallest expected walking cost.
 
 **Practical margin.** Certification is conservative. In the prototype, α_out = 0.15 was certifiable with 800 replayed needs, and every certified setting held on fresh data (realized risk 0.097-0.128). Choose α_out with this margin in mind, and collect enough calibration needs.

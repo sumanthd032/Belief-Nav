@@ -124,6 +124,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0053 | Need scores judge the kind of place; time enters through availability | Decision | Minor | 3 | Accepted |
 | D-0054 | Need calibration, named places and clarification | Decision | Minor | 3 | Accepted |
 | D-0055 | Need search costs, giving up, and lambda selection | Decision | Minor | 3 | Accepted |
+| D-0056 | Verification loop and certification of need searches | Decision | Minor | 3 | Accepted |
 
 ---
 
@@ -1290,4 +1291,24 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Giving up is what a person does when the rest of the set is far and unlikely; costs match the phone's routes up to turns; the clarification term reflects that a question is effort too.
 **Consequences.** docs/07 §5.3b, §6.1 and §6.2 updated in the same commit.
 **Affects.** `server/need/src/beliefnav_need/{distances,planner,search}.py`, `NeedConfig`.
+
+### D-0056: Verification loop and certification of need searches
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (S3.8, S3.9) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** docs/07 §6.3 said what happens when the posterior drops below 0.2 but not when a "no" leaves real doubt, and §6.4 left the testing order of Learn-then-Test open for a three-parameter grid.
+**Decision.**
+- The verifier says yes when calibrated `p_yes` is at least `tau_v`; its sensitivity and specificity at `tau_v` (with Laplace smoothing) give the Bayes update. A "no" below `replan_threshold` fails the target and the DP is re-solved from there; a "no" that leaves the posterior at or above it is settled by the one-tap question to the person. Named rooms are checked by the person (door plate).
+- Bad outcome: ending at a place that does not satisfy the need, or ending at the help desk while some place could have satisfied it. Needs that nothing satisfies count as bad only on a false accept.
+- theta = (lambda, set level, tau_v). Set thresholds are the Mondrian PAC thresholds at the level, fitted on `D_cal1`. Settings are ordered by replayed risk on `D_cal1`, then tested on `D_cal2` with binomial p-values and fixed-sequence testing at delta. Among certified settings the least mean walking wins.
+- Simulation: the verifier's `p_yes` is Beta(5, 1.5) for satisfying places and Beta(1.5, 5) otherwise; the confusion matrices come from 800 simulated labelled frames; each need's verifier answers are drawn once and reused for every setting (common random numbers). 30% of needs are asked with the floor still uncertain (belief split 0.5 to 0.9 on the true floor).
+**Reasons.** A complete, testable loop; the ordering uses only the first split, so the fixed-sequence test keeps its family-wise guarantee.
+**Consequences.** docs/07 §6.3 and §6.4 updated in the same commit. Strict verifiers cost person checks rather than risk; the evaluation reports checks per need.
+**Affects.** `server/need/src/beliefnav_need/{verify,certify}.py`, `server/sim/src/beliefnav_sim/need_sessions.py`.
 

@@ -23,6 +23,7 @@ def problem(p, xs, exclusive=False, help_x=100.0):
         fail=fail,
         exclusive=exclusive,
         named_rooms=tuple(range(len(xs))) if exclusive else (),
+        places=(),
     )
 
 
@@ -59,7 +60,7 @@ def test_posterior_is_bayes_rule():
 PERFECT = VerifierCalibration(0.5, 0.999, 0.999)
 
 
-def perfect(sat):
+def perfect(c, sat):
     return 1.0 if sat else 0.0
 
 
@@ -83,7 +84,7 @@ def test_noisy_verifier_false_accepts_at_its_false_positive_rate():
     rng = np.random.default_rng(1)
     calib = VerifierCalibration(0.5, 0.85, 0.85)
 
-    def noisy(sat):
+    def noisy(c, sat):
         return float(rng.random() < (0.85 if sat else 0.15))
 
     prob = problem([0.5], [10])
@@ -99,7 +100,7 @@ def test_noisy_verifier_false_accepts_at_its_false_positive_rate():
 def test_doubtful_no_is_settled_by_the_user():
     weak = VerifierCalibration(0.5, sensitivity=0.6, specificity=0.6)
     prob = problem([0.9], [10])
-    out = run(prob, [True], lambda sat: 0.0, weak)
+    out = run(prob, [True], lambda c, sat: 0.0, weak)
     assert out.end == "satisfied"
     assert out.user_checks == 1
 

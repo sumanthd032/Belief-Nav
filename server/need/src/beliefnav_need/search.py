@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from beliefnav_core.config import NeedConfig
+from beliefnav_need.cards import PlaceCard
 from beliefnav_need.classify import NAMED_PLACE
 from beliefnav_need.conformal import (
     MondrianThresholds,
@@ -41,6 +42,8 @@ class SearchProblem:
     exclusive: bool
     named_rooms: tuple[int, ...]
     """Positions of the rooms the need names (a lookup, D-0054)."""
+    places: tuple[PlaceCard, ...]
+    """The card at each position."""
 
     @property
     def need_class(self) -> str:
@@ -73,7 +76,8 @@ def build_problem(
         p = np.zeros(len(p))
         reachable = [k for k in named if np.isfinite(d0[k])]
         p[reachable] = 1.0 / max(1, len(named))
-    return SearchProblem(scored, p, d0, d, fail0, fail, exclusive, named)
+    places = tuple(pipe.cards[int(i)] for i in scored.index)
+    return SearchProblem(scored, p, d0, d, fail0, fail, exclusive, named, places)
 
 
 def lambda_scores(problem: SearchProblem, lam: float, cfg: NeedConfig) -> NDArray:
