@@ -40,4 +40,5 @@ val hasAndroidSdk =
         providers.environmentVariable("BELIEFNAV_ANDROID").orNull == "1"
 if (hasAndroidSdk) {
     include(":app")
+    include(":ar")
 }

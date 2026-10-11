@@ -32,6 +32,7 @@ import org.beliefnav.contracts.eventlog.GuidanceState
 fun DeveloperScreen(
     onCapture: () -> Unit,
     onStudy: () -> Unit,
+    onDiagnostics: () -> Unit,
     onGallery: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -47,6 +48,7 @@ fun DeveloperScreen(
             val m = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
             Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
             Button(onStudy, m) { Text(stringResource(R.string.title_study)) }
+            Button(onDiagnostics, m) { Text(stringResource(R.string.title_diagnostics)) }
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
             Text(stringResource(R.string.dev_note))
         }

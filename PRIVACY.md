@@ -23,6 +23,8 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 | Server, map store | Keyframes, features, 3D points, text anchors, place graph | Yes | `$BELIEFNAV_DATA/maps/`, current and previous versions |
 | Map Studio | Reviewer edits, user accounts, annotations | Yes | Server database |
 | Speech input | Audio | No | Android `SpeechRecognizer`, on-device where available |
+| ARCore (Google Play Services for AR) | Camera frames and motion sensors, processed by Google's ARCore service on the phone | Governed by Google's Privacy Policy; the About screen says so, as ARCore's terms require | Google |
+| App, diagnostics | Capability report: phone model, Android and ARCore versions, camera modes, frame rates, intrinsics, thermal state | Yes, a JSON file with no images and no personal data | Phone app folder `reports/`, copied to `$BELIEFNAV_DATA/device/` |
 
 ## 3. Rules for code
 - The server never writes a query image to disk unless `study_mode && consent` is true for that request (`CLAUDE.md` rule 7).

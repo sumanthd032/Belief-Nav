@@ -78,6 +78,8 @@ android {
 dependencies {
     // The phone engine (pure Kotlin/JVM modules, D-0023).
     implementation(project(":decision"))
+    // ARCore session, camera background and capability report (S4.5).
+    implementation(project(":ar"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

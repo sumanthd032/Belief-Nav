@@ -80,6 +80,8 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | AndroidX Test runner | 1.7.0 | Step 4 |
 | AndroidX Test JUnit extension | 1.3.0 | Step 4 |
 | Accessibility Test Framework for Android | 4.1.1 | Step 4 |
+| ARCore SDK (`com.google.ar:core`) | 1.56.0 | Step 4 |
+| kotlinx-coroutines-core (`ar` module) | 1.11.0 | Step 4 |
 
 ## Web (Map Studio)
 

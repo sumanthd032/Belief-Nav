@@ -1,0 +1,44 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+// ARCore session, camera modes, camera background and the capability report
+// (ARCHITECTURE.md 4.1, docs/06 6, D-0066). Android-only; the engine stays in
+// the pure Kotlin/JVM modules.
+android {
+    namespace = "org.beliefnav.ar"
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 30
+        // The report names the SDK it was built with; the catalog is the one source.
+        buildConfigField("String", "ARCORE_SDK", "\"${libs.versions.arcore.get()}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+    }
+}
+
+dependencies {
+    api(libs.arcore)
+    api(project(":core-frames"))
+    api(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}

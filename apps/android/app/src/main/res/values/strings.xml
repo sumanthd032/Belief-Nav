@@ -226,8 +226,29 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_map">Map: %1$s</string>
     <string name="about_licences">Built with Jetpack Compose, AndroidX and Kotlin (Apache 2.0). The full list is in THIRD_PARTY.md.</string>
+    <string name="about_arcore">This app runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy.</string>
     <string name="about_dev_unlocked">Developer menu unlocked</string>
     <string name="dev_note">Capture and study modes are built later in Step 4.</string>
 
     <string name="placeholder_note">This screen is filled in during Step 4.</string>
+
+    <!-- Diagnostics (developer, S4.5) -->
+    <string name="diag_camera_needed">Diagnostics runs ARCore on the camera. Camera images stay on this phone.</string>
+    <string name="diag_allow_camera">Allow camera</string>
+    <string name="diag_ar_unavailable">ARCore cannot run on this phone: %1$s</string>
+    <string name="diag_tracking">Tracking</string>
+    <string name="diag_not_tracking">Not tracking: %1$s %2$s</string>
+    <string name="diag_position">Position %1$.2f, %2$.2f, %3$.2f&#160;m</string>
+    <string name="diag_angles">Yaw %1$.0f deg, pitch %2$.0f deg</string>
+    <plurals name="diag_rate">
+        <item quantity="one">%1$.1f fps over %2$d frame</item>
+        <item quantity="other">%1$.1f fps over %2$d frames</item>
+    </plurals>
+    <string name="diag_mode">Camera mode: CPU image %1$s, texture %2$s, up to %3$d fps</string>
+    <plurals name="diag_modes">
+        <item quantity="one">%d camera mode offered</item>
+        <item quantity="other">%d camera modes offered</item>
+    </plurals>
+    <string name="diag_save_report">Save capability report</string>
+    <string name="diag_saved">Saved to %1$s</string>
 </resources>

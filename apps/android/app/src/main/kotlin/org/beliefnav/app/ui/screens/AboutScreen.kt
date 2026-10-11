@@ -66,6 +66,7 @@ fun AboutScreen(
             mapVersion?.let { Text(stringResource(R.string.about_map, it)) }
             Text(stringResource(R.string.privacy_summary))
             Text(stringResource(R.string.about_licences))
+            Text(stringResource(R.string.about_arcore))
             if (developerUnlocked) {
                 Text(
                     stringResource(R.string.title_developer),
