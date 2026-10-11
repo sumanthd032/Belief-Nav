@@ -119,6 +119,16 @@ private fun pointText(
         }
     }
 
+/** The short label on the prompt arrow (UX.md 5.5), or null when any view will do. */
+@Composable
+fun promptLabel(target: PromptTarget): String? =
+    when (target) {
+        PromptTarget.ROOM_NUMBER -> stringResource(R.string.prompt_label_room)
+        PromptTarget.NAME_SIGN -> stringResource(R.string.prompt_label_name)
+        PromptTarget.SIGN -> stringResource(R.string.prompt_label_sign)
+        PromptTarget.ANY -> null
+    }
+
 @Composable
 fun chipText(c: Chip): String =
     when (c) {

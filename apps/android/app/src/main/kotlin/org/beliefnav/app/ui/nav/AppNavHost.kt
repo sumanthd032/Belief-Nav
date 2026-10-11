@@ -1,11 +1,13 @@
 package org.beliefnav.app.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -14,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.beliefnav.app.R
+import org.beliefnav.app.feedback.GuidanceFeedback
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.app.ui.AppViewModel
@@ -42,6 +45,11 @@ fun AppNavHost(
     val response by vm.response.collectAsStateWithLifecycle()
     val stops by vm.stops.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
+    val context = LocalContext.current
+    val feedback = remember { GuidanceFeedback(context) }
+    DisposableEffect(feedback) { onDispose { feedback.release() } }
+    // Low-vision mode is audio first (UX.md 9.1).
+    val speak = settings.voiceGuidance || settings.lowVision
 
     NavHost(nav, startDestination = if (settings.onboardingDone) Home else Onboarding) {
         composable<Onboarding> {
@@ -125,6 +133,10 @@ fun AppNavHost(
                 onDoesNotWork = {
                     vm.nextStop(settings.stepFree)
                     if (stops.size <= 1) nav.popBackStack(Home, inclusive = false)
+                },
+                onFeedback = { spoken, cues ->
+                    if (speak) feedback.speak(spoken, settings.speechRate)
+                    for (c in cues) feedback.cue(c, sound = speak, haptics = settings.haptics)
                 },
             )
         }

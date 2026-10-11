@@ -1,6 +1,7 @@
 package org.beliefnav.app.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,6 +40,7 @@ import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.Mobility
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.app.ui.theme.Tokens
 
 /** Onboarding (UX.md 5.1): three short pages, then preferences. */
 @Composable
@@ -60,7 +64,7 @@ fun OnboardingScreen(
                     Image(
                         painterResource(R.drawable.ic_launcher_foreground),
                         contentDescription = null,
-                        modifier = Modifier.size(LOGO_DP.dp),
+                        modifier = Modifier.size(LOGO_DP.dp).clip(CircleShape).background(Tokens.Brand.teal),
                     )
                     Title(stringResource(R.string.onb_what_title))
                     Text(stringResource(R.string.onb_what_body), style = MaterialTheme.typography.bodyLarge)

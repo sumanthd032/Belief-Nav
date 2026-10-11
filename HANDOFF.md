@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.4 (accessibility: TalkBack, speech, haptics, font scale, Accessibility Scanner).
+**Next action:** Step 4, sub-task S4.5 (ARCore session: pose and tracking display, camera configs, capability report).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
@@ -33,8 +33,8 @@ Last updated: 2026-10-11 (Step 3 closed)
 | S4.1 Tooling | Gradle memory limits, `app` module, phone over USB (D-0067) | done |
 | S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | done |
 | S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine (D-0068) | done |
-| S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | next |
-| S4.5 ARCore session | pose and tracking display, camera configs, capability report | to do |
+| S4.4 Accessibility | spoken guidance, earcons and haptics, on-device voice input, Accessibility Test Framework on every screen in three themes at font scale 1.0 and 2.0; TalkBack walk-through and Accessibility Scanner by the team at step close | done |
+| S4.5 ARCore session | pose and tracking display, camera configs, capability report | next |
 | S4.6 Capture paths | ring buffer, VGA JPEG, asynchronous high-resolution readback | to do |
 | S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | to do |
 | S4.8 Device tests | T1 to T4, T7 to T10 (walking tests when ready, D-0065) | to do |

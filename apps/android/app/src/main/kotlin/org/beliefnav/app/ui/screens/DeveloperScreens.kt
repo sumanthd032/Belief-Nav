@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +36,14 @@ fun DeveloperScreen(
     onBack: () -> Unit,
 ) {
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
             val m = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
             Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
             Button(onStudy, m) { Text(stringResource(R.string.title_study)) }

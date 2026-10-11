@@ -76,6 +76,10 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | AndroidX DataStore Preferences | 1.2.1 | Step 4 |
 | Compose Material Icons Core | 1.7.8 (from the Compose BOM) | Step 4 |
 | kotlinx-coroutines-test (app unit tests) | 1.11.0 | Step 4 |
+| Compose UI test, JUnit 4 and accessibility checks (device tests) | 1.12.1 (from the Compose BOM) | Step 4 |
+| AndroidX Test runner | 1.7.0 | Step 4 |
+| AndroidX Test JUnit extension | 1.3.0 | Step 4 |
+| Accessibility Test Framework for Android | 4.1.1 | Step 4 |
 
 ## Web (Map Studio)
 

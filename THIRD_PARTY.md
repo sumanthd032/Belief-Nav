@@ -42,6 +42,9 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | AndroidX Activity, Core | 1.13.0, 1.19.1 | developer.android.com/jetpack/androidx | Apache-2.0 | app | Step 4 | Activity host and platform helpers |
 | AndroidX Navigation, Lifecycle, DataStore | 2.10.2, 2.11.0, 1.2.1 | developer.android.com/jetpack/androidx | Apache-2.0 | app | Step 4 | Screens, state and settings storage |
 | Compose Material Icons Core | 1.7.8 | developer.android.com/jetpack/compose | Apache-2.0 | app | Step 4 | Standard icons (back, and later the rest) |
+| Material icon "mic" (vector path) | Material Design Icons | fonts.google.com/icons | Apache-2.0 | app (`res/drawable/ic_mic.xml`) | Step 4 | Voice input button |
+| Compose UI test, AndroidX Test (runner, JUnit extension) | 1.12.1, 1.7.0, 1.3.0 | developer.android.com/training/testing | Apache-2.0 | app device tests only | Step 4 | Instrumented screen tests |
+| Accessibility Test Framework for Android | 4.1.1 | github.com/google/Accessibility-Test-Framework-for-Android | Apache-2.0 | app device tests only | Step 4 | Touch target, contrast and label checks (S4.4) |
 | kotlinx.coroutines (test) | 1.11.0 | github.com/Kotlin/kotlinx.coroutines | Apache-2.0 | tooling | Step 4 | App unit tests |
 | PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
 | Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |

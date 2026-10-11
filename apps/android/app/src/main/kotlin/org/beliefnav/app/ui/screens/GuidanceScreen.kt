@@ -4,15 +4,23 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -25,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.demo.MapPose
+import org.beliefnav.app.feedback.Cue
+import org.beliefnav.app.feedback.cuesFor
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.Instruction
 import org.beliefnav.app.guidance.RouteAhead
@@ -73,69 +84,70 @@ fun GuidanceScreen(
     onEnd: () -> Unit,
     onWorks: () -> Unit,
     onDoesNotWork: () -> Unit,
+    /** Speaks a sentence and plays the cues of a change, when given. */
+    onFeedback: ((spoken: String, cues: List<Cue>) -> Unit)? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Tokens.Brand.ink)))) {
-        Text(
-            stringResource(R.string.guidance_demo_backdrop),
-            color = Color.White.copy(alpha = BACKDROP_ALPHA),
-            modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
-        )
-        Row(
-            Modifier.fillMaxWidth().safeDrawingPadding().padding(Spacing.l),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            view?.let { StatusChip(it.chip) }
-            if (showMinimap && nav != null && pose != null) Minimap(nav, pose)
-        }
-        val prompt = view?.promptYawDeg
-        if (prompt != null && skipped != prompt) {
-            PromptOverlay(prompt, view, destination) { skipped = prompt }
-        }
-        Surface(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = Tokens.RadiusDp.GUIDANCE_SHEET.dp, topEnd = Tokens.RadiusDp.GUIDANCE_SHEET.dp),
-        ) {
-            Column(Modifier.safeDrawingPadding().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                val arrived = view?.state == GuidanceState.ARRIVED
-                val text =
-                    when {
-                        view == null -> stringResource(R.string.chip_locating)
-                        arrived -> stringResource(R.string.arrival_confirm, destination)
-                        else -> instructionText(view.instruction, destination)
-                    }
+    var previous by remember { mutableStateOf<GuidanceView?>(null) }
+    val spoken = view?.let { spokenText(it, destination) }
+    LaunchedEffect(view) {
+        val v = view ?: return@LaunchedEffect
+        val changed = spoken != null && (previous == null || previous?.instruction != v.instruction || previous?.state != v.state)
+        if (changed) onFeedback?.invoke(spoken.orEmpty(), cuesFor(previous, v))
+        previous = v
+    }
+    // The prompt gets the space between the status row and the sheet, and the
+    // sheet is capped and scrolls, so at large font sizes nothing covers Skip.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Tokens.Brand.ink)))) {
+        val sheetMax = maxHeight * SHEET_MAX_SHARE
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(Spacing.l),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                view?.let { StatusChip(it.chip) }
+                if (showMinimap && nav != null && pose != null) Minimap(nav, pose)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 Text(
-                    text,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    stringResource(R.string.guidance_demo_backdrop),
+                    color = Color.White.copy(alpha = BACKDROP_ALPHA),
+                    modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
                 )
-                if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note))
-                if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note))
-                if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt))
-                view?.remainingM?.let { if (!arrived) Text(stringResource(R.string.guidance_destination, destination, it)) }
-                if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished))
-                val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
-                if (arrived) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        Button(onWorks, target) { Text(stringResource(R.string.action_works)) }
-                        OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_does_not_work)) }
-                    }
-                    if (nextStop != null) {
-                        Text(stringResource(R.string.arrival_next, nextStop.first, nextStop.second))
-                    } else {
-                        Text(stringResource(R.string.arrival_none_left))
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        OutlinedButton(
-                            onPause,
-                            target,
-                        ) { Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause)) }
-                        OutlinedButton({ steps = true }, target) { Text(stringResource(R.string.action_steps)) }
-                        Button(onEnd, target) { Text(stringResource(R.string.action_end)) }
-                    }
+                val prompt = view?.promptYawDeg
+                if (prompt != null && skipped != prompt) {
+                    PromptOverlay(prompt, view) { skipped = prompt }
+                }
+            }
+            Surface(
+                Modifier.fillMaxWidth().heightIn(max = sheetMax),
+                shape = RoundedCornerShape(topStart = Tokens.RadiusDp.GUIDANCE_SHEET.dp, topEnd = Tokens.RadiusDp.GUIDANCE_SHEET.dp),
+            ) {
+                Column(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                        .padding(Spacing.l),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                ) {
+                    GuidanceSheet(
+                        view,
+                        destination,
+                        spoken,
+                        nextStop,
+                        finished,
+                        paused,
+                        onPause,
+                        { steps = true },
+                        onEnd,
+                        onWorks,
+                        onDoesNotWork,
+                    )
                 }
             }
         }
@@ -143,12 +155,70 @@ fun GuidanceScreen(
     if (steps) StepsDialog(ahead, cfg) { steps = false }
 }
 
-/** An arrow at the screen edge toward the prompt direction, with the instruction and Skip (UX.md 5.5). */
+/** The instruction, notes and actions of the bottom sheet. */
+@Composable
+private fun GuidanceSheet(
+    view: GuidanceView?,
+    destination: String,
+    spoken: String?,
+    nextStop: Pair<String, Int>?,
+    finished: Boolean,
+    paused: Boolean,
+    onPause: () -> Unit,
+    onSteps: () -> Unit,
+    onEnd: () -> Unit,
+    onWorks: () -> Unit,
+    onDoesNotWork: () -> Unit,
+) {
+    val arrived = view?.state == GuidanceState.ARRIVED
+    val text =
+        when {
+            view == null -> stringResource(R.string.chip_locating)
+            arrived -> stringResource(R.string.arrival_confirm, destination)
+            else -> instructionText(view.instruction, destination)
+        }
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineSmall,
+        modifier =
+            Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (spoken != null && !arrived) contentDescription = spoken
+            },
+    )
+    if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note))
+    if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note))
+    if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt))
+    view?.remainingM?.let { if (!arrived) Text(stringResource(R.string.guidance_destination, destination, it)) }
+    if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished))
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        if (arrived) {
+            Button(onWorks, target) { Text(stringResource(R.string.action_works)) }
+            OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_does_not_work)) }
+        } else {
+            OutlinedButton(onPause, target) { Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause)) }
+            OutlinedButton(onSteps, target) { Text(stringResource(R.string.action_steps)) }
+            Button(onEnd, target) { Text(stringResource(R.string.action_end)) }
+        }
+    }
+    if (arrived) {
+        if (nextStop != null) {
+            Text(stringResource(R.string.arrival_next, nextStop.first, nextStop.second))
+        } else {
+            Text(stringResource(R.string.arrival_none_left))
+        }
+    }
+}
+
+/**
+ * An arrow at the screen edge toward the prompt direction, with a short label
+ * and Skip (UX.md 5.5). The full sentence is in the sheet below.
+ */
 @Composable
 private fun PromptOverlay(
     yawDeg: Double,
     view: GuidanceView,
-    destination: String,
     onSkip: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -158,17 +228,18 @@ private fun PromptOverlay(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
-            Column(Modifier.padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(Spacing.m),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Icon(
                     if (left) Icons.AutoMirrored.Filled.ArrowBack else Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.size(LocalDimens.current.icon * ARROW_SCALE),
                 )
-                Text(
-                    instructionText(view.instruction, destination),
-                    Modifier.padding(Spacing.s),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                (view.instruction as? Instruction.Point)?.let { point ->
+                    promptLabel(point.target)?.let { Text(it, Modifier.padding(Spacing.s), style = MaterialTheme.typography.titleMedium) }
+                }
                 TextButton(onSkip, Modifier.heightIn(min = LocalDimens.current.touchTarget)) { Text(stringResource(R.string.action_skip)) }
             }
         }
@@ -250,6 +321,9 @@ private fun Minimap(
 }
 
 private const val BACKDROP_ALPHA = 0.6f
+
+// Largest share of the screen height the sheet takes before it scrolls.
+private const val SHEET_MAX_SHARE = 0.55f
 private const val ARROW_SCALE = 2f
 private const val MINIMAP_DP = 140
 private const val MINIMAP_ALPHA = 0.9f

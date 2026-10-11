@@ -69,11 +69,11 @@
     <string name="likelihood_likely">Likely</string>
     <string name="likelihood_possible">Possible</string>
     <string name="likelihood_unlikely">Unlikely</string>
-    <string name="results_row">Floor %1$d, %2$d m</string>
+    <string name="results_row">Floor %1$d, %2$d&#160;m</string>
     <string name="results_plan_one">Plan: go to 1</string>
     <string name="results_plan_two">Plan: try 1, then 2 if needed</string>
     <string name="results_plan_more">Plan: try 1, then the others in order if needed</string>
-    <string name="results_walk">About %1$d m of walking expected</string>
+    <string name="results_walk">About %1$d&#160;m of walking expected</string>
     <string name="results_empty">I could not find a place for that. The help desk can help.</string>
     <string name="details_why">Why this place: %1$s</string>
     <plurals name="details_coverage">
@@ -93,22 +93,22 @@
     <!-- Guidance instructions (UX.md sections 6 and 8). -->
     <string name="instr_hold_up">Hold the phone up and look along the corridor</string>
     <string name="instr_look_around">Look around slowly</string>
-    <string name="instr_walk_straight">Walk straight about %1$d m</string>
-    <string name="instr_walk_left">Turn left, then walk about %1$d m</string>
-    <string name="instr_walk_right">Turn right, then walk about %1$d m</string>
-    <string name="instr_walk_around">Turn around, then walk about %1$d m</string>
-    <string name="instr_turn_left_in">Turn left in %1$d m</string>
-    <string name="instr_turn_right_in">Turn right in %1$d m</string>
-    <string name="instr_turn_around_in">Turn around in %1$d m</string>
-    <string name="instr_straight_in">Keep going straight for %1$d m</string>
+    <string name="instr_walk_straight">Walk straight about %1$d&#160;m</string>
+    <string name="instr_walk_left">Turn left, then walk about %1$d&#160;m</string>
+    <string name="instr_walk_right">Turn right, then walk about %1$d&#160;m</string>
+    <string name="instr_walk_around">Turn around, then walk about %1$d&#160;m</string>
+    <string name="instr_turn_left_in">Turn left in %1$d&#160;m</string>
+    <string name="instr_turn_right_in">Turn right in %1$d&#160;m</string>
+    <string name="instr_turn_around_in">Turn around in %1$d&#160;m</string>
+    <string name="instr_straight_in">Keep going straight for %1$d&#160;m</string>
     <string name="instr_turn_left_now">Turn left now</string>
     <string name="instr_turn_right_now">Turn right now</string>
     <string name="instr_turn_around_now">Turn around</string>
-    <string name="instr_stairs_in">Take the stairs to floor %1$d in %2$d m</string>
+    <string name="instr_stairs_in">Take the stairs to floor %1$d in %2$d&#160;m</string>
     <string name="instr_stairs_now">Take the stairs to floor %1$d</string>
-    <string name="instr_lift_in">Take the lift to floor %1$d in %2$d m</string>
+    <string name="instr_lift_in">Take the lift to floor %1$d in %2$d&#160;m</string>
     <string name="instr_lift_now">Take the lift to floor %1$d</string>
-    <string name="instr_arrive_in">Your destination is %1$d m ahead</string>
+    <string name="instr_arrive_in">Your destination is %1$d&#160;m ahead</string>
     <string name="instr_arrive_here">Your destination is here</string>
     <string name="instr_point_ahead_room">Point the camera at the room number ahead</string>
     <string name="instr_point_left_room">Point the camera at the room number on your left</string>
@@ -126,11 +126,14 @@
     <string name="instr_point_left_any">Point the camera to your left</string>
     <string name="instr_point_right_any">Point the camera to your right</string>
     <string name="instr_point_behind_any">Turn around and point the camera behind you</string>
+    <string name="prompt_label_room">Room number</string>
+    <string name="prompt_label_name">Name sign</string>
+    <string name="prompt_label_sign">Sign</string>
     <string name="instr_checking">Checking %1$s</string>
     <string name="instr_arrived">You have arrived at %1$s</string>
     <string name="guidance_robust_note">This is right on either floor.</string>
     <string name="guidance_limited_note">Limited: no connection to the server.</string>
-    <string name="guidance_destination">%1$s, %2$d m away</string>
+    <string name="guidance_destination">%1$s, %2$d&#160;m away</string>
     <string name="guidance_demo_backdrop">Demo walk: the camera view appears here on a real walk.</string>
     <string name="guidance_minimap">Map of this floor with your position</string>
     <string name="guidance_why_prompt">It tells me the floor.</string>
@@ -138,8 +141,68 @@
     <string name="guidance_no_steps">The steps appear once the floor is known.</string>
     <string name="guidance_demo_finished">The demo walk has ended.</string>
     <string name="arrival_confirm">You have arrived. %1$s is here.</string>
-    <string name="arrival_next">Next: %1$s, %2$d m.</string>
+    <string name="arrival_next">Next: %1$s, %2$d&#160;m.</string>
     <string name="arrival_none_left">No other place in the plan. The help desk can help.</string>
+
+    <!-- Spoken guidance and TalkBack announcements (UX.md sections 6 and 8): distances in words. -->
+    <string name="speak_locating">Finding where you are.</string>
+    <string name="speak_not_sure_two">Not sure yet. Floor %1$d or %2$d.</string>
+    <string name="speak_not_sure_one">Not sure yet. Perhaps floor %1$d.</string>
+    <string name="speak_floor">Floor %1$d.</string>
+    <string name="speak_adjusting">Adjusting the arrows.</string>
+    <string name="speak_offline">Offline. Guidance is limited.</string>
+    <string name="speak_robust">This is right on either floor.</string>
+    <string name="speak_prompt">Turn until you feel a tick.</string>
+    <plurals name="speak_walk_straight">
+        <item quantity="one">Walk straight about %1$d metre.</item>
+        <item quantity="other">Walk straight about %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_walk_left">
+        <item quantity="one">Turn left, then walk about %1$d metre.</item>
+        <item quantity="other">Turn left, then walk about %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_walk_right">
+        <item quantity="one">Turn right, then walk about %1$d metre.</item>
+        <item quantity="other">Turn right, then walk about %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_walk_around">
+        <item quantity="one">Turn around, then walk about %1$d metre.</item>
+        <item quantity="other">Turn around, then walk about %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_turn_left_in">
+        <item quantity="one">Turn left in %1$d metre.</item>
+        <item quantity="other">Turn left in %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_turn_right_in">
+        <item quantity="one">Turn right in %1$d metre.</item>
+        <item quantity="other">Turn right in %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_turn_around_in">
+        <item quantity="one">Turn around in %1$d metre.</item>
+        <item quantity="other">Turn around in %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_straight_in">
+        <item quantity="one">Keep going straight for %1$d metre.</item>
+        <item quantity="other">Keep going straight for %1$d metres.</item>
+    </plurals>
+    <plurals name="speak_stairs_in">
+        <item quantity="one">Take the stairs to floor %1$d in %2$d metre.</item>
+        <item quantity="other">Take the stairs to floor %1$d in %2$d metres.</item>
+    </plurals>
+    <plurals name="speak_lift_in">
+        <item quantity="one">Take the lift to floor %1$d in %2$d metre.</item>
+        <item quantity="other">Take the lift to floor %1$d in %2$d metres.</item>
+    </plurals>
+    <plurals name="speak_arrive_in">
+        <item quantity="one">Your destination is %1$d metre ahead.</item>
+        <item quantity="other">Your destination is %1$d metres ahead.</item>
+    </plurals>
+
+    <!-- Voice input (D-0064) and speech settings. -->
+    <string name="action_speak">Speak your need</string>
+    <string name="voice_listening">Listening</string>
+    <string name="voice_no_permission">The microphone is needed to speak your need. You can type it instead.</string>
+    <string name="feedback_speech_rate">Speaking speed</string>
 
     <!-- Settings (UX.md 5.7). -->
     <string name="settings_mobility">How you get around</string>

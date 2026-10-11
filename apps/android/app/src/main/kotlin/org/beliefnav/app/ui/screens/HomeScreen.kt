@@ -1,5 +1,9 @@
 package org.beliefnav.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,11 +31,15 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +49,7 @@ import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.ui.Stop
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.app.voice.VoiceInput
 import org.beliefnav.routing.PlaceSearch
 
 /** Home (UX.md 5.2): a need, or a place by name; names work offline from the bundle. */
@@ -57,6 +66,23 @@ fun HomeScreen(
 ) {
     var need by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val voice = remember { VoiceInput(context) }
+    DisposableEffect(voice) { onDispose { voice.stop() } }
+    var listening by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    val listen = {
+        listening = true
+        voice.listen(onText = { text ->
+            need = text
+            onNeed(text)
+        }, onDone = { listening = false })
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            denied = !granted
+            if (granted) listen()
+        }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -99,6 +125,23 @@ fun HomeScreen(
                         }
                     },
                 )
+                if (voice.available) {
+                    OutlinedButton(
+                        onClick = {
+                            val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                            if (granted) listen() else permission.launch(Manifest.permission.RECORD_AUDIO)
+                        },
+                        enabled = !listening,
+                        modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
+                        Text(
+                            stringResource(if (listening) R.string.voice_listening else R.string.action_speak),
+                            Modifier.padding(start = Spacing.s),
+                        )
+                    }
+                    if (denied) Text(stringResource(R.string.voice_no_permission))
+                }
                 Text(stringResource(R.string.home_suggestions), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     for (id in listOf(

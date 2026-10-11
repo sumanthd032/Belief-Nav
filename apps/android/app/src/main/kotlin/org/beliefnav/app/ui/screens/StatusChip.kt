@@ -21,9 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import org.beliefnav.app.guidance.Chip
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
@@ -56,7 +53,6 @@ fun StatusChip(c: Chip) {
         contentColor = content,
         shape = CircleShape,
         border = if (outlined) BorderStroke(LocalDimens.current.icon / ICON_TO_BORDER, scheme.primary) else null,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(LocalDimens.current.icon * ICON_SCALE))

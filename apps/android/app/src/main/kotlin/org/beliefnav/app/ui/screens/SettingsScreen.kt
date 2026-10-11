@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,6 +70,15 @@ fun SettingsContent(
             Toggle(stringResource(R.string.feedback_voice), settings.voiceGuidance) { on ->
                 onChange { it.copy(voiceGuidance = on) }
             }
+            Text(stringResource(R.string.feedback_speech_rate))
+            Slider(
+                value = settings.speechRate,
+                onValueChange = { v -> onChange { it.copy(speechRate = v) } },
+                valueRange = SPEECH_RATE_MIN..SPEECH_RATE_MAX,
+                steps = SPEECH_RATE_STEPS,
+                enabled = settings.voiceGuidance || settings.lowVision,
+                modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
+            )
             Toggle(stringResource(R.string.feedback_haptics), settings.haptics) { on -> onChange { it.copy(haptics = on) } }
             HorizontalDivider(Modifier.padding(vertical = Spacing.m))
             Section(stringResource(R.string.settings_theme))
@@ -135,3 +145,7 @@ private fun Choice(
         Text(label, Modifier.padding(start = if (selected != null) Spacing.s else Spacing.xs))
     }
 }
+
+private const val SPEECH_RATE_MIN = 0.5f
+private const val SPEECH_RATE_MAX = 2.0f
+private const val SPEECH_RATE_STEPS = 5
