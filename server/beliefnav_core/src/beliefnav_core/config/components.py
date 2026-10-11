@@ -69,8 +69,15 @@ class MixtureConfig(Config):
     default_p_detect: float = 0.5
     # Scales the uniform clutter density over the map volume (§3.3).
     clutter_density_scale: float = 1.0
-    # Negative evidence: components expecting a fix that did not come lose weight.
+    # Negative evidence uses the view's localizability as p_D; off, p_D is
+    # the constant default (the -p_D ablation of docs/09 §3.3).
     use_negative_evidence: bool = True
+    # Share of wrong fixes that are the same view on another floor (structured,
+    # aliasing-aware clutter) rather than uniform outliers.
+    alias_confuser_share: float = 0.8
+    # Base rate of correct fixes in the p_correct calibrator's training data,
+    # used to turn p_correct into a likelihood ratio.
+    fix_prior_correct: float = 0.5
 
 
 class TextEvidenceConfig(Config):
@@ -108,7 +115,13 @@ class MotionConfig(Config):
     # Re-initialisation at the lift doors after a ride (§3.4c).
     lift_reinit_pos_sd_m: float = 1.5
     lift_reinit_yaw_sd_deg: float = 30.0
+    # Height spread of a post-lift hypothesis: far below the floor spacing.
+    lift_reinit_height_sd_m: float = 0.3
     lift_dy_sd_m: float = 2.0
+    # Typical camera height above the floor when leaving a lift.
+    lift_eye_height_m: float = 1.4
+    # Vertical over horizontal motion above this counts as stairs for process noise.
+    stairs_min_slope: float = 0.3
     # Map matching: Gaussian penalty beyond the tolerance, at most once per period.
     map_sigma_m: float = 1.0
     map_check_period_s: float = 1.0

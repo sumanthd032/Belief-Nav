@@ -115,6 +115,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0044 | Contracts 1.1.0 and D-0023 reconfirmed for Step 2 | Decision | Minor | 2 | Accepted |
 | D-0045 | Session simulator: error models and assumptions | Decision | Minor | 2 | Accepted |
 | D-0046 | Module `core-map`, view heading and the filter's anchor convention | Decision | Minor | 2 | Accepted |
+| D-0047 | Aliasing-aware clutter in the belief weight update | Decision | Major | 2 | Accepted |
 
 ---
 
@@ -956,6 +957,26 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 **Reasons.** One lookup module keeps the engine modules small and tests building logic once. The two-heading split removes a 10 degree bias that would otherwise point prompts and visibility checks at the wrong wall.
 **Consequences.** `docs/06 §1` and `ARCHITECTURE.md §4.1` list `core-map`.
 **Affects.** `apps/android/core-map/`, `apps/android/belief/`, `server/beliefnav_core/frames/`, `fixtures/frames/`, configs.
+
+### D-0047: Aliasing-aware clutter in the belief weight update
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.3) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** `docs/07 §3.3` updated weights with `Σ π_i ℓ_ij / λ_c + (1 − p_D(j))`, where λ_c is a uniform clutter density over the map volume. In the PJ building a matching fix has ℓ around 300 and λ_c around 2e-5, so a supported component gains a factor near 10⁷ over an unsupported one. When only an other-floor confuser comes back (about 30% of top fixes in the worst case), the true floor is pruned in one update and the belief commits to the wrong floor. That breaks the claim (C1) the belief exists for.
+**Options considered.**
+1. Keep the formula and tune λ_c up by a large constant: a number without meaning.
+2. Bound the likelihood ratio artificially (for example use only `exp(-d²/2)`).
+3. Model wrong fixes as they really occur on look-alike floors: mostly the same place on another floor, plus a uniform rest; fold `p_correct` in as calibrated odds against its training base rate.
+**Decision.** Option 3, now written in `docs/07 §3.3`: `p(Z | j) ∝ Π_i c_ij · [(1 − p_D) + p_D Σ_{i→j} (ℓ_ij / c_ij) o_i]`, with `c_ij` mixing uniform clutter and Gaussian confusers at j's floor-shifted positions (share `alias_confuser_share`, default 0.8), and `o_i` the odds of `p_correct` against `fix_prior_correct` (0.5). Text, Wi-Fi, motion, map-matching and floor-answer evidence follow §3.4 with log-linear weights; text uses the anchors with the best similarity to the read (so "CR 504" read exactly is not also counted as "CR 604"), and a component without a supporting fix for 20 s is DEGRADED, for 60 s LOST.
+**Reasons.** It is the Bayesian answer for structured confusers and needs only two interpretable parameters, both to be fitted in the field. In the scripted tests a lone confuser leaves the true floor above 0.5, while repeated correct fixes still reach a commit.
+**Consequences.** The per-fix odds between floors are bounded by the evidence in the fix, so commitment needs several agreeing cues; simulation (S2.8) measures what that costs in time to commit.
+**Affects.** `docs/07 §3.3`, `apps/android/belief/BeliefEngine.kt`, configs.
 
 ---
 

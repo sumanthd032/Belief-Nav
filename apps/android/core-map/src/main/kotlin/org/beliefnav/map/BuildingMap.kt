@@ -1,7 +1,6 @@
 package org.beliefnav.map
 
 import org.beliefnav.contracts.map.ClientCalibration
-import org.beliefnav.contracts.map.EdgeKind
 import org.beliefnav.contracts.map.NavEdge
 import org.beliefnav.contracts.map.NavGraph
 import org.beliefnav.contracts.map.NavNode
@@ -84,11 +83,14 @@ class BuildingMap(
     /** Anchors grouped by canonical text, for OCR matching. */
     val anchorsByText: Map<String, List<TextAnchor>> = anchors.anchors.groupBy { TextMatch.canonical(it.textNorm) }
 
+    // Walkable pieces per floor. Stairs and lift edges count on both of their
+    // floors, so a person on a staircase is not "outside" the building.
     private val segments: Map<Int, List<WalkSegment>> =
         nav.edges
-            .filter { it.floorChange == 0 && (it.kind == EdgeKind.WALK || it.kind == EdgeKind.RAMP) }
-            .groupBy { nodes.getValue(it.u).floor }
-            .mapValues { (_, edges) -> edges.map { segment(it) } }
+            .flatMap { e ->
+                val floorsOfEdge = setOf(nodes.getValue(e.u).floor, nodes.getValue(e.v).floor)
+                floorsOfEdge.map { it to segment(e) }
+            }.groupBy({ it.first }, { it.second })
 
     /** Lift door per floor, and the floors each lift door serves. */
     val liftNodes: Map<Int, NavNode> = nav.nodes.filter { it.kind == NavNodeKind.LIFT }.associateBy { it.floor }
@@ -111,6 +113,9 @@ class BuildingMap(
 
     /** The floor whose walking surface is nearest to height [y]. */
     fun floorOfHeight(y: Double): Int = floors.minBy { abs(floorY.getValue(it) - y) }
+
+    /** The floor a camera at height [y] stands on: the highest walking surface below it. */
+    fun floorOfCamera(y: Double): Int = floors.lastOrNull { floorY.getValue(it) <= y } ?: floors.first()
 
     /** Nearest corridor place on [floor], by horizontal distance. */
     fun nearestPlace(

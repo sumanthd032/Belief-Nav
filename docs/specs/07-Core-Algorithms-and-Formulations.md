@@ -99,9 +99,13 @@ A calibrated classifier (§9) turns `φ_i` into `π_i = P(fix i is correct | φ_
 ### 3.3 Update (association, spawn, re-weight)
 For each server response:
 1. **Associate.** For every component j and measurement i that pass both gates against j, compute the measurement likelihood `ℓ_{ij} = N(ν_{ij}; 0, S_{ij})`. Associate each measurement to at most one component (greedy by likelihood). An associated pair gets a standard EKF update of `(μ_j, P_j)`.
-2. **Weights.** With a detection/clutter model:
-   `w_j ← w_j · [ Σ_{i→j} π_i ℓ_{ij} / λ_c  +  (1 − p_D(j)) ]`.
-   Here λ_c is the clutter density, a uniform density over the map volume. `p_D(j)` is the probability that the true place would have been returned if component j is correct. It is read from the localizability map at the camera's current place and heading (§4.2): a component predicted to be in a well-localizable view that receives *no* supporting fix loses weight.
+2. **Weights (aliasing-aware clutter).** For component j and the set Z of returned fixes:
+   `p(Z | j) ∝ Π_i c_ij · [ (1 − p_D(j)) + p_D(j) Σ_{i→j} (ℓ_ij / c_ij) · o_i ]`, and `w_j ← w_j · p(Z | j)^β_visual`.
+   - `ℓ_ij = N(ν_ij; 0, S_ij)` for measurements inside both gates of j.
+   - `o_i = [π_i / (1 − π_i)] · [(1 − π₀) / π₀]` is the fix's calibrated odds of being correct, relative to the base rate π₀ of the calibrator's training data.
+   - `c_ij` is the density of a *wrong* fix at `z_i` if j is true: `c_ij = (1 − a) λ_c + a · (1 / (F − 1)) Σ_{g ≠ f_j} N(z_i; h_j + Δy_g, S_ij)`. The second term puts wrong fixes where look-alike floors put them: the same place on another floor g, shifted by the floor height difference `Δy_g`. `a` is the share of wrong fixes that are such confusers, F the number of floors, λ_c the uniform clutter density over the map volume.
+   - `p_D(j)` is the probability that the true place would have been returned if component j is correct, read from the localizability map at j's camera place and heading (§4.2): a component predicted to be in a well-localizable view that receives *no* supporting fix loses weight. Without the localizability map it is a constant.
+   - *Why the structured term.* With uniform clutter alone, a fix that matches a component is about 10⁷ times likelier than clutter, so one other-floor confuser would wipe out the true floor in a single update. With the structured term, each fix moves the odds between floors by the evidence it actually carries (its `p_correct` and fit), typically a factor of 3 to 6.
 3. **Spawn.** Any measurement with `π_i ≥ π_spawn` (0.5) that is associated to no component spawns a new component with weight `w = π_i · w_new` (w_new = 0.2 before normalization). This is how the alternative-floor hypothesis enters the belief.
 4. **Normalize, prune, merge.** Normalize weights. Prune components with w < 0.01. Merge two components with the same floor whose means are within 1 m / 5° (moment-matched merge).
 

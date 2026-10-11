@@ -55,8 +55,12 @@ data class MixtureConfig(
     @SerialName("default_p_detect") val defaultPDetect: Double = 0.5,
     /** Scales the uniform clutter density over the map volume (§3.3). */
     @SerialName("clutter_density_scale") val clutterDensityScale: Double = 1.0,
-    /** Components expecting a fix that did not come lose weight. */
+    /** p_D from the view's localizability; off, the constant default (the -p_D ablation). */
     @SerialName("use_negative_evidence") val useNegativeEvidence: Boolean = true,
+    /** Share of wrong fixes that are the same view on another floor (aliasing-aware clutter). */
+    @SerialName("alias_confuser_share") val aliasConfuserShare: Double = 0.8,
+    /** Base rate of correct fixes in the p_correct calibrator's training data. */
+    @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.5,
 )
 
 /** Scene-text evidence (docs/07 §3.4a). */
@@ -91,7 +95,13 @@ data class MotionConfig(
     @SerialName("stairs_mismatch_factor") val stairsMismatchFactor: Double = 0.1,
     @SerialName("lift_reinit_pos_sd_m") val liftReinitPosSdM: Double = 1.5,
     @SerialName("lift_reinit_yaw_sd_deg") val liftReinitYawSdDeg: Double = 30.0,
+    /** Height spread of a post-lift hypothesis: far below the floor spacing. */
+    @SerialName("lift_reinit_height_sd_m") val liftReinitHeightSdM: Double = 0.3,
     @SerialName("lift_dy_sd_m") val liftDySdM: Double = 2.0,
+    /** Typical camera height above the floor when leaving a lift. */
+    @SerialName("lift_eye_height_m") val liftEyeHeightM: Double = 1.4,
+    /** Vertical over horizontal motion above this counts as stairs for process noise. */
+    @SerialName("stairs_min_slope") val stairsMinSlope: Double = 0.3,
     /** Map matching: Gaussian penalty beyond the tolerance, at most once per period. */
     @SerialName("map_sigma_m") val mapSigmaM: Double = 1.0,
     @SerialName("map_check_period_s") val mapCheckPeriodS: Double = 1.0,

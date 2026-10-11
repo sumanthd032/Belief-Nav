@@ -1,0 +1,628 @@
+package org.beliefnav.belief
+
+import org.beliefnav.belief.linalg.Mat
+import org.beliefnav.contracts.belief.BeliefSummary
+import org.beliefnav.contracts.belief.Gaussian4
+import org.beliefnav.contracts.belief.Hypothesis
+import org.beliefnav.contracts.belief.HypothesisSource
+import org.beliefnav.contracts.belief.IntegrityFlag
+import org.beliefnav.contracts.belief.Pose4Msg
+import org.beliefnav.contracts.config.BeliefConfig
+import org.beliefnav.contracts.eventlog.ArPose
+import org.beliefnav.contracts.eventlog.Event
+import org.beliefnav.contracts.eventlog.LocalizeResult
+import org.beliefnav.contracts.eventlog.LocalizeSent
+import org.beliefnav.contracts.eventlog.MotionEvent
+import org.beliefnav.contracts.eventlog.MotionKind
+import org.beliefnav.contracts.eventlog.OcrResult
+import org.beliefnav.contracts.eventlog.SessionStart
+import org.beliefnav.contracts.eventlog.TrackingChange
+import org.beliefnav.contracts.eventlog.TrackingState
+import org.beliefnav.contracts.eventlog.UserAction
+import org.beliefnav.contracts.eventlog.UserActionKind
+import org.beliefnav.contracts.eventlog.WifiScan
+import org.beliefnav.contracts.map.EdgeKind
+import org.beliefnav.frames.Se3
+import org.beliefnav.frames.Vec3
+import org.beliefnav.frames.headingBin
+import org.beliefnav.frames.rotY
+import org.beliefnav.frames.viewHeading
+import org.beliefnav.frames.wrapAngle
+import org.beliefnav.frames.yawOf
+import org.beliefnav.map.BuildingMap
+import org.beliefnav.map.TextMatch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/** One belief component: a 4-DoF alignment hypothesis with a log weight. */
+class Component(
+    val id: Int,
+    var g: Gauss4,
+    var logW: Double,
+    val bornTs: Long,
+    var lastSupportTs: Long,
+    val source: HypothesisSource,
+) {
+    /** Where this component puts the camera at the latest AR pose. */
+    var view: CameraView? = null
+}
+
+/** The camera as seen through one component. */
+data class CameraView(
+    val eye: Vec3,
+    val heading: Double,
+    val floor: Int,
+    val place: String?,
+)
+
+/**
+ * The aliasing-aware multi-hypothesis belief (docs/07 §3): a Gaussian mixture
+ * of 4-DoF alignments, each with a floor, updated by server fixes and by
+ * text, Wi-Fi, motion, map-matching and user-answer evidence, fused
+ * log-linearly. It reads events in time order and never looks at ground
+ * truth.
+ */
+class BeliefEngine(
+    val map: BuildingMap,
+    val cfg: BeliefConfig = BeliefConfig(),
+) {
+    private val comps = ArrayList<Component>()
+    val components: List<Component> get() = comps
+    private var nextId = 1
+
+    var anchor: Anchor? = null
+        private set
+    var lastPose: Se3? = null
+        private set
+    private val poses = ArrayDeque<Pair<Long, Se3>>()
+    private val pending = HashMap<String, Se3>()
+    private var tracking = TrackingState.TRACKING
+    private var pendingLift: MotionEvent? = null
+    private var floorsBeforeLift: Map<Int, Double> = emptyMap()
+    private var lastMapCheckNs = Long.MIN_VALUE
+    var lastSupportNs: Long? = null
+        private set
+    var nowNs: Long = 0
+        private set
+
+    private val gateD2 = ChiSquare.quantile4(cfg.filter.mahalanobisGateProb)
+    private val ellipseChi2 = ChiSquare.quantile2(cfg.commit.ellipseProb)
+    private val gravityGate = Math.toRadians(cfg.filter.gravityGateDeg)
+    private val uniformDensity = cfg.mixture.clutterDensityScale / (map.volume * 2.0 * PI)
+    private val halfFov = Math.toRadians(cfg.text.cameraHalfFovDeg)
+    private val maxFacing = Math.toRadians(cfg.text.maxFacingDeg)
+
+    fun onEvent(e: Event) {
+        nowNs = max(nowNs, e.tNs)
+        when (e) {
+            is SessionStart -> reset()
+            is ArPose -> onArPose(e)
+            is TrackingChange -> onTracking(e)
+            is LocalizeSent -> pending[e.requestId] = Se3.fromRowMajor(e.arFromCamGl.toDoubleArray())
+            is LocalizeResult -> onFix(e)
+            is OcrResult -> onOcr(e)
+            is WifiScan -> onWifi(e)
+            is MotionEvent -> onMotion(e)
+            is UserAction -> onUser(e)
+            else -> Unit
+        }
+    }
+
+    private fun reset() {
+        comps.clear()
+        anchor = null
+        lastPose = null
+        poses.clear()
+        pending.clear()
+        tracking = TrackingState.TRACKING
+        pendingLift = null
+        lastSupportNs = null
+        lastMapCheckNs = Long.MIN_VALUE
+    }
+
+    // Views and weights
+
+    /** The camera under component [c] for the AR camera pose [arFromCamGl]. */
+    fun cameraView(
+        c: Component,
+        arFromCamGl: Se3,
+    ): CameraView {
+        val anc = anchor ?: Anchor(arFromCamGl.translation)
+        val x = c.g.mean
+        val eye = rotY(x[3]) * anc.toAnchor(arFromCamGl.translation) + Vec3(x[0], x[1], x[2])
+        val heading = wrapAngle(viewHeading(arFromCamGl.rotation) + x[3])
+        val floor = map.floorOfCamera(eye.y)
+        return CameraView(eye, heading, floor, map.nearestPlace(eye, floor)?.id)
+    }
+
+    /** Normalised weights after the floor temperature (docs/07 §3.4d). */
+    fun weights(): DoubleArray {
+        if (comps.isEmpty()) return DoubleArray(0)
+        val t = cfg.fusion.floorTemperature
+        val logs = DoubleArray(comps.size) { comps[it].logW / t }
+        val m = logs.max()
+        val w = DoubleArray(logs.size) { exp(logs[it] - m) }
+        val s = w.sum()
+        for (i in w.indices) w[i] /= s
+        return w
+    }
+
+    fun entropyBits(): Double = weights().sumOf { if (it > 0.0) -it * ln(it) / LN2 else 0.0 }
+
+    /** P(floor) from the components (tempered weights). */
+    fun floorPosterior(): Map<Int, Double> {
+        val w = weights()
+        val out = HashMap<Int, Double>()
+        comps.forEachIndexed { i, c -> c.view?.floor?.let { out[it] = (out[it] ?: 0.0) + w[i] } }
+        return out
+    }
+
+    /** The committed component, or null (docs/07 §3.5). */
+    fun committed(): Component? {
+        val pose = lastPose ?: return null
+        val anc = anchor ?: return null
+        if (comps.isEmpty()) return null
+        val w = weights()
+        val i = w.indices.maxBy { w[it] }
+        if (w[i] < cfg.commit.minWeight) return null
+        return comps[i].takeIf { horizontalErrorM(it, pose, anc) <= cfg.commit.maxEllipseM }
+    }
+
+    /** Semi-major axis of the camera's 95% horizontal error ellipse under [c]. */
+    fun horizontalErrorM(
+        c: Component,
+        pose: Se3,
+        anc: Anchor,
+    ): Double {
+        val cov = Ekf4.cameraPosition(c.g, anc.toAnchor(pose.translation)).second
+        val a = cov[0, 0]
+        val b = cov[0, 2]
+        val d = cov[2, 2]
+        val lambdaMax = 0.5 * (a + d) + sqrt(0.25 * (a - d) * (a - d) + b * b)
+        return sqrt(ellipseChi2 * lambdaMax)
+    }
+
+    private fun normalize() {
+        if (comps.isEmpty()) return
+        val m = comps.maxOf { it.logW }
+        val s = comps.sumOf { exp(it.logW - m) }
+        val z = m + ln(s)
+        for (c in comps) c.logW -= z
+    }
+
+    /** Normalise, prune, merge and cap the mixture (docs/07 §3.3, step 4). */
+    private fun tidy() {
+        normalize()
+        if (comps.isEmpty()) return
+        val best = comps.maxBy { it.logW }
+        val pruneLog = ln(cfg.mixture.pruneWeight)
+        comps.removeAll { it !== best && it.logW < pruneLog }
+        mergeClose()
+        comps.sortByDescending { it.logW }
+        while (comps.size > cfg.mixture.maxHypotheses) comps.removeAt(comps.size - 1)
+        normalize()
+    }
+
+    private fun mergeClose() {
+        val pose = lastPose ?: return
+        var merged = true
+        while (merged) {
+            merged = false
+            loop@ for (i in comps.indices) {
+                for (j in i + 1 until comps.size) {
+                    val a = comps[i]
+                    val b = comps[j]
+                    val va = cameraView(a, pose)
+                    val vb = cameraView(b, pose)
+                    if (va.floor != vb.floor) continue
+                    val dist = hypot(va.eye.x - vb.eye.x, va.eye.z - vb.eye.z)
+                    val dYaw = abs(wrapAngle(a.g.mean[3] - b.g.mean[3]))
+                    if (dist <= cfg.mixture.mergeDistanceM && dYaw <= Math.toRadians(cfg.mixture.mergeYawDeg)) {
+                        comps[i] = mergePair(a, b)
+                        comps.removeAt(j)
+                        merged = true
+                        break@loop
+                    }
+                }
+            }
+        }
+    }
+
+    /** Moment-matched merge of two components in state space. */
+    private fun mergePair(
+        a: Component,
+        b: Component,
+    ): Component {
+        val m = max(a.logW, b.logW)
+        val wa = exp(a.logW - m)
+        val wb = exp(b.logW - m)
+        val w = wa + wb
+        val bm =
+            b.g.mean
+                .copyOf()
+                .also { it[3] = a.g.mean[3] + wrapAngle(it[3] - a.g.mean[3]) }
+        val mean = DoubleArray(4) { (wa * a.g.mean[it] + wb * bm[it]) / w }
+        val da = DoubleArray(4) { a.g.mean[it] - mean[it] }
+        val db = DoubleArray(4) { bm[it] - mean[it] }
+        val outer = { d: DoubleArray -> Mat(4, 4, DoubleArray(16) { d[it / 4] * d[it % 4] }) }
+        val cov = ((a.g.cov + outer(da)) * (wa / w) + (b.g.cov + outer(db)) * (wb / w)).symmetrized()
+        mean[3] = wrapAngle(mean[3])
+        val keep = if (wa >= wb) a else b
+        return Component(
+            keep.id,
+            Gauss4(mean, cov),
+            m + ln(w),
+            minOf(a.bornTs, b.bornTs),
+            max(a.lastSupportTs, b.lastSupportTs),
+            keep.source,
+        )
+    }
+
+    private fun spawn(
+        g: Gauss4,
+        logW: Double,
+        tNs: Long,
+        source: HypothesisSource,
+    ) {
+        comps += Component(nextId++, g, logW, tNs, tNs, source).also { c -> lastPose?.let { c.view = cameraView(c, it) } }
+    }
+
+    private fun refreshViews() {
+        val pose = lastPose ?: return
+        for (c in comps) c.view = cameraView(c, pose)
+    }
+
+    // Motion and tracking
+
+    private fun onArPose(e: ArPose) {
+        if (e.tracking != TrackingState.TRACKING) return
+        val pose = Se3.fromRowMajor(e.arFromCamGl.toDoubleArray())
+        val anc = anchor ?: Anchor(pose.translation).also { anchor = it }
+        poses.addLast(e.tNs to pose)
+        while (poses.isNotEmpty() && e.tNs - poses.first().first > POSE_BUFFER_NS) poses.removeFirst()
+        val prev = lastPose
+        if (prev != null) {
+            val d = pose.translation - prev.translation
+            val horiz = hypot(d.x, d.z)
+            val dist = d.norm()
+            val stairs = abs(d.y) > cfg.motion.stairsMinSlope * horiz
+            if (dist > 0.0) for (c in comps) c.g = Ekf4.predict(c.g, dist, stairs, cfg.filter)
+        }
+        lastPose = pose
+        val rel = anc.toAnchor(pose.translation)
+        if (rel.norm() > cfg.filter.reanchorDistanceM) {
+            for (c in comps) c.g = Ekf4.reanchor(c.g, rel)
+            anchor = Anchor(pose.translation)
+        }
+        pendingLift?.let {
+            pendingLift = null
+            reinitAfterLift(it, e.tNs)
+        }
+        refreshViews()
+        if (comps.isNotEmpty() && e.tNs - lastMapCheckNs >= secondsToNs(cfg.motion.mapCheckPeriodS)) {
+            lastMapCheckNs = e.tNs
+            mapMatch()
+        }
+    }
+
+    private fun onTracking(e: TrackingChange) {
+        if (e.state != TrackingState.TRACKING) {
+            if (tracking == TrackingState.TRACKING) floorsBeforeLift = floorPosterior()
+            tracking = e.state
+            lastPose = null
+            return
+        }
+        if (tracking != TrackingState.TRACKING) {
+            tracking = TrackingState.TRACKING
+            for (c in comps) c.g = Ekf4.inflateForReset(c.g, cfg.filter)
+        }
+    }
+
+    /** Map matching (docs/07 §3.4c): penalise cameras outside walkable space. */
+    private fun mapMatch() {
+        val tol = cfg.motion.offmapToleranceM
+        val sigma = cfg.motion.mapSigmaM
+        for (c in comps) {
+            val v = c.view ?: continue
+            val d = map.outsideDistance(v.eye, v.floor)
+            if (d > tol) c.logW += cfg.fusion.betaMap * (-0.5 * ((d - tol) / sigma) * ((d - tol) / sigma))
+        }
+        tidy()
+    }
+
+    private fun onMotion(e: MotionEvent) {
+        when (e.kind) {
+            MotionKind.LIFT -> {
+                pendingLift = e
+            }
+
+            MotionKind.STAIRS -> {
+                if (comps.isEmpty()) return
+                refreshViews()
+                val ll = cfg.fusion.betaMotion * ln(cfg.motion.stairsMismatchFactor)
+                for (c in comps) {
+                    val v = c.view ?: continue
+                    val near =
+                        map.stairsNodes[v.floor].orEmpty().any {
+                            hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) <= cfg.motion.stairsNodeRadiusM
+                        }
+                    if (!near) c.logW += ll
+                }
+                tidy()
+            }
+        }
+    }
+
+    /**
+     * After a lift ride (docs/07 §3.4c): one component per served floor at
+     * its lift door, facing out, weighted by the measured height change.
+     */
+    private fun reinitAfterLift(
+        e: MotionEvent,
+        tNs: Long,
+    ) {
+        val pose = lastPose ?: return
+        val anc = anchor ?: return
+        val before = floorsBeforeLift.ifEmpty { comps.mapNotNull { it.view?.floor }.associateWith { 1.0 } }
+        val sd = cfg.motion.liftDySdM
+        val pA = anc.toAnchor(pose.translation)
+        val viewA = viewHeading(pose.rotation)
+        val posSd = cfg.motion.liftReinitPosSdM
+        val ySd = cfg.motion.liftReinitHeightSdM
+        val yawSd = Math.toRadians(cfg.motion.liftReinitYawSdDeg)
+        val cov = Mat.diag(doubleArrayOf(posSd * posSd, ySd * ySd, posSd * posSd, yawSd * yawSd))
+        comps.clear()
+        for ((g, lift) in map.liftNodes) {
+            val prior =
+                if (before.isEmpty()) {
+                    1.0
+                } else {
+                    before.entries.sumOf { (f, w) ->
+                        val expected = map.floorY.getValue(g) - (map.floorY[f] ?: map.floorY.getValue(g))
+                        w * exp(-0.5 * ((e.dyM - expected) / sd) * ((e.dyM - expected) / sd))
+                    }
+                }
+            val heading = liftExitHeading(lift.id) ?: continue
+            val yaw = wrapAngle(heading - viewA)
+            val eye = map.position(lift) + Vec3(0.0, cfg.motion.liftEyeHeightM, 0.0)
+            val t = eye - rotY(yaw) * pA
+            spawn(Gauss4(doubleArrayOf(t.x, t.y, t.z, yaw), cov), ln(max(prior, MIN_PRIOR)), tNs, HypothesisSource.LIFT_REINIT)
+        }
+        tidy()
+    }
+
+    /** Heading from a lift door toward the corridor it opens onto. */
+    private fun liftExitHeading(liftId: String): Double? {
+        val lift = map.nodes.getValue(liftId)
+        val edge =
+            map.nav.edges.firstOrNull {
+                it.kind == EdgeKind.WALK && (it.u == liftId || it.v == liftId)
+            } ?: return null
+        val other = map.nodes.getValue(if (edge.u == liftId) edge.v else edge.u)
+        return atan2(-(other.xyz[0] - lift.xyz[0]), -(other.xyz[2] - lift.xyz[2]))
+    }
+
+    private fun onUser(e: UserAction) {
+        if (e.action != UserActionKind.FLOOR_ANSWER || comps.isEmpty()) return
+        val answer = e.value?.toIntOrNull() ?: return
+        val r = map.calibration.floorAnswerReliability ?: return
+        val n = map.floors.size
+        if (n < 2) return
+        for (c in comps) {
+            val floor = c.view?.floor ?: continue
+            c.logW += cfg.fusion.betaAnswer * ln(if (floor == answer) r else (1.0 - r) / (n - 1))
+        }
+        tidy()
+    }
+
+    // Server fixes
+
+    private fun onFix(e: LocalizeResult) {
+        val response = e.response ?: return
+        val pose = pending.remove(e.requestId) ?: return
+        val anc = anchor ?: return
+        val ms =
+            response.hypotheses
+                .map { FixMeasurement.from(it, pose, anc, cfg.filter) }
+                .filter { it.tilt <= gravityGate }
+        if (comps.isEmpty()) {
+            for (m in ms.filter { it.pCorrect >= cfg.mixture.initMinPCorrect }) {
+                spawn(Ekf4.fromMeasurement(m), ln(m.pCorrect), e.tNs, HypothesisSource.SERVER)
+            }
+            if (comps.isNotEmpty()) lastSupportNs = e.tNs
+            tidy()
+            return
+        }
+        updateWithFixes(ms, pose, e.tNs)
+    }
+
+    private fun updateWithFixes(
+        ms: List<FixMeasurement>,
+        pose: Se3,
+        tNs: Long,
+    ) {
+        val mix = cfg.mixture
+        val share = mix.aliasConfuserShare
+        val prior = mix.fixPriorCorrect
+        val nFloors = map.floors.size
+        val gatedAny = BooleanArray(ms.size)
+        val bestFor = arrayOfNulls<Ekf4.Update>(comps.size)
+        val logLik = DoubleArray(comps.size)
+        for ((j, c) in comps.withIndex()) {
+            val view = cameraView(c, pose)
+            val sig =
+                view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins)) }
+            val pD = if (mix.useNegativeEvidence) sig?.localizability ?: mix.defaultPDetect else mix.defaultPDetect
+            var sumLogC = 0.0
+            var support = 0.0
+            var bestLik = Double.NEGATIVE_INFINITY
+            for ((i, m) in ms.withIndex()) {
+                val u = Ekf4.evaluate(c.g, m)
+                val sInv = u.s.inverse()
+                val norm = sqrt(TWO_PI_4 * u.s.determinant())
+                var alias = 0.0
+                if (nFloors > 1) {
+                    for (g in map.floors) {
+                        if (g == view.floor) continue
+                        val dy = map.floorY.getValue(g) - map.floorY.getValue(view.floor)
+                        val nu = u.innovation.copyOf().also { it[1] -= dy }
+                        val q = sInv * nu
+                        alias += exp(-0.5 * nu.indices.sumOf { nu[it] * q[it] }) / norm
+                    }
+                    alias /= (nFloors - 1)
+                }
+                val clutter = (1.0 - share) * uniformDensity + share * alias
+                sumLogC += ln(clutter)
+                if (u.d2 < gateD2) {
+                    gatedAny[i] = true
+                    val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
+                    val odds = (p / (1.0 - p)) * ((1.0 - prior) / prior)
+                    support += exp(u.logLikelihood) / clutter * odds
+                    if (u.logLikelihood > bestLik) {
+                        bestLik = u.logLikelihood
+                        bestFor[j] = u
+                    }
+                }
+            }
+            logLik[j] = sumLogC + ln((1.0 - pD) + pD * support)
+        }
+        for ((j, c) in comps.withIndex()) {
+            c.logW += cfg.fusion.betaVisual * logLik[j]
+            bestFor[j]?.let {
+                c.g = it.posterior
+                c.lastSupportTs = tNs
+                lastSupportNs = tNs
+            }
+        }
+        normalize()
+        for ((i, m) in ms.withIndex()) {
+            if (!gatedAny[i] && m.pCorrect >= mix.spawnMinPCorrect) {
+                spawn(Ekf4.fromMeasurement(m), ln(m.pCorrect * mix.spawnWeight), tNs, HypothesisSource.SERVER)
+            }
+        }
+        refreshViews()
+        tidy()
+    }
+
+    // Text and Wi-Fi
+
+    private fun poseAt(tNs: Long): Se3? {
+        val tol = (cfg.filter.poseMatchToleranceMs * MS_TO_NS).toLong()
+        return poses.minByOrNull { abs(it.first - tNs) }?.takeIf { abs(it.first - tNs) <= tol }?.second
+    }
+
+    /** Anchors whose text best matches [text], or null when nothing is close enough. */
+    fun bestMatches(text: String): Set<String>? {
+        val c = TextMatch.canonical(text)
+        if (c.isEmpty()) return null
+        var best = -1.0
+        val out = HashSet<String>()
+        for ((key, anchors) in map.anchorsByText) {
+            val s = TextMatch.similarity(c, key)
+            if (s > best + SIM_EPS) {
+                best = s
+                out.clear()
+            }
+            if (abs(s - best) <= SIM_EPS) anchors.forEach { out += it.id }
+        }
+        return out.takeIf { best >= cfg.text.minSimilarity }
+    }
+
+    private fun onOcr(e: OcrResult) {
+        if (comps.isEmpty()) return
+        val pose = poseAt(e.frameTNs) ?: return
+        val matches = e.strings.mapNotNull { bestMatches(it.text) }
+        if (matches.isEmpty()) return
+        val epsRead = map.calibration.ocrEpsRead
+        val epsMis = map.calibration.ocrEpsMis
+        val scale = if (e.highRes) 1.0 else cfg.text.routineRangeScale
+        for (c in comps) {
+            val v = cameraView(c, pose)
+            val visible = map.visibleAnchors(v.eye, v.heading, v.floor, scale, halfFov, maxFacing).map { it.id }.toSet()
+            var ll = 0.0
+            for (m in matches) ll += ln(if (m.any { it in visible }) 1.0 - epsRead else epsMis)
+            c.logW += cfg.fusion.betaText * ll
+        }
+        tidy()
+    }
+
+    private fun onWifi(e: WifiScan) {
+        if (comps.isEmpty() || map.wifi == null || e.observations.isEmpty()) return
+        val tau = map.calibration.wifiTauDb ?: return
+        val missing = cfg.wifi.missingRssiDbm
+        val obs = e.observations.associate { it.bssidHash to it.rssi }
+        refreshViews()
+        for (c in comps) {
+            val v = c.view ?: continue
+            val fp = v.place?.let { map.fingerprint(it) } ?: continue
+            val mean = fp.aps.associate { it.bssidHash to it.meanRssi }
+            val union = obs.keys + mean.keys
+            val common = obs.keys.count { it in mean }
+            val d2 = union.sumOf { b -> ((obs[b] ?: missing) - (mean[b] ?: missing)).let { it * it } } / max(1, common)
+            c.logW += cfg.fusion.betaWifi * (-d2 / (2.0 * tau * tau))
+        }
+        tidy()
+    }
+
+    // Output
+
+    /** The belief as the contract reports it, with alignments in the AR frame. */
+    fun summary(tNs: Long = nowNs): BeliefSummary {
+        val w = weights()
+        val anc = anchor
+        val committed = committed()
+        val hyps =
+            comps.mapIndexed { i, c ->
+                val full = if (anc != null) Ekf4.reanchor(c.g, -anc.origin) else c.g
+                val m = full.mean
+                Hypothesis(
+                    id = c.id,
+                    comp = Gaussian4(Pose4Msg(m[0], m[1], m[2], m[3]), full.cov.toRowMajor().toList()),
+                    weight = w[i],
+                    floor = c.view?.floor ?: map.floors.first(),
+                    placeNode = c.view?.place ?: "",
+                    bornTs = c.bornTs,
+                    lastSupportTs = c.lastSupportTs,
+                    source = c.source,
+                )
+            }
+        val since = lastSupportNs?.let { (tNs - it) / NS_PER_S } ?: Double.POSITIVE_INFINITY
+        val flag =
+            when {
+                comps.isEmpty() -> IntegrityFlag.LOST
+                committed != null -> IntegrityFlag.OK
+                since > cfg.commit.lostAfterS -> IntegrityFlag.LOST
+                since > cfg.commit.degradedAfterS -> IntegrityFlag.DEGRADED
+                else -> IntegrityFlag.AMBIGUOUS
+            }
+        return BeliefSummary(
+            hypotheses = hyps,
+            entropyBits = entropyBits(),
+            committed = committed != null,
+            committedId = committed?.id,
+            integrityFlag = flag,
+        )
+    }
+
+    /** The current AR camera pose and yaw, for other modules. */
+    fun cameraYawA(): Double? = lastPose?.let { yawOf(it.rotation) }
+
+    private fun secondsToNs(s: Double): Long = (s * NS_PER_S).toLong()
+
+    private companion object {
+        const val LN2 = 0.6931471805599453
+        const val NS_PER_S = 1e9
+        const val MS_TO_NS = 1e6
+        const val POSE_BUFFER_NS = 60_000_000_000L
+        const val TWO_PI_4 = 16.0 * PI * PI * PI * PI
+        const val P_EPS = 1e-6
+        const val SIM_EPS = 1e-12
+        const val MIN_PRIOR = 1e-12
+    }
+}
