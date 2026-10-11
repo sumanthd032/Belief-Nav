@@ -1542,4 +1542,3 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Context.** docs/06 §6.4 names SceneView (Filament) for AR rendering, with the ARCore OpenGL sample renderer as the fallback. Step 4 needs the camera texture itself: the asynchronous OES to FBO to PBO readback of docs/17 H3 (test T2) and capture mode, which SceneView hides behind Filament's own context.
 **Decision.** The Step 4 AR session, pose display, readback and capture mode use ARCore's OpenGL path (a `GLSurfaceView` renderer that draws the camera background and owns the texture). SceneView stays the plan for the route ribbon, arrows and labels in Step 10 (P4.4), where it is evaluated against this renderer.
 **Affects.** `apps/android/ar`, `apps/android/capture`.
-\n
