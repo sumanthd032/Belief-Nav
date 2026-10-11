@@ -114,10 +114,12 @@ def plan(problem: SearchProblem, members: Sequence[int], cfg: NeedConfig) -> Pla
 
 @dataclass(frozen=True)
 class CalItem:
-    """A calibration need: its search problem and which positions satisfy it."""
+    """A calibration need: its search problem, which retrieved positions
+    satisfy it, and whether anything in the building satisfies it."""
 
     problem: SearchProblem
     satisfies: NDArray[np.bool_]
+    satisfiable: bool
 
 
 @dataclass(frozen=True)
@@ -133,7 +135,9 @@ class CostAware:
 def fit_thresholds(
     items: Sequence[CalItem], lam: float, alpha: float, cfg: NeedConfig
 ) -> MondrianThresholds:
-    usable = [x for x in items if not x.problem.exclusive and x.satisfies.any()]
+    # A need whose satisfying places were not retrieved has an infinite score
+    # (docs/07 §5.3); dropping it would overstate coverage.
+    usable = [x for x in items if not x.problem.exclusive and x.satisfiable]
     r = [nonconformity(lambda_scores(x.problem, lam, cfg), x.satisfies) for x in usable]
     classes = [x.problem.need_class for x in usable]
     return fit_mondrian(r, classes, alpha, cfg.delta, cfg.min_calibration_per_class)
@@ -151,7 +155,7 @@ def mean_expected_cost(
     costs = [
         set_cost(x.problem, choose_set(x.problem, th, lam, cfg), cfg)
         for x in items
-        if not x.problem.exclusive and x.satisfies.any()
+        if not x.problem.exclusive and x.satisfiable
     ]
     return float(np.mean(costs))
 

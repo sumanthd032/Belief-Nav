@@ -26,7 +26,9 @@ def items(pipe, world, needs):
     for n in held[:1500]:
         sc = pipe.score(n.text, n.time_local)
         prob = build_problem(pipe, sc, dist, [(n.start_node, 1.0)], help_nav, CFG)
-        out.append(CalItem(prob, labels(pipe, sc.raw, n.satisfying)))
+        out.append(
+            CalItem(prob, labels(pipe, sc.raw, n.satisfying), bool(n.satisfying))
+        )
     return out
 
 
@@ -62,7 +64,7 @@ def test_cost_aware_sets_keep_coverage(items, fitted):
         hits = [
             bool(x.satisfies[choose_set(x.problem, th, lam, CFG)].any())
             for x in test
-            if not x.problem.exclusive and x.satisfies.any()
+            if not x.problem.exclusive and x.satisfiable
         ]
         assert np.mean(hits) >= 1 - CFG.alpha - 0.04
 
@@ -82,3 +84,15 @@ def world_time():
     from beliefnav_sim.need_world import IST
 
     return datetime(2026, 10, 14, 11, 30, tzinfo=IST)
+
+
+def test_needs_missed_by_retrieval_count_against_coverage(items, fitted):
+    missed = [
+        x
+        for x in items
+        if not x.problem.exclusive and x.satisfiable and not x.satisfies.any()
+    ]
+    # Every such need sits above any finite threshold: it is never covered.
+    for x in missed:
+        members = choose_set(x.problem, fitted.threshold(), fitted.lam, CFG)
+        assert not x.satisfies[members].any()
