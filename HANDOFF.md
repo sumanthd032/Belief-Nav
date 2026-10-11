@@ -25,13 +25,13 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.1 (tooling). Waiting for the team to connect the A56 with USB debugging on (and Wi-Fi scan throttling off); the Gradle set-up can start before that.
+**Next action:** Step 4, sub-task S4.2 (app skeleton: theme, strings, navigation, settings).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
 |---|---|---|
-| S4.1 Tooling | Gradle memory limits, `app` module, phone over USB | next |
-| S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | to do |
+| S4.1 Tooling | Gradle memory limits, `app` module, phone over USB (D-0067) | done |
+| S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | next |
 | S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine | to do |
 | S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | to do |
 | S4.5 ARCore session | pose and tracking display, camera configs, capability report | to do |
@@ -66,7 +66,7 @@ Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in 
 
 ## 6. Machine facts (verified)
 - Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio 2026.2.1 installed in `~/.local/opt/android-studio`. Android SDK installed by the first-run wizard in `~/Android/Sdk` (4.2 GB: platform android-37.0, build-tools 36.0.0, platform-tools). The downloaded tarball (1.5 GB) is still in `~/Downloads` and can be deleted. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
-- Phone: Samsung Galaxy A56 5G, 8 GB RAM, 256 GB storage, ARCore with Depth API, no barometer. In the team's hands.
+- Phone: Samsung Galaxy A56 5G (SM-A566E), Android 16 (API 36, build BP4A.251205.006.A566EXXSECZI3), 7.6 GB RAM visible, 1080 x 2340 at 450 dpi, arm64, Google Play Services for AR 1.56, ARCore with Depth API, no barometer. Connected to the laptop over USB with debugging allowed (2026-10-11). Wi-Fi scan throttling is still on (needed off for capture mode, S4.7).
 - GPU server: not confirmed (D-0026).
 
 ## 7. Working rules in one paragraph

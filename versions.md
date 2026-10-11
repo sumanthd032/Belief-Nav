@@ -30,7 +30,7 @@ The machine-specific rows record what was installed on each machine when a step 
 | System Java | OpenJDK 27-ea (exported as `JAVA_HOME` by `~/.zshrc`) | not used for builds |
 | Android Studio | 2026.2.1 Rabbit 1, build AI-262.9437.185.2621.16467767; tarball sha256 `f8775c67cf899d9133712a2d7ee3ef7231e07fb16dbe0544c47e5f5babd5931b` | installed 2026-10-11 in `~/.local/opt/android-studio` (3.6 GB) |
 | JBR (JDK bundled with Android Studio) | OpenJDK 25.0.3 (build 25.0.3+-15898627-b508.16) | the JDK for Gradle and Kotlin builds (D-0033) |
-| Android SDK | platform android-37.0, build-tools 36.0.0, platform-tools | installed by the team through the Android Studio first-run wizard in `~/Android/Sdk` (4.2 GB) |
+| Android SDK | platform android-37.0, build-tools 36.0.0, platform-tools 37.0.1 (adb 1.0.41) | installed by the team through the Android Studio first-run wizard in `~/Android/Sdk` (4.2 GB) |
 
 ## Python (server workspace)
 
@@ -56,7 +56,7 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 
 ## Kotlin and Android
 
-The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 4 adds the Android Gradle Plugin, Compose BOM, ARCore SDK, SceneView, ML Kit Text Recognition v2 and OkHttp.
+The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Later Step 4 sub-tasks add the ARCore SDK, ML Kit Text Recognition v2 and OkHttp; Step 10 adds SceneView.
 
 | Component | Version | Since |
 |---|---|---|
@@ -66,6 +66,11 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | kotlinx-serialization-json | 1.11.0 | Step 1 |
 | JUnit (BOM, Jupiter) | 6.1.3 | Step 1 |
 | ktlint (CLI, run through Gradle) | 1.8.0 | Step 1 |
+| Android Gradle Plugin (built-in Kotlin) | 9.4.1 | Step 4 |
+| Android SDK levels | compileSdk 37, targetSdk 37, minSdk 30 (D-0067) | Step 4 |
+| Jetpack Compose BOM (Material 3, UI) | 2026.09.00 | Step 4 |
+| AndroidX Activity Compose | 1.13.0 | Step 4 |
+| AndroidX Core KTX | 1.19.1 | Step 4 |
 
 ## Web (Map Studio)
 

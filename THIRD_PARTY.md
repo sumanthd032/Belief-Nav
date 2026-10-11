@@ -37,6 +37,9 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | OpenTelemetry API | 1.45.1 | github.com/open-telemetry/opentelemetry-python | Apache-2.0 | server | Step 3 | FastAPI dependency (no exporter configured) |
 | python-multipart | 0.0.32 | github.com/Kludex/python-multipart | Apache-2.0 | server | Step 3 | Multipart uploads of `/v1/verify` |
 | HTTPX | 0.28.1 | github.com/encode/httpx | BSD-3-Clause | tooling | Step 3 | FastAPI test client in API contract tests |
+| Android Gradle Plugin | 9.4.1 | developer.android.com | Apache-2.0 | tooling | Step 4 | Builds the Android app |
+| Jetpack Compose (UI, Material 3, tooling) | BOM 2026.09.00 | developer.android.com/jetpack/compose | Apache-2.0 | app | Step 4 | The app's user interface |
+| AndroidX Activity, Core | 1.13.0, 1.19.1 | developer.android.com/jetpack/androidx | Apache-2.0 | app | Step 4 | Activity host and platform helpers |
 | PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
 | Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
 | tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |

@@ -84,6 +84,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
 - Replay runner: `cd apps/android && ./gradlew :replay:installDist`, then `replay/build/install/replay/bin/replay --bundle DIR --log FILE --out TRACE` (set `JAVA_HOME` to the Android Studio JBR)
 - Kotlin tests and ktlint together: `cd apps/android && ./gradlew check`; fix style with `./gradlew ktlintFormat`; stop the daemon afterwards with `./gradlew --stop`
+- Android app (needs `apps/android/local.properties` with `sdk.dir`): `cd apps/android && ./gradlew :app:assembleDebug`, then install with `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
 ## Project memory
 Lasting facts about the project, the team and the machines live **in this repository** (`HANDOFF.md`, `DECISIONS.md`, this file), not in a machine's local Claude memory, so every teammate and machine sees them. Update and commit them when something lasting changes.
