@@ -300,11 +300,33 @@ class NeedConfig(Config):
         "academic_admin",
         "medical_urgent",
         "comfort",
+        "named_place",
     )
     lambda_grid: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
     max_set_size: int = 6
     # End-to-end outcome risk target for Learn-then-Test (§6.4).
     alpha_out: float = 0.15
+    max_expansions: int = 8
+    # Mandatory recall of named places (docs/06 §4 step 3): names of at least
+    # this many letters and digits, matched exactly or with this similarity.
+    named_min_chars: int = 3
+    named_min_similarity: float = 0.85
+    # d_ref of the cost-aware score family (§5.3b).
+    distance_ref_m: float = 50.0
+    # a_c for places whose knowledge has no availability prior (§5.4).
+    default_availability_prior: float = 0.95
+    # A verification outcome decays toward the prior with this half-life.
+    verification_half_life_h: float = 4.0
+    # C_fail: walking to the help desk plus this penalty (§6.1).
+    fallback_penalty_m: float = 60.0
+    # Larger sets are cut to the most probable members before the DP (§6.2).
+    dp_max_candidates: int = 12
+    # Below this posterior a verified target is failed and the DP re-solved (§6.3).
+    replan_threshold: float = 0.2
+    verify_radius_m: float = 6.0
+    # Verifier accept threshold tau_v on calibrated p_yes (§6.4).
+    verifier_accept: float = 0.5
+    clarify_max_options: int = 4
 
 
 # Mirrored in Kotlin (core-contracts).

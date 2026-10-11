@@ -182,7 +182,8 @@
         "basic",
         "academic_admin",
         "medical_urgent",
-        "comfort"
+        "comfort",
+        "named_place"
       ],
       "lambda_grid": [
         0.0,
@@ -192,7 +193,19 @@
         1.0
       ],
       "max_set_size": 6,
-      "alpha_out": 0.15
+      "alpha_out": 0.15,
+      "max_expansions": 8,
+      "named_min_chars": 3,
+      "named_min_similarity": 0.85,
+      "distance_ref_m": 50.0,
+      "default_availability_prior": 0.95,
+      "verification_half_life_h": 4.0,
+      "fallback_penalty_m": 60.0,
+      "dp_max_candidates": 12,
+      "replan_threshold": 0.2,
+      "verify_radius_m": 6.0,
+      "verifier_accept": 0.5,
+      "clarify_max_options": 4
     }
   },
   "hashes": {
@@ -203,6 +216,6 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "3312d0884705b63ce402552f7151547375b0bdc58de43cac611a23146e75d852"
+    "need": "c28ca9274982212a74a5c96cae2094c8fe7cf31ad1ad2439204768935e413da6"
   }
 }
