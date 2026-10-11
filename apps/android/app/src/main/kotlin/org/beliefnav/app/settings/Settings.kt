@@ -1,0 +1,91 @@
+package org.beliefnav.app.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** How the person gets around (UX.md 5.1, 9.2). */
+enum class Mobility { WALKING, AVOID_STAIRS, WHEELCHAIR }
+
+/** Colour theme choice; high contrast is a separate vision setting. */
+enum class ThemeChoice { SYSTEM, LIGHT, DARK }
+
+/** Everything the settings screen and onboarding store (UX.md 5.7). */
+data class AppSettings(
+    val onboardingDone: Boolean = false,
+    val mobility: Mobility = Mobility.WALKING,
+    /** Low-vision mode: larger text and spoken guidance (UX.md 9.1). */
+    val lowVision: Boolean = false,
+    val highContrast: Boolean = false,
+    val voiceGuidance: Boolean = true,
+    val speechRate: Float = 1.0f,
+    val haptics: Boolean = true,
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val developerUnlocked: Boolean = false,
+) {
+    /** Routes avoid stairs for both stair-avoiding and wheelchair users. */
+    val stepFree: Boolean get() = mobility != Mobility.WALKING
+}
+
+/** Settings persisted with DataStore on the phone only (never backed up, PRIVACY.md). */
+class SettingsStore(
+    private val store: DataStore<Preferences>,
+) {
+    val settings: Flow<AppSettings> = store.data.map { it.toSettings() }
+
+    suspend fun update(transform: (AppSettings) -> AppSettings) {
+        store.edit { prefs -> prefs.write(transform(prefs.toSettings())) }
+    }
+
+    private object Keys {
+        val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val mobility = stringPreferencesKey("mobility")
+        val lowVision = booleanPreferencesKey("low_vision")
+        val highContrast = booleanPreferencesKey("high_contrast")
+        val voiceGuidance = booleanPreferencesKey("voice_guidance")
+        val speechRate = floatPreferencesKey("speech_rate")
+        val haptics = booleanPreferencesKey("haptics")
+        val theme = stringPreferencesKey("theme")
+        val developerUnlocked = booleanPreferencesKey("developer_unlocked")
+    }
+
+    private fun Preferences.toSettings(): AppSettings {
+        val d = AppSettings()
+        return AppSettings(
+            onboardingDone = this[Keys.onboardingDone] ?: d.onboardingDone,
+            mobility = this[Keys.mobility]?.let { v -> Mobility.entries.firstOrNull { it.name == v } } ?: d.mobility,
+            lowVision = this[Keys.lowVision] ?: d.lowVision,
+            highContrast = this[Keys.highContrast] ?: d.highContrast,
+            voiceGuidance = this[Keys.voiceGuidance] ?: d.voiceGuidance,
+            speechRate = this[Keys.speechRate] ?: d.speechRate,
+            haptics = this[Keys.haptics] ?: d.haptics,
+            theme = this[Keys.theme]?.let { v -> ThemeChoice.entries.firstOrNull { it.name == v } } ?: d.theme,
+            developerUnlocked = this[Keys.developerUnlocked] ?: d.developerUnlocked,
+        )
+    }
+
+    private fun androidx.datastore.preferences.core.MutablePreferences.write(s: AppSettings) {
+        this[Keys.onboardingDone] = s.onboardingDone
+        this[Keys.mobility] = s.mobility.name
+        this[Keys.lowVision] = s.lowVision
+        this[Keys.highContrast] = s.highContrast
+        this[Keys.voiceGuidance] = s.voiceGuidance
+        this[Keys.speechRate] = s.speechRate
+        this[Keys.haptics] = s.haptics
+        this[Keys.theme] = s.theme.name
+        this[Keys.developerUnlocked] = s.developerUnlocked
+    }
+
+    companion object {
+        fun create(context: Context): SettingsStore =
+            SettingsStore(PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") })
+    }
+}

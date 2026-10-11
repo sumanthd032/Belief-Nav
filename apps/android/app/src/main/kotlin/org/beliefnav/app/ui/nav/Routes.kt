@@ -1,0 +1,38 @@
+package org.beliefnav.app.ui.nav
+
+import kotlinx.serialization.Serializable
+
+// Destinations of the navigation map (UX.md section 4).
+
+@Serializable
+object Onboarding
+
+@Serializable
+object Home
+
+@Serializable
+object Results
+
+@Serializable
+object Guidance
+
+@Serializable
+object Arrival
+
+@Serializable
+object SettingsScreen
+
+@Serializable
+object About
+
+@Serializable
+object Developer
+
+@Serializable
+object Capture
+
+@Serializable
+object Study
+
+@Serializable
+object Diagnostics

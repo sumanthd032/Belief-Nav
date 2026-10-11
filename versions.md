@@ -71,6 +71,11 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | Jetpack Compose BOM (Material 3, UI) | 2026.09.00 | Step 4 |
 | AndroidX Activity Compose | 1.13.0 | Step 4 |
 | AndroidX Core KTX | 1.19.1 | Step 4 |
+| AndroidX Navigation Compose | 2.10.2 | Step 4 |
+| AndroidX Lifecycle (runtime and view model Compose) | 2.11.0 | Step 4 |
+| AndroidX DataStore Preferences | 1.2.1 | Step 4 |
+| Compose Material Icons Core | 1.7.8 (from the Compose BOM) | Step 4 |
+| kotlinx-coroutines-test (app unit tests) | 1.11.0 | Step 4 |
 
 ## Web (Map Studio)
 

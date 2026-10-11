@@ -74,7 +74,7 @@ Themes are built from Material 3 roles with the brand colours as the seed. Three
 | `outline` | `#6F7A7F` | `#89959A` | `#FFFFFF` |
 | `error` | `#B3261E` | `#F2B8B5` | `#FF6E6E` |
 
-Spacing uses a 4 dp grid (4, 8, 12, 16, 24, 32). Touch targets are at least 48 dp (56 dp in low-vision mode). Tokens are defined once in Kotlin (`app/ui/theme`) and once in Map Studio (`src/theme`), both generated from a single `design/tokens.json` in Step 4.
+Spacing uses a 4 dp grid (4, 8, 12, 16, 24, 32). Touch targets are at least 48 dp (56 dp in low-vision mode). Tokens are defined once in Kotlin (`app/ui/theme`) and once in Map Studio (`src/theme`), both generated from a single `design/tokens.json` (`python3 design/build_tokens.py`), which also holds the container and variant roles not listed above. A unit test checks that every text role meets WCAG contrast (4.5:1, and 7:1 in high contrast).
 
 ---
 

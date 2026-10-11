@@ -25,14 +25,14 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.2 (app skeleton: theme, strings, navigation, settings).
+**Next action:** Step 4, sub-task S4.3 (screens on mock data).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
 |---|---|---|
 | S4.1 Tooling | Gradle memory limits, `app` module, phone over USB (D-0067) | done |
-| S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | next |
-| S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine | to do |
+| S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | done |
+| S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine | next |
 | S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | to do |
 | S4.5 ARCore session | pose and tracking display, camera configs, capability report | to do |
 | S4.6 Capture paths | ring buffer, VGA JPEG, asynchronous high-resolution readback | to do |
