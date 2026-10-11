@@ -193,7 +193,9 @@ class SessionSim:
         self.stairs_start_ar_y: float | None = None
         self.prompt: _Prompt | None = None
         self.queries = 0
-        self.next = {"query": 0.0, "ocr": 0.5, "wifi": 1.0, "clock": 0.0, "truth": 0.0}
+        # Android throttles Wi-Fi scans, so the first one lands anywhere in a period.
+        first_wifi = float(self.rng.uniform(0.0, c.wifi_period_s))
+        self.next = {"query": 0.0, "ocr": 0.5, "wifi": first_wifi, "clock": 0.0, "truth": 0.0}
         self.device_offset = self.rng.normal(0.0, c.wifi_device_offset_sd_db)
         self.fix_labels: dict[str, list[bool]] = {}
         self._emit(
