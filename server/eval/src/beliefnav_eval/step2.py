@@ -1,4 +1,4 @@
-"""Step 2 evaluation on simulation (S2.8): runs experiments E-02-01 to E-02-06.
+"""Step 2 evaluation on simulation (S2.8): runs experiments E-02-01 to E-02-07.
 
 Each experiment writes run.json, metrics.json and plots under
 ``$BELIEFNAV_DATA/experiments/<id>/``; the summary report and small figures
@@ -367,9 +367,12 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         "",
     )
     rows = []
+    # The calibration sessions also fit the floor temperature of E-02-07.
+    floor_cal = {}
     for case in tests:
         calib = runs.generate(worlds[case], sim, cfg.n_cal, cfg.seed_cal)
         cal_res = _replay(case, calib, base)
+        floor_cal[case] = metrics.floor_samples(cal_res, list(worlds[case].floors))
         certified, pvals = metrics.certify_tau(cal_res, cfg.taus, cfg.alpha, cfg.delta)
         tau_star = min(certified) if certified else None
         fresh = (
@@ -557,11 +560,81 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         f"{pct(share)} carry a usable common prefix (at least 4 m that is right on every live "
         "hypothesis), so the user can keep walking while the belief resolves.",
         "",
+    )
+
+    # E-02-07: calibration of the fused floor posterior (docs/07 §3.4d).
+    rep.add(
+        "## E-02-07: Is the floor posterior calibrated?",
+        "",
+        "The floor posterior is the sum of hypothesis weights per floor. Its top-label "
+        "reliability (the largest floor probability against whether that floor is the true "
+        "one) is measured on every tick with a belief in the test sessions of E-02-02. A floor "
+        "temperature in the form the engine applies (`FusionConfig.floor_temperature`: weights "
+        "to the power 1/T) is fitted on the calibration sessions of E-02-04 by log loss and "
+        "checked on the test sessions. The engine keeps T = 1 until field data (S11.4).",
+        "",
+    )
+    fc_doc = {}
+    rows = []
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.8), layout="constrained", sharey=True)
+    for ax, case in zip(axes, tests, strict=True):
+        floors = list(worlds[case].floors)
+        comps, labels = metrics.floor_samples(results[case]["full"], floors)
+        t_fit = metrics.fit_floor_temperature(*floor_cal[case], floors)
+        before = metrics.floor_reliability(comps, labels, floors, 1.0)
+        after = metrics.floor_reliability(comps, labels, floors, t_fit)
+        fc_doc[case] = {
+            "test_ticks": len(labels),
+            "calibration_ticks": len(floor_cal[case][1]),
+            "temperature": t_fit,
+            "ece_t1": before.ece,
+            "ece_fitted": after.ece,
+            "log_loss_t1": metrics.floor_nll(comps, labels, floors, 1.0),
+            "log_loss_fitted": metrics.floor_nll(comps, labels, floors, t_fit),
+            "reliability_t1": {
+                "confidence": before.confidence.tolist(),
+                "frequency": before.frequency.tolist(),
+                "count": before.count.tolist(),
+            },
+        }
+        rows.append(
+            [
+                case,
+                len(labels),
+                f"{before.ece:.3f}",
+                f"{t_fit:.2f}",
+                f"{after.ece:.3f}",
+            ]
+        )
+        for curve, label in ((before, "T = 1"), (after, f"T = {t_fit:.2f}")):
+            used = curve.count > 0
+            ax.plot(
+                curve.confidence[used], curve.frequency[used], marker="o", label=label
+            )
+        ax.plot([0, 1], [0, 1], color="0.7", linestyle=":")
+        ax.set_xlabel("largest floor probability")
+        ax.set_title(f"{case} case")
+    axes[0].set_ylabel("share on the true floor")
+    axes[0].legend(fontsize=8)
+    fig.savefig(figs / "step02_floor_calibration.png", dpi=110)
+    plt.close(fig)
+    rep.table(
+        ["case", "test ticks", "ECE at T = 1", "fitted T", "ECE at fitted T"], rows
+    )
+    rep.add(
+        "![Floor posterior reliability](figures/step02_floor_calibration.png)",
+        "",
         f"*Run time: {time.time() - started:.0f} s on the development laptop.*",
         "",
     )
+    record(
+        "E-02-07",
+        {"sim": sim, "eval": cfg, "belief": base},
+        fc_doc,
+        {"data": "simulated", "buildings": ["pj_sim_worst", "pj_sim_mild"]},
+    )
     (report_dir / "step02.md").write_text("\n".join(rep.lines), encoding="utf-8")
-    shutil.copy(report_dir / "step02.md", experiment_dir("E-02-06") / "step02.md")
+    shutil.copy(report_dir / "step02.md", experiment_dir("E-02-07") / "step02.md")
 
 
 def main() -> None:

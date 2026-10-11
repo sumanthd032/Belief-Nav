@@ -82,3 +82,29 @@ def test_engine_runs_simulated_sessions():
         results = [runs.run_open_loop(eng, ev, sc.session_id) for sc, ev, _ in sessions]
     assert all(len(r.ticks) > 10 for r in results)
     assert all(r.duration_s > 0 for r in results)
+
+
+def test_floor_posterior_sums_components_per_floor():
+    comps = [(5, 0.6), (5, 0.2), (6, 0.2)]
+    assert metrics.floor_posterior(comps, [4, 5, 6]) == pytest.approx([0, 0.8, 0.2])
+    # A large temperature flattens the components, not the floors.
+    flat = metrics.floor_posterior(comps, [4, 5, 6], t=1e6)
+    assert flat == pytest.approx([0, 2 / 3, 1 / 3], abs=1e-4)
+
+
+def test_floor_temperature_undoes_overconfidence():
+    rng = np.random.default_rng(4)
+    floors = [4, 5, 6]
+    comps, labels = [], []
+    for _ in range(4000):
+        p = rng.dirichlet([1.0, 1.0, 1.0])
+        # The belief reports p squared: overconfident, undone by t = 2.
+        w = p**2 / np.sum(p**2)
+        comps.append(list(zip(floors, w, strict=True)))
+        labels.append(rng.choice(3, p=p))
+    labels = np.array(labels)
+    t = metrics.fit_floor_temperature(comps, labels, floors)
+    assert t == pytest.approx(2.0, rel=0.1)
+    before = metrics.floor_reliability(comps, labels, floors, 1.0).ece
+    after = metrics.floor_reliability(comps, labels, floors, t).ece
+    assert after < 0.03 < before

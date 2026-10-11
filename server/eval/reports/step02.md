@@ -97,4 +97,15 @@ Calibration: 600 fresh sessions per case. Target: misleading-information rate at
 
 With prompts off, of 4204 ticks where the belief exists but is not committed, 46.5% carry a usable common prefix (at least 4 m that is right on every live hypothesis), so the user can keep walking while the belief resolves.
 
-*Run time: 335 s on the development laptop.*
+## E-02-07: Is the floor posterior calibrated?
+
+The floor posterior is the sum of hypothesis weights per floor. Its top-label reliability (the largest floor probability against whether that floor is the true one) is measured on every tick with a belief in the test sessions of E-02-02. A floor temperature in the form the engine applies (`FusionConfig.floor_temperature`: weights to the power 1/T) is fitted on the calibration sessions of E-02-04 by log loss and checked on the test sessions. The engine keeps T = 1 until field data (S11.4).
+
+| case | test ticks | ECE at T = 1 | fitted T | ECE at fitted T |
+|---|---|---|---|---|
+| worst | 12975 | 0.020 | 0.89 | 0.018 |
+| mild | 12975 | 0.021 | 0.89 | 0.018 |
+
+![Floor posterior reliability](figures/step02_floor_calibration.png)
+
+*Run time: 414 s on the development laptop.*

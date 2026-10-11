@@ -13,12 +13,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from scipy import optimize
 
 from beliefnav_core import calibration as cal
 from beliefnav_core import frames as fr
+from beliefnav_core.calibration.calibrators import LOG_T_BOUNDS
 from beliefnav_core.schemas import eventlog as ev
 from beliefnav_core.schemas.common import Schema
 from beliefnav_eval.runs import ALERT_LIMIT_M, SessionResult, Tick
+
+# Component weights are clipped to this before taking logs.
+TINY_WEIGHT = 1e-300
 
 
 def committed_at(t: Tick, tau: float) -> bool:
@@ -84,6 +89,73 @@ def certify_tau(
         losses, alpha, delta, method="fixed_sequence", pvalue="hoeffding_bentkus"
     )
     return [order[i] for i in res.certified], res.pvalues
+
+
+def floor_posterior(
+    components: Sequence[tuple[int, float]], floors: Sequence[int], t: float = 1.0
+) -> np.ndarray:
+    """P(floor) over ``floors`` as the engine forms it under a floor
+    temperature ``t`` (docs/07 §3.4d, ``FusionConfig.floor_temperature``):
+    component weights raised to ``1 / t``, normalised, summed per floor."""
+    w = np.array([max(x, 0.0) for _, x in components])
+    logw = np.log(np.clip(w, TINY_WEIGHT, None)) / t
+    tempered = np.exp(logw - logw.max())
+    tempered /= tempered.sum()
+    out = np.zeros(len(floors))
+    index = {f: i for i, f in enumerate(floors)}
+    for (f, _), x in zip(components, tempered, strict=True):
+        out[index[f]] += x
+    return out
+
+
+def floor_samples(
+    sessions: Sequence[SessionResult], floors: Sequence[int]
+) -> tuple[list[list[tuple[int, float]]], np.ndarray]:
+    """Ticks that have a belief: their components and the index of the true floor."""
+    ticks = [t for s in sessions for t in s.ticks if t.components]
+    return [t.components for t in ticks], np.array(
+        [floors.index(t.true_floor) for t in ticks]
+    )
+
+
+def floor_nll(
+    comps: Sequence[Sequence[tuple[int, float]]],
+    labels: np.ndarray,
+    floors: Sequence[int],
+    t: float,
+) -> float:
+    p = np.array(
+        [floor_posterior(c, floors, t)[y] for c, y in zip(comps, labels, strict=True)]
+    )
+    return float(-np.mean(np.log(np.clip(p, TINY_WEIGHT, 1.0))))
+
+
+def fit_floor_temperature(
+    comps: Sequence[Sequence[tuple[int, float]]],
+    labels: np.ndarray,
+    floors: Sequence[int],
+) -> float:
+    """The floor temperature that minimises the log loss of the true floor."""
+    res = optimize.minimize_scalar(
+        lambda log_t: floor_nll(comps, labels, floors, float(np.exp(log_t))),
+        bounds=LOG_T_BOUNDS,
+        method="bounded",
+    )
+    return float(np.exp(res.x))
+
+
+def floor_reliability(
+    comps: Sequence[Sequence[tuple[int, float]]],
+    labels: np.ndarray,
+    floors: Sequence[int],
+    t: float,
+) -> cal.ReliabilityCurve:
+    """Top-label reliability of the floor posterior: its largest probability
+    against whether that floor is the true one."""
+    probs = np.array([floor_posterior(c, floors, t) for c in comps])
+    return cal.reliability_curve(
+        probs.max(axis=1), (probs.argmax(axis=1) == labels).astype(np.float64)
+    )
 
 
 def best_fix_baseline(

@@ -42,6 +42,8 @@ class Tick:
     state: str | None
     vertical_error_m: float = 0.0
     prefix_m: float | None = None
+    components: list[tuple[int, float]] = field(default_factory=list)
+    """(floor, weight) of every hypothesis, for the floor posterior."""
 
     @property
     def floor_correct(self) -> bool:
@@ -147,6 +149,7 @@ class Scorer:
                 d.state.value,
                 abs(cam[1] - true_cam[1]),
                 prefix,
+                [(int(h["floor"]), float(h["weight"])) for h in hyps],
             )
         self.result.ticks.append(tick)
 
