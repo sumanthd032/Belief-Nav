@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, sub-task S2.8 (evaluation on simulation in `server/eval`).
+**Next action:** Step 2, finish S2.8: the full evaluation `uv run python -m beliefnav_eval.step2` (from `server/`, after `./gradlew :replay:installDist`) writes `server/eval/reports/step02.md` and `~/bn-data/experiments/E-02-0x`; then add the `EXPERIMENTS.md` rows, commit, S2.9 (CI check), close Step 2.
 
 ### Step 2 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
