@@ -188,7 +188,7 @@ private fun SoakPanel(ar: ArSession) {
     var report by remember { mutableStateOf<T1Report?>(null) }
     var saved by remember { mutableStateOf<String?>(null) }
     var minutes by remember { mutableStateOf(SOAK_MINUTES.last()) }
-    val jank = remember { JankMonitor(context) }
+    val jank = remember { JankMonitor() }
     DisposableEffect(Unit) {
         onDispose {
             soak?.stop()
@@ -254,21 +254,18 @@ private fun SoakPanel(ar: ArSession) {
 }
 
 /**
- * Main-thread frames for test T10: a frame callback on every vsync; a frame
- * counts as janky when it comes later than twice the refresh period.
+ * Main-thread frames for test T10: a frame callback on every vsync. The
+ * display switches between refresh rates (60 and 120 Hz on the A56), so a
+ * frame counts as janky when its interval exceeds twice the median interval
+ * of the run, not twice a nominal refresh period.
  */
-private class JankMonitor(
-    context: Context,
-) : Choreographer.FrameCallback {
-    private val periodNs = NS_PER_S / (context.display?.refreshRate ?: DEFAULT_HZ)
+private class JankMonitor : Choreographer.FrameCallback {
+    private val intervals = ArrayList<Long>()
     private var last = 0L
-    private var frames = 0
-    private var janky = 0
     private var running = false
 
     fun start() {
-        frames = 0
-        janky = 0
+        intervals.clear()
         last = 0L
         running = true
         Choreographer.getInstance().postFrameCallback(this)
@@ -276,22 +273,20 @@ private class JankMonitor(
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
-        if (last != 0L) {
-            frames++
-            if (frameTimeNanos - last > JANK_FACTOR * periodNs) janky++
-        }
+        if (last != 0L) intervals.add(frameTimeNanos - last)
         last = frameTimeNanos
         Choreographer.getInstance().postFrameCallback(this)
     }
 
     fun stop(): MainThreadFrames {
         running = false
-        return MainThreadFrames(frames, janky, if (frames == 0) 0.0 else janky.toDouble() / frames)
+        if (intervals.isEmpty()) return MainThreadFrames(0, 0, 0.0)
+        val median = intervals.sorted()[intervals.size / 2]
+        val janky = intervals.count { it > JANK_FACTOR * median }
+        return MainThreadFrames(intervals.size, janky, janky.toDouble() / intervals.size)
     }
 
     private companion object {
-        const val NS_PER_S = 1e9
-        const val DEFAULT_HZ = 60f
         const val JANK_FACTOR = 2
     }
 }

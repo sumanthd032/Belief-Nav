@@ -41,7 +41,7 @@ data class SoakSample(
 @Serializable
 data class MainThreadFrames(
     val frames: Int,
-    /** Frames that took longer than twice the display's refresh period. */
+    /** Frames whose interval exceeded twice the median interval of the run. */
     val janky: Int,
     @SerialName("jank_share") val jankShare: Double,
 )

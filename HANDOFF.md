@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, S4.8: T9 (5-minute recording-path session, `beliefnav_eval.t9_recording`) and an accessibility re-run over USB when the phone is free; the team runs the walking tests (T1 soak 30 min, T3 door plates, T7 phone-down and T8 stairs and lift as capture sessions, one 30-minute mapping-style capture). Then the Step 4 close.
+**Next action:** Step 4 waits for the walking tests at college (the team, D-0065): T1 soak 30 min unplugged, T3 door plates, T7 phone-down and T8 stairs and lift as capture sessions, and one 30-minute mapping-style capture. Then copy reports and sessions (`tools/pull-device-reports.sh`, `tools/pull-sessions.sh`), analyse, and close Step 4. Done at home: T2, T4, T9 pass; accessibility 9 of 9 at both text sizes; 5-minute soak check (E-04-05).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
@@ -37,7 +37,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 | S4.5 ARCore session | `ar` module; Diagnostics screen with pose display; capability report E-04-01 (3 camera modes, all 30 fps; CPU image up to 1920x1080) | done |
 | S4.6 Capture paths | ring buffer, VGA JPEG, FBO and PBO readback; T2 passes on the benchmark build (E-04-02) | done |
 | S4.7 Capture mode | `capture` module and Capture screen; session folder in the capture contracts (D-0069); first sessions validated against the Python models | done |
-| S4.8 Device tests | T2 passed (E-04-02), T4 passed (E-04-03); harnesses for T1 (with T10 memory and jank), T3 and T9 built; T9 over USB next; walking tests with the team | next |
+| S4.8 Device tests | T2, T4, T9 pass (E-04-02 to E-04-04); soak harness checked at home (E-04-05: memory 457 MB, SEVERE after 3 min while charging); T1, T3, T7, T8 and the 30-minute capture wait for the walking tests at college | waiting for the team |
 | S4.9 Study-mode stub | Study screen, `study.json` contract, event log in STUDY mode | done |
 
 Decisions at the start: voice input on-device only (D-0064), walking tests on readiness (D-0065), OpenGL path for the Step 4 AR session and capture (D-0066).
