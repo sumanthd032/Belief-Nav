@@ -38,7 +38,7 @@ Last updated: 2026-10-11
 | S3.4 Calibration and conformal | score calibrator, Mondrian PAC split conformal, clarify above K_max, help-desk fallback (D-0054) | done |
 | S3.5 Cost-aware sets | lambda family, thresholds on split 1, lambda chosen by expected walking on split 2 | next |
 | S3.6 Availability | hours, timetables, priors, decaying verification cache | to do |
-| S3.7 Visiting order | exact DP and greedy baselines, brute force up to 8 | to do |
+| S3.7 Visiting order | exact DP and greedy baselines, brute force up to 8 (done before S3.5, which needs it) | done |
 | S3.8 Verification | Bayes update with a confusion matrix, replanning, user override | to do |
 | S3.9 Certified loop | Learn-then-Test over (lambda, t, tau_v) by replaying calibration needs | to do |
 | S3.10 API | FastAPI `/v1/need`, `/v1/verify`, `/healthz` on the stub backend; OpenAPI in `schemas/` | to do |
