@@ -9,6 +9,7 @@
   "tracking_losses": 2,
   "longest_loss_s": 1.8,
   "images": 9004,
+  "skipped_images": 0,
   "depth_frames": 9000,
   "imu_samples": 1080000,
   "imu_rates": {

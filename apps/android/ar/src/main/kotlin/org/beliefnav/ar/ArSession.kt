@@ -1,14 +1,21 @@
 package org.beliefnav.ar
 
 import android.content.Context
+import android.net.Uri
 import com.google.ar.core.CameraConfig
 import com.google.ar.core.CameraConfigFilter
 import com.google.ar.core.Config
+import com.google.ar.core.Frame
+import com.google.ar.core.RecordingConfig
+import com.google.ar.core.RecordingStatus
 import com.google.ar.core.Session
+import com.google.ar.core.Track
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
 import java.util.EnumSet
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
@@ -58,9 +65,43 @@ class ArSession(
 
     val selectedMode: CameraMode? get() = selected?.let { modes[it] }
 
+    /** Called on the GL thread for every new camera frame, with its ring record. */
+    @Volatile
+    var frameListener: ((Frame, FrameRecord) -> Unit)? = null
+
     /** The renderer for a GLSurfaceView; [rotation] gives the display rotation (Surface.ROTATION_*). */
     fun renderer(rotation: () -> Int): ArRenderer =
-        ArRenderer(session, cfg, stats, ring, selectedMode?.texture, rotation) { hudState.value = it }.also { renderer = it }
+        ArRenderer(
+            session,
+            cfg,
+            stats,
+            ring,
+            selectedMode?.texture,
+            rotation,
+            { f, r -> frameListener?.invoke(f, r) },
+        ) { hudState.value = it }.also { renderer = it }
+
+    /**
+     * Starts an ARCore MP4 recording into [file] with one custom data track
+     * (docs/08 §3, test T9); [Frame.recordTrackData] fills it frame by frame.
+     */
+    fun startRecording(
+        file: File,
+        trackId: UUID,
+        mimeType: String,
+    ) {
+        val track = Track(session).setId(trackId).setMimeType(mimeType)
+        val rc =
+            RecordingConfig(session)
+                .setMp4DatasetUri(Uri.fromFile(file))
+                .setAutoStopOnPause(true)
+                .addTrack(track)
+        session.startRecording(rc)
+    }
+
+    fun stopRecording() = session.stopRecording()
+
+    val recording: Boolean get() = session.recordingStatus == RecordingStatus.OK
 
     /** Starts test T2; [onReport] runs on the frame worker. False when a test is already running. */
     fun startCaptureTest(

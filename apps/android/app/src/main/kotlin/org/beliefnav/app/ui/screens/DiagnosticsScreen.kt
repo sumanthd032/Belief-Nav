@@ -3,9 +3,7 @@ package org.beliefnav.app.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.opengl.GLSurfaceView
 import android.os.Build
-import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +19,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,11 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,7 +74,7 @@ private fun hasCamera(context: Context) =
 @Composable
 private fun ArPanel() {
     val context = LocalContext.current
-    val opened = remember { runCatching { ArSession(context) } }
+    val opened = rememberArSession()
     val ar = opened.getOrNull()
     if (ar == null) {
         val reason =
@@ -94,52 +87,11 @@ private fun ArPanel() {
         return
     }
     var problem by remember { mutableStateOf<String?>(null) }
-    val view =
-        remember {
-            GLSurfaceView(context).apply {
-                preserveEGLContextOnPause = true
-                setEGLContextClientVersion(GLES_VERSION)
-                setEGLConfigChooser(8, 8, 8, 8, DEPTH_BITS, 0)
-                setRenderer(ar.renderer { display?.rotation ?: Surface.ROTATION_0 })
-                renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                // The phone is held up while the session runs.
-                keepScreenOn = true
-            }
-        }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
-        // The GL thread stops before the session pauses, so update() never
-        // runs on a paused or closed session.
-        val observer =
-            LifecycleEventObserver { _, event ->
-                when (event) {
-                    Lifecycle.Event.ON_RESUME -> {
-                        runCatching { ar.resume() }
-                            .onSuccess { view.onResume() }
-                            .onFailure { problem = it.javaClass.simpleName }
-                    }
-
-                    Lifecycle.Event.ON_PAUSE -> {
-                        view.onPause()
-                        ar.pause()
-                    }
-
-                    else -> {}
-                }
-            }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            view.onPause()
-            ar.pause()
-            ar.close()
-        }
-    }
     val hud by ar.hud.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize()) {
-        AndroidView({ view }, Modifier.fillMaxSize())
+        ArCameraView(ar, Modifier.fillMaxSize(), onProblem = { problem = it })
         val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
         Surface(Modifier.align(Alignment.TopStart).padding(Spacing.m), color = panel, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -208,8 +160,6 @@ private fun write(
 }
 
 private const val TRACKING = "TRACKING"
-private const val GLES_VERSION = 3
-private const val DEPTH_BITS = 16
 private const val PANEL_ALPHA = 0.85f
 private const val REPORT_DIR = "reports"
 private const val STAMP = "yyyyMMdd-HHmmss"

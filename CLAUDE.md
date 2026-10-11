@@ -89,6 +89,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Device accessibility tests (phone on USB and unlocked): `cd apps/android && ./gradlew :app:connectedDebugAndroidTest`; add `-Pandroid.testInstrumentationRunnerArguments.shots=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` to save screenshots to `/sdcard/Android/data/org.beliefnav.app/files/a11y-shots`
 - Device timing tests (T2, T10) use the benchmark build (release speed, debug key): `cd apps/android && ./gradlew :app:assembleBenchmark`, then `adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`; run them from Developer, Diagnostics
 - Copy the app's diagnostics reports (JSON, no images) to `$BELIEFNAV_DATA/device/<model>/`: `tools/pull-device-reports.sh`
+- Copy capture sessions from the phone to `$BELIEFNAV_DATA/sessions/`: `tools/pull-sessions.sh` (all) or `tools/pull-sessions.sh session_<id>`
 
 ## Project memory
 Lasting facts about the project, the team and the machines live **in this repository** (`HANDOFF.md`, `DECISIONS.md`, this file), not in a machine's local Claude memory, so every teammate and machine sees them. Update and commit them when something lasting changes.

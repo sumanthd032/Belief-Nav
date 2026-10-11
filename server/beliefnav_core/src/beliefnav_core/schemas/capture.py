@@ -197,6 +197,9 @@ class CaptureSummary(Schema):
     tracking_losses: Count
     longest_loss_s: NonNegative
     images: Count
+    skipped_images: Annotated[
+        Count, Field(description="Images not saved because the encoder was behind")
+    ]
     depth_frames: Count
     imu_samples: Count
     imu_rates: ImuRates

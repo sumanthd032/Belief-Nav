@@ -41,4 +41,5 @@ val hasAndroidSdk =
 if (hasAndroidSdk) {
     include(":app")
     include(":ar")
+    include(":capture")
 }

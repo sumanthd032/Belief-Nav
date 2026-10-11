@@ -85,6 +85,12 @@
       "title": "Images",
       "type": "integer"
     },
+    "skipped_images": {
+      "description": "Images not saved because the encoder was behind",
+      "minimum": 0,
+      "title": "Skipped Images",
+      "type": "integer"
+    },
     "depth_frames": {
       "minimum": 0,
       "title": "Depth Frames",
@@ -137,6 +143,7 @@
     "tracking_losses",
     "longest_loss_s",
     "images",
+    "skipped_images",
     "depth_frames",
     "imu_samples",
     "imu_rates",

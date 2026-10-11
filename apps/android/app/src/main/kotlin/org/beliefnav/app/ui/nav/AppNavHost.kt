@@ -21,6 +21,7 @@ import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.app.ui.AppViewModel
 import org.beliefnav.app.ui.screens.AboutScreen
+import org.beliefnav.app.ui.screens.CaptureScreen
 import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.DiagnosticsScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
@@ -164,7 +165,7 @@ fun AppNavHost(
             )
         }
         composable<StateGallery> { StateGallery(vm.cfg, !settings.lowVision, back) }
-        composable<Capture> { PlaceholderScreen(stringResource(R.string.title_capture), back, emptyList()) }
+        composable<Capture> { CaptureScreen(back) }
         composable<Study> { PlaceholderScreen(stringResource(R.string.title_study), back, emptyList()) }
         composable<Diagnostics> { DiagnosticsScreen(back) }
     }

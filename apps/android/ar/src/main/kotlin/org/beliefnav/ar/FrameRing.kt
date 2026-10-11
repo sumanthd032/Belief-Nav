@@ -10,7 +10,13 @@ data class FrameRecord(
     val tracking: Boolean,
     val image: Intrinsics,
     val texture: Intrinsics,
-)
+    /** ARCore TrackingFailureReason name (NONE while tracking). */
+    val failure: String = NO_FAILURE,
+) {
+    companion object {
+        const val NO_FAILURE = "NONE"
+    }
+}
 
 /**
  * The last few seconds of frame records. A query image is paired with the

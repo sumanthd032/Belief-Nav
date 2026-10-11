@@ -1,0 +1,386 @@
+package org.beliefnav.app.ui.screens
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.wifi.WifiManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.beliefnav.app.R
+import org.beliefnav.app.ui.theme.LocalDimens
+import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.ar.ArConfig
+import org.beliefnav.ar.ArSession
+import org.beliefnav.capture.CaptureRecorder
+import org.beliefnav.capture.CaptureSettings
+import org.beliefnav.capture.SessionPlan
+import org.beliefnav.contracts.capture.AnnotationKind
+import org.beliefnav.contracts.capture.CapturePath
+import org.beliefnav.contracts.capture.CaptureSummary
+import org.beliefnav.contracts.capture.SessionKind
+import java.io.File
+import java.util.Locale
+
+/** Capture mode (UX.md 5.8, docs/08 2 and 3): set up, record a mapping session, read its summary. */
+@Composable
+fun CaptureScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val appVersion =
+        remember {
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .versionName
+                .orEmpty()
+        }
+    var plan by remember { mutableStateOf<Pair<SessionPlan, CaptureSettings>?>(null) }
+    var summary by remember { mutableStateOf<Pair<CaptureSummary, String>?>(null) }
+    ScreenScaffold(stringResource(R.string.title_capture), onBack) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val done = summary
+            val p = plan
+            when {
+                done != null -> SummaryPanel(done.first, done.second, onBack)
+                p != null -> RecordingPanel(p.first, p.second) { s, dir -> summary = s to dir }
+                else -> SetupPanel(appVersion) { sp, settings -> plan = sp to settings }
+            }
+        }
+    }
+}
+
+private fun granted(
+    context: Context,
+    permission: String,
+) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+@Composable
+private fun SetupPanel(
+    appVersion: String,
+    onStart: (SessionPlan, CaptureSettings) -> Unit,
+) {
+    val context = LocalContext.current
+    var camera by remember { mutableStateOf(granted(context, Manifest.permission.CAMERA)) }
+    var location by remember { mutableStateOf(granted(context, Manifest.permission.ACCESS_FINE_LOCATION)) }
+    val ask =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            camera = granted(context, Manifest.permission.CAMERA)
+            location = granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    var building by remember { mutableStateOf(DEFAULT_BUILDING) }
+    var kind by remember { mutableStateOf(SessionKind.MAPPING) }
+    var floor by remember { mutableIntStateOf(DEFAULT_FLOOR) }
+    var path by remember { mutableStateOf(CapturePath.JPEG) }
+    var depth by remember { mutableStateOf(true) }
+    var operator by remember { mutableStateOf("") }
+    val throttled = remember { context.getSystemService(WifiManager::class.java)?.isScanThrottleEnabled ?: true }
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        OutlinedTextField(
+            building,
+            { building = it.trim() },
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.cap_building)) },
+        )
+        Text(stringResource(R.string.cap_kind), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            for (k in SessionKind.entries) {
+                FilterChip(kind == k, { kind = k }, { Text(kindText(k)) }, target)
+            }
+        }
+        Text(stringResource(R.string.cap_start_floor), style = MaterialTheme.typography.titleSmall)
+        FloorStepper(floor) { floor = it }
+        Text(stringResource(R.string.cap_path), style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            FilterChip(path == CapturePath.JPEG, { path = CapturePath.JPEG }, { Text(stringResource(R.string.cap_path_jpeg)) }, target)
+            FilterChip(
+                path == CapturePath.RECORDING,
+                { path = CapturePath.RECORDING },
+                { Text(stringResource(R.string.cap_path_recording)) },
+                target,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.cap_depth), Modifier.weight(1f))
+            Switch(depth, { depth = it })
+        }
+        OutlinedTextField(operator, {
+            operator = it.take(OPERATOR_CHARS)
+        }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.cap_operator)) })
+        if (throttled) Text(stringResource(R.string.cap_throttled), color = MaterialTheme.colorScheme.error)
+        if (!location) Text(stringResource(R.string.cap_no_location), color = MaterialTheme.colorScheme.error)
+        if (!camera || !location) {
+            OutlinedButton(
+                {
+                    ask.launch(
+                        arrayOf(
+                            Manifest.permission.CAMERA,
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                        ),
+                    )
+                },
+                target.fillMaxWidth(),
+            ) { Text(stringResource(R.string.cap_allow)) }
+        }
+        Button(
+            {
+                onStart(
+                    SessionPlan(kind, building, floor, operator.ifBlank { null }, appVersion),
+                    CaptureSettings(path = path, depth = depth),
+                )
+            },
+            target.fillMaxWidth(),
+            enabled = camera && building.isNotBlank(),
+        ) { Text(stringResource(R.string.cap_start)) }
+    }
+}
+
+@Composable
+private fun kindText(k: SessionKind): String =
+    stringResource(
+        when (k) {
+            SessionKind.MAPPING -> R.string.cap_kind_mapping
+            SessionKind.HELD_OUT -> R.string.cap_kind_held_out
+            SessionKind.STAIR_BRIDGE -> R.string.cap_kind_stairs
+            SessionKind.LIFT_LOBBY -> R.string.cap_kind_lift
+            SessionKind.TEST -> R.string.cap_kind_test
+        },
+    )
+
+@Composable
+private fun FloorStepper(
+    floor: Int,
+    onChange: (Int) -> Unit,
+) {
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinedButton({ onChange(floor - 1) }, target) { Text(stringResource(R.string.cap_floor_down)) }
+        Text(stringResource(R.string.cap_floor, floor), style = MaterialTheme.typography.titleMedium)
+        OutlinedButton({ onChange(floor + 1) }, target) { Text(stringResource(R.string.cap_floor_up)) }
+    }
+}
+
+@Composable
+private fun RecordingPanel(
+    plan: SessionPlan,
+    settings: CaptureSettings,
+    onDone: (CaptureSummary, String) -> Unit,
+) {
+    val context = LocalContext.current
+    val opened = rememberArSession(ArConfig(depth = settings.depth))
+    val ar = opened.getOrNull()
+    if (ar == null) {
+        Text(
+            stringResource(
+                R.string.diag_ar_unavailable,
+                opened
+                    .exceptionOrNull()
+                    ?.javaClass
+                    ?.simpleName
+                    .orEmpty(),
+            ),
+            Modifier.padding(Spacing.l),
+        )
+        return
+    }
+    var recorder by remember { mutableStateOf<CaptureRecorder?>(null) }
+    var resumed by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val root = remember { File(context.getExternalFilesDir(null), SESSIONS_DIR) }
+
+    fun finish() {
+        val r = recorder ?: return
+        if (stopping) return
+        stopping = true
+        scope.launch {
+            val s = withContext(Dispatchers.IO) { r.stop() }
+            onDone(s, r.writer.dir.absolutePath)
+        }
+    }
+    LaunchedEffect(resumed) {
+        if (resumed && recorder == null) {
+            recorder =
+                runCatching { CaptureRecorder(context, ar, settings, plan, root).also { it.start() } }
+                    .onFailure { problem = it.javaClass.simpleName + ": " + it.message.orEmpty() }
+                    .getOrNull()
+        }
+    }
+    BackHandler { finish() }
+    Box(Modifier.fillMaxSize()) {
+        ArCameraView(
+            ar,
+            Modifier.fillMaxSize(),
+            onResumed = { resumed = true },
+            // Leaving the app ends the session: ARCore stops when it pauses.
+            onPause = {
+                recorder?.takeIf { !stopping }?.let {
+                    stopping = true
+                    onDone(it.stop(), it.writer.dir.absolutePath)
+                }
+            },
+            onProblem = { problem = it },
+        )
+        recorder?.let { r -> RecordingControls(r, ar, stopping, problem) { finish() } }
+            ?: Text(problem ?: stringResource(R.string.cap_starting), Modifier.align(Alignment.Center).padding(Spacing.l))
+    }
+}
+
+@Composable
+private fun RecordingControls(
+    r: CaptureRecorder,
+    ar: ArSession,
+    stopping: Boolean,
+    problem: String?,
+    onStop: () -> Unit,
+) {
+    val status by r.status.collectAsStateWithLifecycle()
+    val hud by ar.hud.collectAsStateWithLifecycle()
+    var floor by remember { mutableIntStateOf(status.floor) }
+    var poi by remember { mutableStateOf(false) }
+    val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
+        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    if (status.waiting) {
+                        stringResource(R.string.cap_waiting)
+                    } else {
+                        stringResource(R.string.cap_status_time, minutes(status.elapsedS), status.floor)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(stringResource(R.string.cap_status_counts, status.frames, status.images, status.wifiScans))
+                Text(
+                    if (hud.tracking ==
+                        TRACKING
+                    ) {
+                        stringResource(R.string.diag_tracking)
+                    } else {
+                        stringResource(R.string.diag_not_tracking, hud.tracking, hud.failure.orEmpty())
+                    },
+                )
+                if (r.wifiThrottled) Text(stringResource(R.string.cap_throttled_short), color = MaterialTheme.colorScheme.error)
+                problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        }
+        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    FloorStepper(floor) { floor = it }
+                    Button({ r.annotate(AnnotationKind.FLOOR, floor = floor) }, target) { Text(stringResource(R.string.cap_set_floor)) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    OutlinedButton({ r.annotate(AnnotationKind.LIFT_DOOR) }, target) { Text(stringResource(R.string.cap_lift_door)) }
+                    OutlinedButton({ r.annotate(AnnotationKind.STAIRS_START) }, target) { Text(stringResource(R.string.cap_stairs_start)) }
+                    OutlinedButton({ r.annotate(AnnotationKind.STAIRS_END) }, target) { Text(stringResource(R.string.cap_stairs_end)) }
+                    OutlinedButton({ r.annotate(AnnotationKind.ENTRANCE) }, target) { Text(stringResource(R.string.cap_entrance)) }
+                    OutlinedButton({ poi = true }, target) { Text(stringResource(R.string.cap_poi)) }
+                }
+                Button(onStop, target.fillMaxWidth(), enabled = !stopping) {
+                    Text(stringResource(if (stopping) R.string.cap_stopping else R.string.cap_stop))
+                }
+            }
+        }
+    }
+    if (poi) {
+        var note by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { poi = false },
+            confirmButton = {
+                TextButton({
+                    r.annotate(AnnotationKind.POI, note = note)
+                    poi = false
+                }) { Text(stringResource(R.string.cap_poi_save)) }
+            },
+            dismissButton = { TextButton({ poi = false }) { Text(stringResource(R.string.action_close)) } },
+            title = { Text(stringResource(R.string.cap_poi)) },
+            text = { OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.cap_poi_note)) }) },
+        )
+    }
+}
+
+@Composable
+private fun SummaryPanel(
+    s: CaptureSummary,
+    dir: String,
+    onBack: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        val ok = s.monotonic && s.droppedFrames == 0 && s.skippedImages == 0
+        Text(stringResource(if (ok) R.string.cap_sum_ok else R.string.cap_sum_check), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.cap_sum_time, minutes(s.durationS), s.frames, s.droppedFrames, s.maxGapMs))
+        Text(stringResource(R.string.cap_sum_tracking, s.trackingShare * PERCENT, s.trackingLosses, s.longestLossS))
+        Text(stringResource(R.string.cap_sum_media, s.images, s.skippedImages, s.depthFrames))
+        Text(stringResource(R.string.cap_sum_imu, s.imuRates.accelHz, s.imuRates.gyroHz, s.imuRates.magHz))
+        Text(stringResource(R.string.cap_sum_other, s.wifiScans, s.annotations, s.floors.joinToString(", "), s.clockSamples))
+        Text(stringResource(R.string.cap_sum_monotonic, stringResource(if (s.monotonic) R.string.cap_yes else R.string.cap_no)))
+        Text(stringResource(R.string.cap_sum_size, s.bytes / BYTES_PER_MB))
+        Text(stringResource(R.string.diag_saved, dir))
+        Button(onBack, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) { Text(stringResource(R.string.cap_done)) }
+    }
+}
+
+private fun minutes(s: Double): String =
+    String.format(
+        Locale.ROOT,
+        "%d:%02d",
+        s.toInt() / SECONDS_PER_MINUTE,
+        s.toInt() % SECONDS_PER_MINUTE,
+    )
+
+private const val DEFAULT_BUILDING = "bmsce_pj"
+private const val DEFAULT_FLOOR = 4
+private const val OPERATOR_CHARS = 8
+private const val SESSIONS_DIR = "sessions"
+private const val TRACKING = "TRACKING"
+private const val PANEL_ALPHA = 0.85f
+private const val PERCENT = 100.0
+private const val BYTES_PER_MB = 1L shl 20
+private const val SECONDS_PER_MINUTE = 60

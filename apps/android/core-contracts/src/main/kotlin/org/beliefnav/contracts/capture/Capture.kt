@@ -141,6 +141,8 @@ data class CaptureSummary(
     @SerialName("tracking_losses") val trackingLosses: Int,
     @SerialName("longest_loss_s") val longestLossS: Double,
     val images: Int,
+    /** Images not saved because the encoder was behind. */
+    @SerialName("skipped_images") val skippedImages: Int,
     @SerialName("depth_frames") val depthFrames: Int,
     @SerialName("imu_samples") val imuSamples: Long,
     @SerialName("imu_rates") val imuRates: ImuRates,

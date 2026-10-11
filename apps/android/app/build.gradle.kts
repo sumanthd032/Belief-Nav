@@ -91,6 +91,8 @@ dependencies {
     implementation(project(":decision"))
     // ARCore session, camera background and capability report (S4.5).
     implementation(project(":ar"))
+    // Capture mode: the mapping-session recorder (S4.7).
+    implementation(project(":capture"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

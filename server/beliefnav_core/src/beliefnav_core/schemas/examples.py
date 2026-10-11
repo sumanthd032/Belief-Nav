@@ -547,6 +547,7 @@ def _capture_summary() -> capture.CaptureSummary:
         tracking_losses=2,
         longest_loss_s=1.8,
         images=9_004,
+        skipped_images=0,
         depth_frames=9_000,
         imu_samples=1_080_000,
         imu_rates=capture.ImuRates(accel_hz=200.0, gyro_hz=200.0, mag_hz=100.0),

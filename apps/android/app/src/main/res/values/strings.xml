@@ -228,7 +228,7 @@
     <string name="about_licences">Built with Jetpack Compose, AndroidX and Kotlin (Apache 2.0). The full list is in THIRD_PARTY.md.</string>
     <string name="about_arcore">This app runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy.</string>
     <string name="about_dev_unlocked">Developer menu unlocked</string>
-    <string name="dev_note">Capture and study modes are built later in Step 4.</string>
+    <string name="dev_note">Study mode is built later in Step 4.</string>
 
     <string name="placeholder_note">This screen is filled in during Step 4.</string>
 
@@ -253,4 +253,53 @@
     <string name="diag_saved">Saved to %1$s</string>
     <string name="diag_run_t2">Run capture test (T2)</string>
     <string name="diag_test_running">Capture test: %1$s</string>
+
+    <!-- Capture mode (operators, S4.7) -->
+    <string name="cap_building">Building ID</string>
+    <string name="cap_kind">Session type</string>
+    <string name="cap_kind_mapping">Mapping (S1)</string>
+    <string name="cap_kind_held_out">Held out (S2)</string>
+    <string name="cap_kind_stairs">Stair bridge</string>
+    <string name="cap_kind_lift">Lift lobby</string>
+    <string name="cap_kind_test">Test</string>
+    <string name="cap_start_floor">Floor at the start</string>
+    <string name="cap_floor">Floor %1$d</string>
+    <string name="cap_floor_down">Down</string>
+    <string name="cap_floor_up">Up</string>
+    <string name="cap_path">What to record</string>
+    <string name="cap_path_jpeg">JPEG frames</string>
+    <string name="cap_path_recording">ARCore recording (MP4)</string>
+    <string name="cap_depth">Depth images</string>
+    <string name="cap_operator">Operator initials (optional)</string>
+    <string name="cap_throttled">Wi-Fi scan throttling is on. Turn it off in Developer options for dense Wi-Fi fingerprints.</string>
+    <string name="cap_throttled_short">Wi-Fi scans are throttled</string>
+    <string name="cap_no_location">Without location access the session has no Wi-Fi scans.</string>
+    <string name="cap_allow">Allow camera and location</string>
+    <string name="cap_start">Start recording</string>
+    <string name="cap_starting">Starting the camera</string>
+    <string name="cap_waiting">Waiting for tracking. Move the phone slowly.</string>
+    <string name="cap_status_time">Recorded %1$s. Floor %2$d.</string>
+    <string name="cap_status_counts">Frames: %1$d. Images: %2$d. Wi-Fi scans: %3$d.</string>
+    <string name="cap_set_floor">Set floor</string>
+    <string name="cap_lift_door">Lift door</string>
+    <string name="cap_stairs_start">Stairs start</string>
+    <string name="cap_stairs_end">Stairs end</string>
+    <string name="cap_entrance">Entrance</string>
+    <string name="cap_poi">Point of interest</string>
+    <string name="cap_poi_note">What is here (optional)</string>
+    <string name="cap_poi_save">Save</string>
+    <string name="cap_stop">Stop and save</string>
+    <string name="cap_stopping">Saving</string>
+    <string name="cap_sum_ok">Session saved</string>
+    <string name="cap_sum_check">Session saved: check the numbers below</string>
+    <string name="cap_sum_time">Length: %1$s. Frames: %2$d. Dropped: %3$d. Longest gap: %4$.0f&#160;ms.</string>
+    <string name="cap_sum_tracking">Tracking: %1$.1f%% of frames. Losses: %2$d. Longest: %3$.1f&#160;s.</string>
+    <string name="cap_sum_media">Images: %1$d. Skipped: %2$d. Depth frames: %3$d.</string>
+    <string name="cap_sum_imu">IMU rates: accelerometer %1$.0f&#160;Hz, gyroscope %2$.0f&#160;Hz, magnetometer %3$.0f&#160;Hz.</string>
+    <string name="cap_sum_other">Wi-Fi scans: %1$d. Taps: %2$d. Floors: %3$s. Clock samples: %4$d.</string>
+    <string name="cap_sum_monotonic">Timestamps always increase: %1$s</string>
+    <string name="cap_yes">yes</string>
+    <string name="cap_no">no</string>
+    <string name="cap_sum_size">Size on the phone: %1$d&#160;MB</string>
+    <string name="cap_done">Done</string>
 </resources>

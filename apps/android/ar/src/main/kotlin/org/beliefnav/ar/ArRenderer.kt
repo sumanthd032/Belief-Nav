@@ -5,6 +5,7 @@ import android.opengl.GLSurfaceView
 import android.os.SystemClock
 import com.google.ar.core.Camera
 import com.google.ar.core.CameraIntrinsics
+import com.google.ar.core.Frame
 import com.google.ar.core.Pose
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
@@ -31,6 +32,7 @@ class ArRenderer internal constructor(
     private val ring: FrameRing,
     private val textureSize: Size?,
     private val rotation: () -> Int,
+    private val onFrame: (Frame, FrameRecord) -> Unit,
     private val onHud: (HudState) -> Unit,
 ) : GLSurfaceView.Renderer {
     private val background = CameraBackground()
@@ -94,8 +96,11 @@ class ArRenderer internal constructor(
         if (frame.timestamp != 0L) {
             stats.add(frame.timestamp, end - start, end, SystemClock.elapsedRealtimeNanos(), tracking)
             val pair = IntrinsicsPair(camera.imageIntrinsics.toData(), camera.textureIntrinsics.toData())
-            ring.push(FrameRecord(frame.timestamp, camera.pose.toSe3(), tracking, pair.image, pair.texture))
+            val record =
+                FrameRecord(frame.timestamp, camera.pose.toSe3(), tracking, pair.image, pair.texture, camera.trackingFailureReason.name)
+            ring.push(record)
             if (tracking && intrinsics == null) intrinsics = pair
+            onFrame(frame, record)
         }
         test?.let { t ->
             if (readback.created) t.onFrame(frame, readback)
