@@ -219,10 +219,9 @@ class NeedResponse(Schema):
 
     @model_validator(mode="after")
     def _fields_match_status(self) -> NeedResponse:
-        if self.status is NeedStatus.OK and (
-            self.conformal is None or self.plan is None
-        ):
-            raise ValueError("an OK response carries the conformal set and the plan")
+        # A named-place lookup is OK without a conformal set (docs/07 §5.3).
+        if self.status is NeedStatus.OK and self.plan is None:
+            raise ValueError("an OK response carries the plan")
         if self.status is NeedStatus.CLARIFY and not self.clarifying_question:
             raise ValueError("a CLARIFY response carries a question")
         return self

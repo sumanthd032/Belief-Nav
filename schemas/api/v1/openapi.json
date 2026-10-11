@@ -1,0 +1,635 @@
+{
+  "components": {
+    "schemas": {
+      "BeliefPlace": {
+        "additionalProperties": false,
+        "description": "One belief component as the need service sees it: place and weight.",
+        "properties": {
+          "floor": {
+            "title": "Floor",
+            "type": "integer"
+          },
+          "place_node": {
+            "minLength": 1,
+            "title": "Place Node",
+            "type": "string"
+          },
+          "weight": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "place_node",
+          "floor",
+          "weight"
+        ],
+        "title": "BeliefPlace",
+        "type": "object"
+      },
+      "Body_verify_v1_verify_post": {
+        "properties": {
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "description": "JPEG frame",
+            "title": "Image",
+            "type": "string"
+          },
+          "meta": {
+            "description": "VerifyMeta as JSON",
+            "title": "Meta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "meta",
+          "image"
+        ],
+        "title": "Body_verify_v1_verify_post",
+        "type": "object"
+      },
+      "ConformalInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "need_class": {
+            "minLength": 1,
+            "title": "Need Class",
+            "type": "string"
+          },
+          "qhat": {
+            "title": "Qhat",
+            "type": "number"
+          },
+          "set": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Set",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alpha",
+          "qhat",
+          "set",
+          "need_class"
+        ],
+        "title": "ConformalInfo",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "map_versions": {
+            "additionalProperties": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            "description": "building id to version",
+            "title": "Map Versions",
+            "type": "object"
+          },
+          "model_hashes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Model Hashes",
+            "type": "object"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HealthStatus"
+          }
+        },
+        "required": [
+          "status",
+          "server_version",
+          "map_versions"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HealthStatus": {
+        "enum": [
+          "OK",
+          "DEGRADED"
+        ],
+        "title": "HealthStatus",
+        "type": "string"
+      },
+      "MapVersionConflict": {
+        "additionalProperties": false,
+        "description": "Body of an HTTP 409: the phone must download the current bundle.",
+        "properties": {
+          "current_map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Current Map Version",
+            "type": "string"
+          },
+          "error": {
+            "const": "map_version_mismatch",
+            "default": "map_version_mismatch",
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_map_version"
+        ],
+        "title": "MapVersionConflict",
+        "type": "object"
+      },
+      "NeedCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "a_avail": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "A Avail",
+            "type": "number"
+          },
+          "dist_m": {
+            "minimum": 0.0,
+            "title": "Dist M",
+            "type": "number"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "p_satisfy": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Satisfy",
+            "type": "number"
+          },
+          "s_semantic": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "S Semantic",
+            "type": "number"
+          },
+          "scene_node": {
+            "minLength": 1,
+            "title": "Scene Node",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scene_node",
+          "name",
+          "floor",
+          "s_semantic",
+          "a_avail",
+          "p_satisfy",
+          "explanation",
+          "dist_m"
+        ],
+        "title": "NeedCandidate",
+        "type": "object"
+      },
+      "NeedConstraints": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid_stairs": {
+            "default": false,
+            "title": "Avoid Stairs",
+            "type": "boolean"
+          },
+          "step_free": {
+            "default": false,
+            "title": "Step Free",
+            "type": "boolean"
+          }
+        },
+        "title": "NeedConstraints",
+        "type": "object"
+      },
+      "NeedPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_cost_m": {
+            "minimum": 0.0,
+            "title": "Expected Cost M",
+            "type": "number"
+          },
+          "fallback": {
+            "minLength": 1,
+            "title": "Fallback",
+            "type": "string"
+          },
+          "order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Order",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order",
+          "expected_cost_m",
+          "fallback"
+        ],
+        "title": "NeedPlan",
+        "type": "object"
+      },
+      "NeedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "default": 0.1,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "belief": {
+            "items": {
+              "$ref": "#/components/schemas/BeliefPlace"
+            },
+            "title": "Belief",
+            "type": "array"
+          },
+          "clarification_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Answer"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/NeedConstraints"
+          },
+          "lang": {
+            "default": "en",
+            "pattern": "^[a-z]{2}$",
+            "title": "Lang",
+            "type": "string"
+          },
+          "map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Map Version",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "session_id": {
+            "minLength": 1,
+            "title": "Session Id",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "time_local": {
+            "format": "date-time",
+            "title": "Time Local",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "session_id",
+          "map_version",
+          "text",
+          "time_local",
+          "belief"
+        ],
+        "title": "NeedRequest",
+        "type": "object"
+      },
+      "NeedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeedCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "clarifying_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarifying Question"
+          },
+          "conformal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConformalInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NeedStatus"
+          }
+        },
+        "required": [
+          "request_id",
+          "status"
+        ],
+        "title": "NeedResponse",
+        "type": "object"
+      },
+      "NeedStatus": {
+        "enum": [
+          "OK",
+          "CLARIFY",
+          "EMPTY"
+        ],
+        "title": "NeedStatus",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyAnswer": {
+        "enum": [
+          "YES",
+          "NO",
+          "UNSURE"
+        ],
+        "title": "VerifyAnswer",
+        "type": "string"
+      },
+      "VerifyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/VerifyAnswer"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "p_yes": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Yes",
+            "type": "number"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "p_yes",
+          "answer",
+          "evidence"
+        ],
+        "title": "VerifyResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Contracts 1.1.0; see docs/06 \u00a72.",
+    "title": "BeliefNav server",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Healthz"
+      }
+    },
+    "/v1/need": {
+      "post": {
+        "operationId": "need_v1_need_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVersionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Need"
+      }
+    },
+    "/v1/verify": {
+      "post": {
+        "operationId": "verify_v1_verify_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_verify_v1_verify_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVersionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify"
+      }
+    }
+  }
+}

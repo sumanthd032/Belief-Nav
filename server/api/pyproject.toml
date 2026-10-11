@@ -1,0 +1,19 @@
+[project]
+name = "beliefnav-api"
+version = "0.1.0"
+description = "BeliefNav server API (FastAPI): need, verify and health endpoints"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "beliefnav-core",
+    "beliefnav-need",
+    "fastapi==0.143.0",
+    "python-multipart==0.0.32",
+]
+
+[tool.uv.sources]
+beliefnav-core = { workspace = true }
+beliefnav-need = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13"]
+build-backend = "uv_build"

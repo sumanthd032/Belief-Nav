@@ -34,7 +34,7 @@ The machine-specific rows record what was installed on each machine when a step 
 
 ## Python (server workspace)
 
-The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, FastAPI, Uvicorn, vLLM in its own environment).
+The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, Uvicorn, vLLM in its own environment).
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
@@ -48,6 +48,9 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 | hypothesis (dev) | 6.168.5 | PyPI | Step 1 |
 | jsonschema (dev) | 4.26.0 | PyPI | Step 1 |
 | ruff (dev) | 0.17.0 | PyPI | Step 1 |
+| fastapi | 0.143.0 (with starlette 1.7.0, anyio 4.15.1, annotated-doc 0.0.5, opentelemetry-api 1.45.1) | PyPI | Step 3 |
+| python-multipart | 0.0.32 | PyPI | Step 3 |
+| httpx (dev, FastAPI test client) | 0.28.1 | PyPI | Step 3 |
 
 ## Kotlin and Android
 

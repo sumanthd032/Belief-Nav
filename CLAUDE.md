@@ -79,6 +79,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Logo: `uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py`
 - Python tests (from Step 1): `cd server && uv run pytest`
 - Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
+- Schemas and OpenAPI after a contract change: `cd server && uv run python -m beliefnav_core.schemas.export && uv run python -m beliefnav_api.openapi`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`
 - Replay runner: `cd apps/android && ./gradlew :replay:installDist`, then `replay/build/install/replay/bin/replay --bundle DIR --log FILE --out TRACE` (set `JAVA_HOME` to the Android Studio JBR)
 - Kotlin tests and ktlint together: `cd apps/android && ./gradlew check`; fix style with `./gradlew ktlintFormat`; stop the daemon afterwards with `./gradlew --stop`

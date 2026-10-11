@@ -30,6 +30,13 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | GitHub Actions: checkout, setup-python, setup-java | v7, v7, v6 | github.com/actions | MIT | tooling | Step 1 | CI only |
 | gradle/actions | v6 | github.com/gradle/actions | MIT | tooling | Step 1 | CI: wrapper validation and Gradle caching |
 | Eclipse Temurin JDK | 25 | adoptium.net | GPL-2.0-with-classpath-exception | tooling | Step 1 | CI build JDK |
+| FastAPI | 0.143.0 | github.com/fastapi/fastapi | MIT | server | Step 3 | `server/api`: HTTP endpoints and the OpenAPI document |
+| Starlette | 1.7.0 | github.com/encode/starlette | BSD-3-Clause | server | Step 3 | FastAPI's web layer |
+| AnyIO | 4.15.1 | github.com/agronholm/anyio | MIT | server | Step 3 | FastAPI dependency |
+| annotated-doc | 0.0.5 | PyPI | MIT | server | Step 3 | FastAPI dependency |
+| OpenTelemetry API | 1.45.1 | github.com/open-telemetry/opentelemetry-python | Apache-2.0 | server | Step 3 | FastAPI dependency (no exporter configured) |
+| python-multipart | 0.0.32 | github.com/Kludex/python-multipart | Apache-2.0 | server | Step 3 | Multipart uploads of `/v1/verify` |
+| HTTPX | 0.28.1 | github.com/encode/httpx | BSD-3-Clause | tooling | Step 3 | FastAPI test client in API contract tests |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):

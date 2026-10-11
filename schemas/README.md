@@ -10,7 +10,7 @@ The same command rewrites the example payloads in `fixtures/payloads/`. Python t
 
 | Folder | Contracts |
 |---|---|
-| `api/v1/` | `LocalizeMeta`, `LocalizeResponse`, `NeedRequest`, `NeedResponse`, `VerifyMeta`, `VerifyResponse`, `MapVersionConflict` (HTTP 409 body), `HealthResponse` |
+| `api/v1/` | `LocalizeMeta`, `LocalizeResponse`, `NeedRequest`, `NeedResponse`, `VerifyMeta`, `VerifyResponse`, `MapVersionConflict` (HTTP 409 body), `HealthResponse`; `openapi.json`, the OpenAPI document of the server (`uv run python -m beliefnav_api.openapi`) |
 | `belief/v1/` | `BeliefSummary` |
 | `map/v1/` | `NavGraph`, `SceneGraph`, `TextAnchorSet`, `ViewSignatureSet`, `FloorRaster`, `PublicPlaceSet`, `ClientCalibration`, `MapManifest`, `BundleManifest`, `WifiFingerprintSet` |
 | `eventlog/v1/` | `Event`, one line of a JSON-lines event log (16 event types, told apart by `type`, including the `decision` trace of the decision layer) |

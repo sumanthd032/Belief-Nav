@@ -3,7 +3,7 @@ name = "beliefnav-server"
 version = "0.1.0"
 description = "BeliefNav server workspace: shared core, simulation and (later) services"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval", "beliefnav-need"]
+dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval", "beliefnav-need", "beliefnav-api"]
 
 [dependency-groups]
 dev = [
@@ -11,24 +11,28 @@ dev = [
     "hypothesis==6.168.5",
     "jsonschema==4.26.0",
     "ruff==0.17.0",
+    "httpx==0.28.1",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["beliefnav_core", "sim", "eval", "need"]
+members = ["beliefnav_core", "sim", "eval", "need", "api"]
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }
 beliefnav-sim = { workspace = true }
 beliefnav-eval = { workspace = true }
 beliefnav-need = { workspace = true }
+beliefnav-api = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests", "need/tests"]
+testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests", "need/tests", "api/tests"]
 addopts = ["-ra", "--strict-markers"]
 markers = ["slow: statistical tests with many repeated draws"]
+# Starlette 1.7 announces a move of its test client to httpx2; httpx 0.28 still works.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [tool.ruff]
 target-version = "py312"
@@ -45,4 +49,4 @@ select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM"]
 "eval/src/beliefnav_eval/step*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval", "beliefnav_need"]
+known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval", "beliefnav_need", "beliefnav_api"]
