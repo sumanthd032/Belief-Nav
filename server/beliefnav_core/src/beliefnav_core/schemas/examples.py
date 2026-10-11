@@ -12,7 +12,7 @@ from uuid import UUID
 
 from beliefnav_core import frames as fr
 from beliefnav_core.config import PHONE_COMPONENTS
-from beliefnav_core.schemas import api, belief, capture, eventlog, maps
+from beliefnav_core.schemas import api, belief, capture, eventlog, maps, study
 from beliefnav_core.schemas.common import SCHEMA_VERSION, Schema
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -559,6 +559,31 @@ def _capture_summary() -> capture.CaptureSummary:
     )
 
 
+def _study_session(ended: bool) -> study.StudySession:
+    task = study.StudyTask(
+        task_id="T1-printer",
+        started_at=CREATED + timedelta(minutes=5),
+        t_start_ns=T0,
+        ended_at=CREATED + timedelta(minutes=9) if ended else None,
+        t_end_ns=T0 + 240_000_000_000 if ended else None,
+        outcome=study.TaskOutcome.COMPLETED if ended else None,
+    )
+    return study.StudySession(
+        schema_version=study.STUDY_SCHEMA_VERSION,
+        session_id="20261011T093000Z-SM-A566E",
+        participant_id="P-7K2Q",
+        condition=study.StudyCondition.FULL,
+        consent=study.Consent(
+            text_version="draft-0", given_at=CREATED + timedelta(minutes=2)
+        ),
+        device="SM-A566E",
+        app_version="0.1.0",
+        started_at=CREATED,
+        ended_at=CREATED + timedelta(minutes=30) if ended else None,
+        tasks=[task],
+    )
+
+
 EXAMPLES: dict[tuple[str, str, str], Schema] = {
     ("api", "LocalizeMeta", "full"): _localize_meta_full(),
     ("api", "LocalizeMeta", "minimal"): _localize_meta_minimal(),
@@ -617,6 +642,8 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         boot_ns=T0 + 376_183_000_000_000, mono_ns=T0
     ),
     ("capture", "CaptureSummary", "thirty_minutes"): _capture_summary(),
+    ("study", "StudySession", "running"): _study_session(ended=False),
+    ("study", "StudySession", "ended"): _study_session(ended=True),
     ("belief", "BeliefSummary", "ambiguous"): _belief_ambiguous(),
     ("belief", "BeliefSummary", "committed"): _belief_committed(),
     ("map", "NavGraph", "stairs"): _nav_graph(),

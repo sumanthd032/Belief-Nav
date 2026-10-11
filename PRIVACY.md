@@ -17,7 +17,7 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 | Part | Data | Stored? | Where, how long |
 |---|---|---|---|
 | App, user mode | Camera frames, ARCore poses, OCR text, Wi-Fi scan results (hashed BSSIDs), need text or speech (speech is recognised on the phone and never sent anywhere, D-0064) | No images. Anonymous counters only | Phone memory while running |
-| App, study mode | Event log (belief states, prompts, plans, actions, timings), optional ARCore recording, participant ID | Yes, with consent | Phone until exported, then the server's study folder until the study ends; pseudonymized |
+| App, study mode | Event log (belief states, prompts, plans, actions, timings), optional ARCore recording, participant code (random, such as P-7K2Q), locked condition, consent time and text version (`study.json`) | Yes, with consent; nothing is written before consent | Phone (`studies/` in the app folder) until exported, then the server's study folder until the study ends; pseudonymized |
 | App, capture mode | Images or MP4, poses, IMU, Wi-Fi (BSSIDs), depth, operator annotations | Yes | Phone, then laptop archive disk and server `$BELIEFNAV_DATA/sessions/`; deleted from the server after the map version is checked (`docs/11 §2.6`) |
 | Server, online API | Query JPEGs, OCR strings, need text, request metadata | Images: no (unless the request carries a study consent flag). Request log without images: yes | Server request log, rotated after 90 days unless part of an experiment |
 | Server, map store | Keyframes, features, 3D points, text anchors, place graph | Yes | `$BELIEFNAV_DATA/maps/`, current and previous versions |

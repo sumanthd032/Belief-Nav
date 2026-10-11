@@ -27,10 +27,10 @@ import org.beliefnav.app.ui.screens.DiagnosticsScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
 import org.beliefnav.app.ui.screens.OnboardingScreen
-import org.beliefnav.app.ui.screens.PlaceholderScreen
 import org.beliefnav.app.ui.screens.ResultsScreen
 import org.beliefnav.app.ui.screens.SettingsContent
 import org.beliefnav.app.ui.screens.StateGallery
+import org.beliefnav.app.ui.screens.StudyScreen
 
 /** The app's navigation graph (UX.md section 4). */
 @Composable
@@ -166,7 +166,7 @@ fun AppNavHost(
         }
         composable<StateGallery> { StateGallery(vm.cfg, !settings.lowVision, back) }
         composable<Capture> { CaptureScreen(back) }
-        composable<Study> { PlaceholderScreen(stringResource(R.string.title_study), back, emptyList()) }
+        composable<Study> { StudyScreen(back) }
         composable<Diagnostics> { DiagnosticsScreen(back) }
     }
 }

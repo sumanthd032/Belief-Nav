@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:study:v1:StudySession",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "Consent": {
+      "additionalProperties": false,
+      "properties": {
+        "text_version": {
+          "minLength": 1,
+          "title": "Text Version",
+          "type": "string"
+        },
+        "given_at": {
+          "format": "date-time",
+          "title": "Given At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text_version",
+        "given_at"
+      ],
+      "title": "Consent",
+      "type": "object"
+    },
+    "StudyCondition": {
+      "description": "Locked by the experimenter; never shown to the participant.",
+      "enum": [
+        "BASELINE",
+        "AR_ONLY",
+        "FULL"
+      ],
+      "title": "StudyCondition",
+      "type": "string"
+    },
+    "StudyTask": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "t_start_ns": {
+          "title": "T Start Ns",
+          "type": "integer"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "t_end_ns": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T End Ns"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "task_id",
+        "started_at",
+        "t_start_ns"
+      ],
+      "title": "StudyTask",
+      "type": "object"
+    },
+    "TaskOutcome": {
+      "enum": [
+        "COMPLETED",
+        "GAVE_UP",
+        "STOPPED"
+      ],
+      "title": "TaskOutcome",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "participant_id": {
+      "pattern": "^P-[A-Z0-9]{4}$",
+      "title": "Participant Id",
+      "type": "string"
+    },
+    "condition": {
+      "$ref": "#/$defs/StudyCondition"
+    },
+    "consent": {
+      "$ref": "#/$defs/Consent"
+    },
+    "device": {
+      "title": "Device",
+      "type": "string"
+    },
+    "app_version": {
+      "title": "App Version",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/StudyTask"
+      },
+      "title": "Tasks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "participant_id",
+    "condition",
+    "consent",
+    "device",
+    "app_version",
+    "started_at",
+    "tasks"
+  ],
+  "title": "StudySession",
+  "type": "object"
+}

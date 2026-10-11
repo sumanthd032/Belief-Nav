@@ -16,11 +16,12 @@ from beliefnav_core.schemas import REGISTRY, SCHEMA_VERSION
 from beliefnav_core.schemas.capture import CAPTURE_SCHEMA_VERSION
 from beliefnav_core.schemas.eventlog import dump_event
 from beliefnav_core.schemas.examples import EVENT_LOG, EXAMPLES
+from beliefnav_core.schemas.study import STUDY_SCHEMA_VERSION
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 MAJOR = "v" + SCHEMA_VERSION.split(".")[0]
-# Families whose version is their own (see capture.py).
-FAMILY_VERSIONS = {"capture": CAPTURE_SCHEMA_VERSION}
+# Families whose version is their own (see capture.py and study.py).
+FAMILY_VERSIONS = {"capture": CAPTURE_SCHEMA_VERSION, "study": STUDY_SCHEMA_VERSION}
 
 
 def schema_document(family: str, name: str) -> dict[str, Any]:

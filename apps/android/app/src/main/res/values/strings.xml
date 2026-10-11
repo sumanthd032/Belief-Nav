@@ -228,9 +228,8 @@
     <string name="about_licences">Built with Jetpack Compose, AndroidX and Kotlin (Apache 2.0). The full list is in THIRD_PARTY.md.</string>
     <string name="about_arcore">This app runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy.</string>
     <string name="about_dev_unlocked">Developer menu unlocked</string>
-    <string name="dev_note">Study mode is built later in Step 4.</string>
+    <string name="dev_note">Study mode is a first version; Step 14 completes it.</string>
 
-    <string name="placeholder_note">This screen is filled in during Step 4.</string>
 
     <!-- Diagnostics (developer, S4.5) -->
     <string name="diag_camera_needed">Diagnostics runs ARCore on the camera. Camera images stay on this phone.</string>
@@ -302,4 +301,24 @@
     <string name="cap_no">no</string>
     <string name="cap_sum_size">Size on the phone: %1$d&#160;MB</string>
     <string name="cap_done">Done</string>
+
+    <!-- Study mode stub (experimenters, S4.9) -->
+    <string name="study_experimenter">For the experimenter</string>
+    <string name="study_code">Participant code: %1$s</string>
+    <string name="study_new_code">New code</string>
+    <string name="study_condition">Condition (the participant will not see it)</string>
+    <string name="study_cond_baseline">Baseline</string>
+    <string name="study_cond_ar">AR only</string>
+    <string name="study_cond_full">Full</string>
+    <string name="study_lock">Lock condition and hand over</string>
+    <string name="study_consent_title">Before we start</string>
+    <string name="study_consent_text">Draft text, replaced by the approved consent form before any study (Step 14). You will use a navigation app in this building. The app records what it does and when you tap, without your name. You can stop at any time without giving a reason.</string>
+    <string name="study_agree">I agree</string>
+    <string name="study_decline">I do not agree</string>
+    <string name="study_task">Task %1$d</string>
+    <string name="study_start_task">Start task</string>
+    <string name="study_task_done">Task done</string>
+    <string name="study_gave_up">Gave up</string>
+    <string name="study_end">End session (experimenter)</string>
+    <string name="study_saved">Study session saved</string>
 </resources>

@@ -41,6 +41,7 @@ from beliefnav_core.schemas.maps import (
     ViewSignatureSet,
     WifiFingerprintSet,
 )
+from beliefnav_core.schemas.study import StudySession
 
 REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
     "api": {
@@ -84,6 +85,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             CaptureSummary,
         )
     },
+    "study": {"StudySession": StudySession},
 }
 
 __all__ = ["REGISTRY", "SCHEMA_VERSION", "Schema"]

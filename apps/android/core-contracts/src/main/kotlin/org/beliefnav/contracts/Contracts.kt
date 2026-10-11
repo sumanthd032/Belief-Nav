@@ -27,6 +27,7 @@ import org.beliefnav.contracts.map.SceneGraph
 import org.beliefnav.contracts.map.TextAnchorSet
 import org.beliefnav.contracts.map.ViewSignatureSet
 import org.beliefnav.contracts.map.WifiFingerprintSet
+import org.beliefnav.contracts.study.StudySession
 
 /**
  * Every top-level contract by (family, model name), as in
@@ -61,5 +62,6 @@ object Contracts {
             ("capture" to "Annotation") to Annotation.serializer(),
             ("capture" to "ClockSample") to ClockSample.serializer(),
             ("capture" to "CaptureSummary") to CaptureSummary.serializer(),
+            ("study" to "StudySession") to StudySession.serializer(),
         )
 }

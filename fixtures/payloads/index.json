@@ -107,6 +107,16 @@
       "model": "CaptureSummary"
     },
     {
+      "file": "study/StudySession.running.json",
+      "family": "study",
+      "model": "StudySession"
+    },
+    {
+      "file": "study/StudySession.ended.json",
+      "family": "study",
+      "model": "StudySession"
+    },
+    {
       "file": "belief/BeliefSummary.ambiguous.json",
       "family": "belief",
       "model": "BeliefSummary"
