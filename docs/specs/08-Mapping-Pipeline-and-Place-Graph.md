@@ -42,7 +42,7 @@ The capture mode of the Android app records, per session:
 | CPU camera image | 5 fps (every 6th frame at 30 fps) **plus** every frame the operator marks | JPEG q=90 at the highest CPU-image resolution the A56 offers in an ARCore `CameraConfig`; enumerate configs on first launch, default ARCore CPU image is 640×480 | Named by ARCore timestamp (ns) |
 | Camera pose `T_{A←C_gl}` | every frame (30 Hz) | JSON lines, `frames.jsonl` (`CaptureFrame`, D-0069) | `Camera.getPose()`, tracking state, failure reason |
 | Intrinsics | every frame | fx, fy, cx, cy, width, height, in each `CaptureFrame` | `Camera.getImageIntrinsics()` and `getTextureIntrinsics()` |
-| Depth (ARCore Depth API) | 5 fps | 16-bit PNG + confidence | Used for object lifting (§6) |
+| Depth (ARCore Depth API) | 5 fps | 16-bit PNG + confidence | Used for object lifting (§6). Files are named by the frame that read them; the depth image's own time is `depth_t_ns` in that `CaptureFrame`, because ARCore depth can be older than the frame, and depth pairs with the pose of `depth_t_ns` |
 | IMU | 200 Hz | accel, gyro, magnetometer (SensorManager), CSV `imu.csv` | `SensorEvent.timestamp` uses `elapsedRealtimeNanos`; ARCore `Frame.getTimestamp()` has an undefined base, the boot clock on the A56 (T4, D-0071). **Log `(elapsedRealtimeNanos, nanoTime)` pairs** at start and every 60 s (`clock.jsonl`), and convert (docs/17 H1). The A56 delivers 250 Hz for accelerometer and gyroscope and 125 Hz for the magnetometer when asked for 200 Hz |
 | Wi-Fi scans | as fast as the OS allows (throttle disabled) | BSSID, SSID hash, RSSI, frequency, timestamp | Fingerprints for §3.4(b) in docs/07 |
 | Operator annotations | events | JSON lines | floor, lift, stairs, POI, voice-note file |

@@ -532,6 +532,8 @@ def _capture_frame(tracking: bool) -> capture.CaptureFrame:
         texture_intrinsics=IMAGE_K,
         image=f"{T0}.jpg" if tracking else None,
         depth=str(T0) if tracking else None,
+        # A depth image one camera frame older than the frame that read it.
+        depth_t_ns=T0 - 33_333_333 if tracking else None,
     )
 
 

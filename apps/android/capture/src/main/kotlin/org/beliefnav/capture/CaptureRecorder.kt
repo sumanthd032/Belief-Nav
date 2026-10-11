@@ -261,7 +261,8 @@ class CaptureRecorder(
                 imageIntrinsics = r.image.toContract(),
                 textureIntrinsics = r.texture.toContract(),
                 image = image,
-                depth = depth,
+                depth = depth?.first,
+                depthTNs = depth?.second,
             )
         // One JSON encoding serves the log and the recording's data track.
         val line = ContractJson.encodeToString(CaptureFrame.serializer(), f)
@@ -322,11 +323,15 @@ class CaptureRecorder(
         return name
     }
 
-    /** Smoothed depth (mm), raw depth and raw confidence as PNGs; returns the file stem. */
+    /**
+     * Smoothed depth (mm), raw depth and raw confidence as PNGs, named by the
+     * frame that read them; returns the file stem and the depth image's own
+     * time, which can be older than the frame (CLAUDE.md rule 2).
+     */
     private fun saveDepth(
         frame: Frame,
         tNs: Long,
-    ): String? {
+    ): Pair<String, Long>? {
         val smooth = acquire { frame.acquireDepthImage16Bits() }?.use { it.shorts() } ?: return null
         val raw = acquire { frame.acquireRawDepthImage16Bits() }?.use { it.shorts() }
         val conf = acquire { frame.acquireRawDepthConfidenceImage() }?.use { it.bytes8() }
@@ -336,7 +341,7 @@ class CaptureRecorder(
             conf?.let { writer.depth("${tNs}_conf.png", Png.gray8(it.width, it.height, it.values)) }
             summary.depth()
         }
-        return tNs.toString()
+        return tNs.toString() to smooth.timestampNs
     }
 
     /** Runs on the worker; dropped if the session stopped in between. */
@@ -359,6 +364,7 @@ class CaptureRecorder(
         val width: Int,
         val height: Int,
         val values: ShortArray,
+        val timestampNs: Long,
     )
 
     private class Bytes8(
@@ -374,7 +380,7 @@ class CaptureRecorder(
         for (y in 0 until height) {
             for (x in 0 until width) out[y * width + x] = buf.getShort(y * p.rowStride + x * p.pixelStride)
         }
-        return Shorts(width, height, out)
+        return Shorts(width, height, out, timestamp)
     }
 
     private fun Image.bytes8(): Bytes8 {

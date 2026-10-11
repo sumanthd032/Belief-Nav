@@ -11,7 +11,9 @@ A session is a folder ``session_<session_id>/`` holding:
 - ``recording.mp4``: the ARCore recording with the ``frames`` data track
   (recording path);
 - ``depth/<t_ns>.png`` (16-bit, millimetres), ``depth/<t_ns>_raw.png`` and
-  ``depth/<t_ns>_conf.png`` (8-bit confidence), when depth is on;
+  ``depth/<t_ns>_conf.png`` (8-bit confidence), when depth is on, named by
+  the frame that read them; the depth image's own time is the frame's
+  ``depth_t_ns``;
 - ``imu.csv``: ``sensor,t_boot_ns,x,y,z`` with sensor ``A`` (accelerometer,
   m/s^2), ``G`` (gyroscope, rad/s) or ``M`` (magnetometer, uT); times are
   ``SensorEvent.timestamp`` on the boot clock;
@@ -43,7 +45,7 @@ from beliefnav_core.schemas.common import (
 
 # Capture sessions are archived raw data, so their format has its own version,
 # separate from the API and map contracts (SCHEMA_VERSION).
-CAPTURE_SCHEMA_VERSION = "1.2.0"
+CAPTURE_SCHEMA_VERSION = "1.3.0"
 
 PositiveInt = Annotated[int, Field(gt=0)]
 Count = Annotated[int, Field(ge=0)]
@@ -132,6 +134,12 @@ class CaptureFrame(Schema):
     texture_intrinsics: Intrinsics
     image: str | None = Field(default=None, description="images/ file name")
     depth: str | None = Field(default=None, description="depth/ file name stem")
+    depth_t_ns: int | None = Field(
+        default=None,
+        description="Timestamp of the depth image itself. ARCore depth comes at "
+        "a lower rate than the camera and can be older than the frame that read "
+        "it, so depth pairs with the pose of this time (CLAUDE.md rule 2)",
+    )
 
 
 class WifiResult(Schema):

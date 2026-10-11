@@ -8,7 +8,7 @@ import org.beliefnav.contracts.api.Intrinsics
 // where the folder layout is described.
 
 /** Version of the capture contracts, separate from the API and map contracts. */
-const val CAPTURE_SCHEMA_VERSION: String = "1.2.0"
+const val CAPTURE_SCHEMA_VERSION: String = "1.3.0"
 
 @Serializable
 enum class SessionKind { MAPPING, HELD_OUT, STAIR_BRIDGE, LIFT_LOBBY, TEST }
@@ -83,6 +83,11 @@ data class CaptureFrame(
     val image: String? = null,
     /** File name stem in depth/. */
     val depth: String? = null,
+    /**
+     * Timestamp of the depth image itself: ARCore depth can be older than the
+     * frame that read it, so depth pairs with the pose of this time.
+     */
+    @SerialName("depth_t_ns") val depthTNs: Long? = null,
 )
 
 @Serializable
