@@ -42,7 +42,15 @@ class SessionWriter(
 
     fun summary(s: CaptureSummary) = File(dir, "summary.json").writeText(ContractJson.encodeToString(CaptureSummary.serializer(), s))
 
-    fun frame(f: CaptureFrame) = append(frames, CaptureFrame.serializer(), f)
+    fun frame(f: CaptureFrame) = frameLine(ContractJson.encodeToString(CaptureFrame.serializer(), f))
+
+    /** A frame already encoded as one JSON line. */
+    fun frameLine(json: String) =
+        synchronized(frames) {
+            if (closed) return
+            frames.write(json)
+            frames.write("\n")
+        }
 
     fun wifi(w: WifiScan) = append(wifi, WifiScan.serializer(), w)
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:beliefnav:schemas:capture:v1:CaptureSummary",
-  "x-schema-version": "1.1.0",
+  "x-schema-version": "1.2.0",
   "$defs": {
     "ImuRates": {
       "additionalProperties": false,
@@ -131,6 +131,19 @@
       "minimum": -1,
       "title": "Max Thermal Status",
       "type": "integer"
+    },
+    "gl_work_ms_p95": {
+      "default": 0.0,
+      "description": "The recorder's own work per frame on the GL thread",
+      "minimum": 0.0,
+      "title": "Gl Work Ms P95",
+      "type": "number"
+    },
+    "gl_work_ms_max": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Gl Work Ms Max",
+      "type": "number"
     },
     "bytes": {
       "minimum": 0,

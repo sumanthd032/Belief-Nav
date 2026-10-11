@@ -30,6 +30,7 @@ class SummaryBuilder(
     private var annotations = 0
     private var clocks = 0
     private var maxThermal = -1
+    private val glWorkNs = ArrayList<Long>()
     private val floors = linkedSetOf(startFloor)
     private val imu = mutableMapOf<Char, LongArray>()
 
@@ -92,6 +93,11 @@ class SummaryBuilder(
         clocks++
     }
 
+    /** Time the recorder spent on one frame on the GL thread. */
+    @Synchronized fun glWork(ns: Long) {
+        glWorkNs.add(ns)
+    }
+
     @Synchronized fun thermal(status: Int) {
         maxThermal = maxOf(maxThermal, status)
     }
@@ -134,6 +140,8 @@ class SummaryBuilder(
             floors = floors.toList(),
             clockSamples = clocks,
             maxThermalStatus = maxThermal,
+            glWorkMsP95 = glWorkNs.sorted().let { if (it.isEmpty()) 0.0 else it[((it.size - 1) * P95).toInt()] / NS_PER_MS },
+            glWorkMsMax = (glWorkNs.maxOrNull() ?: 0L) / NS_PER_MS,
             bytes = bytes,
         )
     }
@@ -148,5 +156,6 @@ class SummaryBuilder(
         const val NOT_LOST = Long.MIN_VALUE
         const val NS_PER_S = 1e9
         const val NS_PER_MS = 1e6
+        const val P95 = 0.95
     }
 }

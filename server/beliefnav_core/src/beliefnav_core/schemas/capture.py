@@ -43,7 +43,7 @@ from beliefnav_core.schemas.common import (
 
 # Capture sessions are archived raw data, so their format has its own version,
 # separate from the API and map contracts (SCHEMA_VERSION).
-CAPTURE_SCHEMA_VERSION = "1.1.0"
+CAPTURE_SCHEMA_VERSION = "1.2.0"
 
 PositiveInt = Annotated[int, Field(gt=0)]
 Count = Annotated[int, Field(ge=0)]
@@ -227,4 +227,8 @@ class CaptureSummary(Schema):
     floors: list[int]
     clock_samples: Count
     max_thermal_status: Annotated[int, Field(ge=-1)] = -1
+    gl_work_ms_p95: NonNegative = Field(
+        default=0.0, description="The recorder's own work per frame on the GL thread"
+    )
+    gl_work_ms_max: NonNegative = 0.0
     bytes: Count

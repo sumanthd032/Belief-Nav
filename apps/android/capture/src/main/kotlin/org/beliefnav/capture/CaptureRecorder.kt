@@ -228,8 +228,13 @@ class CaptureRecorder(
     ) {
         if (!running) {
             if (!armed || !r.tracking) return
+            // Starting the streams (the MP4 encoder above all) blocks this
+            // frame, so recording starts with the next one.
             begin()
+            lastNs = r.tNs
+            return
         }
+        val workStart = System.nanoTime()
         if (r.tNs == lastNs) return
         lastNs = r.tNs
         val pose = r.arFromCamGl.toRowMajor().toList()
@@ -258,11 +263,10 @@ class CaptureRecorder(
                 image = image,
                 depth = depth,
             )
-        writer.frame(f)
-        if (settings.path == CapturePath.RECORDING) {
-            val bytes = ContractJson.encodeToString(CaptureFrame.serializer(), f).toByteArray()
-            runCatching { frame.recordTrackData(trackId, ByteBuffer.wrap(bytes)) }
-        }
+        // One JSON encoding serves the log and the recording's data track.
+        val line = ContractJson.encodeToString(CaptureFrame.serializer(), f)
+        writer.frameLine(line)
+        if (settings.path == CapturePath.RECORDING) runCatching { frame.recordTrackData(trackId, ByteBuffer.wrap(line.toByteArray())) }
         summary.frame(r.tNs, r.tracking)
         val nowMs = SystemClock.elapsedRealtime()
         if (nowMs - lastClockMs >= settings.clockPeriodS * MS_PER_S) {
@@ -278,6 +282,7 @@ class CaptureRecorder(
             }
         }
         frameIndex++
+        summary.glWork(System.nanoTime() - workStart)
         if (frameIndex % STATUS_EVERY_FRAMES == 0L) {
             state.value =
                 CaptureStatus(

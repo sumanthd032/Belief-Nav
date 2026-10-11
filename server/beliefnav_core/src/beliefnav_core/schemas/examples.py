@@ -556,6 +556,8 @@ def _capture_summary() -> capture.CaptureSummary:
         floors=[5, 6],
         clock_samples=31,
         max_thermal_status=2,
+        gl_work_ms_p95=3.1,
+        gl_work_ms_max=11.4,
         bytes=3_100_000_000,
     )
 

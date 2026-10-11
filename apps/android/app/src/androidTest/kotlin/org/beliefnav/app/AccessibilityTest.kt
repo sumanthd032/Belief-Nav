@@ -24,12 +24,14 @@ import kotlinx.coroutines.runBlocking
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.ui.screens.AboutScreen
+import org.beliefnav.app.ui.screens.CaptureScreen
 import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
 import org.beliefnav.app.ui.screens.OnboardingScreen
 import org.beliefnav.app.ui.screens.ResultsScreen
 import org.beliefnav.app.ui.screens.SettingsContent
+import org.beliefnav.app.ui.screens.StudyScreen
 import org.beliefnav.app.ui.screens.galleryViews
 import org.beliefnav.app.ui.theme.BeliefNavTheme
 import org.beliefnav.app.ui.theme.ColorMode
@@ -178,6 +180,13 @@ class AccessibilityTest {
                 DeveloperScreen({}, {}, {}, {}, {}, {}, {})
             }
         }
+
+    // Setup screens of the operator and experimenter modes; their camera parts need ARCore.
+    @Test
+    fun captureSetup() = checkAll { CaptureScreen {} }
+
+    @Test
+    fun studySetup() = checkAll { StudyScreen {} }
 
     /** A control: an unlabelled 20 dp button must fail, so a pass above means something. */
     @Test

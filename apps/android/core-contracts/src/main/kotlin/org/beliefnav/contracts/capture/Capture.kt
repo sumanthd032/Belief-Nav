@@ -8,7 +8,7 @@ import org.beliefnav.contracts.api.Intrinsics
 // where the folder layout is described.
 
 /** Version of the capture contracts, separate from the API and map contracts. */
-const val CAPTURE_SCHEMA_VERSION: String = "1.1.0"
+const val CAPTURE_SCHEMA_VERSION: String = "1.2.0"
 
 @Serializable
 enum class SessionKind { MAPPING, HELD_OUT, STAIR_BRIDGE, LIFT_LOBBY, TEST }
@@ -166,5 +166,8 @@ data class CaptureSummary(
     val floors: List<Int>,
     @SerialName("clock_samples") val clockSamples: Int,
     @SerialName("max_thermal_status") val maxThermalStatus: Int = -1,
+    /** The recorder's own work per frame on the GL thread. */
+    @SerialName("gl_work_ms_p95") val glWorkMsP95: Double = 0.0,
+    @SerialName("gl_work_ms_max") val glWorkMsMax: Double = 0.0,
     val bytes: Long,
 )
