@@ -16,7 +16,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0059), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0063), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`, pure JVM, D-0023): `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (the phone engine and its replay runner).
 - Python (`server`, uv workspace): `beliefnav_core` (frames, schemas, configs, calibration), `beliefnav_sim` (synthetic PJ buildings, session simulator, need world), `beliefnav_eval` (Step 2 and 3 evaluations), `beliefnav_need` (the need engine), `beliefnav_api` (FastAPI `/v1/need`, `/v1/verify`, `/healthz`).
@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** rebuild the simulated PJ floors to the real layout and rerun the Step 2 and 3 evaluations (D-0062, chosen by the team on 2026-10-11). Then the team starts Step 4 with `/step-start 4` (phone over USB, Android Studio, the team's answers at step start).
+**Next action:** the team starts Step 4 with `/step-start 4` (phone over USB, Android Studio, the team's answers at step start). The simulated floors now follow the real layout and Steps 2 and 3 were rerun on them (D-0062, D-0063).
 
 Notes from the autonomous run (D-0041):
 - Long CPU runs on the laptop reach 93 to 95 C on one core. Run them through `tools/thermal-guard.sh` (pauses at 90 C), keep the lid open, and use the charger.

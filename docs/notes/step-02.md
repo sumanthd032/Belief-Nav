@@ -82,3 +82,7 @@ For a review: open `server/eval/reports/step02.md` and the figure `figures/step0
 | TTC | Time to correct commit |
 | Common prefix | The start of the route that is the same under every hypothesis |
 | Replay runner | Runs the engine on a recorded or simulated log, exactly as on the phone |
+
+## 7. Update: the real floor layout (D-0061 to D-0063)
+After Step 3, the team described the PJ floor: a double loop (three horizontal corridors joined by two vertical ones) that looks the same after a half turn, with floor-specific murals. The simulation was rebuilt to match, and the engine now creates **look-alike twins**: for each fix, the same camera at every view that looks like this one, on other floors and half a turn away on the same floor. The twins come from the map's own view descriptors, so floor twins are just one kind of look-alike. On the new floors, at tau = 0.97, the belief misled on **0.14%** of ticks at **66%** availability, against 26.0% for trusting the best fix and 11.0% for a single-hypothesis tracker; tau = 0.99 is now certified by Learn-then-Test. Prompts still did not beat walking on.
+

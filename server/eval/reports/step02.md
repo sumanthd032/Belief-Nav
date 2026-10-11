@@ -6,7 +6,7 @@ Integrity terms (docs/09 §3.1): a tick is *committed* when the heaviest hypothe
 
 ## E-02-01: Calibrating the server's covariance (NEES)
 
-Over 1708 correct fixes in 100 training sessions, the mean NEES of the reported covariance is 10.06 for 4 degrees of freedom: the simulated server under-reports its uncertainty. The fitted inflation is **2.52** (docs/07 §9); after it the mean NEES is 3.99 (consistency interval 3.87 to 4.14). All later runs use this inflation unless marked *uncalibrated*.
+Over 2121 correct fixes in 100 training sessions, the mean NEES of the reported covariance is 10.03 for 4 degrees of freedom: the simulated server under-reports its uncertainty. The fitted inflation is **2.51** (docs/07 §9); after it the mean NEES is 3.99 (consistency interval 3.88 to 4.12). All later runs use this inflation unless marked *uncalibrated*.
 
 ## E-02-02: Integrity against availability
 
@@ -14,41 +14,41 @@ Over 1708 correct fixes in 100 training sessions, the mean NEES of the reported 
 
 | tau | availability | misleading (95% CI) | wrong floor |
 |---|---|---|---|
-| 0.5 | 93.7% | 3.18% (2.88% to 3.50%) | 3.08% |
-| 0.6 | 91.0% | 2.05% (1.82% to 2.32%) | 1.96% |
-| 0.7 | 89.3% | 1.56% (1.36% to 1.80%) | 1.47% |
-| 0.8 | 86.8% | 1.23% (1.05% to 1.44%) | 1.16% |
-| 0.9 | 80.4% | 0.62% (0.50% to 0.77%) | 0.62% |
-| 0.95 | 77.4% | 0.42% (0.32% to 0.56%) | 0.42% |
-| 0.97 | 75.4% | 0.26% (0.18% to 0.37%) | 0.26% |
-| 0.98 | 73.2% | 0.23% (0.16% to 0.33%) | 0.23% |
-| 0.99 | 68.5% | 0.11% (0.06% to 0.18%) | 0.11% |
-| 0.995 | 63.1% | 0.06% (0.03% to 0.12%) | 0.06% |
-| 0.999 | 5.4% | 0.06% (0.03% to 0.12%) | 0.06% |
+| 0.5 | 92.6% | 2.63% (2.37% to 2.92%) | 2.33% |
+| 0.6 | 90.7% | 2.00% (1.77% to 2.25%) | 1.75% |
+| 0.7 | 89.6% | 1.53% (1.33% to 1.75%) | 1.30% |
+| 0.8 | 86.6% | 1.03% (0.87% to 1.22%) | 0.83% |
+| 0.9 | 70.6% | 0.41% (0.32% to 0.54%) | 0.31% |
+| 0.95 | 68.1% | 0.22% (0.15% to 0.32%) | 0.15% |
+| 0.97 | 66.3% | 0.14% (0.09% to 0.23%) | 0.08% |
+| 0.98 | 65.2% | 0.12% (0.08% to 0.20%) | 0.05% |
+| 0.99 | 62.7% | 0.05% (0.03% to 0.11%) | 0.01% |
+| 0.995 | 59.9% | 0.01% (0.00% to 0.04%) | 0.01% |
+| 0.999 | 8.1% | 0.00% (0.00% to 0.03%) | 0.00% |
 
-At tau = 0.97: misleading 0.26% at availability 75.4%. Baselines: *trust the best fix* is misleading on 29.2% of ticks; a *single-hypothesis* tracker (one component) is misleading on 21.39% at availability 89.0%; the *uncalibrated* covariance gives 0.44% at 65.9%.
+At tau = 0.97: misleading 0.14% at availability 66.3%. Baselines: *trust the best fix* is misleading on 26.0% of ticks; a *single-hypothesis* tracker (one component) is misleading on 10.97% at availability 83.2%; the *uncalibrated* covariance gives 0.14% at 61.0%.
 
-Time to correct commit (tau 0.97): median 4.7 s (95% CI 3.6 to 4.8); 0 of 150 sessions never commit correctly before they end.
+Time to correct commit (tau 0.97): median 3.0 s (95% CI 3.0 to 3.3); 0 of 150 sessions never commit correctly before they end.
 
 **Mild case** (150 test sessions).
 
 | tau | availability | misleading (95% CI) | wrong floor |
 |---|---|---|---|
-| 0.5 | 93.7% | 3.15% (2.85% to 3.47%) | 3.05% |
-| 0.6 | 91.0% | 2.05% (1.82% to 2.32%) | 1.96% |
-| 0.7 | 89.3% | 1.56% (1.36% to 1.80%) | 1.47% |
-| 0.8 | 86.8% | 1.23% (1.05% to 1.44%) | 1.16% |
-| 0.9 | 80.4% | 0.62% (0.50% to 0.77%) | 0.62% |
-| 0.95 | 77.4% | 0.42% (0.32% to 0.56%) | 0.42% |
-| 0.97 | 75.4% | 0.26% (0.18% to 0.37%) | 0.26% |
-| 0.98 | 73.2% | 0.23% (0.16% to 0.33%) | 0.23% |
-| 0.99 | 68.5% | 0.11% (0.06% to 0.18%) | 0.11% |
-| 0.995 | 63.1% | 0.06% (0.03% to 0.12%) | 0.06% |
-| 0.999 | 5.4% | 0.06% (0.03% to 0.12%) | 0.06% |
+| 0.5 | 92.6% | 2.64% (2.38% to 2.93%) | 2.33% |
+| 0.6 | 90.7% | 2.00% (1.77% to 2.25%) | 1.75% |
+| 0.7 | 89.6% | 1.56% (1.36% to 1.78%) | 1.33% |
+| 0.8 | 86.5% | 1.07% (0.91% to 1.26%) | 0.86% |
+| 0.9 | 70.7% | 0.44% (0.34% to 0.57%) | 0.34% |
+| 0.95 | 68.2% | 0.25% (0.18% to 0.35%) | 0.18% |
+| 0.97 | 66.4% | 0.14% (0.09% to 0.23%) | 0.08% |
+| 0.98 | 65.2% | 0.12% (0.08% to 0.20%) | 0.05% |
+| 0.99 | 62.7% | 0.05% (0.03% to 0.11%) | 0.01% |
+| 0.995 | 59.7% | 0.01% (0.00% to 0.04%) | 0.01% |
+| 0.999 | 8.1% | 0.00% (0.00% to 0.03%) | 0.00% |
 
-At tau = 0.97: misleading 0.26% at availability 75.4%. Baselines: *trust the best fix* is misleading on 29.2% of ticks; a *single-hypothesis* tracker (one component) is misleading on 21.39% at availability 89.0%; the *uncalibrated* covariance gives 0.44% at 65.9%.
+At tau = 0.97: misleading 0.14% at availability 66.4%. Baselines: *trust the best fix* is misleading on 26.3% of ticks; a *single-hypothesis* tracker (one component) is misleading on 10.97% at availability 83.2%; the *uncalibrated* covariance gives 0.14% at 61.1%.
 
-Time to correct commit (tau 0.97): median 4.7 s (95% CI 3.6 to 4.8); 0 of 150 sessions never commit correctly before they end.
+Time to correct commit (tau 0.97): median 3.0 s (95% CI 3.0 to 3.3); 0 of 150 sessions never commit correctly before they end.
 
 ![Integrity against availability](figures/step02_integrity.png)
 
@@ -58,16 +58,16 @@ At tau = 0.97, on the same 150 test sessions.
 
 | condition | availability | misleading | wrong floor | median TTC (s) |
 |---|---|---|---|---|
-| full | 75.4% | 0.26% | 0.26% | 4.7 |
-| -text | 75.6% | 0.26% | 0.26% | 4.7 |
-| -Wi-Fi | 73.2% | 0.48% | 0.48% | 4.8 |
-| -motion | 75.4% | 0.26% | 0.26% | 4.7 |
-| -map matching | 75.4% | 0.26% | 0.26% | 4.7 |
-| -floor answer | 75.4% | 0.26% | 0.26% | 4.7 |
-| -all non-visual | 73.5% | 0.48% | 0.48% | 4.8 |
-| -p_D | 77.8% | 0.09% | 0.09% | 4.8 |
-| -gravity gate | 76.8% | 0.24% | 0.24% | 4.7 |
-| -multi-hypothesis | 89.0% | 21.39% | 21.26% | 1.2 |
+| full | 66.3% | 0.14% | 0.08% | 3.0 |
+| -text | 66.2% | 0.14% | 0.08% | 3.0 |
+| -Wi-Fi | 64.3% | 0.21% | 0.13% | 3.0 |
+| -motion | 66.2% | 0.14% | 0.08% | 3.0 |
+| -map matching | 66.2% | 0.09% | 0.07% | 3.0 |
+| -floor answer | 66.2% | 0.11% | 0.09% | 3.0 |
+| -all non-visual | 63.7% | 0.14% | 0.12% | 3.0 |
+| -p_D | 66.1% | 0.10% | 0.03% | 3.0 |
+| -gravity gate | 66.6% | 0.17% | 0.10% | 3.0 |
+| -multi-hypothesis | 83.2% | 10.97% | 9.22% | 1.2 |
 
 ## E-02-04: Certifying the commit threshold (Learn-then-Test)
 
@@ -75,8 +75,8 @@ Calibration: 600 fresh sessions per case. Target: misleading-information rate at
 
 | case | certified tau | misleading on fresh sessions | upper 95% bound | availability |
 |---|---|---|---|---|
-| worst | 0.999 | 0.06% | 0.12% | 5.4% |
-| mild | 0.999 | 0.06% | 0.12% | 5.4% |
+| worst | 0.99 | 0.05% | 0.11% | 62.7% |
+| mild | 0.99 | 0.05% | 0.11% | 62.7% |
 
 ## E-02-05: Camera prompts, closed loop (worst case)
 
@@ -84,17 +84,17 @@ Calibration: 600 fresh sessions per case. Target: misleading-information rate at
 
 | Wi-Fi | condition | median TTC, s (95% CI) | correct commit within 30 s | prompts issued | misleading | availability |
 |---|---|---|---|---|---|---|
-| Wi-Fi off | IG prompts | 5.4 (4.8 to 5.8) | 97.5% | 3.1 | 0.72% | 72.3% |
-| Wi-Fi off | random prompts | 5.4 (4.7 to 7.2) | 98.8% | 3.1 | 0.14% | 73.0% |
-| Wi-Fi off | passive | 5.4 (4.8 to 7.2) | 96.2% | 3.2 | 0.33% | 69.1% |
-| Wi-Fi on | IG prompts | 5.3 (4.2 to 5.4) | 98.8% | 3.1 | 0.67% | 73.4% |
-| Wi-Fi on | random prompts | 5.0 (4.7 to 6.2) | 100.0% | 2.9 | 0.14% | 75.9% |
-| Wi-Fi on | passive | 5.4 (4.8 to 7.2) | 97.5% | 3.0 | 0.46% | 71.9% |
+| Wi-Fi off | IG prompts | 3.6 (3.0 to 4.8) | 100.0% | 5.3 | 0.34% | 67.5% |
+| Wi-Fi off | random prompts | 3.6 (3.0 to 5.3) | 100.0% | 6.0 | 0.15% | 67.0% |
+| Wi-Fi off | passive | 3.3 (3.0 to 4.8) | 100.0% | 5.1 | 0.17% | 66.7% |
+| Wi-Fi on | IG prompts | 3.6 (3.0 to 4.8) | 100.0% | 5.0 | 0.24% | 69.5% |
+| Wi-Fi on | random prompts | 3.6 (3.0 to 5.3) | 100.0% | 5.8 | 0.19% | 68.1% |
+| Wi-Fi on | passive | 3.0 (3.0 to 4.8) | 100.0% | 4.9 | 0.17% | 68.8% |
 
 ![Time to correct commit by prompt policy](figures/step02_prompts.png)
 
 ## E-02-06: Robust-prefix availability (worst case)
 
-With prompts off, of 2848 ticks where the belief exists but is not committed, 49.9% carry a usable common prefix (at least 4 m that is right on every live hypothesis), so the user can keep walking while the belief resolves.
+With prompts off, of 4204 ticks where the belief exists but is not committed, 46.5% carry a usable common prefix (at least 4 m that is right on every live hypothesis), so the user can keep walking while the belief resolves.
 
-*Run time: 250 s on the development laptop.*
+*Run time: 335 s on the development laptop.*

@@ -220,6 +220,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - *Most sensitive parameters:* fix covariance inflation, share and spread of other-floor confusers, `p_correct` calibration, `p_D` from localizability, the OCR floor-digit confusion rate, Wi-Fi floor attenuation. Steps 6, 9 and 11 measure these first.
 - *Decision layer and UI:* everything it decides is a field of the `decision` event; Step 4 can show all of it.
 - Results (D-0051): integrity met by a wide margin (0.26% misleading at 75% availability against 29% for the best fix); certification of tau not yet achieved (conservative per-session bound); prompts not better than random or passive in this plate-rich corridor, and more exposed to floor-digit misreads.
+- Rerun on the double-loop floors (D-0063): 0.14% misleading at 66% availability against 26% for the best fix; tau 0.99 certified; prompts still not better than passive.
 - Plan changes: Step 11 adds a sparse-sign prompt test and a misread-robust text rule (fitted beta_text or two reads for floor-deciding plates) before claiming C2, and a tick-level certification with a dependence-aware bound.
 
 ---
@@ -268,6 +269,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - What does NeedQA need to contain for calibration to be stable (counts per class)? At least 300 satisfiable calibration needs per class after the split, and above all many writers and phrasings: with 8 templates per intent, coverage under a phrasing shift varied with sd up to 0.26 and certification failed (E-03-01, E-03-04).
 - Which prompt template version goes to the server? `score-v1` and `expand-v1` as the starting point, calibrated afresh with the server model in Step 5.
 - Result: coverage in band for 11 of 12 cells with exchangeable needs (medical over-covers at alpha 0.1), the DP equals brute force, certified settings held on fresh needs, API contract tests pass; cost-aware sets walk 12 to 14% less. Report D-0058; plan change D-0059 (S5.4, S13.2, S13.4).
+- Rerun on the double-loop floors (D-0063): coverage in band for 11 of 12 cells again, certified settings held, cost-aware sets walk 16.6% less but ask more questions; a calibration bug (retrieval misses) fixed.
 
 ---
 

@@ -131,6 +131,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0060 | NeedQA: about 3,000 card-based needs from many writers | Decision | Minor | 3 (after close) | Accepted |
 | D-0061 | PJ block floor layout from the team | Decision | Minor | 3 (after close) | Accepted |
 | D-0062 | Rebuild the simulated PJ floors and rerun Steps 2 and 3 before Step 4 | Plan change | Major | 3 (after close) | Accepted |
+| D-0063 | Report: simulated PJ floors rebuilt, Steps 2 and 3 rerun | Step report | n/a | 3 (after close) | Closed |
 
 ---
 
@@ -1290,7 +1291,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 
 **Context.** The DP of docs/07 §6.2 forced a visit to every member before the fallback and used one constant `C_fail`; the server needs walking costs; and choosing lambda by expected walking alone favoured large sets (lambda 0.75 made 56% of sets too large to plan without a question).
 **Decision.**
-- The searcher may give up at any point: `J(S, l) = min(C_fail(l), ...)`, with `C_fail(l)` = walking from l to the help desk plus `fallback_penalty_m` (60 m). Named-room needs use exclusive outcomes.
+- The searcher may give up at any point: `J(S, l) = min(C_fail(l), ...)`, with `C_fail(l)` = walking from l to the help desk plus `fallback_penalty_m` (60 m, raised to 200 m for the double-loop floors, D-0063). Named-room needs use exclusive outcomes.
 - Server costs are shortest paths on the nav graph (scipy Dijkstra, all pairs, per map version and step-free flag) with the router's edge length and floor-change weight, without turn costs.
 - Lambda is chosen on `D_cal2` by the mean DP expected cost plus `clarify_cost_m` (10 m) for sets above `K_max`. On a first simulated check this picked lambda 0.5 (42.5 m against 46.4 m at lambda 0) with coverage unchanged.
 - The DP processes all subsets of one size as one array operation (12 candidates in about 9 ms).
@@ -1463,4 +1464,33 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - The phone engine generalises floor twins to look-alike twins found from the bundle's view descriptors, for spawning and for the alias likelihood (docs/07 §3.3); floor twins become the special case.
 - Steps 2 and 3 evaluations are rerun and compared in a short report entry; Step 4 starts after that.
 **Affects.** `server/sim`, `apps/android/core-map`, `apps/android/belief`, fixtures, reports, docs/07 §3.3.
+
+### D-0063: Report: simulated PJ floors rebuilt, Steps 2 and 3 rerun
+| Field | Value |
+|---|---|
+| Dates | 2026-10-11 (after the Step 3 close, D-0062) |
+| Step | 3 (follow-up) |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM, CPU only) |
+
+**Planned versus done.** All of D-0062: the floors follow the team's sketch (D-0061); look-alike twins replace floor twins in the phone engine (docs/07 §3.3); the simulated server draws confusers from every look-alike view; both evaluations were rerun (raw outputs of the straight-corridor runs kept in `~/bn-data/experiments/archive-straight-corridor/`).
+**What was built.** `server/sim/src/beliefnav_sim/{pj_building,bundle,world,fixes,need_world}.py`; `apps/android/core-map` (`BuildingMap.lookAlikes`) and `apps/android/belief` (`BeliefEngine` twins and aliases); `MixtureConfig` look-alike settings in both languages; regenerated buildings, event logs and traces. Commits `2cfe636`, `95ac5e5`, `dce0674` and the close commit.
+**Tests and results.**
+- Python 504 tests and Kotlin 371 tests pass; ruff, ktlint and the style check are clean.
+- New floors: 83 corridor places per floor; a view and its half-turn twin have median descriptor similarity 0.90, the same place on another floor 0.98, random pairs about 0.
+- Step 2 (E-02-01 to 06, 335 s): misleading 0.14% at 66.3% availability at tau 0.97 (straight corridor: 0.26% at 75.4%); trusting the best fix 26.0% (29.2%); a single-hypothesis tracker 11.0% (21.4%); median time to correct commit 3.0 s (4.7 s). Learn-then-Test now certifies tau 0.99 in both cases (only 0.999 before), so the Step 2 certification item is met in simulation. Information-gain prompts still do not shorten time to correct commit and still mislead more (0.24 to 0.34% against 0.17%), even with floor-specific murals in the world.
+- Step 3 (E-03-01 to 06, 2,132 s): coverage in band for 11 of 12 exchangeable cells (medical at alpha 0.1 still over-covers at 0.966); median set size 3.0 at alpha 0.1; cost-aware sets walk 16.6% less (58 m to 48 m) but ask the clarifying question more often (31 to 46% against 25%); the DP is 1.4 to 2.3% shorter than the best greedy rule; all certified settings held on fresh needs in 3 exchangeable splits (max 0.144), 31 of 75 under the template shift; ECE 0.021 and 0.010; Qwen2.5-0.5B AUROC 0.746, about 20 s per need on CPU.
+**Problems met and how they were solved.**
+1. Murals barely changed descriptors (base descriptors have norm about 4): mural weight 5.
+2. On the larger floors the need search gave up too early (18 searches with a satisfying place in the set, and 16 named-room lookups, ended at the help desk without a visit): `fallback_penalty_m` raised from 60 to 200 m so giving up only pays when the rest of the set is unlikely (D-0055 updated).
+3. Calibration dropped needs whose satisfying places were not retrieved while the evaluation counted them as misses; with more places (36 cabins advertise "meet lecturer") the comfort class fell to 0.864 at alpha 0.1. Such needs now enter calibration with an infinite score, as docs/07 §5.3 says (`dce0674`); comfort is back at 0.921. The bug had little effect on the old floors, where retrieval found 99% of needs.
+4. A greedy rule matched the DP once giving up became rare; with the corrected calibration the DP is 2.0% shorter on average.
+5. Long runs reached 94 C on one core; `tools/thermal-guard.sh` paused them 146 times without losing work.
+**System state.** No new software; `~/bn-data/experiments` 24 MB with the archive. Peak CPU temperature 94 C (paused by the guard); RAM never below 5 GB free.
+**Decisions taken.** D-0060 to D-0062; the fallback penalty change is recorded here.
+**Review and analysis.**
+- Look-alikes within a floor are now part of the problem the belief solves; the engine handles them without new code paths, because twins come from the map's own descriptors. Field data (Steps 6 and 11) must show whether real descriptors separate a view from its half-turn twin as well as the simulation assumes (0.90 similarity).
+- The prompt result is robust to the layout: the next test is where informative views are rare and the text cue is weighted (D-0052).
+- The need engine's numbers moved with the building (walking, set sizes, the give-up rule). This is the main reason the real map (Step 6) and NeedQA (D-0060) matter before any claim about C4.
+**Open questions for the team.** Which entries are stairs and which the lift; the ground-floor label; rough corridor lengths (D-0061).
 

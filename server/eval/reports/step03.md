@@ -10,18 +10,18 @@ Mean over 10 random splits per protocol; coverage is the share of satisfiable te
 
 | alpha | class | test needs | own threshold | exchangeable coverage | splits in band | mean in band | template-shift coverage | splits in band |
 |---|---|---|---|---|---|---|---|---|
-| 0.05 | basic | 1464 | 100% | 0.957 (sd 0.007) | 100% | yes | 0.847 (sd 0.123) | 30% |
-| 0.05 | academic_admin | 1572 | 100% | 0.957 (sd 0.005) | 100% | yes | 0.922 (sd 0.066) | 50% |
-| 0.05 | medical_urgent | 322 | 90% | 0.974 (sd 0.016) | 100% | yes | 0.862 (sd 0.253) | 80% |
-| 0.05 | comfort | 1350 | 100% | 0.964 (sd 0.003) | 100% | yes | 0.765 (sd 0.217) | 40% |
-| 0.1 | basic | 1464 | 100% | 0.910 (sd 0.008) | 100% | yes | 0.829 (sd 0.130) | 10% |
-| 0.1 | academic_admin | 1572 | 100% | 0.914 (sd 0.010) | 100% | yes | 0.890 (sd 0.088) | 20% |
-| 0.1 | medical_urgent | 322 | 90% | 0.966 (sd 0.014) | 10% | no | 0.852 (sd 0.256) | 10% |
-| 0.1 | comfort | 1350 | 100% | 0.921 (sd 0.011) | 100% | yes | 0.751 (sd 0.220) | 0% |
-| 0.2 | basic | 1464 | 100% | 0.811 (sd 0.011) | 100% | yes | 0.742 (sd 0.127) | 30% |
-| 0.2 | academic_admin | 1572 | 100% | 0.810 (sd 0.012) | 100% | yes | 0.842 (sd 0.097) | 40% |
-| 0.2 | medical_urgent | 322 | 90% | 0.843 (sd 0.059) | 60% | yes | 0.820 (sd 0.274) | 10% |
-| 0.2 | comfort | 1350 | 100% | 0.822 (sd 0.010) | 100% | yes | 0.700 (sd 0.243) | 10% |
+| 0.05 | basic | 1464 | 100% | 0.959 (sd 0.007) | 100% | yes | 0.828 (sd 0.173) | 40% |
+| 0.05 | academic_admin | 1572 | 100% | 0.957 (sd 0.005) | 100% | yes | 0.932 (sd 0.058) | 60% |
+| 0.05 | medical_urgent | 322 | 90% | 0.974 (sd 0.016) | 100% | yes | 0.762 (sd 0.355) | 70% |
+| 0.05 | comfort | 1350 | 100% | 0.946 (sd 0.003) | 100% | yes | 0.782 (sd 0.188) | 40% |
+| 0.1 | basic | 1464 | 100% | 0.910 (sd 0.008) | 100% | yes | 0.813 (sd 0.182) | 10% |
+| 0.1 | academic_admin | 1572 | 100% | 0.914 (sd 0.010) | 100% | yes | 0.897 (sd 0.081) | 30% |
+| 0.1 | medical_urgent | 322 | 90% | 0.966 (sd 0.014) | 10% | no | 0.741 (sd 0.349) | 10% |
+| 0.1 | comfort | 1350 | 100% | 0.921 (sd 0.011) | 100% | yes | 0.767 (sd 0.193) | 0% |
+| 0.2 | basic | 1464 | 100% | 0.814 (sd 0.010) | 100% | yes | 0.721 (sd 0.183) | 30% |
+| 0.2 | academic_admin | 1572 | 100% | 0.807 (sd 0.014) | 100% | yes | 0.855 (sd 0.097) | 20% |
+| 0.2 | medical_urgent | 322 | 90% | 0.843 (sd 0.059) | 60% | yes | 0.707 (sd 0.358) | 0% |
+| 0.2 | comfort | 1350 | 100% | 0.825 (sd 0.012) | 100% | yes | 0.718 (sd 0.225) | 10% |
 
 ![Coverage per class](figures/step03_coverage.png)
 
@@ -31,12 +31,12 @@ NFR-COV-02 asks for a median set size of at most 3 at alpha 0.1. A set larger th
 
 | protocol | alpha | median size | mean size | clarify rate | empty sets |
 |---|---|---|---|---|---|
-| exchangeable | 0.05 | 6.0 | 8.47 | 41.9% | 2.9% |
-| exchangeable | 0.1 | 3.0 | 5.01 | 24.8% | 7.1% |
-| exchangeable | 0.2 | 3.0 | 4.48 | 22.3% | 17.9% |
-| template | 0.05 | 3.8 | 5.70 | 29.7% | 14.9% |
-| template | 0.1 | 3.6 | 5.48 | 28.0% | 17.0% |
-| template | 0.2 | 2.9 | 4.39 | 22.1% | 22.9% |
+| exchangeable | 0.05 | 8.4 | 13.65 | 54.4% | 2.7% |
+| exchangeable | 0.1 | 3.0 | 5.02 | 24.9% | 7.2% |
+| exchangeable | 0.2 | 3.0 | 4.47 | 22.3% | 17.9% |
+| template | 0.05 | 4.8 | 7.25 | 34.6% | 15.2% |
+| template | 0.1 | 4.4 | 7.02 | 32.3% | 17.5% |
+| template | 0.2 | 3.0 | 4.65 | 23.0% | 23.3% |
 
 ## E-03-03 Walking at equal coverage
 
@@ -44,13 +44,13 @@ Alpha 0.1, exchangeable protocol, 5 splits. Lambda is chosen on the second calib
 
 | split | lambda* | coverage (lambda 0 / lambda*) | mean set size | mean walk m | walk saved | greedy walk m (nearest / probability / ratio) | DP vs best greedy |
 |---|---|---|---|---|---|---|---|
-| 0 | 0.5 | 0.922 / 0.915 | 4.89 / 5.99 | 42.3 / 36.4 | 14.1% | 38.1 / 47.9 / 37.5 | 3.0% |
-| 1 | 0.25 | 0.918 / 0.908 | 4.91 / 5.75 | 42.3 / 36.5 | 13.6% | 37.5 / 48.1 / 37.4 | 2.4% |
-| 2 | 0.5 | 0.921 / 0.922 | 5.21 / 6.29 | 42.0 / 36.3 | 13.4% | 38.0 / 47.8 / 37.3 | 2.6% |
-| 3 | 0.25 | 0.921 / 0.920 | 4.97 / 5.99 | 42.0 / 37.0 | 11.8% | 38.2 / 49.2 / 38.0 | 2.6% |
-| 4 | 0.25 | 0.917 / 0.908 | 5.00 / 5.52 | 42.2 / 36.5 | 13.6% | 37.1 / 48.7 / 37.5 | 1.8% |
+| 0 | 0.25 | 0.922 / 0.915 | 4.91 / 6.97 | 58.0 / 48.4 | 16.7% | 50.4 / 66.5 / 49.4 | 2.2% |
+| 1 | 0.25 | 0.918 / 0.916 | 4.93 / 6.74 | 58.2 / 48.7 | 16.3% | 50.8 / 66.4 / 49.9 | 2.3% |
+| 2 | 0.5 | 0.920 / 0.925 | 5.21 / 7.46 | 56.0 / 46.3 | 17.4% | 48.3 / 67.0 / 47.3 | 2.2% |
+| 3 | 0.25 | 0.923 / 0.922 | 5.01 / 7.10 | 58.3 / 48.4 | 17.0% | 50.1 / 66.5 / 49.1 | 1.4% |
+| 4 | 0.25 | 0.917 / 0.908 | 5.00 / 5.53 | 58.1 / 49.0 | 15.7% | 49.9 / 67.7 / 50.2 | 1.9% |
 
-Walking saved by the cost-aware sets: mean 13.3% (sd 0.8%), better in 5 of 5 splits. DP against the best greedy rule: mean 2.5%.
+Walking saved by the cost-aware sets: mean 16.6% (sd 0.6%), better in 5 of 5 splits. DP against the best greedy rule: mean 2.0%.
 
 ![Coverage and walking](figures/step03_tradeoff.png)
 
@@ -60,10 +60,10 @@ Grid: lambda in [0.0, 0.25, 0.5, 0.75, 1.0], set level in [0.02, 0.05, 0.1, 0.15
 
 | split | certified | hold on fresh needs | max fresh risk | chosen (lambda, level, tau_v) | fresh risk | walk m | checks per need | risk with confirmation |
 |---|---|---|---|---|---|---|---|---|
-| exchangeable-0 | 75 of 120 | 75 of 75 | 0.138 | (1.0, 0.15, 0.7) | 0.135 | 38.8 | 0.49 | 0.134 |
-| exchangeable-1 | 60 of 120 | 60 of 60 | 0.130 | (0.75, 0.1, 0.5) | 0.114 | 38.7 | 0.29 | 0.110 |
-| exchangeable-2 | 78 of 120 | 78 of 78 | 0.145 | (0.75, 0.15, 0.3) | 0.145 | 37.6 | 0.22 | 0.124 |
-| template-0 | 58 of 120 | 16 of 58 | 0.194 | (0.75, 0.1, 0.3) | 0.189 | 38.4 | 0.20 | 0.167 |
+| exchangeable-0 | 80 of 120 | 80 of 80 | 0.131 | (1.0, 0.15, 0.3) | 0.131 | 48.7 | 0.24 | 0.115 |
+| exchangeable-1 | 79 of 120 | 79 of 79 | 0.128 | (0.75, 0.15, 0.3) | 0.128 | 48.2 | 0.21 | 0.110 |
+| exchangeable-2 | 98 of 120 | 98 of 98 | 0.144 | (1.0, 0.2, 0.5) | 0.134 | 47.7 | 0.30 | 0.129 |
+| template-0 | 75 of 120 | 31 of 75 | 0.204 | (1.0, 0.15, 0.5) | 0.198 | 48.8 | 0.26 | 0.194 |
 
 ## E-03-05 Calibration of the need scores
 
@@ -71,9 +71,9 @@ All (need, candidate) pairs of the test split, exchangeable protocol, split 0. `
 
 | score | pairs | ECE |
 |---|---|---|
-| s_tilde vs relevant | 195680 | 0.0268 |
-| p vs satisfying now | 195680 | 0.0131 |
+| s_tilde vs relevant | 195680 | 0.0209 |
+| p vs satisfying now | 195680 | 0.0098 |
 
 ![Reliability](figures/step03_reliability.png)
 
-*Run time: 2341 s on the development laptop.*
+*Run time: 2185 s on the development laptop.*

@@ -4,15 +4,15 @@
 
 | measure | Qwen2.5-0.5B-Instruct | stub |
 |---|---|---|
-| AUROC of P(Yes), relevant against not | 0.709 | 0.979 |
-| top candidate relevant | 64.0% | 100.0% |
+| AUROC of P(Yes), relevant against not | 0.746 | 0.979 |
+| top candidate relevant | 72.0% | 96.0% |
 
 | measure | value |
 |---|---|
 | recall at 40, E5 small | 83.3% |
-| recall at 40, feature hashing | 94.4% |
-| expansion, median s | 4.50 |
-| scoring, median s per place | 0.411 |
-| one need with 40 places, estimated s | 20.9 |
+| recall at 40, feature hashing | 91.7% |
+| expansion, median s | 4.53 |
+| scoring, median s per place | 0.390 |
+| one need with 40 places, estimated s | 20.1 |
 | needs with an empty expansion | 0.0% |
 

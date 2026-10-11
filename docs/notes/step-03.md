@@ -47,13 +47,13 @@ Step 3 built the server side of contribution C4, the need engine, and tested it 
 | Evaluation | `server/eval/src/beliefnav_eval/step3.py`, report `server/eval/reports/step03.md` |
 
 ## 3. Worked example with real numbers
-In the simulation, 24,000 synthetic needs were split ten times at random. At alpha = 0.1 (a 90% promise), the share of test needs whose set contained a satisfying place was **0.910** for basic needs, **0.914** for academic and admin, **0.921** for comfort, and **0.966** for medical and urgent. The first three lie inside the required band of 0.88 to 0.95. Medical is above it: the first-aid kits all have an availability prior of 0.95, so many needs share one score, and a threshold cannot cut between equal scores. That error is on the safe side. The median set held **3** places; one need in four got a clarifying question.
+In the simulation (the double-loop floors of D-0061), 24,000 synthetic needs were split ten times at random. At alpha = 0.1 (a 90% promise), the share of test needs whose set contained a satisfying place was **0.910** for basic needs, **0.914** for academic and admin, **0.921** for comfort, and **0.966** for medical and urgent. The first three lie inside the required band of 0.88 to 0.95. Medical is above it: the first-aid kits all have an availability prior of 0.95, so many needs share one score, and a threshold cannot cut between equal scores. That error is on the safe side. The median set held **3** places; one need in four got a clarifying question.
 
-Walking: with lambda chosen on held-out needs (0.25 or 0.5), the average walk to a satisfying place fell from **42.2 m to 36.5 m** (12 to 14% less in all five splits) at about the same coverage. The exact walking order was 2 to 3% shorter than the best greedy rule.
+Walking: with lambda chosen on held-out needs (0.25 or 0.5), the average walk to a satisfying place fell from **58 m to 48 m** (16 to 17% less in all five splits) at about the same coverage, at the price of more clarifying questions (31 to 46% of needs against 25%). The exact walking order was 1.4 to 2.3% shorter than the best greedy rule.
 
-Certification: with alpha_out = 0.15, 60 to 78 of 120 settings were certified in each split, and **every one** of them kept its bad-outcome rate at or below 0.15 on fresh needs (worst 0.145).
+Certification: with alpha_out = 0.15, 79 to 98 of 120 settings were certified in each split, and **every one** of them kept its bad-outcome rate at or below 0.15 on fresh needs (worst 0.144).
 
-What did **not** hold: when the test needs used phrasings never seen in calibration, coverage fell to 0.75 to 0.89 and only 16 of 58 certified settings held. Conformal guarantees assume calibration needs look like real needs. This is why NeedQA (Step 13) must collect many phrasings from many people, and why calibration must be redone when the model or the prompt changes.
+What did **not** hold: when the test needs used phrasings never seen in calibration, coverage fell to 0.74 to 0.90 and only 31 of 75 certified settings held. Conformal guarantees assume calibration needs look like real needs. This is why NeedQA (Step 13) must collect many phrasings from many people, and why calibration must be redone when the model or the prompt changes.
 
 ## 4. Likely examiner questions
 - **Why a set of places and not the single best one?** A model can be wrong. The set comes with a guarantee: with 90% probability it holds a place that works. One good place is enough for a need.
@@ -62,7 +62,7 @@ What did **not** hold: when the test needs used phrasings never seen in calibrat
 - **Why not let the language model read the opening hours?** Time is exact data. Hours, timetables and outage reports enter through `a`, so a small model never has to compare clock times (D-0053).
 - **How do you pick the walking order?** A dynamic program over which places have been visited. It is exact, about 9 ms for 12 places, and checked against brute force up to 8.
 - **What if the printer is broken?** The verifier says no, the place is failed, and the plan continues to the next place. The report stays in a cache and fades back to normal with a half-life fitted on data (1.5 h in the simulation).
-- **Does it run on a laptop?** The whole pipeline runs with the stub. The small open model runs too, but slowly: about 21 s per need on four CPU threads, and it ranks places less well than the stub (AUROC 0.71 against 0.98, E-03-06). The server GPU and a larger model come in Step 5.
+- **Does it run on a laptop?** The whole pipeline runs with the stub. The small open model runs too, but slowly: about 20 s per need on four CPU threads, and it ranks places less well than the stub (AUROC 0.75 against 0.98, E-03-06). The server GPU and a larger model come in Step 5.
 
 ## 5. How to run and demonstrate it
 ```
