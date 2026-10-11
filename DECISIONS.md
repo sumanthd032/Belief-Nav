@@ -132,6 +132,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0061 | PJ block floor layout from the team | Decision | Minor | 3 (after close) | Accepted |
 | D-0062 | Rebuild the simulated PJ floors and rerun Steps 2 and 3 before Step 4 | Plan change | Major | 3 (after close) | Accepted |
 | D-0063 | Report: simulated PJ floors rebuilt, Steps 2 and 3 rerun | Step report | n/a | 3 (after close) | Closed |
+| D-0064 | Voice input uses on-device speech recognition only | Decision | Minor | 4 | Accepted |
+| D-0065 | Walking device tests run when the builds are ready | Decision | Minor | 4 | Accepted |
+| D-0066 | Step 4 AR session and capture use ARCore's OpenGL path | Decision | Minor | 4 | Accepted |
 
 ---
 
@@ -1495,3 +1498,48 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - The need engine's numbers moved with the building (walking, set sizes, the give-up rule). This is the main reason the real map (Step 6) and NeedQA (D-0060) matter before any claim about C4.
 **Open questions for the team.** The ground-floor label and rough corridor lengths (D-0061).
 
+
+
+### D-0064: Voice input uses on-device speech recognition only
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The home screen accepts a need by text or voice (UX.md §5.2). Android's default speech recognizer may send the audio to Google's servers.
+**Options considered.** On-device recognition only; the default recognizer; no voice in Step 4.
+**Decision.** On-device only: the app asks Android's recognizer for offline recognition and never sends audio anywhere. If the phone has no offline language pack, the voice button is hidden and text input works as usual.
+**Consequences.** PRIVACY.md states that speech never leaves the phone. Kannada voice input depends on an offline Kannada pack (UX.md §12).
+**Affects.** `apps/android/app` (home screen), PRIVACY.md.
+
+### D-0065: Walking device tests run when the builds are ready
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Decision.** Claude builds the test modes first and messages the team with exact instructions when each walking test (T1, T3, T7, T8; about 1.5 hours in the PJ block) is ready; the team runs them when convenient and Claude analyses the logs. Desk tests (T2, T4, T9, T10) run over USB.
+**Affects.** S4.8.
+
+### D-0066: Step 4 AR session and capture use ARCore's OpenGL path
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** docs/06 §6.4 names SceneView (Filament) for AR rendering, with the ARCore OpenGL sample renderer as the fallback. Step 4 needs the camera texture itself: the asynchronous OES to FBO to PBO readback of docs/17 H3 (test T2) and capture mode, which SceneView hides behind Filament's own context.
+**Decision.** The Step 4 AR session, pose display, readback and capture mode use ARCore's OpenGL path (a `GLSurfaceView` renderer that draws the camera background and owns the texture). SceneView stays the plan for the route ribbon, arrows and labels in Step 10 (P4.4), where it is evaluated against this renderer.
+**Affects.** `apps/android/ar`, `apps/android/capture`.
+\n

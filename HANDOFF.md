@@ -9,14 +9,14 @@ Last updated: 2026-10-11 (Step 3 closed)
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | None in progress. Steps 1 to 3 closed in the autonomous run (D-0041) |
-| Next step | **Step 4: Android app foundation, design system and capture mode**, to start with `/step-start 4` (pause point, D-0029) |
+| Current step | **Step 4: Android app foundation, design system and capture mode**, in progress since 2026-10-11 |
+| Next step | Step 5 (GPU server), once the team confirms the machine (D-0026) |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058) |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0063), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0066), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-03-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-01.md` to `step-03.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`, pure JVM, D-0023): `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (the phone engine and its replay runner).
 - Python (`server`, uv workspace): `beliefnav_core` (frames, schemas, configs, calibration), `beliefnav_sim` (synthetic PJ buildings, session simulator, need world), `beliefnav_eval` (Step 2 and 3 evaluations), `beliefnav_need` (the need engine), `beliefnav_api` (FastAPI `/v1/need`, `/v1/verify`, `/healthz`).
@@ -25,7 +25,22 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** the team starts Step 4 with `/step-start 4` (phone over USB, Android Studio, the team's answers at step start). The simulated floors now follow the real layout and Steps 2 and 3 were rerun on them (D-0062, D-0063).
+**Next action:** Step 4, sub-task S4.1 (tooling). Waiting for the team to connect the A56 with USB debugging on (and Wi-Fi scan throttling off); the Gradle set-up can start before that.
+
+### Step 4 plan
+| Sub-task | Produces | State |
+|---|---|---|
+| S4.1 Tooling | Gradle memory limits, `app` module, phone over USB | next |
+| S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | to do |
+| S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine | to do |
+| S4.4 Accessibility | TalkBack, font scale, high contrast, speech and haptics, step-free switch, Accessibility Scanner | to do |
+| S4.5 ARCore session | pose and tracking display, camera configs, capability report | to do |
+| S4.6 Capture paths | ring buffer, VGA JPEG, asynchronous high-resolution readback | to do |
+| S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | to do |
+| S4.8 Device tests | T1 to T4, T7 to T10 (walking tests when ready, D-0065) | to do |
+| S4.9 Study-mode stub | consent, participant ID, condition lock, event log | to do |
+
+Decisions at the start: voice input on-device only (D-0064), walking tests on readiness (D-0065), OpenGL path for the Step 4 AR session and capture (D-0066).
 
 Notes from the autonomous run (D-0041):
 - Long CPU runs on the laptop reach 93 to 95 C on one core. Run them through `tools/thermal-guard.sh` (pauses at 90 C), keep the lid open, and use the charger.
