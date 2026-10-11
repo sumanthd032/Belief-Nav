@@ -12,7 +12,7 @@ Last updated: 2026-10-11 (Step 4 closed, field tests carried; Steps 0 to 4 audit
 | Current step | None: Step 4 closed on 2026-10-11 (D-0073); its A56 field tests are carried to the next college visit (D-0072) |
 | Next step | Step 5 (GPU server), once the team confirms the machine (D-0026); start it with `/step-start 5` |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073) |
-| Audit | Steps 0 to 4 checked and corrected on 2026-10-11 (D-0074): four code fixes, one new measurement (E-02-07), document fixes; not pushed yet |
+| Audit | Steps 0 to 4 checked and corrected on 2026-10-11 (D-0074): four code fixes, one new measurement (E-02-07), document fixes; pushed, CI green |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
