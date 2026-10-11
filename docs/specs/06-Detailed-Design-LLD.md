@@ -119,7 +119,7 @@ NeedResponse { status: enum{OK, CLARIFY, EMPTY},
                clarifying_question: str?, options: [str]?,
                candidates: [{ scene_node, name, floor, s_semantic, a_avail, p_satisfy,
                               explanation, dist_m }],
-               conformal: { alpha, qhat, set: [scene_node], need_class: str }?,   # present when status = OK
+               conformal: { alpha, qhat, set: [scene_node], need_class: str }?,   # present when status = OK, except for named places
                plan: { order: [scene_node], expected_cost_m, fallback: scene_node }?,   # present when status = OK
                request_id: uuid }
 ```

@@ -122,6 +122,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0051 | Step 2 report: localization belief engine in simulation | Step report | n/a | 2 | Closed |
 | D-0052 | Step 11 gains misread-robust text and sparse-sign prompt tests | Plan change | Minor | 2 | Accepted |
 | D-0053 | Need scores judge the kind of place; time enters through availability | Decision | Minor | 3 | Accepted |
+| D-0054 | Need calibration, named places and clarification | Decision | Minor | 3 | Accepted |
 
 ---
 
@@ -1245,4 +1246,27 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Exact, auditable time handling; a cheaper and more stable prompt; no double counting.
 **Consequences.** docs/07 §5.2 and §5.3 and docs/06 §4 updated in the same commit.
 **Affects.** `server/need/`, `server/sim/src/beliefnav_sim/need_world.py`, docs/06 §4, docs/07 §5.
+
+### D-0054: Need calibration, named places and clarification
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (S3.3, S3.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** With one 3-feature logistic calibrator, "take me to CR 504" got `s̃` near 0.07 although the model said 0.99: the affordance-overlap feature dominates the fit and is zero for names. Named needs also scored zero availability during a lecture, and three rooms share each lab name on the look-alike floors.
+**Options considered.** (1) One calibrator with an extra "named" indicator. (2) Separate logistic models for pairs found by name and pairs found by meaning, with a name-share feature `1/k`. (3) A non-parametric calibrator.
+**Decision.**
+- Option 2. Features: model log-odds, retrieval similarity, affordance overlap, name share. Fitted on the training split.
+- Needs that name a room are a lookup outside the conformal layer: candidates are the rooms with that name, each with probability `1/k`, availability ignored, exclusive outcomes in the DP. The Mondrian classes stay the four of docs/07 §5.3; a class below `min_calibration_per_class` uses the pooled PAC threshold.
+- Mandatory recall matches a name or alias (letters and digits only, at least 3) exactly or with similarity 0.85; fuzzy windows are checked with a quick ratio first.
+- The class classifier is a nearest-centroid model on hashed embeddings of the need and its expansions, plus "names a room" for the named class; it is fitted on the training split and frozen.
+- The clarifying question splits the set by floor or by kind of place and minimizes the expected size after the answer; at most four answers.
+- Development embedders: feature hashing (tests and simulation) and `intfloat/multilingual-e5-small` on the CPU.
+**Reasons.** Correct probabilities for names (ECE stays under 0.05 on held-out pairs) and a behaviour that matches how people ask for rooms.
+**Consequences.** docs/07 §5.2 and §5.3 and docs/06 §2.5 updated in the same commit. Coverage under a template shift is weaker than under exchangeable splits; S3.11 reports both.
+**Affects.** `server/need/`, docs/06, docs/07.
 

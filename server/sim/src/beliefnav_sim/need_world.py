@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
+from beliefnav_core.config.base import Config
 from beliefnav_core.schemas import maps as m
 from beliefnav_core.schemas.common import Schema
 from beliefnav_need.availability import Slot, Timetable, is_available
@@ -27,8 +28,22 @@ from beliefnav_sim import pj_building as pj
 from beliefnav_sim.bundle import UPDATED, WEEKDAYS, WEEKDAYS_SAT
 
 IST = timezone(timedelta(hours=5, minutes=30))
+WEEK_START = datetime(2026, 10, 12, tzinfo=IST)
 NEED_CLASSES = ("basic", "academic_admin", "medical_urgent", "comfort", "named_place")
 SPLITS = ("train", "cal1", "cal2", "test")
+
+
+class NeedWorldConfig(Config):
+    """Ground-truth parameters of the synthetic world (not known to the service)."""
+
+    seed: int = 20261011
+    timetable_busy_prob: float = 0.6
+    # Every place is out of order now and then (a broken printer, a locked
+    # room): alternating up and down periods with exponential lengths, so
+    # that the long-run share of up time equals the place's prior.
+    outage_mean_h: float = 2.0
+    default_prior: float = 0.95
+    named_share: float = 0.15
 
 
 @dataclass(frozen=True)
@@ -238,10 +253,22 @@ class NeedWorld:
     timetables: dict[str, Timetable]
     places: dict[str, Place]
     help_desk: str
+    # Down periods per place, as (start, end) hours since WEEK_START.
+    outages: dict[str, list[tuple[float, float]]]
+    cfg: NeedWorldConfig
 
     def available(self, place_id: str, t: datetime) -> bool:
         """Open at local time ``t`` (hours), and for timetabled rooms, free."""
         return is_available(self.places[place_id].node, self.timetables, t)
+
+    def working(self, place_id: str, t: datetime) -> bool:
+        """Not in one of the place's down periods (hidden from the service)."""
+        h = (t - WEEK_START).total_seconds() / 3600.0
+        return not any(a <= h < b for a, b in self.outages.get(place_id, ()))
+
+    def prior(self, place_id: str) -> float:
+        p = self.places[place_id].node.knowledge.availability_prior
+        return self.cfg.default_prior if p is None else p
 
     def relevant(self, intent: Intent) -> list[str]:
         """Places of the right kind, whatever the time."""
@@ -250,7 +277,12 @@ class NeedWorld:
         )
 
     def satisfying(self, intent: Intent, t: datetime) -> list[str]:
-        return [pid for pid in self.relevant(intent) if self.available(pid, t)]
+        """Places of the right kind that are open, free and working at ``t``."""
+        return [
+            pid
+            for pid in self.relevant(intent)
+            if self.available(pid, t) and self.working(pid, t)
+        ]
 
 
 def _obj(
@@ -289,21 +321,45 @@ def _hours(days, open_, close):
     return [m.OpeningHours(days=days, open=open_, close=close)]
 
 
+def _place_rng(seed: int, key: str) -> np.random.Generator:
+    h = int(hashlib.sha256(f"{seed}/{key}".encode()).hexdigest()[:8], 16)
+    return np.random.default_rng(h)
+
+
+def _outages(
+    prior: float, mean_down_h: float, rng: np.random.Generator
+) -> list[tuple[float, float]]:
+    """Down periods over one week of an alternating renewal process."""
+    if prior >= 1.0:
+        return []
+    mean_up = mean_down_h * prior / (1.0 - prior)
+    week = 7 * 24.0
+    t = 0.0
+    up = rng.random() < prior
+    out = []
+    while t < week:
+        length = rng.exponential(mean_up if up else mean_down_h)
+        if not up:
+            out.append((t, min(t + length, week)))
+        t += length
+        up = not up
+    return out
+
+
 def _timetables(
-    spec: pj.PjBlockSpec, rooms: list[m.SceneNode], seed: int
+    spec: pj.PjBlockSpec, rooms: list[m.SceneNode], seed: int, busy: float
 ) -> dict[str, Timetable]:
-    """One-hour periods 09:00 to 16:00, Monday to Saturday, busy at 0.6."""
+    """One-hour periods 09:00 to 16:00, Monday to Saturday."""
     out = {}
     for r in rooms:
         tid = r.knowledge.timetable_id
         if not tid:
             continue
-        h = int(hashlib.sha256(f"{seed}/{tid}".encode()).hexdigest()[:8], 16)
-        rng = np.random.default_rng(h)
+        rng = _place_rng(seed, tid)
         slots = []
         for day in WEEKDAYS_SAT:
             for hour in range(9, 16):
-                if rng.random() < 0.6:
+                if rng.random() < busy:
                     activity = "lab session" if r.label.startswith("LAB") else "lecture"
                     slots.append(
                         Slot(
@@ -317,8 +373,10 @@ def _timetables(
     return out
 
 
-def build(seed: int = 20261011) -> NeedWorld:
+def build(cfg: NeedWorldConfig | None = None) -> NeedWorld:
     """The need world on the worst-case PJ building."""
+    cfg = cfg or NeedWorldConfig()
+    seed = cfg.seed
     spec = pj.WORST
     b = pj.build(spec)
     base = [n for n in b.scene.nodes if n.kind is not m.SceneKind.FLOOR]
@@ -439,14 +497,26 @@ def build(seed: int = 20261011) -> NeedWorld:
         nodes=floors + [p.node for p in places.values()],
     )
     timetables = _timetables(
-        spec, [n for n in base if n.kind is m.SceneKind.ROOM], seed
+        spec,
+        [n for n in base if n.kind is m.SceneKind.ROOM],
+        seed,
+        cfg.timetable_busy_prob,
     )
+    outages = {}
+    for pid, p in places.items():
+        prior = p.node.knowledge.availability_prior
+        prior = cfg.default_prior if prior is None else prior
+        outages[pid] = _outages(
+            prior, cfg.outage_mean_h, _place_rng(seed, "down/" + pid)
+        )
     return NeedWorld(
         scene=scene,
         nav=b.nav,
         timetables=timetables,
         places=places,
         help_desk="F5-R-OFFICE",
+        outages=outages,
+        cfg=cfg,
     )
 
 
@@ -520,14 +590,12 @@ def _surface(text: str, rng: np.random.Generator) -> str:
     return out.lower() if rng.random() < LOWERCASE_SHARE else out
 
 
-def generate(
-    world: NeedWorld, n: int, seed: int, named_share: float = 0.15
-) -> list[Need]:
+def generate(world: NeedWorld, n: int, seed: int) -> list[Need]:
     """``n`` needs with context times in working hours (Mon to Sat, 08:30 to 18:30)."""
     rng = np.random.default_rng(seed)
     named = _named_intents(world)
     out = []
-    monday = datetime(2026, 10, 12, tzinfo=IST)
+    monday = WEEK_START
     for i in range(n):
         day = int(rng.integers(0, 6))
         minutes = int(rng.integers(8 * 60 + 30, 18 * 60 + 30))
@@ -535,7 +603,7 @@ def generate(
         floor = int(rng.choice(pj.WORST.floors))
         start = f"F{floor}-C-{int(rng.integers(0, 23)):02d}"
         k = int(rng.integers(0, 8))
-        if rng.random() < named_share:
+        if rng.random() < world.cfg.named_share:
             pid, _, phrasings = named[int(rng.integers(len(named)))]
             out.append(
                 Need(

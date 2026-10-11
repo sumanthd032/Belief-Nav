@@ -54,3 +54,18 @@ def test_satisfying_sets_match_the_world():
 def test_generation_is_deterministic():
     again = nw.generate(WORLD, 50, seed=7)
     assert [n.model_dump() for n in again] == [n.model_dump() for n in NEEDS[:50]]
+
+
+def test_outages_match_the_priors_in_the_long_run():
+    from datetime import timedelta
+
+    ups = []
+    priors = []
+    for pid in WORLD.places:
+        times = [nw.WEEK_START + timedelta(minutes=15 * k) for k in range(4 * 24 * 7)]
+        ups.append(sum(WORLD.working(pid, t) for t in times) / len(times))
+        priors.append(WORLD.prior(pid))
+    # Averaged over all places the up share is close to the mean prior.
+    assert abs(sum(ups) / len(ups) - sum(priors) / len(priors)) < 0.03
+    printer = "F5-O-PRINTER-OFFICE"
+    assert WORLD.outages[printer], "a 0.7 prior printer is down at some point"

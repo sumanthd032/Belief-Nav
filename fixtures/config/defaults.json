@@ -182,8 +182,7 @@
         "basic",
         "academic_admin",
         "medical_urgent",
-        "comfort",
-        "named_place"
+        "comfort"
       ],
       "lambda_grid": [
         0.0,
@@ -216,6 +215,6 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "c28ca9274982212a74a5c96cae2094c8fe7cf31ad1ad2439204768935e413da6"
+    "need": "0743da6af5cc60700d676f178d9470d4f3960ded34d93b5e0439071778244287"
   }
 }

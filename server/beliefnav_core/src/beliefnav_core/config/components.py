@@ -300,7 +300,6 @@ class NeedConfig(Config):
         "academic_admin",
         "medical_urgent",
         "comfort",
-        "named_place",
     )
     lambda_grid: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
     max_set_size: int = 6

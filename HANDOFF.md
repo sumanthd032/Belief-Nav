@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 3, sub-task S3.4 (calibration and conformal sets).
+**Next action:** Step 3, sub-task S3.5 (cost-aware sets).
 
 ### Step 3 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
@@ -35,8 +35,8 @@ Last updated: 2026-10-11
 | S3.1 Need world | `beliefnav_sim.need_world`: PJ worst building plus objects (printers, water, seating, chargers, first aid, notice boards), timetables, need intents and classes, a synthetic need generator with satisfying sets and context times | done |
 | S3.2 Model backend | `server/need` (`beliefnav_need`): `NeedModel` interface (expand, score yes/no), deterministic stub, CPU Hugging Face backend; versioned prompt templates (D-0053) | done |
 | S3.3 Retrieval | embeddings (hashing stub, small CPU model), top-40, named-entity recall | done |
-| S3.4 Calibration and conformal | score calibrator, Mondrian PAC split conformal, clarify above K_max, help-desk fallback | next |
-| S3.5 Cost-aware sets | lambda family, thresholds on split 1, lambda chosen by expected walking on split 2 | to do |
+| S3.4 Calibration and conformal | score calibrator, Mondrian PAC split conformal, clarify above K_max, help-desk fallback (D-0054) | done |
+| S3.5 Cost-aware sets | lambda family, thresholds on split 1, lambda chosen by expected walking on split 2 | next |
 | S3.6 Availability | hours, timetables, priors, decaying verification cache | to do |
 | S3.7 Visiting order | exact DP and greedy baselines, brute force up to 8 | to do |
 | S3.8 Verification | Bayes update with a confusion matrix, replanning, user override | to do |

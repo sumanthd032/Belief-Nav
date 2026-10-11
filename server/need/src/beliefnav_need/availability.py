@@ -49,3 +49,16 @@ def is_available(
 ) -> bool:
     """Open by its hours and, for timetabled rooms, free."""
     return within_hours(node, t) and busy_slot(node, timetables, t) is None
+
+
+def availability(
+    node: m.SceneNode,
+    timetables: dict[str, Timetable],
+    t: datetime,
+    default_prior: float,
+) -> float:
+    """``a_c``: zero when closed or timetabled, otherwise the place's prior."""
+    if not is_available(node, timetables, t):
+        return 0.0
+    prior = node.knowledge.availability_prior
+    return default_prior if prior is None else prior
