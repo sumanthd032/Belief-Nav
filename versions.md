@@ -56,7 +56,7 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 
 ## Kotlin and Android
 
-The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Later Step 4 sub-tasks add the ARCore SDK, ML Kit Text Recognition v2 and OkHttp; Step 10 adds SceneView.
+The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 10 adds OkHttp (the network client) and SceneView.
 
 | Component | Version | Since |
 |---|---|---|

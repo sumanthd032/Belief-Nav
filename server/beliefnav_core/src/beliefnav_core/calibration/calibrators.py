@@ -1,9 +1,11 @@
 """Probability calibrators (docs/07 §9): logistic, isotonic, temperature.
 
 Each calibrator is fitted offline on held-out data and stored as a small JSON
-document (``to_dict``) next to the map version it was fitted on. The phone
-applies stored calibrators in Kotlin (Step 2) and checks them on shared
-fixtures, in the same way as the frame math.
+document (``to_dict``) next to the map version it was fitted on. The server
+applies them (``p_correct``, need scores). The phone receives calibrated
+``p_correct`` and applies the floor temperature of ``FusionConfig``; applying
+a stored floor-posterior calibrator in Kotlin, checked on shared fixtures as
+the frame math is, comes with the field-data fit in Step 11 (S11.4, D-0076).
 """
 
 from __future__ import annotations

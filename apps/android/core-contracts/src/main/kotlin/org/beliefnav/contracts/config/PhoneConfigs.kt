@@ -223,7 +223,7 @@ data class DecisionConfig(
     @SerialName("arrival_distance_m") val arrivalDistanceM: Double = 2.0,
     /** No new prompt until the last one has had time to be followed. */
     @SerialName("prompt_cooldown_s") val promptCooldownS: Double = 4.0,
-    /** Routine query interval (docs/06 §6.2): a prompt must beat the information walking on gives. */
+    /** Routine query interval while not committed: a prompt must beat the information walking on gives (D-0075). */
     @SerialName("routine_query_period_s") val routineQueryPeriodS: Double = 2.0,
     /** Consecutive failed requests that mean the server is unreachable. */
     @SerialName("degraded_after_failures") val degradedAfterFailures: Int = 3,

@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-11 (Step 4 closed, field tests carried)
+Last updated: 2026-10-11 (Step 4 closed, field tests carried; Steps 0 to 4 audited, D-0074)
 
 ---
 
@@ -12,22 +12,23 @@ Last updated: 2026-10-11 (Step 4 closed, field tests carried)
 | Current step | None: Step 4 closed on 2026-10-11 (D-0073); its A56 field tests are carried to the next college visit (D-0072) |
 | Next step | Step 5 (GPU server), once the team confirms the machine (D-0026); start it with `/step-start 5` |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073) |
+| Audit | Steps 0 to 4 checked and corrected on 2026-10-11 (D-0074): four code fixes, one new measurement (E-02-07), document fixes; not pushed yet |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0073), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-04-05), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-04.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0076), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-04-05, with E-02-07), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-04.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`): pure JVM modules `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (the phone engine and its replay runner, D-0023); Android modules `app` (screens, themes, feedback, demo walk, capture, study and device-test screens), `ar` (ARCore session, capture paths, device tests T1 to T3) and `capture` (the session recorder).
 - Python (`server`, uv workspace): `beliefnav_core` (frames, schemas, configs, calibration), `beliefnav_sim` (synthetic PJ buildings, session simulator, need world), `beliefnav_eval` (Step 2 and 3 evaluations, T4 and T9 analyses), `beliefnav_need` (the need engine), `beliefnav_api` (FastAPI `/v1/need`, `/v1/verify`, `/healthz`).
-- Contracts and fixtures: `schemas/` (JSON Schemas 1.1.0, capture 1.2.0, study 1.0.0, and `api/v1/openapi.json`), `fixtures/` (frames, configs, payloads, buildings, event logs).
+- Contracts and fixtures: `schemas/` (JSON Schemas 1.1.0, capture 1.3.0, study 1.0.0, and `api/v1/openapi.json`), `fixtures/` (frames, configs, payloads, buildings, event logs).
 - Reports: `server/eval/reports/step02.md`, `step03.md`, `step03_llm.md`, `step04_t4.md`, `step04_t9.md`; raw outputs in `~/bn-data/experiments/`, device reports in `~/bn-data/device/`, capture sessions in `~/bn-data/sessions/`.
 - Tooling and CI: `tools/` (style check, hooks, sysmon, thermal guard, report and session pull tools), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites, Android app build).
 
 ## 3. Next action
 **Next action:** wait for the team. Two things move independently:
 1. **Step 5 (GPU server)** starts with `/step-start 5` once the team confirms the machine (D-0026).
-2. **Step 4 field tests on the A56** at the next college visit (D-0072), before Step 6 starts. Use the benchmark build already on the phone; in Developer options turn Wi-Fi scan throttling off; start each test with the phone cool and unplugged.
+2. **Step 4 field tests on the A56** at the next college visit (D-0072), before Step 6 starts. First install a fresh benchmark build, because capture sessions now record each depth image's own time (`depth_t_ns`, D-0074): `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk` (with `-r` the app's sessions stay on the phone). In Developer options turn Wi-Fi scan throttling off; start each test with the phone cool and unplugged.
    - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
    - T3: Developer, OCR test (T3), a door plate's text, Read here at 0.5, 1, 2, 3 and 4 m, then Save.
    - T7: Capture mode, Test session: walk, lower the phone 10 s, pocket 20 s and 30 s, raising it after each.

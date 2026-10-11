@@ -38,7 +38,7 @@ T_{M←A} = T_{M←C_cv} · F₄ · T_{A←C_gl}(t)⁻¹ ,     with T_{M←C_cv}
 
 `T_{A←C_gl}(t)` must be the ARCore pose **of the frame that was sent**. Read it from a ring buffer indexed by `Frame.getTimestamp()`, never as "the current pose".
 
-All of this frame math lives in **one** module (`core/frames`, on both server and phone) and is unit-tested with synthetic poses: round trips, the axis flip, gravity preservation.
+All of this frame math lives in **one** module per language (`core-frames` on the phone, `beliefnav_core.frames` on the server), and both pass the same golden fixtures with synthetic poses: round trips, the axis flip, gravity preservation.
 
 ---
 

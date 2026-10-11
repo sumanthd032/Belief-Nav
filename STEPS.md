@@ -222,6 +222,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - Results (D-0051): integrity met by a wide margin (0.26% misleading at 75% availability against 29% for the best fix); certification of tau not yet achieved (conservative per-session bound); prompts not better than random or passive in this plate-rich corridor, and more exposed to floor-digit misreads.
 - Rerun on the double-loop floors (D-0063): 0.14% misleading at 66% availability against 26% for the best fix; tau 0.99 certified; prompts still not better than passive.
 - Plan changes: Step 11 adds a sparse-sign prompt test and a misread-robust text rule (fitted beta_text or two reads for floor-deciding plates) before claiming C2, and a tick-level certification with a dependence-aware bound.
+- Audit of Steps 0 to 4 (D-0074): the fused floor posterior is calibrated in simulation (top-label ECE 0.020 at T = 1, E-02-07); two engine edge cases outside the simulator's reach were fixed (a lift ride without tracking loss, a new destination after arriving).
 
 ---
 
@@ -382,7 +383,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Why now.** The wrong-floor rate decides how strongly the paper leads with C1 (`docs/16 §5`). It must be known before the heavy research work.
 
 **Sub-tasks.**
-- **S6.1 Session validator (P1.2).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, as an HTML report.
+- **S6.1 Session validator (P1.2).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, and how far depth images lag their frames (`depth_t_ns`, D-0074), as an HTML report.
 - **S6.2 Pilot scan (P1.3).** One floor, S1 and S2; update the protocol from what went wrong. Test a seated-height pass on one corridor for the wheelchair mode.
 - **S6.3 Two look-alike floors.** Scan with bridges and lift lobbies.
 - **S6.4 Decisive experiment (P1.4).** Plain hloc maps per floor; localize queries from both floors against the joint map; wrong-floor rate and confidently-wrong rate with and without the gravity check and the doppelganger check. Validate the server stack on InLoc against published numbers. Measure A56 ARCore drift per 100 m and across a lift ride.
@@ -518,7 +519,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** A visitor can be guided on one floor to a named destination with stable world-locked AR, in every accessibility mode.
 
 **Sub-tasks.**
-- **S10.1 Query path (P4.1).** Ring buffer, query scheduler, network client with map-version pinning and offline queueing.
+- **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing.
 - **S10.2 Live alignment (P4.2).** The Step 2 EKF on real fixes; no visible jumps above 0.3 m per frame.
 - **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
 - **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.
@@ -552,10 +553,10 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** The full multi-floor belief with text, Wi-Fi and motion evidence, certified commitment, camera prompts and robust prefixes, running live in the building.
 
 **Sub-tasks.**
-- **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs.
+- **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs. The PJ block has two lifts per floor: the lift re-initialisation must start at the lift actually ridden, while `BuildingMap.liftNodes` keeps one lift per floor today (D-0076).
 - **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
 - **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
-- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration, OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
+- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
 - **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor rate on the aliased-start protocol.
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.

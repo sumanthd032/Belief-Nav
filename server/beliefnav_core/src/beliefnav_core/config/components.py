@@ -273,8 +273,10 @@ class DecisionConfig(Config):
     arrival_distance_m: float = 2.0
     # No new prompt until the last one has had time to be followed.
     prompt_cooldown_s: float = 4.0
-    # Routine localization query interval (docs/06 §6.2); a prompt must
+    # Routine localization query interval while not committed; a prompt must
     # gather information faster than routine queries do while walking on.
+    # 2 s matches the simulator's scheduler; docs/06 §6.2 asks for 1.5 s,
+    # which the phone's scheduler brings in Step 10 (D-0075).
     routine_query_period_s: float = 2.0
     # Consecutive failed requests that mean the server is unreachable.
     degraded_after_failures: int = 3

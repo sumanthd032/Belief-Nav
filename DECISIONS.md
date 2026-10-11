@@ -142,6 +142,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0071 | ARCore frame times use the boot clock on the Galaxy A56; the clock map gets a same-clock mode | Plan change | Major | 4 | Accepted |
 | D-0072 | Step 4 closes with the A56 field tests carried to the next college visit, before Step 6 | Plan change | Major | 4 | Accepted |
 | D-0073 | Step 4 report: Android app foundation, design system and capture mode | Step report | n/a | 4 | Closed |
+| D-0074 | Report: audit of Steps 0 to 4 | Step report | n/a | 0 to 4 | Closed |
+| D-0075 | Simulation and the decision layer keep a 2 s routine query period; Step 10 brings the docs/06 schedule | Plan change | Minor | 2 (audit) | Accepted |
+| D-0076 | Step 11 starts lift re-initialisation at the ridden lift and applies the floor calibration on the phone | Plan change | Minor | 11 (audit) | Accepted |
 
 ---
 
@@ -1718,3 +1721,65 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - The date of the next college visit for the carried tests (D-0072).
 - Step 5 needs the GPU machine confirmed (D-0026).
 
+### D-0074: Report: audit of Steps 0 to 4
+| Field | Value |
+|---|---|
+| Dates | 2026-10-11 (after the Step 4 close) |
+| Step | 0 to 4 (audit, asked for by the team) |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM, CPU only); phone not connected |
+
+**Planned versus done.** The team asked for a complete check of Steps 0 to 4 and for every error to be corrected. Done in three passes: every automated check rerun; documents, versions and licences checked against each other and against the build files; the code read module by module against the specs and the hard rules of `CLAUDE.md`.
+**What was checked.**
+- Automated: style check; ruff and ruff format; Python 539 tests; Kotlin 446 tests rerun without the build cache, ktlint and Android lint; schema and OpenAPI export (no drift); golden frame fixtures current; replay regression; the commit hooks against nine bad messages (all rejected); CI green on the last three pushes.
+- Cross-references: every `D-NNNN`, `E-NN-NN`, `docs/NN §x` and file path in the documents and code resolves; decisions D-0001 to D-0073 have no gaps; `versions.md` and `THIRD_PARTY.md` match `uv.lock`, the pyproject files and the Gradle version catalog.
+- Code against specs: frame math in both languages (alignment, twist yaw and its conditioning, heading, pitch, tilt, gravity, quaternions); the 4-DoF EKF (Jacobian, spawn inversion, re-anchoring, anchor transform); the belief update, gates, twins, pruning, merging and commitment; routing (A* admissible on every fixture edge), off-route detection and the common prefix; information gain; the decision layer against docs/07 §8 and §10; the calibration toolkit (PAC quantile rank, binomial and Hoeffding-Bentkus p-values, Wilson and Clopper-Pearson intervals, ECE, NEES and its interval); the need engine (Mondrian PAC sets, the DP and its exclusive form, verification by Bayes' rule, Learn-then-Test); the API (409 on map mismatch); capture timestamps, IMU and Wi-Fi times; study mode writes nothing before consent; no frame math outside the two frame modules; no hard-coded user-facing strings.
+**What was wrong and how it was corrected.**
+1. *Privacy (rule 7).* Starlette spools uploaded files above 1 MB to a temporary file on disk, so a large `/v1/verify` image would have reached the disk. `ApiConfig.max_upload_bytes` (2 MB; docs/06 §8 budgets 300 KB per high-resolution frame) now sets the in-memory spool size, and larger or unsized requests are refused (413, 411) before they are read. A test fails on the old behaviour (`e260a91`).
+2. *Belief, lift rides.* The floor snapshot taken at a tracking loss was never cleared, so a later lift ride that ARCore tracked through used the floors of an older ride. The snapshot now counts only if no tracked pose came between it and the ride's start; otherwise the floors come from the last pose before the ride (`c416f3f`). A new test fails on the old engine.
+3. *Decision layer.* After ARRIVED the layer stayed there for the rest of the session, so the next stop of a plan could not be guided (ARCHITECTURE.md §10: verifying, failed, next one planned). A new destination now clears the arrival (`e315943`).
+4. *Capture timestamps (rule 2).* Depth files were paired with the frame that read them by name only, but ARCore depth comes at a lower rate and can be older than that frame. `CaptureFrame.depth_t_ns` records the depth image's own time (capture contracts 1.3.0); docs/08 §3 says depth pairs with the pose of that time (`212502d`). Not yet run on the phone.
+5. *Missing measurement (rule 6, docs/07 §3.4d).* The calibration of the fused floor posterior had not been measured. E-02-07: top-label ECE 0.020 (worst) and 0.021 (mild) at T = 1; a floor temperature fitted on the calibration sessions (0.89) gives 0.018 (`5226e98`). The same run reproduced E-02-01 to E-02-06 exactly, which also shows the engine fixes change nothing in simulation.
+6. *Documents.* docs/07 §1 named the frame module `core/frames` (now `core-frames` and `beliefnav_core.frames`); `versions.md` said Step 4 adds OkHttp (it comes in Step 10); the calibrator docstring said the phone applies stored calibrators since Step 2 (it does not yet: D-0076); the routine query period differed from docs/06 §6.2 without a record (D-0075); E-04-05 had no `run.json` (written from its metrics).
+**Tests after the fixes.** Python 544 pass (the optional model test skipped), Kotlin JVM 447 pass without the build cache; ktlint, Android lint, ruff and the style check are clean; schema export and replay traces unchanged apart from the capture contracts.
+**Found and left as they are.**
+- The simulator models a phone whose ARCore uses the monotonic clock, while the A56 uses the boot clock. Harmless: event-log times are in the ARCore base by definition and the engine converts nothing.
+- The prompt label travels from `active` to the app as English text that the app maps to string resources. Correct on screen, but fragile; worth a code when the event-log contract next changes.
+- The A* heuristic is admissible because every edge is at least as long as its straight-line span; true for the fixtures, to be checked by the bundle validator of Step 7.
+**System state.** Laptop: RAM 7.9 of 13 GB free, swap 0%, 275 GB free, 47 C, OK. Long runs reached 97 C on one core; `tools/thermal-guard.sh` paused them 15 times. Nothing installed. `~/bn-data/experiments` 23 MB (E-02-07 added).
+**Decisions taken.** D-0075, D-0076; the 2 MB upload cap and `depth_t_ns` are recorded here.
+**Review and analysis.** Steps 0 to 4 hold: every acceptance result reported at their closes reproduces, and the core math is correct. The errors found sit at edges the simulator does not reach (a tracked lift ride, a second destination, a large upload, depth timing), which is where field data will look next. The benchmark build on the phone predates `depth_t_ns`: install a new build before the college visit so the carried capture sessions record it.
+**Open questions for the team.** None new.
+
+### D-0075: Simulation and the decision layer keep a 2 s routine query period; Step 10 brings the docs/06 schedule
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (found in the audit, D-0074) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** docs/06 §6.2 queries every 1.5 s while the belief is not committed, and by distance or time once committed. The simulator queries every 2 s throughout, and `DecisionConfig.routine_query_period_s` (2.0) matches it: the decision layer compares a prompt's information rate with that of routine queries.
+**Options considered.** Change both to 1.5 s and rerun Steps 2 and 3; or keep 2 s in simulation, which gives the passive policy fewer fixes and is the cautious side for the prompt comparison, and bring the real schedule with the phone's scheduler.
+**Decision.** Keep 2 s in the simulator and the decision layer. Step 10 (S10.1) implements the docs/06 §6.2 schedule on the phone and sets `routine_query_period_s` to its uncommitted interval.
+**Reasons.** The Step 2 results stay comparable; the prompt test already found no gain for prompts, and a faster passive baseline would not change that.
+**Consequences.** The value in the config is a simulation setting until Step 10; its comment says so.
+**Affects.** `DecisionConfig` comments in both languages, `STEPS.md` S10.1.
+
+### D-0076: Step 11 starts lift re-initialisation at the ridden lift and applies the floor calibration on the phone
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 11 (found in the audit, D-0074) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** The PJ block has two lifts per floor (D-0061), but `BuildingMap.liftNodes` keeps one lift door per floor, so a re-initialisation after a ride would start at only one of them. The simulation has one lift, so nothing failed. Separately, D-0039 planned Kotlin application of stored calibrators in Step 2; the phone has only the floor temperature, and the fused-posterior recalibration of docs/07 §3.4d is fitted from field data in S11.4.
+**Decision.** S11.1 groups lift doors per floor and starts the re-initialisation at the lift the person rode (the one nearest the camera before the ride under each hypothesis). S11.4 fits the floor-posterior calibration on field sessions, as E-02-07 does in simulation, and applies it on the phone in Kotlin, checked against Python on shared fixtures.
+**Reasons.** Both need the real building: the mapped lifts (Step 6 and 7) and field sessions (Step 11).
+**Consequences.** Two items added to Step 11.
+**Affects.** `STEPS.md` S11.1 and S11.4, `core-map`, `belief`, the calibrator docstring.
