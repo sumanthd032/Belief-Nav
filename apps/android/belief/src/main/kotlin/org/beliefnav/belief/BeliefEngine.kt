@@ -204,18 +204,42 @@ class BeliefEngine(
         for (c in comps) c.logW -= z
     }
 
-    /** Normalise, prune, merge and cap the mixture (docs/07 §3.3, step 4). */
+    /**
+     * Normalise, prune, merge and cap the mixture (docs/07 §3.3, step 4). The
+     * best component of each floor is never pruned and keeps at least
+     * `floor_alternative_min_weight`, so look-alike floors stay represented
+     * and a confuser updates its floor's component instead of spawning one.
+     */
     private fun tidy() {
         normalize()
         if (comps.isEmpty()) return
-        val best = comps.maxBy { it.logW }
         val pruneLog = ln(cfg.mixture.pruneWeight)
-        comps.removeAll { it !== best && it.logW < pruneLog }
+        val protectedBefore = bestPerFloor()
+        comps.removeAll { it !in protectedBefore && it.logW < pruneLog }
         mergeClose()
-        comps.sortByDescending { it.logW }
-        while (comps.size > cfg.mixture.maxHypotheses) comps.removeAt(comps.size - 1)
+        val best = bestPerFloor()
+        val ordered = best.sortedByDescending { it.logW } + comps.filter { it !in best }.sortedByDescending { it.logW }
+        comps.clear()
+        comps += ordered.take(cfg.mixture.maxHypotheses)
         normalize()
+        val minLog = ln(cfg.mixture.floorAlternativeMinWeight)
+        var raised = false
+        for (c in bestPerFloor()) {
+            if (c.logW < minLog) {
+                c.logW = minLog
+                raised = true
+            }
+        }
+        if (raised) normalize()
+        comps.sortByDescending { it.logW }
     }
+
+    private fun bestPerFloor(): Set<Component> =
+        comps
+            .groupBy { it.view?.floor }
+            .values
+            .map { group -> group.maxBy { it.logW } }
+            .toSet()
 
     private fun mergeClose() {
         val pose = lastPose ?: return

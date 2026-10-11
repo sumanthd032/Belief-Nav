@@ -54,6 +54,7 @@ class DecisionLayer(
     private val effort = if (stepFree) Effort.WHEELCHAIR else Effort.WALKING
     private val defaultLoc = engine.cfg.mixture.defaultPDetect
     private val baseCost = active.baseCostS
+    private val routineRange = text.routineRangeScale
 
     /** The destination as a navigation node id. */
     var destination: String? = null
@@ -109,7 +110,9 @@ class DecisionLayer(
             lastPromptNs.let { it == null || tNs - it >= (cfg.promptCooldownS * NS_PER_S).toLong() }
         ) {
             val p = selector.best(hyps, effort, defaultLoc)
-            if (p != null && p.igBits / (p.costS + baseCost) > cfg.minIgPerS) {
+            // Walking on, the next routine (VGA) query brings this much per second.
+            val passiveRate = selector.infoGain(hyps, 0.0, defaultLoc, routineRange) / cfg.routineQueryPeriodS
+            if (p != null && p.igBits / (p.costS + baseCost) > maxOf(cfg.minIgPerS, passiveRate)) {
                 lastPromptNs = tNs
                 return event(
                     tNs,

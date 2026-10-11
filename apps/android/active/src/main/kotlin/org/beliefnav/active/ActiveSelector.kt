@@ -57,11 +57,12 @@ class ActiveSelector(
         heading: Double,
         floor: Int,
         defaultLoc: Double,
+        rangeScale: Double = 1.0,
     ): Predicted {
         val place = map.nearestPlace(eye, floor)
         val bin = headingBin(heading, map.headingBins)
         val sig = place?.let { map.signature(it.id, bin) }
-        val visible = map.visibleAnchors(eye, heading, floor, 1.0, halfFov, maxFacing)
+        val visible = map.visibleAnchors(eye, heading, floor, rangeScale, halfFov, maxFacing)
         return Predicted(
             sig?.localizability ?: defaultLoc,
             place?.let { map.descriptor(it.id, bin) },
@@ -111,14 +112,19 @@ class ActiveSelector(
         return (entropy(weights) - expected).coerceAtLeast(0.0)
     }
 
-    /** Expected information gain of turning the camera by [offsetRad]. */
+    /**
+     * Expected information gain of a query after turning the camera by
+     * [offsetRad]; [rangeScale] shrinks text legibility (a routine VGA frame
+     * reads text at about a third of the high-resolution range).
+     */
     fun infoGain(
         hyps: List<WeightedView>,
         offsetRad: Double,
         defaultLoc: Double,
+        rangeScale: Double = 1.0,
     ): Double {
         val w = normalized(hyps)
-        val views = hyps.map { h -> predict(h.view.eye, wrapAngle(h.view.heading + offsetRad), h.view.floor, defaultLoc) }
+        val views = hyps.map { h -> predict(h.view.eye, wrapAngle(h.view.heading + offsetRad), h.view.floor, defaultLoc, rangeScale) }
         return infoGain(w, views)
     }
 

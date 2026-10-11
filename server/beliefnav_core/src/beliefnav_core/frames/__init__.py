@@ -199,7 +199,7 @@ def view_direction(heading: float) -> Mat:
 def heading_bin(heading: float, bins: int) -> int:
     """Bin b covers headings within half a bin of b * 2 pi / bins."""
     width = TWO_PI / bins
-    return int(math.floor((heading % TWO_PI) / width + 0.5)) % bins
+    return math.floor((heading % TWO_PI) / width + 0.5) % bins
 
 
 def tilt(r: ArrayLike) -> float:

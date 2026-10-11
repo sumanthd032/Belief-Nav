@@ -61,6 +61,10 @@ class MixtureConfig(Config):
     spawn_min_p_correct: float = 0.5
     spawn_weight: float = 0.2
     prune_weight: float = 0.01
+    # The best component on each floor is kept at no less than this weight
+    # instead of being pruned, so the alternative floor never disappears and a
+    # confuser updates it rather than spawning it afresh.
+    floor_alternative_min_weight: float = 0.001
     merge_distance_m: float = 1.0
     merge_yaw_deg: float = 5.0
     # With no belief yet, every returned fix at or above this spawns (§2.4).
@@ -192,8 +196,8 @@ class ActiveConfig(Config):
     min_info_gain_bits: float = 0.1
     align_tolerance_deg: float = 15.0
     align_hold_ms: float = 300.0
-    # Observation model kappa = softmax(-beta d), d = |g_j - g_k|^2 + gamma |T_j xor T_k|
-    # (§4.3); fitted on pilot sessions later.
+    # Observation model kappa = softmax(-beta d) with
+    # d = |g_j - g_k|^2 + gamma |T_j xor T_k| (§4.3); fitted on pilot sessions later.
     kappa_beta: float = 5.0
     kappa_gamma: float = 1.0
     # Wheelchair users turn more slowly when a prompt needs a large turn.
@@ -251,6 +255,9 @@ class DecisionConfig(Config):
     arrival_distance_m: float = 2.0
     # No new prompt until the last one has had time to be followed.
     prompt_cooldown_s: float = 4.0
+    # Routine localization query interval (docs/06 §6.2); a prompt must
+    # gather information faster than routine queries do while walking on.
+    routine_query_period_s: float = 2.0
     # Consecutive failed requests that mean the server is unreachable.
     degraded_after_failures: int = 3
 
