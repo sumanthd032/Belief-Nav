@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.PI
-import kotlin.math.abs
 
 /** Scripted multi-floor scenarios on the PJ worst-case building (docs/06 §10). */
 class BeliefEngineTest {
@@ -124,8 +123,14 @@ class BeliefEngineTest {
         val s = Script()
         s.step()
         s.fix(s.hyp(0, 0.6), s.hyp(1, 0.4))
-        assertEquals(2, s.engine.components.size)
-        assertTrue(abs(s.floorP(5) - 0.6) < 0.05)
+        // Both fixes and their floor twins, merged per floor.
+        assertEquals(
+            setOf(4, 5, 6),
+            s.engine.components
+                .mapNotNull { it.view?.floor }
+                .toSet(),
+        )
+        assertTrue(s.floorP(5) > s.floorP(6) && s.floorP(6) > s.floorP(4))
         assertNull(s.engine.committed())
         repeat(12) { k ->
             repeat(10) { s.step(0.24) }
@@ -190,9 +195,11 @@ class BeliefEngineTest {
         val a = Script()
         a.step()
         a.fix(a.hyp(0, 0.5), a.hyp(1, 0.5))
+        val prior5 = a.floorP(5)
         a.engine.onEvent(UserAction(a.t + 2, UserActionKind.FLOOR_ANSWER, "5"))
-        // Reliability 0.95 against 0.05 / 2 for the other floors.
-        assertEquals(0.95 / (0.95 + 0.025), a.floorP(5), 1e-6)
+        // Reliability 0.95 against 0.05 / 2 for each other floor: odds times 38.
+        val odds = a.floorP(5) / (1 - a.floorP(5))
+        assertEquals(38.0 * prior5 / (1 - prior5), odds, 1e-6)
     }
 
     @Test
@@ -200,14 +207,16 @@ class BeliefEngineTest {
         val s = Script()
         s.step()
         s.fix(s.hyp(0, 0.7), s.hyp(1, 0.6, tiltRad = Math.toRadians(8.0)))
-        assertEquals(1, s.engine.components.size)
+        // Only the untilted fix spawned: one component and its two floor twins.
+        assertEquals(3, s.engine.components.size)
         assertEquals(
             5,
             s.engine.components
-                .single()
+                .maxBy { it.logW }
                 .view!!
                 .floor,
         )
+        assertTrue(s.floorP(5) > 0.5)
     }
 
     private fun rideLift(dy: Double): Script {
@@ -236,7 +245,7 @@ class BeliefEngineTest {
         // From floor 5, a 3.5 m rise points to floor 6; floor 4 is pruned.
         val up = rideLift(3.5)
         assertTrue(up.floorP(6) > 0.5 && up.floorP(6) > up.floorP(5))
-        assertEquals(0.0, up.floorP(4), 1e-12)
+        assertTrue(up.floorP(4) < 0.05)
     }
 
     @Test

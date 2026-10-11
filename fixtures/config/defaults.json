@@ -41,9 +41,12 @@
         "merge_yaw_deg": 5.0,
         "init_min_p_correct": 0.05,
         "default_p_detect": 0.5,
-        "clutter_density_scale": 1.0,
+        "unexplained_fix_likelihood": 0.01,
         "use_negative_evidence": true,
         "alias_confuser_share": 0.8,
+        "alias_pos_sd_m": 1.0,
+        "alias_height_sd_m": 0.3,
+        "alias_yaw_sd_deg": 5.0,
         "fix_prior_correct": 0.5
       },
       "text": {
@@ -192,7 +195,7 @@
   },
   "hashes": {
     "clock": "2e40b023c09c1d6292eb2f04b53d861b1540c2f5f1f8c9623e828cabc0a3228d",
-    "belief": "3299ff8a88b4f9cd7b863ee08934b9866c4907f443dac045fad5c9654c0fc11c",
+    "belief": "2ee7607fd386b933628fdb60dfe2f4b85ba2458d8348434642ea697989a5f703",
     "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "5108d93f9d855125ba9ca1353dbc5e19d97d5b1033275190a315b0941038248a",

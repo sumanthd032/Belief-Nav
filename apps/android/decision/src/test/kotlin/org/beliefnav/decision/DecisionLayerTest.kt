@@ -144,14 +144,15 @@ class DecisionLayerTest {
     @Test
     fun `without prompts, a shared route start becomes robust guidance`() {
         val s = Script(prompts = false)
-        s.decision.destination = "F4-D-CR403"
+        // LAB 5 on floor 4 is at the east end: every floor hypothesis (4, 5, 6) walks east first.
+        s.decision.destination = "F4-D-LAB5"
         s.step()
         s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
         val d = s.decision.decide(s.t)
         assertEquals(DecisionAction.ROBUST_GUIDE, d.action)
         val prefix = d.prefix!!
-        assertTrue(prefix.lengthM >= 4.0, "prefix $prefix")
-        assertEquals(180.0, abs(prefix.steps.first().turnDeg), 1e-6)
+        assertTrue(prefix.lengthM >= 20.0, "prefix $prefix")
+        assertTrue(abs(prefix.steps.first().turnDeg) < 30.0)
     }
 
     @Test

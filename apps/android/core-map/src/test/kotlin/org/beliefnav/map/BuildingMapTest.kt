@@ -65,7 +65,6 @@ class BuildingMapTest {
         assertEquals(setOf(4, 5, 6), map.liftNodes.keys)
         assertEquals(2, map.stairsNodes.getValue(5).size)
         assertTrue(map.fingerprint("F5-C-03")!!.aps.isNotEmpty())
-        assertTrue(map.volume > 1000.0)
     }
 
     @Test

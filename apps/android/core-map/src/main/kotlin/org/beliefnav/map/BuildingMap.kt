@@ -97,16 +97,6 @@ class BuildingMap(
 
     val stairsNodes: Map<Int, List<NavNode>> = nav.nodes.filter { it.kind == NavNodeKind.STAIRS }.groupBy { it.floor }
 
-    /** Volume of the building's bounding box (metres cubed), for the clutter density. */
-    val volume: Double =
-        run {
-            val xs = nav.nodes.map { it.xyz[0] }
-            val zs = nav.nodes.map { it.xyz[2] }
-            val dx = max(1.0, xs.max() - xs.min())
-            val dz = max(1.0, zs.max() - zs.min())
-            dx * dz * floorHeight * floors.size
-        }
-
     fun position(node: NavNode): Vec3 = Vec3(node.xyz[0], node.xyz[1], node.xyz[2])
 
     fun position(nodeId: String): Vec3 = position(nodes.getValue(nodeId))

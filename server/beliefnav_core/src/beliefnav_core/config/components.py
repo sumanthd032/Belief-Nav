@@ -67,14 +67,20 @@ class MixtureConfig(Config):
     init_min_p_correct: float = 0.05
     # p_D where no view signature is known (§3.3).
     default_p_detect: float = 0.5
-    # Scales the uniform clutter density over the map volume (§3.3).
-    clutter_density_scale: float = 1.0
+    # Likelihood of a fix that is neither this hypothesis' own fix nor one of
+    # its floor aliases (§3.3), relative to explained fixes.
+    unexplained_fix_likelihood: float = 0.01
     # Negative evidence uses the view's localizability as p_D; off, p_D is
     # the constant default (the -p_D ablation of docs/09 §3.3).
     use_negative_evidence: bool = True
     # Share of wrong fixes that are the same view on another floor (structured,
     # aliasing-aware clutter) rather than uniform outliers.
     alias_confuser_share: float = 0.8
+    # A confuser comes from another floor's keyframes: it lands near, not
+    # exactly at, the floor-shifted pose. Its spread widens the alias density.
+    alias_pos_sd_m: float = 1.0
+    alias_height_sd_m: float = 0.3
+    alias_yaw_sd_deg: float = 5.0
     # Base rate of correct fixes in the p_correct calibrator's training data,
     # used to turn p_correct into a likelihood ratio.
     fix_prior_correct: float = 0.5

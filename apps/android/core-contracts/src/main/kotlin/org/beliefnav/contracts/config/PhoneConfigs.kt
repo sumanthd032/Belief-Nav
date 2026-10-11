@@ -53,12 +53,16 @@ data class MixtureConfig(
     @SerialName("init_min_p_correct") val initMinPCorrect: Double = 0.05,
     /** p_D where no view signature is known (§3.3). */
     @SerialName("default_p_detect") val defaultPDetect: Double = 0.5,
-    /** Scales the uniform clutter density over the map volume (§3.3). */
-    @SerialName("clutter_density_scale") val clutterDensityScale: Double = 1.0,
+    /** Likelihood of a fix that is neither a hypothesis' own fix nor one of its floor aliases (§3.3). */
+    @SerialName("unexplained_fix_likelihood") val unexplainedFixLikelihood: Double = 0.01,
     /** p_D from the view's localizability; off, the constant default (the -p_D ablation). */
     @SerialName("use_negative_evidence") val useNegativeEvidence: Boolean = true,
     /** Share of wrong fixes that are the same view on another floor (aliasing-aware clutter). */
     @SerialName("alias_confuser_share") val aliasConfuserShare: Double = 0.8,
+    /** A confuser lands near, not exactly at, the floor-shifted pose: its spread widens the alias density. */
+    @SerialName("alias_pos_sd_m") val aliasPosSdM: Double = 1.0,
+    @SerialName("alias_height_sd_m") val aliasHeightSdM: Double = 0.3,
+    @SerialName("alias_yaw_sd_deg") val aliasYawSdDeg: Double = 5.0,
     /** Base rate of correct fixes in the p_correct calibrator's training data. */
     @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.5,
 )

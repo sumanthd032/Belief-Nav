@@ -94,8 +94,16 @@ class BeliefEngine(
     private val gateD2 = ChiSquare.quantile4(cfg.filter.mahalanobisGateProb)
     private val ellipseChi2 = ChiSquare.quantile2(cfg.commit.ellipseProb)
     private val gravityGate = Math.toRadians(cfg.filter.gravityGateDeg)
-    private val uniformDensity = cfg.mixture.clutterDensityScale / (map.volume * 2.0 * PI)
     private val halfFov = Math.toRadians(cfg.text.cameraHalfFovDeg)
+    private val aliasSpread =
+        Mat.diag(
+            doubleArrayOf(
+                cfg.mixture.aliasPosSdM * cfg.mixture.aliasPosSdM,
+                cfg.mixture.aliasHeightSdM * cfg.mixture.aliasHeightSdM,
+                cfg.mixture.aliasPosSdM * cfg.mixture.aliasPosSdM,
+                Math.toRadians(cfg.mixture.aliasYawSdDeg).let { it * it },
+            ),
+        )
     private val maxFacing = Math.toRadians(cfg.text.maxFacingDeg)
 
     fun onEvent(e: Event) {
@@ -224,7 +232,7 @@ class BeliefEngine(
                     val dist = hypot(va.eye.x - vb.eye.x, va.eye.z - vb.eye.z)
                     val dYaw = abs(wrapAngle(a.g.mean[3] - b.g.mean[3]))
                     if (dist <= cfg.mixture.mergeDistanceM && dYaw <= Math.toRadians(cfg.mixture.mergeYawDeg)) {
-                        comps[i] = mergePair(a, b)
+                        comps[i] = mergePair(a, b).also { it.view = cameraView(it, pose) }
                         comps.removeAt(j)
                         merged = true
                         break@loop
@@ -271,6 +279,37 @@ class BeliefEngine(
         source: HypothesisSource,
     ) {
         comps += Component(nextId++, g, logW, tNs, tNs, source).also { c -> lastPose?.let { c.view = cameraView(c, it) } }
+    }
+
+    /**
+     * Spawns a component from a fix together with its floor twins: the same
+     * pose on every other floor. A fix may itself be a confuser from a
+     * look-alike floor (docs/07 §3.3), so its twins start with the weight of
+     * that explanation, (1 - p) a / (F - 1) relative to p, scaled by how
+     * aliased the view is. Without twins, a lone confuser would make a
+     * one-component belief that is certain by normalisation alone.
+     */
+    private fun spawnWithTwins(
+        m: FixMeasurement,
+        logW: Double,
+        tNs: Long,
+    ) {
+        val g = Ekf4.fromMeasurement(m)
+        spawn(g, logW, tNs, HypothesisSource.SERVER)
+        val nFloors = map.floors.size
+        if (nFloors < 2) return
+        val c = comps.last()
+        val view = c.view ?: return
+        val alias = view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins))?.aliasScore } ?: 1.0
+        val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
+        val share = cfg.mixture.aliasConfuserShare
+        val twinLog = logW + ln((1.0 - p) * share * alias.coerceIn(P_EPS, 1.0) / ((nFloors - 1) * p))
+        for (f in map.floors) {
+            if (f == view.floor) continue
+            val dy = map.floorY.getValue(f) - map.floorY.getValue(view.floor)
+            val mean = g.mean.copyOf().also { it[1] += dy }
+            spawn(Gauss4(mean, g.cov), twinLog, tNs, HypothesisSource.SERVER)
+        }
     }
 
     private fun refreshViews() {
@@ -434,7 +473,7 @@ class BeliefEngine(
                 .filter { it.tilt <= gravityGate }
         if (comps.isEmpty()) {
             for (m in ms.filter { it.pCorrect >= cfg.mixture.initMinPCorrect }) {
-                spawn(Ekf4.fromMeasurement(m), ln(m.pCorrect), e.tNs, HypothesisSource.SERVER)
+                spawnWithTwins(m, ln(m.pCorrect), e.tNs)
             }
             if (comps.isNotEmpty()) lastSupportNs = e.tNs
             tidy()
@@ -443,55 +482,75 @@ class BeliefEngine(
         updateWithFixes(ms, pose, e.tNs)
     }
 
+    /**
+     * The aliasing-aware weight update (docs/07 §3.3). Under component j each
+     * fix is, by gating, its own fix (at j's pose), a floor alias (at j's pose
+     * shifted to another floor) or unexplained, with likelihood
+     * p_D(j) * odds(p_correct), the per-floor confuser rate, or a small
+     * constant; a missing own fix costs (1 - p_D(j)). Gating uses the
+     * component covariance plus the confuser spread; the strict Mahalanobis
+     * gate only decides which fix updates the component's state.
+     */
     private fun updateWithFixes(
         ms: List<FixMeasurement>,
         pose: Se3,
         tNs: Long,
     ) {
         val mix = cfg.mixture
-        val share = mix.aliasConfuserShare
         val prior = mix.fixPriorCorrect
         val nFloors = map.floors.size
+        val confuser = if (nFloors > 1) mix.aliasConfuserShare / (nFloors - 1) else 0.0
         val gatedAny = BooleanArray(ms.size)
         val bestFor = arrayOfNulls<Ekf4.Update>(comps.size)
         val logLik = DoubleArray(comps.size)
         for ((j, c) in comps.withIndex()) {
             val view = cameraView(c, pose)
-            val sig =
-                view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins)) }
+            val sig = view.place?.let { map.signature(it, headingBin(view.heading, map.headingBins)) }
             val pD = if (mix.useNegativeEvidence) sig?.localizability ?: mix.defaultPDetect else mix.defaultPDetect
-            var sumLogC = 0.0
-            var support = 0.0
+            var ownBest = -1
+            var ownOdds = 0.0
+            val kind = IntArray(ms.size) { UNEXPLAINED }
             var bestLik = Double.NEGATIVE_INFINITY
             for ((i, m) in ms.withIndex()) {
                 val u = Ekf4.evaluate(c.g, m)
-                val sInv = u.s.inverse()
-                val norm = sqrt(TWO_PI_4 * u.s.determinant())
-                var alias = 0.0
-                if (nFloors > 1) {
-                    for (g in map.floors) {
-                        if (g == view.floor) continue
-                        val dy = map.floorY.getValue(g) - map.floorY.getValue(view.floor)
-                        val nu = u.innovation.copyOf().also { it[1] -= dy }
-                        val q = sInv * nu
-                        alias += exp(-0.5 * nu.indices.sumOf { nu[it] * q[it] }) / norm
-                    }
-                    alias /= (nFloors - 1)
-                }
-                val clutter = (1.0 - share) * uniformDensity + share * alias
-                sumLogC += ln(clutter)
                 if (u.d2 < gateD2) {
                     gatedAny[i] = true
-                    val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
-                    val odds = (p / (1.0 - p)) * ((1.0 - prior) / prior)
-                    support += exp(u.logLikelihood) / clutter * odds
                     if (u.logLikelihood > bestLik) {
                         bestLik = u.logLikelihood
                         bestFor[j] = u
                     }
                 }
+                val soft = (u.s + aliasSpread).inverse()
+                if (mahalanobis(u.innovation, soft) < gateD2) {
+                    // Own-gated: the best of these is the own fix; any other
+                    // counts as a same-floor confuser.
+                    kind[i] = ALIAS
+                    val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
+                    val odds = (p / (1.0 - p)) * ((1.0 - prior) / prior)
+                    if (odds > ownOdds) {
+                        ownOdds = odds
+                        ownBest = i
+                    }
+                    continue
+                }
+                for (g in map.floors) {
+                    if (g == view.floor) continue
+                    val dy = map.floorY.getValue(g) - map.floorY.getValue(view.floor)
+                    val nu = u.innovation.copyOf().also { it[1] -= dy }
+                    if (mahalanobis(nu, soft) < gateD2) kind[i] = ALIAS
+                }
             }
-            logLik[j] = sumLogC + ln((1.0 - pD) + pD * support)
+            var ll = 0.0
+            for (i in ms.indices) {
+                ll +=
+                    when {
+                        i == ownBest -> ln(pD * ownOdds)
+                        kind[i] == ALIAS -> ln(confuser)
+                        else -> ln(mix.unexplainedFixLikelihood)
+                    }
+            }
+            if (ownBest < 0) ll += ln(1.0 - pD)
+            logLik[j] = ll
         }
         for ((j, c) in comps.withIndex()) {
             c.logW += cfg.fusion.betaVisual * logLik[j]
@@ -504,11 +563,19 @@ class BeliefEngine(
         normalize()
         for ((i, m) in ms.withIndex()) {
             if (!gatedAny[i] && m.pCorrect >= mix.spawnMinPCorrect) {
-                spawn(Ekf4.fromMeasurement(m), ln(m.pCorrect * mix.spawnWeight), tNs, HypothesisSource.SERVER)
+                spawnWithTwins(m, ln(m.pCorrect * mix.spawnWeight), tNs)
             }
         }
         refreshViews()
         tidy()
+    }
+
+    private fun mahalanobis(
+        nu: DoubleArray,
+        sInv: Mat,
+    ): Double {
+        val q = sInv * nu
+        return nu.indices.sumOf { nu[it] * q[it] }
     }
 
     // Text and Wi-Fi
@@ -621,7 +688,8 @@ class BeliefEngine(
         const val NS_PER_S = 1e9
         const val MS_TO_NS = 1e6
         const val POSE_BUFFER_NS = 60_000_000_000L
-        const val TWO_PI_4 = 16.0 * PI * PI * PI * PI
+        const val UNEXPLAINED = 0
+        const val ALIAS = 1
         const val P_EPS = 1e-6
         const val SIM_EPS = 1e-12
         const val MIN_PRIOR = 1e-12

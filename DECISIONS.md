@@ -115,8 +115,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0044 | Contracts 1.1.0 and D-0023 reconfirmed for Step 2 | Decision | Minor | 2 | Accepted |
 | D-0045 | Session simulator: error models and assumptions | Decision | Minor | 2 | Accepted |
 | D-0046 | Module `core-map`, view heading and the filter's anchor convention | Decision | Minor | 2 | Accepted |
-| D-0047 | Aliasing-aware clutter in the belief weight update | Decision | Major | 2 | Accepted |
+| D-0047 | Aliasing-aware clutter in the belief weight update | Decision | Major | 2 | Superseded by D-0049 |
 | D-0048 | Routing, prompt and decision-layer details | Decision | Minor | 2 | Accepted |
+| D-0049 | Floor twins and a gated association likelihood | Decision | Major | 2 | Accepted |
 
 ---
 
@@ -966,7 +967,7 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 | Step | 2 (S2.3) |
 | Type | Decision |
 | Size | Major |
-| Status | Accepted |
+| Status | Superseded by D-0049 |
 | Decided by | Claude (autonomous run, D-0041) |
 
 **Context.** `docs/07 §3.3` updated weights with `Σ π_i ℓ_ij / λ_c + (1 − p_D(j))`, where λ_c is a uniform clutter density over the map volume. In the PJ building a matching fix has ℓ around 300 and λ_c around 2e-5, so a supported component gains a factor near 10⁷ over an unsupported one. When only an other-floor confuser comes back (about 30% of top fixes in the worst case), the true floor is pruned in one update and the belief commits to the wrong floor. That breaks the claim (C1) the belief exists for.
@@ -998,6 +999,30 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 **Reasons.** Each choice is the simplest that matches the spec's intent and can be checked in a unit test (A* against brute force on 60 random graphs, the plate-facing prompt, the shared walk to the staircase).
 **Consequences.** All the values are config fields and enter every experiment's `run.json`.
 **Affects.** `apps/android/routing/`, `apps/android/active/`, `apps/android/decision/`, configs.
+
+### D-0049: Floor twins and a gated association likelihood
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.7, found while replaying simulated sessions) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted (supersedes D-0047) |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** The first end-to-end replays of simulated PJ sessions committed to the wrong floor in two of three sessions (29 of 48 committed ticks wrong in one). Step-by-step tracing found three causes:
+1. A first response holding only an other-floor confuser created a single component; normalization made it certain and it committed within 2 s.
+2. The density form of D-0047 compared Gaussian densities across components. A tight, correct component was penalized when confusers landed slightly off its exact floor-shifted pose, and a correct fix narrowly outside the gate counted as uniform clutter.
+3. Volume effects: a precise own match has a density hundreds of times higher than a broad confuser density, so a fix the server rated 9% likely to be correct still moved the floor belief from 0.82 to 0.02.
+**Options considered.** Tune densities and spreads further; or stop comparing densities and classify each fix per component by gating.
+**Decision.**
+- **Floor twins.** Every spawned component comes with the same pose on every other floor, weighted by the chance that its fix was a confuser: `(1 − p) a / ((F − 1) p)` times the view's alias score.
+- **Gated association likelihood.** Under component j each fix is own (best odds wins), alias, or unexplained, by gating with the component's covariance plus a confuser spread (1 m horizontal, 0.3 m vertical, 5 degrees); likelihoods `p_D · odds(p_correct)`, `a / (F − 1)` and 0.01; a missing own fix costs `1 − p_D`. The strict Mahalanobis gate still decides EKF updates. Written into `docs/07 §3.3`.
+- The uniform clutter density and its scale setting are removed. New settings: `unexplained_fix_likelihood` (0.01), `alias_pos_sd_m` (1.0), `alias_height_sd_m` (0.3), `alias_yaw_sd_deg` (5).
+- A merged component now gets its camera view at once, which a test caught missing.
+**Reasons.** Each fix now moves the floor odds by the evidence it carries and no more. After the change the same three sessions show no wrong-floor commit.
+**Consequences.** Scripted tests were updated for twins (three floors present from the first fix). The decision layer's overflow-prone timers were also fixed (a `Long.MIN_VALUE` start made the prompt cooldown and map matching never fire).
+**Affects.** `docs/07 §3.3`, `apps/android/belief/BeliefEngine.kt`, configs, `apps/android/core-map/` (unused volume removed).
 
 ---
 
