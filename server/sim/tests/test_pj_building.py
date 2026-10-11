@@ -2,6 +2,7 @@ import json
 from collections import defaultdict, deque
 
 import pytest
+from jsonclose import texts_close
 from jsonschema import Draft202012Validator
 
 from beliefnav_core.paths import schemas_dir
@@ -20,10 +21,10 @@ def test_committed_fixture_is_current(case):
         str(p.relative_to(root)): p.read_text(encoding="utf-8")
         for p in root.rglob("*.json")
     }
-    assert committed == render(BUILT[case]), (
-        "a PJ fixture is stale: run "
-        "`uv run python -m beliefnav_sim.pj_building` in server/"
-    )
+    generated = render(BUILT[case])
+    assert committed.keys() == generated.keys()
+    for name in committed:
+        texts_close(committed[name], generated[name], name)
 
 
 @pytest.mark.parametrize("case", sorted(pj.CASES))

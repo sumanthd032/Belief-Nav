@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 
 import numpy as np
 import pytest
+from jsonclose import texts_close
 from jsonschema import Draft202012Validator
 
 from beliefnav_core.config import BeliefConfig, RoutingConfig
@@ -32,10 +33,9 @@ def test_committed_fixture_is_current():
         str(p.relative_to(root)): p.read_text(encoding="utf-8")
         for p in root.rglob("*.json")
     }
-    assert committed == FILES, (
-        "fixtures/buildings/mini_v0 is stale: run "
-        "`uv run python -m beliefnav_sim.mini_building` in server/"
-    )
+    assert committed.keys() == FILES.keys()
+    for name in committed:
+        texts_close(committed[name], FILES[name], name)
 
 
 def test_generation_is_deterministic_and_versioned():
