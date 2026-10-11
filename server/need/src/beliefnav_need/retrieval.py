@@ -80,5 +80,7 @@ class Retriever:
         top = order[: self.cfg.recall_top_n]
         named = self.named(need)
         extra = sorted(named - set(top.tolist()), key=lambda i: -sim[i])
-        index = np.concatenate([top, np.asarray(extra, dtype=np.int64)]).astype(np.int64)
+        index = np.concatenate([top, np.asarray(extra, dtype=np.int64)]).astype(
+            np.int64
+        )
         return Retrieved(index=index, similarity=sim[index], named=named)
