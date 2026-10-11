@@ -155,6 +155,13 @@ data class ActiveConfig(
     @SerialName("min_info_gain_bits") val minInfoGainBits: Double = 0.1,
     @SerialName("align_tolerance_deg") val alignToleranceDeg: Double = 15.0,
     @SerialName("align_hold_ms") val alignHoldMs: Double = 300.0,
+    /** Observation model kappa = softmax(-beta d), d = |g_j - g_k|^2 + gamma |T_j xor T_k| (§4.3). */
+    @SerialName("kappa_beta") val kappaBeta: Double = 5.0,
+    @SerialName("kappa_gamma") val kappaGamma: Double = 1.0,
+    /** Wheelchair users turn more slowly when a prompt needs a large turn. */
+    @SerialName("wheelchair_rotation_speed_deg_s") val wheelchairRotationSpeedDegS: Double = 30.0,
+    /** Spacing of predicted views along a robust prefix (§7.1). */
+    @SerialName("prefix_sample_m") val prefixSampleM: Double = 2.0,
 )
 
 /** Routing, common-prefix guidance and off-route detection (docs/07 §7). */
@@ -194,6 +201,10 @@ data class DecisionConfig(
     @SerialName("rate_hz") val rateHz: Double = 2.0,
     @SerialName("disambiguate_entropy_bits") val disambiguateEntropyBits: Double = 0.5,
     @SerialName("verify_distance_m") val verifyDistanceM: Double = 6.0,
+    /** theta_IG: a prompt must be worth this many bits per second of effort. */
+    @SerialName("min_ig_per_s") val minIgPerS: Double = 0.05,
+    /** Arrival: within this distance of the destination while committed. */
+    @SerialName("arrival_distance_m") val arrivalDistanceM: Double = 2.0,
 )
 
 /** Rate-limited AR alignment for drawing (docs/07 §2.5). */

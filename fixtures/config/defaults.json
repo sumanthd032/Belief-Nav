@@ -109,7 +109,11 @@
       "base_cost_s": 1.0,
       "min_info_gain_bits": 0.1,
       "align_tolerance_deg": 15.0,
-      "align_hold_ms": 300.0
+      "align_hold_ms": 300.0,
+      "kappa_beta": 5.0,
+      "kappa_gamma": 1.0,
+      "wheelchair_rotation_speed_deg_s": 30.0,
+      "prefix_sample_m": 2.0
     },
     "routing": {
       "prefix_min_weight": 0.1,
@@ -139,7 +143,9 @@
     "decision": {
       "rate_hz": 2.0,
       "disambiguate_entropy_bits": 0.5,
-      "verify_distance_m": 6.0
+      "verify_distance_m": 6.0,
+      "min_ig_per_s": 0.05,
+      "arrival_distance_m": 2.0
     },
     "render": {
       "max_speed_m_s": 0.25,
@@ -185,9 +191,9 @@
   "hashes": {
     "clock": "2e40b023c09c1d6292eb2f04b53d861b1540c2f5f1f8c9623e828cabc0a3228d",
     "belief": "3299ff8a88b4f9cd7b863ee08934b9866c4907f443dac045fad5c9654c0fc11c",
-    "active": "c6eae86c36743aab88aae8dff851693207ae2ba7418de5832a88b442a47d46cf",
+    "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
-    "decision": "14ef7997e04d66ad46aa4579f0fc3f0641b9d424f15b94719aad7c8fa75aed71",
+    "decision": "37f5d83b43226ac0a00d02cf7bffa349a0d5d21f76ebd260c8a2d789d7a1aa5e",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "need": "3312d0884705b63ce402552f7151547375b0bdc58de43cac611a23146e75d852"

@@ -186,6 +186,14 @@ class ActiveConfig(Config):
     min_info_gain_bits: float = 0.1
     align_tolerance_deg: float = 15.0
     align_hold_ms: float = 300.0
+    # Observation model kappa = softmax(-beta d), d = |g_j - g_k|^2 + gamma |T_j xor T_k|
+    # (§4.3); fitted on pilot sessions later.
+    kappa_beta: float = 5.0
+    kappa_gamma: float = 1.0
+    # Wheelchair users turn more slowly when a prompt needs a large turn.
+    wheelchair_rotation_speed_deg_s: float = 30.0
+    # Spacing of predicted views along a robust prefix (§7.1).
+    prefix_sample_m: float = 2.0
 
 
 class RoutingConfig(Config):
@@ -231,6 +239,10 @@ class DecisionConfig(Config):
     rate_hz: float = 2.0
     disambiguate_entropy_bits: float = 0.5
     verify_distance_m: float = 6.0
+    # theta_IG: a prompt must be worth this many bits per second of effort.
+    min_ig_per_s: float = 0.05
+    # Arrival: within this distance of the destination while committed.
+    arrival_distance_m: float = 2.0
 
 
 class RenderConfig(Config):
