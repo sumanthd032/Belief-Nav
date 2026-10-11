@@ -5,6 +5,7 @@ requires-python = "==3.12.*"
 [manifest]
 members = [
     "beliefnav-core",
+    "beliefnav-eval",
     "beliefnav-server",
     "beliefnav-sim",
 ]
@@ -47,11 +48,27 @@ requires-dist = [
 ]
 
 [[package]]
+name = "beliefnav-eval"
+version = "0.1.0"
+source = { editable = "eval" }
+dependencies = [
+    { name = "beliefnav-core" },
+    { name = "beliefnav-sim" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "beliefnav-sim", editable = "sim" },
+]
+
+[[package]]
 name = "beliefnav-server"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "beliefnav-core" },
+    { name = "beliefnav-eval" },
     { name = "beliefnav-sim" },
 ]
 
@@ -66,6 +83,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "beliefnav-eval", editable = "eval" },
     { name = "beliefnav-sim", editable = "sim" },
 ]
 
