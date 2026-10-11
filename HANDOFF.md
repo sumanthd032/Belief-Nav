@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** the team starts Step 4 with `/step-start 4`. Step 4 needs the phone over USB, Android Studio, and the team's answers at step start.
+**Next action:** rebuild the simulated PJ floors to the real layout and rerun the Step 2 and 3 evaluations (D-0062, chosen by the team on 2026-10-11). Then the team starts Step 4 with `/step-start 4` (phone over USB, Android Studio, the team's answers at step start).
 
 Notes from the autonomous run (D-0041):
 - Long CPU runs on the laptop reach 93 to 95 C on one core. Run them through `tools/thermal-guard.sh` (pauses at 90 C), keep the lid open, and use the charger.
@@ -36,15 +36,17 @@ Notes from the autonomous run (D-0041):
 |---|---|---|
 | Capstone review and submission dates (the team will decide as the work moves on) | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | Which GPU server (college machine or the A5000 workstation)? | Step 5 sets it up | Step 5 |
-| NeedQA size: grow to about 3,000 needs from more writers, or keep 800 to 1,200 and use pooled thresholds for small classes (D-0059) | Stable per-class coverage needs about 300 calibration needs per class | Step 13 planning |
 | Ten to twenty real need phrasings from the team (optional) | A sanity check of the prompt templates before Step 5 | Step 5 |
-| PJ block facts: do floors 4 and 6 look like 5 and reuse names? Ground-floor label, lifts, staircases, corridor shape, sparse-sign areas (D-0042, D-0052) | The simulation assumes them; Step 6 needs them | Step 6 |
+| PJ block: which of the four entries are stairs and which the lift; the ground-floor label; rough corridor lengths (D-0061) | The simulation assumes them; Step 6 needs them | Step 6 |
 
 Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in Step 1 (D-0035); logo approved (D-0025); teammates' GitHub access not needed for now; phone is the 8 GB RAM, 256 GB storage variant; one Claude Code session at a time (D-0031); teaching notes per step (D-0032). Still open from Claude's suggestions: the early look-alike photo test.
 
-## 5. Building facts (from the team, D-0042)
+## 5. Building facts (from the team, D-0042 and D-0061)
 - Target building: **PJ block**, 7 floors. ISE department on the **5th floor**: classrooms CR 501 to CR 510, labs LAB 1 to LAB 5, lecturers' cabins with names in the middle.
-- Not known yet: whether floors 4 and 6 look the same and reuse names, the ground-floor label, the number of lifts and staircases, the corridor shape. The simulation assumes ground floor 0, one lift, two staircases, a straight corridor.
+- Floors 4, 5 and 6 share one layout: three horizontal corridors joined by two vertical corridors, classrooms along the top and bottom, labs at the four outer corners, two central cabin blocks, four entry or exit points. The floor is close to symmetric under a half turn, so it has look-alikes within a floor as well as across floors.
+- Room numbers carry the floor (CR 403, CR 503, CR 603); cabin names and wall infographics differ per floor. Plates read like "ISE - UG - CR 504".
+- Not known yet: which entries are stairs and which the lift, the ground-floor label, true dimensions. The simulation assumes a lift at the north entry, stairs at the other three, a 60 m by 36 m floor.
+- Data: layout sketch `~/Downloads/Your paragraph text.png`; floor 5 corridor video and frames in `~/Projects/capstone/offline_pipeline/data/` (outside the repository; the `slam_output` there is a stub).
 
 ## 6. Machine facts (verified)
 - Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio 2026.2.1 installed in `~/.local/opt/android-studio`. Android SDK installed by the first-run wizard in `~/Android/Sdk` (4.2 GB: platform android-37.0, build-tools 36.0.0, platform-tools). The downloaded tarball (1.5 GB) is still in `~/Downloads` and can be deleted. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).

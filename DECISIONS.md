@@ -128,6 +128,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0057 | Evaluation definitions for the need engine in simulation | Decision | Minor | 3 | Accepted |
 | D-0058 | Step 3 report: need engine in simulation | Step report | n/a | 3 | Closed |
 | D-0059 | NeedQA needs phrasing diversity and per-class counts; clarification policy ablation | Plan change | Minor | 3 | Accepted |
+| D-0060 | NeedQA: about 3,000 card-based needs from many writers | Decision | Minor | 3 (after close) | Accepted |
+| D-0061 | PJ block floor layout from the team | Decision | Minor | 3 (after close) | Accepted |
+| D-0062 | Rebuild the simulated PJ floors and rerun Steps 2 and 3 before Step 4 | Plan change | Major | 3 (after close) | Accepted |
 
 ---
 
@@ -1409,4 +1412,55 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - S5.4: the server model is calibrated afresh with the `score-v1` and `expand-v1` templates before any result is reported.
 - S13.4: add the clarification-policy ablation (ask above `K_max` against ask only when the expected walking saved exceeds `clarify_cost_m`).
 **Open for the team.** Whether to grow NeedQA to about 3,000 needs (more writers, shorter cards) or keep 800 to 1,200 and pool thresholds.
+
+### D-0060: NeedQA: about 3,000 card-based needs from many writers
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (after close; answers D-0059) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, at the team's request ("decide yours best") |
+
+**Context.** Per-class conformal thresholds need about 300 calibration needs per class (E-03-01); D-0059 asked whether to grow NeedQA or accept pooled thresholds.
+**Options considered.** (1) 800 to 1,200 needs, every need labelled by two annotators, pooled thresholds for small classes. (2) About 3,000 needs, every need labelled by two annotators. (3) About 3,000 needs where most come from scenario cards, so the satisfying places follow from the card and the map, plus a smaller free-form part labelled by two annotators.
+**Decision.** Option 3: about 2,400 card-based phrasings from at least 60 writers (about 40 each, through a short form), and about 600 free-form needs labelled by two annotators in Map Studio with adjudication and Krippendorff's alpha. A random 10% of card-based needs is also double-checked. Splits are by writer.
+**Reasons.** Gives every class its own threshold and many phrasings (the template-shift results showed that phrasing diversity matters more than count) at an annotation cost close to option 1.
+**Consequences.** S13.2 is updated. The scenario cards and the writer form are people work that can start any time.
+**Affects.** STEPS.md S13.2, docs/09 §5.
+
+### D-0061: PJ block floor layout from the team
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (after close; answers D-0042) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (facts), Claude (reading of the sketch and the footage) |
+
+**Facts from the team.** Floors 4, 5 and 6 have the same layout. Room numbers carry the floor (CR 403, CR 503, CR 603); cabin names differ; the wall infographics differ per floor. The layout sketch shows three horizontal corridors (top, middle, bottom) joined by two vertical corridors, classrooms along the top and bottom, labs at the four outer corners, two central blocks of lecturers' cabins, and four entry or exit points. A 68 s corridor video of floor 5 (343 frames, 1080p, kept outside the repository) walks the corridor between labs and cabins and then the corridor between classrooms and cabins.
+**Reading.** The floor is close to symmetric under a half turn about its centre (entries, labs and classroom rows map onto each other), so views on one side look like views on the other side with the same handedness: look-alikes within a floor, not only across floors. Plates read "ISE - UG - CR 504" in small blue letters; large murals (for example a "DATA" infographic at a corridor end) and plaques are the big floor-specific features. Walls are white and low-texture, floors glossy, cabins glass-walled, and corridor ends bright. The `slam_output` folder beside the frames is a stub (a straight synthetic line), not a reconstruction.
+**Still unknown.** Which entries hold stairs and which the lift, the ground-floor label, true dimensions. The simulation assumes a lift at the north entry and stairs at the other three, and a 60 m by 36 m floor.
+**Affects.** `server/sim/src/beliefnav_sim/pj_building.py`, HANDOFF.md §5.
+
+### D-0062: Rebuild the simulated PJ floors and rerun Steps 2 and 3 before Step 4
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (after close) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (timing), Claude (design) |
+
+**Context.** The Step 2 and 3 simulations used one straight corridor; the real floor is a double loop with half-turn symmetry and floor-specific murals (D-0061).
+**Options considered.** Rebuild now; rebuild in Step 6; only record the facts. The team chose to rebuild now.
+**Change.**
+- The synthetic floors follow the sketch: a 60 m by 36 m double loop, 10 classrooms, 5 corner labs, 12 cabins in two central blocks, the department office, four entries, three floor-unique murals per floor.
+- View descriptors share a base between a view and its half-turn twin (plus local differences); murals add a strong unique component where visible. The simulated server draws confusers from every look-alike image (other floors and the half-turn twin) within a confuser budget.
+- The phone engine generalises floor twins to look-alike twins found from the bundle's view descriptors, for spawning and for the alias likelihood (docs/07 §3.3); floor twins become the special case.
+- Steps 2 and 3 evaluations are rerun and compared in a short report entry; Step 4 starts after that.
+**Affects.** `server/sim`, `apps/android/core-map`, `apps/android/belief`, fixtures, reports, docs/07 §3.3.
 

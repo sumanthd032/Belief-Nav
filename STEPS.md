@@ -618,7 +618,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Sub-tasks.**
 - **S13.1 Ground truth.** Total-station survey of control points and AprilTags; dense capture; reference reconstruction; query ground truth with its error distribution.
-- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. Split by writer and template; target at least 300 calibration needs per Mondrian class, or accept pooled thresholds for the smaller classes (team decision, D-0059); report coverage under the writer split.
+- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. About 2,400 card-based phrasings from at least 60 writers plus about 600 free-form needs with two annotators (D-0060), so every Mondrian class has at least 300 calibration needs; split by writer; report coverage under the writer split.
 - **S13.3 BMSCE-MF packaging (P8.2).** Face and screen blurring, splits, loaders, datasheet.
 - **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness, including the clarification policy (ask above `K_max` against ask only when the expected walking saved exceeds the effort, D-0059).
 - **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests.
