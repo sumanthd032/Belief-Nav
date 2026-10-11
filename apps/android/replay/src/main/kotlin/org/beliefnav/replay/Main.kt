@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.EventLog
+import org.beliefnav.decision.EngineConfigs
+import org.beliefnav.decision.EngineSession
 import org.beliefnav.map.BundleLoader
 import java.io.BufferedReader
 import java.io.File
@@ -64,7 +66,7 @@ fun parseOptions(args: Array<String>): Options {
 
 /** Serves the interactive protocol: one event in, one `{"out": [...]}` line back. */
 fun serve(
-    session: ReplaySession,
+    session: EngineSession,
     input: BufferedReader,
     output: Writer,
 ) {
@@ -90,7 +92,7 @@ fun main(args: Array<String>) {
         }
     val map = BundleLoader.load(opts.bundle)
     val configs = opts.config?.let { EngineConfigs.parse(it.readText()) } ?: EngineConfigs()
-    val session = ReplaySession(map, configs, opts.stepFree, opts.prompts, opts.destination)
+    val session = EngineSession(map, configs, opts.stepFree, opts.prompts, opts.destination)
     if (opts.interactive) {
         serve(session, BufferedReader(InputStreamReader(System.`in`)), OutputStreamWriter(System.out).buffered())
         return

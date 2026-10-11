@@ -1,4 +1,4 @@
-package org.beliefnav.replay
+package org.beliefnav.decision
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -15,10 +15,9 @@ import org.beliefnav.contracts.eventlog.BeliefUpdate
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.GroundTruth
 import org.beliefnav.contracts.eventlog.SessionStart
-import org.beliefnav.decision.DecisionLayer
 import org.beliefnav.map.BuildingMap
 
-/** The engine settings of a replay: one config per phone component. */
+/** The engine settings of a session: one config per phone component. */
 data class EngineConfigs(
     val belief: BeliefConfig = BeliefConfig(),
     val routing: RoutingConfig = RoutingConfig(),
@@ -63,18 +62,27 @@ data class EngineConfigs(
 }
 
 /**
- * Drives the engine modules over a stream of events exactly as the app does,
- * and produces the trace: a `session_start` describing the replay, then a
- * belief summary and a decision at every decision tick. Ground-truth events
- * never reach the engine.
+ * Drives the engine modules over a stream of events, in the app and in the
+ * replay runner alike, and produces the trace: a `session_start` describing
+ * the session, then a belief summary and a decision at every decision tick.
+ * Ground-truth events never reach the engine.
  */
-class ReplaySession(
+class EngineSession(
     private val map: BuildingMap,
     private val configs: EngineConfigs = EngineConfigs(),
     private val stepFree: Boolean = false,
     private val prompts: Boolean = true,
     destination: String? = null,
+    /** Written into the trace's `session_start`. */
+    private val device: String = "replay",
+    private val appVersion: String = "replay-0.1",
 ) {
+    /** The belief engine, for views the decision event does not carry. */
+    val belief: BeliefEngine get() = engine
+
+    /** The decision layer (destination, router). */
+    val decisions: DecisionLayer get() = decision
+
     private var engine = BeliefEngine(map, configs.belief)
     private var decision = newDecision(destination)
 
@@ -104,8 +112,8 @@ class ReplaySession(
                     schemaVersion = SCHEMA_VERSION,
                     sessionId = e.sessionId,
                     mode = e.mode,
-                    device = "replay",
-                    appVersion = APP_VERSION,
+                    device = device,
+                    appVersion = appVersion,
                     mapVersion = map.mapVersion,
                     configHashes = configs.hashes() + e.configHashes,
                     configs = configs.json(),
@@ -121,8 +129,4 @@ class ReplaySession(
     }
 
     fun replay(events: List<Event>): List<Event> = events.flatMap { feed(it) }
-
-    companion object {
-        const val APP_VERSION = "replay-0.1"
-    }
 }

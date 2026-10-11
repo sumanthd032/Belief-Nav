@@ -15,6 +15,8 @@ import org.beliefnav.contracts.eventlog.BeliefUpdate
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.EventLog
 import org.beliefnav.contracts.eventlog.SessionStart
+import org.beliefnav.decision.EngineConfigs
+import org.beliefnav.decision.EngineSession
 import org.beliefnav.map.BundleLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -45,7 +47,7 @@ class ReplayTest {
             .sorted()
 
     private fun replay(log: File): String =
-        ReplaySession(map).replay(EventLog.parse(log.readText())).joinToString("") { EventLog.formatLine(it) + "\n" }
+        EngineSession(map).replay(EventLog.parse(log.readText())).joinToString("") { EventLog.formatLine(it) + "\n" }
 
     @Test
     fun `committed logs replay to the committed traces`() {
@@ -77,7 +79,7 @@ class ReplayTest {
         val log = logs.first()
         val input = log.readText()
         val out = StringWriter()
-        serve(ReplaySession(map), BufferedReader(StringReader(input)), out)
+        serve(EngineSession(map), BufferedReader(StringReader(input)), out)
         val responses = out.toString().lines().filter { it.isNotBlank() }
         assertEquals(input.lines().count { it.isNotBlank() }, responses.size)
         val interactive =
