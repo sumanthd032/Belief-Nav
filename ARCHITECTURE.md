@@ -113,6 +113,7 @@ One app with three modes. **User mode** is what visitors see. **Capture mode** i
 | `studylog` | Android | Event logging for study mode and replay; export |
 | `core-contracts` | **Pure Kotlin/JVM** | Shared contracts: the phone-side config objects with their cross-language hash, and the serialization models of the API, event log and bundle |
 | `core-frames` | **Pure Kotlin/JVM** | SE(3) and 4-DoF math, axis conventions, conversions, sensor-to-ARCore clock conversion (`ClockMap`) |
+| `core-map` | **Pure Kotlin/JVM** | Loads a client bundle (hash-checked) and answers building questions: floor heights, nearest place, view signatures, visible text anchors, walkable space, lifts, stairs, Wi-Fi fingerprints |
 | `belief` | **Pure Kotlin/JVM** | 4-DoF EKF, gates, Gaussian mixture belief, text, Wi-Fi and motion evidence, integrity state |
 | `active` | **Pure Kotlin/JVM** | Information-gain action selection over view signatures |
 | `routing` | **Pure Kotlin/JVM** | Line-graph A*, accessibility and reliability costs, common-prefix extraction, off-route detection, named-destination search |

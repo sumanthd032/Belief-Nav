@@ -32,6 +32,12 @@ data class FilterConfig(
     @SerialName("anchor_spacing_m") val anchorSpacingM: Double = 15.0,
     @SerialName("gravity_gate_deg") val gravityGateDeg: Double = 4.0,
     @SerialName("mahalanobis_gate_prob") val mahalanobisGateProb: Double = 0.999,
+    /** Calibrated inflation of the server's pose covariance (§2.2, §9: NEES). */
+    @SerialName("fix_cov_inflation") val fixCovInflation: Double = 1.0,
+    /** Vertical process noise grows on stairs (§2.3; value tuned in simulation). */
+    @SerialName("stairs_sigma_v_scale") val stairsSigmaVScale: Double = 5.0,
+    /** Largest gap between a frame time and the AR pose it is paired with. */
+    @SerialName("pose_match_tolerance_ms") val poseMatchToleranceMs: Double = 100.0,
 )
 
 /** Multi-hypothesis belief (docs/07 §3.1 to §3.3). */
@@ -43,6 +49,14 @@ data class MixtureConfig(
     @SerialName("prune_weight") val pruneWeight: Double = 0.01,
     @SerialName("merge_distance_m") val mergeDistanceM: Double = 1.0,
     @SerialName("merge_yaw_deg") val mergeYawDeg: Double = 5.0,
+    /** With no belief yet, every returned fix at or above this spawns (§2.4). */
+    @SerialName("init_min_p_correct") val initMinPCorrect: Double = 0.05,
+    /** p_D where no view signature is known (§3.3). */
+    @SerialName("default_p_detect") val defaultPDetect: Double = 0.5,
+    /** Scales the uniform clutter density over the map volume (§3.3). */
+    @SerialName("clutter_density_scale") val clutterDensityScale: Double = 1.0,
+    /** Components expecting a fix that did not come lose weight. */
+    @SerialName("use_negative_evidence") val useNegativeEvidence: Boolean = true,
 )
 
 /** Scene-text evidence (docs/07 §3.4a). */
@@ -51,6 +65,9 @@ data class TextEvidenceConfig(
     @SerialName("min_similarity") val minSimilarity: Double = 0.8,
     @SerialName("max_facing_deg") val maxFacingDeg: Double = 70.0,
     @SerialName("min_char_px") val minCharPx: Double = 16.0,
+    @SerialName("camera_half_fov_deg") val cameraHalfFovDeg: Double = 30.0,
+    /** Routine frames are VGA: legibility ranges shrink by the focal ratio. */
+    @SerialName("routine_range_scale") val routineRangeScale: Double = 0.333333,
 )
 
 /** Wi-Fi evidence (docs/07 §3.4b). */
@@ -69,6 +86,15 @@ data class MotionConfig(
     @SerialName("lift_min_duration_s") val liftMinDurationS: Double = 4.0,
     @SerialName("lift_max_duration_s") val liftMaxDurationS: Double = 30.0,
     @SerialName("offmap_tolerance_m") val offmapToleranceM: Double = 1.5,
+    /** After a stairs episode a component must be near a staircase. */
+    @SerialName("stairs_node_radius_m") val stairsNodeRadiusM: Double = 5.0,
+    @SerialName("stairs_mismatch_factor") val stairsMismatchFactor: Double = 0.1,
+    @SerialName("lift_reinit_pos_sd_m") val liftReinitPosSdM: Double = 1.5,
+    @SerialName("lift_reinit_yaw_sd_deg") val liftReinitYawSdDeg: Double = 30.0,
+    @SerialName("lift_dy_sd_m") val liftDySdM: Double = 2.0,
+    /** Map matching: Gaussian penalty beyond the tolerance, at most once per period. */
+    @SerialName("map_sigma_m") val mapSigmaM: Double = 1.0,
+    @SerialName("map_check_period_s") val mapCheckPeriodS: Double = 1.0,
 )
 
 /** Commitment and integrity (docs/07 §3.5). */
@@ -78,6 +104,21 @@ data class CommitConfig(
     @SerialName("min_weight") val minWeight: Double = 0.97,
     @SerialName("max_ellipse_m") val maxEllipseM: Double = 1.5,
     @SerialName("ellipse_prob") val ellipseProb: Double = 0.95,
+    /** Integrity flags: no supporting fix for this long. */
+    @SerialName("degraded_after_s") val degradedAfterS: Double = 20.0,
+    @SerialName("lost_after_s") val lostAfterS: Double = 60.0,
+)
+
+/** Log-linear fusion weights per cue and floor temperature (§3.4d). A weight of 0 switches a cue off. */
+@Serializable
+data class FusionConfig(
+    @SerialName("beta_visual") val betaVisual: Double = 1.0,
+    @SerialName("beta_text") val betaText: Double = 1.0,
+    @SerialName("beta_wifi") val betaWifi: Double = 1.0,
+    @SerialName("beta_motion") val betaMotion: Double = 1.0,
+    @SerialName("beta_map") val betaMap: Double = 1.0,
+    @SerialName("beta_answer") val betaAnswer: Double = 1.0,
+    @SerialName("floor_temperature") val floorTemperature: Double = 1.0,
 )
 
 /** Phone-side localization belief (module `belief`). */
@@ -89,6 +130,7 @@ data class BeliefConfig(
     val wifi: WifiEvidenceConfig = WifiEvidenceConfig(),
     val motion: MotionConfig = MotionConfig(),
     val commit: CommitConfig = CommitConfig(),
+    val fusion: FusionConfig = FusionConfig(),
 )
 
 /** Active disambiguation prompts (docs/07 §4). */

@@ -114,6 +114,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0043 | Step 1 report: core foundations and shared contracts | Step report | n/a | 1 | Closed |
 | D-0044 | Contracts 1.1.0 and D-0023 reconfirmed for Step 2 | Decision | Minor | 2 | Accepted |
 | D-0045 | Session simulator: error models and assumptions | Decision | Minor | 2 | Accepted |
+| D-0046 | Module `core-map`, view heading and the filter's anchor convention | Decision | Minor | 2 | Accepted |
 
 ---
 
@@ -934,6 +935,27 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 **Reasons.** Running the real engine on real-format logs tests the code that will ship. The numbers lean pessimistic and are listed so Steps 6 and 11 can check each one against field data.
 **Consequences.** Passive sessions rarely read room plates: at VGA a 25 mm plate is legible only within about 0.8 m. Text evidence therefore comes mostly from prompted high-resolution frames, which is the case for active prompts. The evaluation reports both building cases.
 **Affects.** `server/sim/`, S2.8.
+
+### D-0046: Module `core-map`, view heading and the filter's anchor convention
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.1c, S2.2) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** The belief, prompt and routing modules all need the same building lookups, and two details of the frame math surfaced while building the simulator and the filter.
+**Options considered.** Lookups inside each engine module, or one shared module. For headings: use the twist yaw everywhere, or add a separate viewing heading. For the anchor: a full 4-DoF anchor pose, or a translation only.
+**Decision.**
+- A pure module `core-map` loads a client bundle (checking every file against the manifest hashes and map versions) and answers the building questions: floor heights, nearest place, view signatures, visible text anchors, distance outside walkable space, lift and stair nodes, Wi-Fi fingerprints.
+- Two headings exist. The twist yaw (`yaw_of`) is what the 4-DoF filter composes. The viewing heading (`view_heading`, the direction of the camera's -z axis) drives visibility and heading bins, because a portrait phone pitched 10 degrees down has a twist yaw about 10 degrees away from where it looks. Both languages implement `view_heading` and `heading_bin` and pass golden cases. Kotlin's visible-anchor test reproduces the text anchors that Python wrote into all 552 view signatures of the PJ building.
+- Filter states are T_{M<-anchor}, where the anchor is a point in the AR frame with A's axes. Re-anchoring moves that point when the camera is more than 50 m away, exactly for the mean and linearised for the covariance.
+- New belief settings with defaults (all in the configs, both languages): covariance inflation of server fixes, stairs vertical noise factor, frame-pose pairing tolerance, the spawn threshold for an empty belief, default `p_D`, clutter-density scale, a switch for negative evidence, camera half field of view, VGA legibility scale, post-stairs and lift re-initialisation parameters, map-matching sigma and period, integrity timeouts, and the log-linear fusion weights with the floor temperature. Values not given by the specs are marked as tuned in simulation.
+**Reasons.** One lookup module keeps the engine modules small and tests building logic once. The two-heading split removes a 10 degree bias that would otherwise point prompts and visibility checks at the wrong wall.
+**Consequences.** `docs/06 §1` and `ARCHITECTURE.md §4.1` list `core-map`.
+**Affects.** `apps/android/core-map/`, `apps/android/belief/`, `server/beliefnav_core/frames/`, `fixtures/frames/`, configs.
 
 ---
 

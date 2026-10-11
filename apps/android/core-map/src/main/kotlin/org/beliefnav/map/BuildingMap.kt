@@ -1,0 +1,197 @@
+package org.beliefnav.map
+
+import org.beliefnav.contracts.map.ClientCalibration
+import org.beliefnav.contracts.map.EdgeKind
+import org.beliefnav.contracts.map.NavEdge
+import org.beliefnav.contracts.map.NavGraph
+import org.beliefnav.contracts.map.NavNode
+import org.beliefnav.contracts.map.NavNodeKind
+import org.beliefnav.contracts.map.PlaceFingerprint
+import org.beliefnav.contracts.map.PublicPlaceSet
+import org.beliefnav.contracts.map.TextAnchor
+import org.beliefnav.contracts.map.TextAnchorSet
+import org.beliefnav.contracts.map.ViewSignature
+import org.beliefnav.contracts.map.ViewSignatureSet
+import org.beliefnav.contracts.map.WifiFingerprintSet
+import org.beliefnav.frames.Vec3
+import org.beliefnav.frames.viewDirection
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/** A walkable corridor or doorway piece on one floor: a segment with a width. */
+data class WalkSegment(
+    val a: Vec3,
+    val b: Vec3,
+    val halfWidth: Double,
+)
+
+/**
+ * A building as the phone sees it: the client bundle (docs/08 §9) with the
+ * lookups the engine needs. All positions are in the map frame M.
+ */
+class BuildingMap(
+    val nav: NavGraph,
+    val anchors: TextAnchorSet,
+    val signatures: ViewSignatureSet?,
+    val wifi: WifiFingerprintSet?,
+    val calibration: ClientCalibration,
+    val places: PublicPlaceSet?,
+) {
+    val mapVersion: String get() = nav.mapVersion
+
+    val nodes: Map<String, NavNode> = nav.nodes.associateBy { it.id }
+
+    val floors: List<Int> = nav.floors.sorted()
+
+    /** Height of each floor's walking surface: the median height of its nodes. */
+    val floorY: Map<Int, Double> =
+        floors.associateWith { f ->
+            val ys =
+                nav.nodes
+                    .filter { it.floor == f }
+                    .map { it.xyz[1] }
+                    .sorted()
+            if (ys.isEmpty()) 0.0 else ys[ys.size / 2]
+        }
+
+    /** Typical height between consecutive floors. */
+    val floorHeight: Double =
+        floors
+            .zipWithNext { a, b -> (floorY.getValue(b) - floorY.getValue(a)) / (b - a) }
+            .sorted()
+            .let { if (it.isEmpty()) DEFAULT_FLOOR_HEIGHT_M else it[it.size / 2] }
+
+    val headingBins: Int = signatures?.headingBins ?: DEFAULT_HEADING_BINS
+
+    private val placesByFloor: Map<Int, List<NavNode>> =
+        nav.nodes
+            .filter { it.kind == NavNodeKind.CORRIDOR || it.kind == NavNodeKind.JUNCTION }
+            .groupBy { it.floor }
+
+    private val signatureIndex: Map<Pair<String, Int>, ViewSignature> =
+        signatures?.signatures?.associateBy { it.node to it.bin }.orEmpty()
+
+    private val descriptorCache = HashMap<Pair<String, Int>, DoubleArray>()
+
+    private val fingerprints: Map<String, PlaceFingerprint> =
+        wifi?.fingerprints?.associateBy { it.placeNode }.orEmpty()
+
+    val anchorsById: Map<String, TextAnchor> = anchors.anchors.associateBy { it.id }
+
+    /** Anchors grouped by canonical text, for OCR matching. */
+    val anchorsByText: Map<String, List<TextAnchor>> = anchors.anchors.groupBy { TextMatch.canonical(it.textNorm) }
+
+    private val segments: Map<Int, List<WalkSegment>> =
+        nav.edges
+            .filter { it.floorChange == 0 && (it.kind == EdgeKind.WALK || it.kind == EdgeKind.RAMP) }
+            .groupBy { nodes.getValue(it.u).floor }
+            .mapValues { (_, edges) -> edges.map { segment(it) } }
+
+    /** Lift door per floor, and the floors each lift door serves. */
+    val liftNodes: Map<Int, NavNode> = nav.nodes.filter { it.kind == NavNodeKind.LIFT }.associateBy { it.floor }
+
+    val stairsNodes: Map<Int, List<NavNode>> = nav.nodes.filter { it.kind == NavNodeKind.STAIRS }.groupBy { it.floor }
+
+    /** Volume of the building's bounding box (metres cubed), for the clutter density. */
+    val volume: Double =
+        run {
+            val xs = nav.nodes.map { it.xyz[0] }
+            val zs = nav.nodes.map { it.xyz[2] }
+            val dx = max(1.0, xs.max() - xs.min())
+            val dz = max(1.0, zs.max() - zs.min())
+            dx * dz * floorHeight * floors.size
+        }
+
+    fun position(node: NavNode): Vec3 = Vec3(node.xyz[0], node.xyz[1], node.xyz[2])
+
+    fun position(nodeId: String): Vec3 = position(nodes.getValue(nodeId))
+
+    /** The floor whose walking surface is nearest to height [y]. */
+    fun floorOfHeight(y: Double): Int = floors.minBy { abs(floorY.getValue(it) - y) }
+
+    /** Nearest corridor place on [floor], by horizontal distance. */
+    fun nearestPlace(
+        p: Vec3,
+        floor: Int,
+    ): NavNode? = placesByFloor[floor]?.minByOrNull { hypot(it.xyz[0] - p.x, it.xyz[2] - p.z) }
+
+    fun signature(
+        node: String,
+        bin: Int,
+    ): ViewSignature? = signatureIndex[node to bin]
+
+    /** Unit-length descriptor of a view signature. */
+    fun descriptor(
+        node: String,
+        bin: Int,
+    ): DoubleArray? {
+        val key = node to bin
+        descriptorCache[key]?.let { return it }
+        val s = signatureIndex[key] ?: return null
+        val v = s.descriptor.map { it.toDouble() }.toDoubleArray()
+        val n = sqrt(v.sumOf { it * it })
+        if (n > 0.0) for (i in v.indices) v[i] /= n
+        descriptorCache[key] = v
+        return v
+    }
+
+    fun fingerprint(placeNode: String): PlaceFingerprint? = fingerprints[placeNode]
+
+    /**
+     * Anchors on [floor] that a camera at [eye] looking along [heading] can
+     * read: within the anchor's legibility range times [rangeScale], inside the
+     * half field of view, and facing the camera (docs/07 §3.4a).
+     */
+    fun visibleAnchors(
+        eye: Vec3,
+        heading: Double,
+        floor: Int,
+        rangeScale: Double,
+        halfFovRad: Double,
+        maxFacingRad: Double,
+    ): List<TextAnchor> {
+        val look = viewDirection(heading)
+        return anchors.anchors.filter { a ->
+            if (a.floor != floor) return@filter false
+            val to = Vec3(a.xyz[0] - eye.x, a.xyz[1] - eye.y, a.xyz[2] - eye.z)
+            val dist = to.norm()
+            if (dist == 0.0 || dist > a.legibilityM * rangeScale) return@filter false
+            val u = to * (1.0 / dist)
+            if (acos((u dot look).coerceIn(-1.0, 1.0)) > halfFovRad) return@filter false
+            val normal = Vec3(a.normal[0], a.normal[1], a.normal[2])
+            acos((-(u dot normal)).coerceIn(-1.0, 1.0)) <= maxFacingRad
+        }
+    }
+
+    /** How far outside walkable space a point on [floor] is (0 inside). */
+    fun outsideDistance(
+        p: Vec3,
+        floor: Int,
+    ): Double {
+        val segs = segments[floor] ?: return 0.0
+        return segs.minOf { max(0.0, pointSegmentDistance(p, it.a, it.b) - it.halfWidth) }
+    }
+
+    private fun segment(e: NavEdge): WalkSegment = WalkSegment(position(e.u), position(e.v), e.widthM / 2.0)
+
+    companion object {
+        const val DEFAULT_FLOOR_HEIGHT_M = 3.6
+        const val DEFAULT_HEADING_BINS = 8
+
+        /** Horizontal (x, z) distance from [p] to the segment [a]-[b]. */
+        fun pointSegmentDistance(
+            p: Vec3,
+            a: Vec3,
+            b: Vec3,
+        ): Double {
+            val abx = b.x - a.x
+            val abz = b.z - a.z
+            val len2 = abx * abx + abz * abz
+            val t = if (len2 == 0.0) 0.0 else (((p.x - a.x) * abx + (p.z - a.z) * abz) / len2).coerceIn(0.0, 1.0)
+            return hypot(p.x - (a.x + t * abx), p.z - (a.z + t * abz))
+        }
+    }
+}

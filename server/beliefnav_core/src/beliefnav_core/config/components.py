@@ -46,6 +46,12 @@ class FilterConfig(Config):
     # Gates (§2.4).
     gravity_gate_deg: float = 4.0
     mahalanobis_gate_prob: float = 0.999
+    # Calibrated inflation of the server's pose covariance (§2.2, §9: NEES).
+    fix_cov_inflation: float = 1.0
+    # Vertical process noise grows on stairs (§2.3; value tuned in simulation).
+    stairs_sigma_v_scale: float = 5.0
+    # Largest gap between a frame time and the AR pose it is paired with.
+    pose_match_tolerance_ms: float = 100.0
 
 
 class MixtureConfig(Config):
@@ -57,6 +63,14 @@ class MixtureConfig(Config):
     prune_weight: float = 0.01
     merge_distance_m: float = 1.0
     merge_yaw_deg: float = 5.0
+    # With no belief yet, every returned fix at or above this spawns (§2.4).
+    init_min_p_correct: float = 0.05
+    # p_D where no view signature is known (§3.3).
+    default_p_detect: float = 0.5
+    # Scales the uniform clutter density over the map volume (§3.3).
+    clutter_density_scale: float = 1.0
+    # Negative evidence: components expecting a fix that did not come lose weight.
+    use_negative_evidence: bool = True
 
 
 class TextEvidenceConfig(Config):
@@ -66,6 +80,10 @@ class TextEvidenceConfig(Config):
     max_facing_deg: float = 70.0
     # ML Kit needs characters of at least this height.
     min_char_px: float = 16.0
+    camera_half_fov_deg: float = 30.0
+    # Routine frames are VGA: legibility ranges shrink by the focal ratio
+    # (about 500 px against 1500 px at 1080p).
+    routine_range_scale: float = 0.333333
 
 
 class WifiEvidenceConfig(Config):
@@ -84,6 +102,16 @@ class MotionConfig(Config):
     lift_min_duration_s: float = 4.0
     lift_max_duration_s: float = 30.0
     offmap_tolerance_m: float = 1.5
+    # After a stairs episode a component must be near a staircase.
+    stairs_node_radius_m: float = 5.0
+    stairs_mismatch_factor: float = 0.1
+    # Re-initialisation at the lift doors after a ride (§3.4c).
+    lift_reinit_pos_sd_m: float = 1.5
+    lift_reinit_yaw_sd_deg: float = 30.0
+    lift_dy_sd_m: float = 2.0
+    # Map matching: Gaussian penalty beyond the tolerance, at most once per period.
+    map_sigma_m: float = 1.0
+    map_check_period_s: float = 1.0
 
 
 class CommitConfig(Config):
@@ -93,6 +121,24 @@ class CommitConfig(Config):
     min_weight: float = 0.97
     max_ellipse_m: float = 1.5
     ellipse_prob: float = 0.95
+    # Integrity flags: no supporting fix for this long.
+    degraded_after_s: float = 20.0
+    lost_after_s: float = 60.0
+
+
+class FusionConfig(Config):
+    """Log-linear fusion weights per cue and floor temperature (§3.4d).
+
+    A weight of 0 switches a cue off, which is how ablations are run.
+    """
+
+    beta_visual: float = 1.0
+    beta_text: float = 1.0
+    beta_wifi: float = 1.0
+    beta_motion: float = 1.0
+    beta_map: float = 1.0
+    beta_answer: float = 1.0
+    floor_temperature: float = 1.0
 
 
 class BeliefConfig(Config):
@@ -104,6 +150,7 @@ class BeliefConfig(Config):
     wifi: WifiEvidenceConfig = Field(default_factory=WifiEvidenceConfig)
     motion: MotionConfig = Field(default_factory=MotionConfig)
     commit: CommitConfig = Field(default_factory=CommitConfig)
+    fusion: FusionConfig = Field(default_factory=FusionConfig)
 
 
 class ActiveConfig(Config):

@@ -13,6 +13,7 @@ Belief-Nav/
 │   │   ├── app/                  # Compose UI, navigation, DI, accessibility modes
 │   │   ├── core-contracts/       # pure Kotlin/JVM: phone config objects + hash, API/event-log/bundle models
 │   │   ├── core-frames/          # pure Kotlin/JVM: SE(3)/4-DoF math, axis conventions, ClockMap (+ unit tests)
+│   │   ├── core-map/             # pure Kotlin/JVM: bundle loader and building lookups (floors, places, anchors, walkable space)
 │   │   ├── belief/               # pure Kotlin/JVM: 4-DoF EKF, GMF filter, evidence models, integrity state
 │   │   ├── active/               # pure Kotlin/JVM: information-gain disambiguator
 │   │   ├── routing/              # pure Kotlin/JVM: line-graph A*, common-prefix guidance, off-route
@@ -42,7 +43,7 @@ Belief-Nav/
 
 **Rules.**
 - Frame math is implemented once per language (`core-frames`, `beliefnav_core.frames`). Both implementations are tested against the **same** golden JSON fixtures.
-- The phone-side algorithms (`core-contracts`, `core-frames`, `belief`, `active`, `routing`, `decision`) are **pure Kotlin/JVM modules with no Android dependency**. The same code runs in the app, in unit tests on any laptop, and in the `replay` runner that evaluates recorded or simulated sessions. Python never re-implements them; it generates scenarios and analyses the runner's output.
+- The phone-side algorithms (`core-contracts`, `core-frames`, `core-map`, `belief`, `active`, `routing`, `decision`) are **pure Kotlin/JVM modules with no Android dependency**. The same code runs in the app, in unit tests on any laptop, and in the `replay` runner that evaluates recorded or simulated sessions. Python never re-implements them; it generates scenarios and analyses the runner's output.
 
 ---
 
