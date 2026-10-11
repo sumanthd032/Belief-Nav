@@ -37,6 +37,11 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | OpenTelemetry API | 1.45.1 | github.com/open-telemetry/opentelemetry-python | Apache-2.0 | server | Step 3 | FastAPI dependency (no exporter configured) |
 | python-multipart | 0.0.32 | github.com/Kludex/python-multipart | Apache-2.0 | server | Step 3 | Multipart uploads of `/v1/verify` |
 | HTTPX | 0.28.1 | github.com/encode/httpx | BSD-3-Clause | tooling | Step 3 | FastAPI test client in API contract tests |
+| PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
+| Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
+| tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |
+| Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |
+| multilingual-e5-small (weights) | revision 614241f | huggingface.co/intfloat | MIT | tooling (development model, not shipped) | Step 3 | Retrieval embeddings on CPU |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):

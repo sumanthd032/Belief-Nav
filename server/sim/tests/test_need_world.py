@@ -69,3 +69,19 @@ def test_outages_match_the_priors_in_the_long_run():
     assert abs(sum(ups) / len(ups) - sum(priors) / len(priors)) < 0.03
     printer = "F5-O-PRINTER-OFFICE"
     assert WORLD.outages[printer], "a 0.7 prior printer is down at some point"
+
+
+def test_resplit_keeps_templates_together_and_shares():
+    again = nw.resplit(NEEDS, seed=3)
+    for split in nw.SPLITS:
+        templates = {(n.intent, n.template) for n in again if n.split == split}
+        others = {(n.intent, n.template) for n in again if n.split != split}
+        assert not templates & others
+    per_intent = Counter((n.intent, n.split) for n in again)
+    intents = {n.intent for n in again}
+    for intent in intents:
+        kinds = {(n.template, n.split) for n in again if n.intent == intent}
+        assert len({t for t, s in kinds if s == "train"}) <= 3
+    assert per_intent
+    assert [n.split for n in nw.resplit(NEEDS, seed=3)] == [n.split for n in again]
+    assert [n.split for n in nw.resplit(NEEDS, seed=4)] != [n.split for n in again]

@@ -51,6 +51,8 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 | fastapi | 0.143.0 (with starlette 1.7.0, anyio 4.15.1, annotated-doc 0.0.5, opentelemetry-api 1.45.1) | PyPI | Step 3 |
 | python-multipart | 0.0.32 | PyPI | Step 3 |
 | httpx (dev, FastAPI test client) | 0.28.1 | PyPI | Step 3 |
+| torch (optional `llm` group, CPU wheels) | 2.14.1+cpu | download.pytorch.org/whl/cpu | Step 3 |
+| transformers (optional `llm` group) | 5.19.0 (with tokenizers 0.23.3, safetensors 0.8.0, huggingface-hub 2.2.0) | PyPI | Step 3 |
 
 ## Kotlin and Android
 
@@ -78,8 +80,12 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 
 | Model | Role | Checkpoint (repository and revision) | sha256 | Licence | Since |
 |---|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct | need expansion and yes/no scoring on the laptop CPU (development) | `Qwen/Qwen2.5-0.5B-Instruct` @ `7ae557604adf67be50417f59c2c2f167def9a775` | `model.safetensors` fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe | Apache-2.0 | Step 3 |
+| multilingual-e5-small | need retrieval embeddings on the laptop CPU (development) | `intfloat/multilingual-e5-small` @ `614241f622f53c4eeff9890bdc4f31cfecc418b3` | `model.safetensors` 1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477 | MIT | Step 3 |
 
 ## Prompt templates
 
 | Template | Version | File | Since |
 |---|---|---|---|
+| need scoring (yes/no) | v1, sha256 7ba03e751442a497cb6862e700625dd3948894476ccaed7f235d60ae5335e8b5 | `server/need/src/beliefnav_need/prompts/score-v1.txt` | Step 3 |
+| need expansion | v1, sha256 d0dde7ff3898a3410d06156ee05d8c892b1f62c34f936ee4d13ee999325ab2f4 | `server/need/src/beliefnav_need/prompts/expand-v1.txt` | Step 3 |

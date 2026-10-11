@@ -638,3 +638,16 @@ def generate(world: NeedWorld, n: int, seed: int) -> list[Need]:
             )
         )
     return out
+
+
+def resplit(needs: list[Need], seed: int) -> list[Need]:
+    """Reassign templates to splits at random, per intent, keeping the shares
+    of ``split_of`` (3 train, 2 cal1, 1 cal2, 2 test of 8)."""
+    rng = np.random.default_rng(seed)
+    perm = {}
+    for intent in sorted({n.intent for n in needs}):
+        perm[intent] = rng.permutation(8)
+    return [
+        n.model_copy(update={"split": split_of(int(perm[n.intent][n.template]))})
+        for n in needs
+    ]

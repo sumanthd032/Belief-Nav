@@ -21,7 +21,7 @@ from beliefnav_need.model import TEMPLATE_VERSION, PromptTemplate
 
 class HfModelConfig(Config):
     model_id: str = "Qwen/Qwen2.5-0.5B-Instruct"
-    revision: str = "main"
+    revision: str = "7ae557604adf67be50417f59c2c2f167def9a775"
     dtype: str = "float32"
     batch_size: int = 8
     max_items: int = 8

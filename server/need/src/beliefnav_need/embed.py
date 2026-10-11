@@ -71,7 +71,7 @@ class HashingEmbedder:
 
 class HfEmbedderConfig(Config):
     model_id: str = "intfloat/multilingual-e5-small"
-    revision: str = "main"
+    revision: str = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
     batch_size: int = 32
     threads: int = 4
 

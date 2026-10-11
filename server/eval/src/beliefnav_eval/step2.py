@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import json
 import shutil
 import statistics
 import time
@@ -34,11 +33,12 @@ from beliefnav_core.config import (
     FusionConfig,
     MixtureConfig,
 )
-from beliefnav_core.experiment import experiment_dir, run_manifest, write_run_json
+from beliefnav_core.experiment import experiment_dir
 from beliefnav_core.paths import fixtures_dir, repo_root
 from beliefnav_core.schemas import eventlog as ev
 from beliefnav_eval import metrics, runs
 from beliefnav_eval.engine import Engine
+from beliefnav_eval.reporting import Report, pct, record
 from beliefnav_sim.session import SimConfig, make_scenario
 from beliefnav_sim.world import World
 
@@ -103,18 +103,6 @@ def _save_logs(sessions, out: Path) -> None:
                 f.write(ev.dump_event(e) + "\n")
 
 
-def _record(
-    exp_id: str, configs: dict[str, Config], metrics_doc: dict, extra: dict
-) -> Path:
-    out = experiment_dir(exp_id)
-    out.mkdir(parents=True, exist_ok=True)
-    write_run_json(run_manifest(exp_id, configs, extra=extra), out)
-    (out / "metrics.json").write_text(
-        json.dumps(metrics_doc, indent=2) + "\n", encoding="utf-8"
-    )
-    return out
-
-
 def _median_ci(xs: list[float], cfg: Step2Config) -> tuple[float, float, float]:
     if len(xs) < 2:
         return (xs[0] if xs else float("nan"), float("nan"), float("nan"))
@@ -122,25 +110,6 @@ def _median_ci(xs: list[float], cfg: Step2Config) -> tuple[float, float, float]:
         xs, np.median, n_resamples=cfg.bootstrap_resamples, method="percentile"
     )
     return float(np.median(xs)), lo, hi
-
-
-class Report:
-    def __init__(self) -> None:
-        self.lines: list[str] = []
-
-    def add(self, *lines: str) -> None:
-        self.lines.extend(lines)
-
-    def table(self, header: list[str], rows: list[list[Any]]) -> None:
-        self.lines.append("| " + " | ".join(header) + " |")
-        self.lines.append("|" + "---|" * len(header))
-        for r in rows:
-            self.lines.append("| " + " | ".join(str(c) for c in r) + " |")
-        self.lines.append("")
-
-
-def _pct(x: float, digits: int = 1) -> str:
-    return f"{100 * x:.{digits}f}%"
 
 
 def run(cfg: Step2Config, report_dir: Path) -> None:
@@ -172,7 +141,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
     nees = [x for _, events, s in train for x in metrics.fix_nees(events, s)]
     k = round(float(np.mean(nees)) / 4.0, 2)
     check = cal.nees_consistency(np.array(nees) / k, 4)
-    _record(
+    record(
         "E-02-01",
         {"sim": sim, "eval": cfg},
         {
@@ -240,9 +209,9 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
             rows.append(
                 [
                     i.tau,
-                    _pct(i.availability),
-                    f"{_pct(i.misleading, 2)} ({_pct(lo, 2)} to {_pct(hi, 2)})",
-                    _pct(i.wrong_floor, 2),
+                    pct(i.availability),
+                    f"{pct(i.misleading, 2)} ({pct(lo, 2)} to {pct(hi, 2)})",
+                    pct(i.wrong_floor, 2),
                 ]
             )
         rep.table(["tau", "availability", "misleading (95% CI)", "wrong floor"], rows)
@@ -250,11 +219,11 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         s1 = next(i for i in curves[case]["single"] if i.tau == cfg.default_tau)
         un = next(i for i in curves[case]["uncal"] if i.tau == cfg.default_tau)
         rep.add(
-            f"At tau = {cfg.default_tau}: misleading {_pct(d.misleading, 2)} at availability {_pct(d.availability)}. "
-            f"Baselines: *trust the best fix* is misleading on {_pct(curves[case]['best_fix'])} of ticks; "
-            f"a *single-hypothesis* tracker (one component) is misleading on {_pct(s1.misleading, 2)} at "
-            f"availability {_pct(s1.availability)}; the *uncalibrated* covariance gives {_pct(un.misleading, 2)} "
-            f"at {_pct(un.availability)}.",
+            f"At tau = {cfg.default_tau}: misleading {pct(d.misleading, 2)} at availability {pct(d.availability)}. "
+            f"Baselines: *trust the best fix* is misleading on {pct(curves[case]['best_fix'])} of ticks; "
+            f"a *single-hypothesis* tracker (one component) is misleading on {pct(s1.misleading, 2)} at "
+            f"availability {pct(s1.availability)}; the *uncalibrated* covariance gives {pct(un.misleading, 2)} "
+            f"at {pct(un.availability)}.",
             "",
         )
         ttc = [
@@ -297,7 +266,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
     fig.savefig(figs / "step02_integrity.png", dpi=110)
     plt.close(fig)
     rep.add("![Integrity against availability](figures/step02_integrity.png)", "")
-    _record(
+    record(
         "E-02-02",
         {"sim": sim, "eval": cfg, "belief": base},
         {
@@ -363,9 +332,9 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         abl_rows.append(
             [
                 name,
-                _pct(i.availability),
-                _pct(i.misleading, 2),
-                _pct(i.wrong_floor, 2),
+                pct(i.availability),
+                pct(i.misleading, 2),
+                pct(i.wrong_floor, 2),
                 f"{statistics.median(ttc):.1f}" if ttc else "n/a",
             ]
         )
@@ -379,7 +348,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         ["condition", "availability", "misleading", "wrong floor", "median TTC (s)"],
         abl_rows,
     )
-    _record(
+    record(
         "E-02-03",
         {"sim": sim, "eval": cfg, "belief": base},
         abl_doc,
@@ -392,7 +361,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         "## E-02-04: Certifying the commit threshold (Learn-then-Test)",
         "",
         f"Calibration: {cfg.n_cal} fresh sessions per case. Target: misleading-information rate at most "
-        f"{_pct(cfg.alpha, 0)} with probability at least {1 - cfg.delta:.2f} (per-session losses, "
+        f"{pct(cfg.alpha, 0)} with probability at least {1 - cfg.delta:.2f} (per-session losses, "
         "Hoeffding-Bentkus p-values, fixed-sequence testing from the most conservative tau down). The "
         "smallest certified tau is then checked on the test sessions of E-02-02.",
         "",
@@ -421,9 +390,9 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
             [
                 case,
                 tau_star if tau_star is not None else "none",
-                _pct(fresh.misleading, 2) if fresh else "n/a",
-                f"{_pct(fresh.misleading_ci[1], 2)}" if fresh else "n/a",
-                _pct(fresh.availability) if fresh else "n/a",
+                pct(fresh.misleading, 2) if fresh else "n/a",
+                f"{pct(fresh.misleading_ci[1], 2)}" if fresh else "n/a",
+                pct(fresh.availability) if fresh else "n/a",
             ]
         )
     rep.table(
@@ -436,7 +405,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         ],
         rows,
     )
-    _record(
+    record(
         "E-02-04",
         {"sim": sim, "eval": cfg, "belief": base},
         ltt_doc,
@@ -514,10 +483,10 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
                     wifi_name,
                     label,
                     f"{med:.1f} ({lo:.1f} to {hi:.1f})",
-                    _pct(within),
+                    pct(within),
                     f"{prompts:.1f}",
-                    _pct(integ.misleading, 2),
-                    _pct(integ.availability),
+                    pct(integ.misleading, 2),
+                    pct(integ.availability),
                 ]
             )
     rep.table(
@@ -552,7 +521,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
     rep.add(
         "![Time to correct commit by prompt policy](figures/step02_prompts.png)", ""
     )
-    _record(
+    record(
         "E-02-05",
         {"sim": sim, "eval": cfg, "belief": base},
         cl_doc,
@@ -575,7 +544,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
     ]
     robust = sum(t.action == "ROBUST_GUIDE" for t in unc)
     share = robust / len(unc) if unc else 0.0
-    _record(
+    record(
         "E-02-06",
         {"sim": sim, "eval": cfg, "belief": base},
         {"uncommitted_ticks": len(unc), "robust_guide_ticks": robust, "share": share},
@@ -585,7 +554,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
         "## E-02-06: Robust-prefix availability (worst case)",
         "",
         f"With prompts off, of {len(unc)} ticks where the belief exists but is not committed, "
-        f"{_pct(share)} carry a usable common prefix (at least 4 m that is right on every live "
+        f"{pct(share)} carry a usable common prefix (at least 4 m that is right on every live "
         "hypothesis), so the user can keep walking while the belief resolves.",
         "",
         f"*Run time: {time.time() - started:.0f} s on the development laptop.*",

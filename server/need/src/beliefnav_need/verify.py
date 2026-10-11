@@ -19,7 +19,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from beliefnav_core.config import NeedConfig
-from beliefnav_need.planner import plan_dp
+from beliefnav_need.planner import GreedyRule, plan_dp, plan_greedy
 from beliefnav_need.search import SearchProblem
 
 # Laplace smoothing of the confusion counts.
@@ -75,20 +75,18 @@ def _replan(
     left: list[int],
     here: int | None,
     cfg: NeedConfig,
+    rule: GreedyRule | None = None,
 ) -> list[int]:
     if not left:
         return []
     m = np.asarray(sorted(left, key=lambda c: -p[c])[: cfg.dp_max_candidates])
     d0 = problem.d0[m] if here is None else problem.d[here, m]
     fail0 = problem.fail0 if here is None else problem.fail[here]
-    sub = plan_dp(
-        p[m],
-        d0,
-        problem.d[np.ix_(m, m)],
-        fail0,
-        problem.fail[m],
-        exclusive=problem.exclusive,
-    )
+    args = (p[m], d0, problem.d[np.ix_(m, m)], fail0, problem.fail[m])
+    if rule is None:
+        sub = plan_dp(*args, exclusive=problem.exclusive)
+    else:
+        sub = plan_greedy(*args, rule=rule, exclusive=problem.exclusive)
     return [int(m[k]) for k in sub.order]
 
 
@@ -102,6 +100,7 @@ def run_search(
     calib: VerifierCalibration,
     cfg: NeedConfig,
     confirm_on_arrival: bool = False,
+    rule: GreedyRule | None = None,
 ) -> SearchOutcome:
     """One closed-loop search with ground truth ``satisfies`` (per position).
 
@@ -109,7 +108,8 @@ def run_search(
     uses the belief-averaged ones). ``verifier(c, sat)`` gives the ``p_yes``
     seen at position ``c``.
     Named-room lookups are checked by the user, who reads the door plate.
-    With ``confirm_on_arrival`` the user is the final judge everywhere.
+    With ``confirm_on_arrival`` the user is the final judge everywhere. A
+    greedy ``rule`` replaces the DP (the baselines of docs/09 §5).
     """
     truth = np.asarray(satisfies, dtype=bool)
     p = problem.p.copy()
@@ -118,7 +118,7 @@ def run_search(
     walked = 0.0
     visits = 0
     checks = 0
-    order = _replan(problem, p, left, here, cfg)
+    order = _replan(problem, p, left, here, cfg, rule)
     while order:
         c = order[0]
         walked += float(np.asarray(true_d0)[c]) if here is None else problem.d[here, c]
@@ -134,7 +134,7 @@ def run_search(
                 # Exactly one named room is meant: renormalise the others.
                 p[left] = p[left] / max(1e-12, 1.0 - p[c])
             p[c] = 0.0
-            order = _replan(problem, p, left, here, cfg)
+            order = _replan(problem, p, left, here, cfg, rule)
             continue
         said_yes = verifier(c, sat) >= calib.tau
         if said_yes:
@@ -147,7 +147,7 @@ def run_search(
             if sat:
                 return SearchOutcome("satisfied", walked, visits, checks, c)
         p[c] = 0.0
-        order = _replan(problem, p, left, here, cfg)
+        order = _replan(problem, p, left, here, cfg, rule)
     walked += (problem.fail[here] if here is not None else true_fail0) - (
         cfg.fallback_penalty_m
     )

@@ -125,6 +125,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0054 | Need calibration, named places and clarification | Decision | Minor | 3 | Accepted |
 | D-0055 | Need search costs, giving up, and lambda selection | Decision | Minor | 3 | Accepted |
 | D-0056 | Verification loop and certification of need searches | Decision | Minor | 3 | Accepted |
+| D-0057 | Evaluation definitions for the need engine in simulation | Decision | Minor | 3 | Accepted |
 
 ---
 
@@ -1312,3 +1313,22 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Consequences.** docs/07 §6.3 and §6.4 updated in the same commit. Strict verifiers cost person checks rather than risk; the evaluation reports checks per need.
 **Affects.** `server/need/src/beliefnav_need/{verify,certify}.py`, `server/sim/src/beliefnav_sim/need_sessions.py`.
 
+### D-0057: Evaluation definitions for the need engine in simulation
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (S3.11) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** S3.11 needed exact definitions for coverage, walking and certification, and a data protocol that is honest about the eight phrasing templates per intent of the synthetic needs.
+**Decision.**
+- Two protocols, each repeated over random splits. *Exchangeable*: training templates fixed (0 to 2), the other needs split at random by need into calibration 1 (40%), calibration 2 (20%) and test (40%); this is the setting the conformal guarantee assumes, and the one the STEPS.md criterion is checked on. *Template shift*: templates assigned to splits at random per intent (3 train, 2 cal1, 1 cal2, 2 test), so test phrasings never appear in calibration (docs/07 §9 hygiene); reported next to it.
+- Coverage: share of satisfiable, non-named test needs whose set holds a place that satisfies the need at its time, per Mondrian class (the classifier's class). The NFR-COV-01 band applies to the mean over splits.
+- Walking: realised by replaying the whole loop from the true start (30% of needs asked with a split floor belief): set, one clarifying question, DP order, verifier at tau_v with the one-tap check, help-desk walk on giving up. Greedy baselines visit the same set in rule order.
+- Learn-then-Test grid: lambda in the five-value grid, set level in {0.02, 0.05, 0.1, 0.15, 0.2, 0.3}, tau_v in {0.3, 0.5, 0.7, 0.85}; "holds" means the bad-outcome rate on the fresh test split is at most alpha_out.
+- Long runs on the laptop go through a thermal guard that pauses the process at 90 C and resumes it at 75 C (CLAUDE.md, machine care).
+**Reasons.** Separates what the method guarantees (exchangeable data) from what a phrasing shift does to it, with every number replayable from `run.json`.
+**Affects.** `server/eval/src/beliefnav_eval/step3.py`, `EXPERIMENTS.md`.

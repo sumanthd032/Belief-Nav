@@ -112,3 +112,13 @@ def test_named_rooms_are_checked_by_the_user_nearest_first():
     assert out.stopped_at == 1
     assert out.visits == 3
     assert out.walked_m == pytest.approx(10 + 15 + 15)
+
+
+def test_greedy_baseline_replays_in_rule_order():
+    prob = problem([0.9, 0.1, 0.5], [30, 10, 20])
+    out = run(prob, [True, False, False], perfect, PERFECT, rule="nearest")
+    assert out.end == "satisfied"
+    assert out.visits == 3
+    assert out.walked_m == pytest.approx(30.0)
+    first = run(prob, [True, False, False], perfect, PERFECT, rule="probability")
+    assert first.visits == 1

@@ -27,7 +27,7 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 3, sub-task S3.11 (evaluation on simulation).
+**Next action:** close Step 3 (step report, teaching note, STEPS review, push).
 
 ### Step 3 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
@@ -42,7 +42,7 @@ Last updated: 2026-10-11
 | S3.8 Verification | Bayes update with a confusion matrix, replanning, user override, closed-loop search replay | done |
 | S3.9 Certified loop | Learn-then-Test over (lambda, t, tau_v) by replaying calibration needs (D-0056) | done |
 | S3.10 API | FastAPI `/v1/need`, `/v1/verify`, `/healthz` on the stub backend; OpenAPI in `schemas/` | done |
-| S3.11 Evaluation | coverage per class at alpha 0.05, 0.1, 0.2; set sizes; clarification rate; walking at equal coverage; bad outcomes against the certified level; E-03-xx | next |
+| S3.11 Evaluation | E-03-01 to E-03-06, reports `server/eval/reports/step03.md` and `step03_llm.md` (D-0057) | done |
 
 Battery-aware order: code and stub-backend experiments first; model downloads and CPU-model runs when the charger is connected or at the end.
 

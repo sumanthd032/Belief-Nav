@@ -24,6 +24,7 @@ from beliefnav_core.calibration import learn_then_test
 from beliefnav_core.config import NeedConfig
 from beliefnav_need.clarify import choose_question
 from beliefnav_need.conformal import MondrianThresholds
+from beliefnav_need.planner import GreedyRule
 from beliefnav_need.search import SearchProblem, choose_set
 from beliefnav_need.verify import SearchOutcome, VerifierCalibration, run_search
 
@@ -89,6 +90,7 @@ def replay(
     calib: VerifierCalibration,
     cfg: NeedConfig,
     confirm_on_arrival: bool = False,
+    rule: GreedyRule | None = None,
 ) -> Replay:
     members = choose_set(item.problem, th, theta.lam, cfg)
     size = len(members)
@@ -107,6 +109,7 @@ def replay(
         calib,
         cfg,
         confirm_on_arrival=confirm_on_arrival,
+        rule=rule,
     )
     return Replay(out, asked, size, is_bad(out, item.satisfiable))
 
