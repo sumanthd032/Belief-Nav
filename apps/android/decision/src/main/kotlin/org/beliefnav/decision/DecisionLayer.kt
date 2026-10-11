@@ -56,8 +56,15 @@ class DecisionLayer(
     private val baseCost = active.baseCostS
     private val routineRange = text.routineRangeScale
 
-    /** The destination as a navigation node id. */
+    /**
+     * The destination as a navigation node id. A new one (the next stop of a
+     * plan, after the last one failed) clears an earlier arrival.
+     */
     var destination: String? = null
+        set(value) {
+            if (value != field) arrived = false
+            field = value
+        }
     private var nextTickNs = Long.MIN_VALUE
     private var lastPromptNs: Long? = null
     private var failures = 0

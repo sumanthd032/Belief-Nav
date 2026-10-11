@@ -14,6 +14,8 @@ import org.beliefnav.contracts.eventlog.LocalizeSent
 import org.beliefnav.contracts.eventlog.SessionMode
 import org.beliefnav.contracts.eventlog.SessionStart
 import org.beliefnav.contracts.eventlog.TrackingState
+import org.beliefnav.contracts.eventlog.UserAction
+import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.frames.Pose4
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
@@ -181,6 +183,11 @@ class DecisionLayerTest {
         val last = s.decision.decide(s.t)
         assertEquals(DecisionAction.ARRIVED, last.action)
         assertEquals(GuidanceState.ARRIVED, last.state)
+        // The place did not work: the next stop of the plan is guided again.
+        s.feed(UserAction(s.t, UserActionKind.DESTINATION_SELECTED, "F4-D-LAB5"))
+        val next = s.decision.decide(s.t)
+        assertEquals(DecisionAction.GUIDE, next.action)
+        assertEquals("F4-D-LAB5", next.destination)
     }
 
     @Test
