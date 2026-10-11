@@ -9,14 +9,14 @@ Last updated: 2026-10-11
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 2: Localization belief engine in simulation**, starting 2026-10-11 (autonomous run, D-0041) |
-| Next step | Step 3 (need engine in simulation), in the same autonomous run |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043) |
+| Current step | **Step 3: Need engine in simulation**, next (autonomous run, D-0041) |
+| Next step | Step 4 (Android app foundation) after Step 3 |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051) |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0049), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0052), `UX.md`, `EXPERIMENTS.md`, `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Tooling: `tools/check_text.py`, `tools/hooks/` (pre-commit, commit-msg), `tools/sysmon.sh`, `tools/install-hooks.sh`.
 - Brand: `design/brand/` (logo, app icon, lockups, generator).
@@ -27,7 +27,9 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 2, finish S2.8: the full evaluation `uv run python -m beliefnav_eval.step2` (from `server/`, after `./gradlew :replay:installDist`) writes `server/eval/reports/step02.md` and `~/bn-data/experiments/E-02-0x`; then add the `EXPERIMENTS.md` rows, commit, S2.9 (CI check), close Step 2.
+**Next action:** start Step 3 (need engine in simulation). Step 2 is closed (D-0051): integrity met by a wide margin in simulation; certification of tau and the value of prompts are carried into Step 11 (D-0052).
+
+**Battery warning (2026-10-11 about 07:40):** the laptop was running on battery (charger not connected), 38% and discharging. A watchdog releases the sleep block at 10% so the machine can hibernate cleanly. If the session stopped, plug in the charger and start Claude Code with "Read HANDOFF.md and continue".
 
 ### Step 2 plan (autonomous, D-0041)
 | Sub-task | Produces | State |

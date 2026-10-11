@@ -118,6 +118,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0047 | Aliasing-aware clutter in the belief weight update | Decision | Major | 2 | Superseded by D-0049 |
 | D-0048 | Routing, prompt and decision-layer details | Decision | Minor | 2 | Accepted |
 | D-0049 | Floor twins and a gated association likelihood | Decision | Major | 2 | Accepted |
+| D-0050 | Evaluation definitions for simulated sessions | Decision | Minor | 2 | Accepted |
+| D-0051 | Step 2 report: localization belief engine in simulation | Step report | n/a | 2 | Closed |
+| D-0052 | Step 11 gains misread-robust text and sparse-sign prompt tests | Plan change | Minor | 2 | Accepted |
 
 ---
 
@@ -1024,6 +1027,43 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 **Consequences.** Scripted tests were updated for twins (three floors present from the first fix). The decision layer's overflow-prone timers were also fixed (a `Long.MIN_VALUE` start made the prompt cooldown and map matching never fire).
 **Affects.** `docs/07 §3.3`, `apps/android/belief/BeliefEngine.kt`, configs, `apps/android/core-map/` (unused volume removed).
 
+### D-0050: Evaluation definitions for simulated sessions
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.8) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** S2.8 needed exact definitions for integrity numbers and a way to evaluate many thresholds and closed-loop prompts cheaply.
+**Decision.**
+- A *tick* is a decision of the engine (2 Hz). It is *committed* at threshold tau when the heaviest hypothesis weighs at least tau and its 95% ellipse is under 1.5 m; runs are made with the engine's threshold at 0 and tau applied offline, so one run serves every tau. It is *misleading* when committed and either more than 2 m off horizontally or at least half a storey (1.8 m) off vertically. The vertical rule replaces floor labels, which disagree mid-staircase between the person and the estimate (all 38 wrong ticks of an early run were such label artifacts, with 0.1 to 0.5 m error).
+- Learn-then-Test uses one loss per session (its share of committed and misleading ticks), Hoeffding-Bentkus p-values and fixed-sequence testing from the most conservative tau down.
+- The Kotlin engine runs in one process per condition through the replay runner's interactive mode; closed-loop prompt runs use the operating tau (0.97).
+- Raw outputs live under `$BELIEFNAV_DATA/experiments/E-02-0x/` (run.json with every config and the git commit); the report `server/eval/reports/step02.md` and two figures are committed.
+**Reasons.** Clear, label-free definitions that match docs/09 §3.1 and keep one experiment cheap enough to rerun on the laptop in minutes.
+**Consequences.** Per-session losses make certification conservative (see D-0051).
+**Affects.** `server/eval/`, `EXPERIMENTS.md`.
+
+### D-0052: Step 11 gains misread-robust text and sparse-sign prompt tests
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (review) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** The Step 2 review (D-0051) found that information-gain prompts did not beat random or passive behaviour in the simulated PJ corridor and were more exposed to floor-digit misreads, and that per-session Learn-then-Test bounds certify only tau 0.999.
+**Options considered.** Tune the simulation until prompts win; or carry the findings into the field steps and test where prompts should matter.
+**Decision.** Step 11 adds S11.9 (a misread-robust rule for floor-deciding plates, and the prompt comparison at sparse-sign aliased spots) and widens S11.4 (confuser share and spread, `p_D` against a constant, tick-level certification with a dependence-aware bound).
+**Reasons.** The claim C2 must rest on conditions where it is expected to help, measured honestly; tuning the simulator to make it win would not be evidence.
+**Consequences.** C2 stays unclaimed until Step 11's results.
+**Affects.** `STEPS.md` (Step 11).
+
 ---
 
 ## Step reports
@@ -1134,3 +1174,56 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 1. PJ block: do floors 4 and 6 share the 5th floor's layout and names (their own LAB 1 to 5)? Ground-floor label, number of lifts and staircases, corridor shape?
 2. Capstone review dates (still open from Step 0).
 3. The GPU server (Step 5).
+
+### D-0051: Step 2 report: Localization belief engine in simulation
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-11, closed 2026-10-11 (autonomous run, D-0041) |
+| Step | 2 |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM); no phone, no GPU |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S2.1 Simulator and event logs | Done (`9a32485`, `43913cb`, `5fa40db`, `3b70f87`): contracts 1.1.0 (D-0044); PJ-block-like buildings, worst and mild (D-0042); session simulator with pessimistic models (D-0045); view heading and heading bins in both frame libraries (D-0046) |
+| S2.2 Alignment filter | Done (`a14271a`): `core-map`, 4-DoF EKF with both gates, anchor re-expression, render smoother (D-0046) |
+| S2.3 Multi-hypothesis belief | Done (`8ff1d04`, `062a5df`, `452852c`): every cue of docs/07 §3.4, log-linear fusion, integrity flags, commit rule; floor twins and the gated association likelihood (D-0049, superseding D-0047); floor alternatives kept at 0.1% |
+| S2.4 Routing | Done (`37e5176`): line-graph A*, off-route detection, place search, common prefix (D-0048) |
+| S2.5 Prompts | Done (`995c38a`): information gain per second, walking and wheelchair effort, information-seeking prefix |
+| S2.6 Decision layer | Done (`b7146f1`, `452852c`): policy table, guidance states; a prompt must beat the information walking on gives |
+| S2.7 Replay runner | Done (`ff121e6`): batch and interactive modes, regression logs and traces |
+| S2.8 Evaluation | Done (`a42c95d` and the close commit): E-02-01 to E-02-06 (D-0050) |
+| S2.9 Tests and CI | Done: unit tests per docs/06 §10, replay regression, fixture drift tests within float tolerance (`1544db8`); CI jobs unchanged (they already run every suite) |
+
+**What was built.** Kotlin modules `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (pure JVM, D-0023); Python packages `beliefnav_sim` (buildings, simulator, regression logs) and `beliefnav_eval` (engine bridge, scoring, metrics, experiment driver); fixtures `pj_sim_worst`, `pj_sim_mild`, `eventlogs/`; report `server/eval/reports/step02.md`. Commits `01e6bc5` to the close commit.
+
+**Tests and results.**
+- Kotlin: 370 tests pass; Python: 411 pass (the engine integration test runs when the replay runner is built); ktlint, ruff and the style check are clean.
+- A* equals brute force on 60 random graphs; the 4-DoF filter tracks injected drift with mean NEES in [2.5, 6] and rejects tilted and wrong-floor fixes; Kotlin's visible-anchor computation matches all 552 Python view signatures.
+- E-02-02 (worst case, 150 sessions): at tau 0.97 the misleading-information rate is **0.26%** (95% CI 0.18 to 0.37%) at **75.4%** availability, against **29.2%** for trusting the best fix and **21.4%** for a single-hypothesis tracker; median time to correct commit 4.7 s. The 1% target is met at tau 0.97, and "wide margin" holds.
+- E-02-04: Learn-then-Test with per-session losses certifies only tau 0.999 on 600 calibration sessions (0.995 has p = 0.139). The bound is conservative and the floor alternatives cap the top weight at 0.998, so tau 0.999 leaves 5% availability. **This acceptance item is not met yet**: certification needs either many more held-out sessions or a tick-level loss with a dependence-aware bound.
+- E-02-05: information-gain prompts do **not** shorten time to correct commit in this simulation (median about 5.4 s for IG, random and passive, Wi-Fi on or off), and they mislead more (0.7% against 0.14% for random). **This acceptance item is not met.** Reasons found: the PJ corridor has a plate every 3 m, so random turns also find plates; routine fixes already resolve most sessions within 5 s; and every plate read exposes the belief to the 5% floor-digit misread, which IG prompts seek out.
+- E-02-06: half of the uncommitted ticks carry a usable robust prefix.
+
+**Problems met and how they were solved.**
+1. A lone confuser made a one-component belief certain by normalisation: floor twins (D-0049).
+2. Density-based weights let volume effects and covariance mismatch decide floors (a fix rated 9% correct moved the belief from 0.82 to 0.02): gated association likelihood (D-0049).
+3. `Long.MIN_VALUE` start times overflowed in two timers, so the prompt cooldown and map matching never fired: nullable times.
+4. A merged component lost its camera view and vanished from the floor posterior: views are recomputed after merges.
+5. Mid-staircase floor labels disagreed between truth and estimate: label-free wrong-floor rule (D-0050).
+6. Re-spawning alternatives on every confuser cut availability to about 45% and caused about 10 prompts per session: the best component per floor is kept at 0.1% (availability 75%, about 3 prompts).
+7. The simulator paused routine queries during prompts and made the user turn back before walking: fixed to match docs/07 §4.5.
+8. The laptop ran on battery during the night (charger not connected): a watchdog releases the sleep block at 10% so the machine can hibernate cleanly; heavy work was kept short.
+
+**System state.** Peak CPU temperature 88 C during the evaluation (warning level 90 C); RAM never below 5.5 GB free. `~/bn-data/experiments/E-02-0x` holds the raw outputs (about 20 MB with the gzipped test logs). No new software was installed in Step 2.
+
+**Decisions taken during the step.** D-0044 to D-0050 (D-0047 superseded by D-0049).
+
+**Review and analysis.**
+- *Most sensitive parameters*, to be measured first in the field (Steps 6, 9, 11): the fix covariance inflation (NEES 10 against 4 here), the share and spread of other-floor confusers, `p_correct` calibration, `p_D` from localizability (a constant did better here, a sign that localizability overstates detection when confusers compete), the OCR floor-digit confusion rate, and Wi-Fi floor attenuation.
+- *Prompts*: the simulation does not show the value of C2. Before claiming it, Step 11 must test prompts where informative views are sparse, and the text cue needs a fitted weight (beta_text below 1) or a two-read rule for floor-deciding plates so a single misread cannot flip the floor.
+- *Certification*: plan a tick-level Learn-then-Test with block bootstrap or many more calibration sessions in Step 11, and make the floor-alternative minimum interact cleanly with tau (report tau relative to the cap).
+- *Does the decision layer need anything the UI cannot show?* No: actions, guidance states, prompt direction and label, robust prefix steps and the re-aligning flag are all plain fields of the `decision` event; Step 4's UI can render them.
+
+**Open questions for the team.** The PJ block facts of D-0042 (floors 4 and 6, stairs and lifts, corridor shape) and whether the ISE floor has sparse-sign areas worth testing prompts in.

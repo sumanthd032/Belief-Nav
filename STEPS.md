@@ -73,7 +73,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 |---|---|---|---|---|
 | 0 | Done | 2026-10-11 | 2026-10-11 | D-0030 |
 | 1 | Done | 2026-10-11 | 2026-10-11 | D-0043 |
-| 2 | In progress | 2026-10-11 | | |
+| 2 | Done | 2026-10-11 | 2026-10-11 | D-0051 |
 | 3 | Not started | | | |
 | 4 | Not started | | | |
 | 5 | Not started | | | |
@@ -216,10 +216,11 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Risks and fallbacks.**
 - Simulation can flatter the method. Mitigation: the simulator uses pessimistic error models (digit confusion, correlated cues, missing fixes) and every assumption is listed in the report, to be checked against field data in Steps 6 and 11.
 
-**Review and adapt.** *(filled at step close)*
-- Which parameters are most sensitive? Those must be measured first in the field (Steps 6, 9, 11).
-- Does the decision layer need anything the guidance UI (Step 4) cannot show?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, 2026-10-11)*
+- *Most sensitive parameters:* fix covariance inflation, share and spread of other-floor confusers, `p_correct` calibration, `p_D` from localizability, the OCR floor-digit confusion rate, Wi-Fi floor attenuation. Steps 6, 9 and 11 measure these first.
+- *Decision layer and UI:* everything it decides is a field of the `decision` event; Step 4 can show all of it.
+- Results (D-0051): integrity met by a wide margin (0.26% misleading at 75% availability against 29% for the best fix); certification of tau not yet achieved (conservative per-session bound); prompts not better than random or passive in this plate-rich corridor, and more exposed to floor-digit misreads.
+- Plan changes: Step 11 adds a sparse-sign prompt test and a misread-robust text rule (fitted beta_text or two reads for floor-deciding plates) before claiming C2, and a tick-level certification with a dependence-aware bound.
 
 ---
 
@@ -552,11 +553,12 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs.
 - **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
 - **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
-- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration, OCR error rates, Learn-then-Test `tau_commit` on held-out sessions.
+- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration, OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
 - **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor rate on the aliased-start protocol.
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.
 - **S11.8 Pilot (P6.4).** Passive versus random versus information-gain prompts, three to four people.
+- **S11.9 Prompts where they should matter (D-0051).** Before claiming C2: a misread-robust rule for floor-deciding plates (fitted `beta_text` below 1, or two consistent reads), and the prompt comparison at aliased spots with sparse signs, where random turns rarely find text. Simulation showed no gain in the plate-rich ISE corridor.
 
 **Outcome.** Milestone M2: the C1 to C3 system working in the building.
 
