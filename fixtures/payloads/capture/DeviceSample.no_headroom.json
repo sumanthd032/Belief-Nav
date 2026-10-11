@@ -1,0 +1,8 @@
+{
+  "t_boot_ns": 1000000000000,
+  "thermal_status": 0,
+  "battery_temp_c": 30.3,
+  "battery_pct": 80,
+  "charging": true,
+  "app_pss_mb": 250.0
+}

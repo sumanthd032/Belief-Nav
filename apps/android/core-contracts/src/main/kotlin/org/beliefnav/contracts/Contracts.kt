@@ -15,6 +15,7 @@ import org.beliefnav.contracts.capture.CaptureFrame
 import org.beliefnav.contracts.capture.CaptureSession
 import org.beliefnav.contracts.capture.CaptureSummary
 import org.beliefnav.contracts.capture.ClockSample
+import org.beliefnav.contracts.capture.DeviceSample
 import org.beliefnav.contracts.capture.WifiScan
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.map.BundleManifest
@@ -61,6 +62,7 @@ object Contracts {
             ("capture" to "WifiScan") to WifiScan.serializer(),
             ("capture" to "Annotation") to Annotation.serializer(),
             ("capture" to "ClockSample") to ClockSample.serializer(),
+            ("capture" to "DeviceSample") to DeviceSample.serializer(),
             ("capture" to "CaptureSummary") to CaptureSummary.serializer(),
             ("study" to "StudySession") to StudySession.serializer(),
         )

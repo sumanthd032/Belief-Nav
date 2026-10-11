@@ -33,6 +33,8 @@ fun DeveloperScreen(
     onCapture: () -> Unit,
     onStudy: () -> Unit,
     onDiagnostics: () -> Unit,
+    onOcrTest: () -> Unit,
+    onSoakTest: () -> Unit,
     onGallery: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -49,6 +51,8 @@ fun DeveloperScreen(
             Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
             Button(onStudy, m) { Text(stringResource(R.string.title_study)) }
             Button(onDiagnostics, m) { Text(stringResource(R.string.title_diagnostics)) }
+            Button(onOcrTest, m) { Text(stringResource(R.string.title_t3)) }
+            Button(onSoakTest, m) { Text(stringResource(R.string.title_t1)) }
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
             Text(stringResource(R.string.dev_note))
         }

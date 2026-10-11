@@ -123,7 +123,7 @@ class CaptureTest(
     private val worker: Executor,
     private val ring: FrameRing,
     private val finish: (Collected) -> Unit,
-) {
+) : FrameTest {
     enum class Phase { BASELINE, ROUTINE, READBACK, PAIRED, DRAIN, DONE }
 
     /** Everything measured, handed to [finish] once, on the worker. */
@@ -183,10 +183,15 @@ class CaptureTest(
     private var pairedPlanes: YuvPlanes? = null
     private var orientation: Orientation? = null
 
+    override val done: Boolean get() = phase == Phase.DONE
+
+    override val status: String get() = "T2 ${phase.name} $progress/${cfg.t2Captures}"
+
     /** One GL-thread step; [readback] must already be created for the camera texture. */
-    fun onFrame(
+    override fun onFrame(
         frame: Frame,
         readback: TextureReadback,
+        record: FrameRecord,
     ) {
         if (phase == Phase.DONE) return
         readback.collect()?.let { onReadback(it) }

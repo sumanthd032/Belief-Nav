@@ -29,6 +29,7 @@ class SummaryBuilder(
     private var wifi = 0
     private var annotations = 0
     private var clocks = 0
+    private var maxThermal = -1
     private val floors = linkedSetOf(startFloor)
     private val imu = mutableMapOf<Char, LongArray>()
 
@@ -91,6 +92,10 @@ class SummaryBuilder(
         clocks++
     }
 
+    @Synchronized fun thermal(status: Int) {
+        maxThermal = maxOf(maxThermal, status)
+    }
+
     @Synchronized
     fun annotation(floor: Int?) {
         annotations++
@@ -128,6 +133,7 @@ class SummaryBuilder(
             annotations = annotations,
             floors = floors.toList(),
             clockSamples = clocks,
+            maxThermalStatus = maxThermal,
             bytes = bytes,
         )
     }

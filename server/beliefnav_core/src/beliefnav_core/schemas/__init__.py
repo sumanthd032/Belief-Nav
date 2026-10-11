@@ -25,6 +25,7 @@ from beliefnav_core.schemas.capture import (
     CaptureSession,
     CaptureSummary,
     ClockSample,
+    DeviceSample,
     WifiScan,
 )
 from beliefnav_core.schemas.common import SCHEMA_VERSION, Schema
@@ -82,6 +83,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             WifiScan,
             Annotation,
             ClockSample,
+            DeviceSample,
             CaptureSummary,
         )
     },

@@ -5,6 +5,8 @@ import android.graphics.ImageFormat
 import android.graphics.Rect
 import android.graphics.YuvImage
 import android.media.Image
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import kotlin.math.max
@@ -29,16 +31,28 @@ object Jpeg {
         longSide: Int,
         quality: Int,
     ): Pair<ByteArray, Double> {
-        val full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        full.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
-        val s = minOf(1.0, longSide.toDouble() / max(width, height))
-        val scaled = if (s < 1.0) Bitmap.createScaledBitmap(full, (width * s).roundToInt(), (height * s).roundToInt(), true) else full
+        val (bitmap, s) = scaledBitmap(rgba, width, height, longSide)
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
-        if (scaled !== full) scaled.recycle()
-        full.recycle()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        bitmap.recycle()
         return out.toByteArray() to s
     }
+}
+
+/** An RGBA readback as a bitmap whose long side is at most [longSide], and the scale used. */
+fun scaledBitmap(
+    rgba: ByteArray,
+    width: Int,
+    height: Int,
+    longSide: Int,
+): Pair<Bitmap, Double> {
+    val full = createBitmap(width, height)
+    full.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+    val s = minOf(1.0, longSide.toDouble() / max(width, height))
+    if (s >= 1.0) return full to 1.0
+    val scaled = full.scale((width * s).roundToInt(), (height * s).roundToInt())
+    full.recycle()
+    return scaled to s
 }
 
 /**

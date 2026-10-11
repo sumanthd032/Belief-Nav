@@ -555,6 +555,7 @@ def _capture_summary() -> capture.CaptureSummary:
         annotations=14,
         floors=[5, 6],
         clock_samples=31,
+        max_thermal_status=2,
         bytes=3_100_000_000,
     )
 
@@ -640,6 +641,23 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
     ),
     ("capture", "ClockSample", "start"): capture.ClockSample(
         boot_ns=T0 + 376_183_000_000_000, mono_ns=T0
+    ),
+    ("capture", "DeviceSample", "warm"): capture.DeviceSample(
+        t_boot_ns=T0 + 600_000_000_000,
+        thermal_status=2,
+        headroom=0.93,
+        battery_temp_c=38.1,
+        battery_pct=59,
+        charging=False,
+        app_pss_mb=412.5,
+    ),
+    ("capture", "DeviceSample", "no_headroom"): capture.DeviceSample(
+        t_boot_ns=T0,
+        thermal_status=0,
+        battery_temp_c=30.3,
+        battery_pct=80,
+        charging=True,
+        app_pss_mb=250.0,
     ),
     ("capture", "CaptureSummary", "thirty_minutes"): _capture_summary(),
     ("study", "StudySession", "running"): _study_session(ended=False),

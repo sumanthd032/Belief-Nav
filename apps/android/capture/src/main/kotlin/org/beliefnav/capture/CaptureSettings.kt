@@ -15,6 +15,10 @@ data class CaptureSettings(
     @SerialName("depth_every_frames") val depthEveryFrames: Int = 6,
     @SerialName("imu_rate_hz") val imuRateHz: Int = 200,
     @SerialName("clock_period_s") val clockPeriodS: Double = 60.0,
+    /** Heat, battery and memory every this many seconds (device.jsonl). */
+    @SerialName("device_period_s") val devicePeriodS: Double = 10.0,
+    /** Forecast horizon of the thermal headroom reading. */
+    @SerialName("thermal_forecast_s") val thermalForecastS: Int = 10,
     /** Shortest wait between Wi-Fi scans; the OS decides the rest (throttling off on the scanning phone). */
     @SerialName("wifi_min_gap_ms") val wifiMinGapMs: Long = 1_000,
     @SerialName("nominal_fps") val nominalFps: Int = 30,

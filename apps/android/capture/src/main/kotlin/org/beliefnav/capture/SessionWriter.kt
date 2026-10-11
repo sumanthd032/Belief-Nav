@@ -7,6 +7,7 @@ import org.beliefnav.contracts.capture.CaptureFrame
 import org.beliefnav.contracts.capture.CaptureSession
 import org.beliefnav.contracts.capture.CaptureSummary
 import org.beliefnav.contracts.capture.ClockSample
+import org.beliefnav.contracts.capture.DeviceSample
 import org.beliefnav.contracts.capture.WifiScan
 import java.io.BufferedWriter
 import java.io.Closeable
@@ -27,6 +28,7 @@ class SessionWriter(
     private val wifi = open("wifi.jsonl")
     private val annotations = open("annotations.jsonl")
     private val clock = open("clock.jsonl")
+    private val device = open("device.jsonl")
     private val imu = open("imu.csv").apply { write(IMU_HEADER) }
     private val line = StringBuilder()
 
@@ -47,6 +49,8 @@ class SessionWriter(
     fun annotation(a: Annotation) = append(annotations, Annotation.serializer(), a)
 
     fun clock(c: ClockSample) = append(clock, ClockSample.serializer(), c)
+
+    fun device(d: DeviceSample) = append(device, DeviceSample.serializer(), d)
 
     /** One IMU sample; called from the sensor thread only. */
     fun imu(
@@ -96,7 +100,7 @@ class SessionWriter(
     fun bytes(): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     override fun close() {
-        for (w in listOf(frames, wifi, annotations, clock, imu)) {
+        for (w in listOf(frames, wifi, annotations, clock, device, imu)) {
             synchronized(w) {
                 closed = true
                 w.close()

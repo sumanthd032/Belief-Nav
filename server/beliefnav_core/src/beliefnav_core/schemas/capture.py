@@ -19,6 +19,8 @@ A session is a folder ``session_<session_id>/`` holding:
 - ``annotations.jsonl``: one ``Annotation`` per operator tap;
 - ``clock.jsonl``: one ``ClockSample`` at the start and every
   ``clock_period_s`` seconds;
+- ``device.jsonl``: one ``DeviceSample`` (heat, battery, memory) every
+  ``device_period_s`` seconds;
 - ``summary.json``: ``CaptureSummary``, written when the session stops.
 """
 
@@ -41,7 +43,7 @@ from beliefnav_core.schemas.common import (
 
 # Capture sessions are archived raw data, so their format has its own version,
 # separate from the API and map contracts (SCHEMA_VERSION).
-CAPTURE_SCHEMA_VERSION = "1.0.0"
+CAPTURE_SCHEMA_VERSION = "1.1.0"
 
 PositiveInt = Annotated[int, Field(gt=0)]
 Count = Annotated[int, Field(ge=0)]
@@ -111,6 +113,7 @@ class CaptureSession(Schema):
     depth_every_frames: PositiveInt
     imu_rate_hz: PositiveInt
     clock_period_s: Annotated[float, Field(gt=0.0)]
+    device_period_s: Annotated[float, Field(gt=0.0)] = 10.0
     started_at: AwareDatetime
     ended_at: AwareDatetime | None = None
     operator: str | None = None
@@ -176,6 +179,22 @@ class ClockSample(Schema):
     arcore_ns: int | None = None
 
 
+class DeviceSample(Schema):
+    """Heat, battery and memory of the phone (tests T1 and T10, docs/17 §6)."""
+
+    t_boot_ns: int
+    thermal_status: Annotated[
+        int, Field(ge=-1, description="PowerManager.THERMAL_STATUS_*, -1 unknown")
+    ]
+    headroom: float | None = Field(
+        default=None, description="Forecast thermal headroom; 1.0 means throttling"
+    )
+    battery_temp_c: float
+    battery_pct: Annotated[int, Field(ge=0, le=100)]
+    charging: bool
+    app_pss_mb: NonNegative
+
+
 class ImuRates(Schema):
     accel_hz: NonNegative
     gyro_hz: NonNegative
@@ -207,4 +226,5 @@ class CaptureSummary(Schema):
     annotations: Count
     floors: list[int]
     clock_samples: Count
+    max_thermal_status: Annotated[int, Field(ge=-1)] = -1
     bytes: Count

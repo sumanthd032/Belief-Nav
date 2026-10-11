@@ -8,7 +8,7 @@ import org.beliefnav.contracts.api.Intrinsics
 // where the folder layout is described.
 
 /** Version of the capture contracts, separate from the API and map contracts. */
-const val CAPTURE_SCHEMA_VERSION: String = "1.0.0"
+const val CAPTURE_SCHEMA_VERSION: String = "1.1.0"
 
 @Serializable
 enum class SessionKind { MAPPING, HELD_OUT, STAIR_BRIDGE, LIFT_LOBBY, TEST }
@@ -62,6 +62,7 @@ data class CaptureSession(
     @SerialName("depth_every_frames") val depthEveryFrames: Int,
     @SerialName("imu_rate_hz") val imuRateHz: Int,
     @SerialName("clock_period_s") val clockPeriodS: Double,
+    @SerialName("device_period_s") val devicePeriodS: Double = 10.0,
     @SerialName("started_at") val startedAt: String,
     @SerialName("ended_at") val endedAt: String? = null,
     val operator: String? = null,
@@ -121,6 +122,20 @@ data class ClockSample(
     @SerialName("arcore_ns") val arcoreNs: Long? = null,
 )
 
+/** Heat, battery and memory of the phone (tests T1 and T10, docs/17 §6). */
+@Serializable
+data class DeviceSample(
+    @SerialName("t_boot_ns") val tBootNs: Long,
+    /** PowerManager.THERMAL_STATUS_*, -1 unknown. */
+    @SerialName("thermal_status") val thermalStatus: Int,
+    /** Forecast thermal headroom; 1.0 means throttling. */
+    val headroom: Double? = null,
+    @SerialName("battery_temp_c") val batteryTempC: Double,
+    @SerialName("battery_pct") val batteryPct: Int,
+    val charging: Boolean,
+    @SerialName("app_pss_mb") val appPssMb: Double,
+)
+
 @Serializable
 data class ImuRates(
     @SerialName("accel_hz") val accelHz: Double,
@@ -150,5 +165,6 @@ data class CaptureSummary(
     val annotations: Int,
     val floors: List<Int>,
     @SerialName("clock_samples") val clockSamples: Int,
+    @SerialName("max_thermal_status") val maxThermalStatus: Int = -1,
     val bytes: Long,
 )

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.ArcoreInfo
 import org.beliefnav.ar.DeviceInfo
+import org.beliefnav.ar.DeviceMonitor
 import org.beliefnav.ar.FrameRecord
 import org.beliefnav.ar.Jpeg
 import org.beliefnav.ar.YuvPlanes
@@ -92,6 +93,8 @@ class CaptureRecorder(
     private var started = Instant.now()
     private var frameIndex = 0L
     private var lastClockMs = 0L
+    private var lastDeviceMs = 0L
+    private val device = DeviceMonitor(context, settings.thermalForecastS)
     private var lastNs = 0L
 
     @Volatile
@@ -136,6 +139,7 @@ class CaptureRecorder(
             depthEveryFrames = settings.depthEveryFrames,
             imuRateHz = settings.imuRateHz,
             clockPeriodS = settings.clockPeriodS,
+            devicePeriodS = settings.devicePeriodS,
             startedAt = started.toString(),
             endedAt = ended?.toString(),
             operator = plan.operator,
@@ -264,6 +268,14 @@ class CaptureRecorder(
         if (nowMs - lastClockMs >= settings.clockPeriodS * MS_PER_S) {
             lastClockMs = nowMs
             clock(r.tNs)
+        }
+        if (nowMs - lastDeviceMs >= settings.devicePeriodS * MS_PER_S) {
+            lastDeviceMs = nowMs
+            submit {
+                val d = device.sample()
+                writer.device(d)
+                summary.thermal(d.thermalStatus)
+            }
         }
         frameIndex++
         if (frameIndex % STATUS_EVERY_FRAMES == 0L) {

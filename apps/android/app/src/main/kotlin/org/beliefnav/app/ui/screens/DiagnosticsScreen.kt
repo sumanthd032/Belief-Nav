@@ -3,7 +3,6 @@ package org.beliefnav.app.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +37,7 @@ import org.beliefnav.app.R
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.ar.ArSession
-import java.io.File
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * Diagnostics (UX.md 4): the ARCore session with a pose display, and the
@@ -130,7 +126,7 @@ private fun ArPanel() {
             OutlinedButton(
                 {
                     ar.startCaptureTest({ Instant.now().toString() }) { report ->
-                        val path = write(context, "t2", report.toJson())
+                        val path = writeReport(context, "t2", report.toJson())
                         scope.launch { saved = path }
                     }
                 },
@@ -144,22 +140,7 @@ private fun ArPanel() {
 private fun saveReport(
     context: Context,
     ar: ArSession,
-): String = write(context, "capability", ar.report(Instant.now().toString()).toJson())
-
-/** Writes a report under the app's external files (no images, no personal data); returns the path. */
-private fun write(
-    context: Context,
-    kind: String,
-    json: String,
-): String {
-    val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
-    val dir = File(context.getExternalFilesDir(null), REPORT_DIR).apply { mkdirs() }
-    val file = File(dir, "$kind-${Build.MODEL}-$stamp.json")
-    file.writeText(json)
-    return file.absolutePath
-}
+): String = writeReport(context, "capability", ar.report(Instant.now().toString()).toJson())
 
 private const val TRACKING = "TRACKING"
 private const val PANEL_ALPHA = 0.85f
-private const val REPORT_DIR = "reports"
-private const val STAMP = "yyyyMMdd-HHmmss"

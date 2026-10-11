@@ -170,7 +170,13 @@ class AccessibilityTest {
     @Test
     fun aboutAndDeveloper() =
         checkAll(pages = 2) { p ->
-            if (p == 0) AboutScreen("pj_sim_worst_v0", true, UiConfig().developerTaps, {}, {}, {}) else DeveloperScreen({}, {}, {}, {}, {})
+            if (p ==
+                0
+            ) {
+                AboutScreen("pj_sim_worst_v0", true, UiConfig().developerTaps, {}, {}, {})
+            } else {
+                DeveloperScreen({}, {}, {}, {}, {}, {}, {})
+            }
         }
 
     /** A control: an unlabelled 20 dp button must fail, so a pass above means something. */

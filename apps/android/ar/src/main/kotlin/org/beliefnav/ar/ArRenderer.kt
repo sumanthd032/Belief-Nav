@@ -38,9 +38,14 @@ class ArRenderer internal constructor(
     private val background = CameraBackground()
     private val readback = TextureReadback(cfg.capture.pixelBuffers)
 
-    /** A running capture test, stepped once per frame; cleared when it finishes. */
+    /** A running device test, stepped once per frame; cleared when it finishes. */
     @Volatile
-    var test: CaptureTest? = null
+    var test: FrameTest? = null
+
+    /** Display rotation in degrees, for turning camera images upright. */
+    @Volatile
+    var displayDeg = 0
+        private set
     private var width = 0
     private var height = 0
     private var lastRotation = NO_ROTATION
@@ -78,6 +83,7 @@ class ArRenderer internal constructor(
         if (r != lastRotation) {
             session.setDisplayGeometry(r, width, height)
             lastRotation = r
+            displayDeg = r * QUARTER_TURN
         }
         val start = System.nanoTime()
         val frame =
@@ -101,11 +107,12 @@ class ArRenderer internal constructor(
             ring.push(record)
             if (tracking && intrinsics == null) intrinsics = pair
             onFrame(frame, record)
+            test?.let { t ->
+                if (readback.created) t.onFrame(frame, readback, record)
+                if (t.done) test = null
+            }
         }
-        test?.let { t ->
-            if (readback.created) t.onFrame(frame, readback)
-            if (t.phase == CaptureTest.Phase.DONE) test = null
-        }
+
         if (end - lastHudNs >= cfg.hudPeriodMs * NS_PER_MS) {
             lastHudNs = end
             onHud(hud(camera, tracking))
@@ -126,12 +133,13 @@ class ArRenderer internal constructor(
             pitchDeg = pose?.let { Math.toDegrees(viewPitch(it.rotation)) },
             fps = stats.fpsMedian(),
             frames = stats.frames(),
-            test = test?.let { "${it.phase.name} ${it.progress}/${cfg.capture.t2Captures}" },
+            test = test?.status,
         )
     }
 
     private companion object {
         const val NO_ROTATION = -1
+        const val QUARTER_TURN = 90
         const val NS_PER_MS = 1_000_000L
     }
 }

@@ -34,9 +34,12 @@ android {
 
 dependencies {
     api(libs.arcore)
+    // On-device text recognition, Latin model bundled in the app (tests T1 and T3).
+    implementation(libs.mlkit.text.recognition)
     api(project(":core-frames"))
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

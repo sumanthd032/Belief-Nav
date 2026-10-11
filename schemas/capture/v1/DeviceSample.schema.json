@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:DeviceSample",
+  "x-schema-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "Heat, battery and memory of the phone (tests T1 and T10, docs/17 \u00a76).",
+  "properties": {
+    "t_boot_ns": {
+      "title": "T Boot Ns",
+      "type": "integer"
+    },
+    "thermal_status": {
+      "description": "PowerManager.THERMAL_STATUS_*, -1 unknown",
+      "minimum": -1,
+      "title": "Thermal Status",
+      "type": "integer"
+    },
+    "headroom": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Forecast thermal headroom; 1.0 means throttling",
+      "title": "Headroom"
+    },
+    "battery_temp_c": {
+      "title": "Battery Temp C",
+      "type": "number"
+    },
+    "battery_pct": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Battery Pct",
+      "type": "integer"
+    },
+    "charging": {
+      "title": "Charging",
+      "type": "boolean"
+    },
+    "app_pss_mb": {
+      "minimum": 0.0,
+      "title": "App Pss Mb",
+      "type": "number"
+    }
+  },
+  "required": [
+    "t_boot_ns",
+    "thermal_status",
+    "battery_temp_c",
+    "battery_pct",
+    "charging",
+    "app_pss_mb"
+  ],
+  "title": "DeviceSample",
+  "type": "object"
+}

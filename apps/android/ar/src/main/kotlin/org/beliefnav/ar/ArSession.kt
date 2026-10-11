@@ -1,6 +1,8 @@
 package org.beliefnav.ar
 
 import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import com.google.ar.core.CameraConfig
 import com.google.ar.core.CameraConfigFilter
@@ -107,12 +109,55 @@ class ArSession(
     fun startCaptureTest(
         createdUtc: () -> String,
         onReport: (T2Report) -> Unit,
-    ): Boolean {
+    ): Boolean = startTest(CaptureTest(cfg.capture, cfg.targetFps, worker, ring) { onReport(t2Report(createdUtc(), it)) })
+
+    /** Runs [test] on the GL thread; false when another test is running. */
+    fun startTest(test: FrameTest): Boolean {
         val r = renderer ?: return false
         if (r.test != null) return false
-        r.test = CaptureTest(cfg.capture, cfg.targetFps, worker, ring) { onReport(t2Report(createdUtc(), it)) }
+        r.test = test
         return true
     }
+
+    /** Starts test T1 for [soak]; [onReport] runs on the frame worker. Null when a test is running. */
+    fun startSoak(
+        soak: SoakConfig,
+        reader: TextReader?,
+        createdUtc: () -> String,
+        onReport: (T1Report) -> Unit,
+    ): SoakTest? {
+        val monitor = DeviceMonitor(context, cfg.thermalForecastS)
+        val test =
+            SoakTest(soak, cfg.capture, worker, reader, monitor, ::imageRotationDeg) { samples, totals ->
+                onReport(
+                    t1Report(
+                        createdUtc(),
+                        DeviceInfo.of(context),
+                        ArcoreInfo.of(context),
+                        selectedMode,
+                        samples,
+                        totals,
+                        soak,
+                        cfg.capture,
+                    ),
+                )
+            }
+        return test.takeIf { startTest(it) }
+    }
+
+    /** The frame worker, for tests that encode or read images. */
+    val frameWorker: java.util.concurrent.Executor get() = worker
+
+    /** Degrees that turn this frame's unrotated camera image upright. */
+    fun imageRotationDeg(): Int = imageRotation(sensorOrientation, renderer?.displayDeg ?: 0)
+
+    private val sensorOrientation: Int =
+        runCatching {
+            context
+                .getSystemService(CameraManager::class.java)
+                .getCameraCharacteristics(checkNotNull(selectedMode).cameraId)
+                .get(CameraCharacteristics.SENSOR_ORIENTATION)
+        }.getOrNull() ?: DEFAULT_SENSOR_ORIENTATION
 
     fun resume() = session.resume()
 
@@ -209,6 +254,9 @@ class ArSession(
 
     private companion object {
         const val NO_FLIP = "none"
+
+        // The usual back-camera mounting, when the camera service does not say.
+        const val DEFAULT_SENSOR_ORIENTATION = 90
     }
 }
 

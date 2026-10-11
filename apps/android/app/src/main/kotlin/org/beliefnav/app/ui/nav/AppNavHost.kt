@@ -26,9 +26,11 @@ import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.DiagnosticsScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
+import org.beliefnav.app.ui.screens.OcrTestScreen
 import org.beliefnav.app.ui.screens.OnboardingScreen
 import org.beliefnav.app.ui.screens.ResultsScreen
 import org.beliefnav.app.ui.screens.SettingsContent
+import org.beliefnav.app.ui.screens.SoakTestScreen
 import org.beliefnav.app.ui.screens.StateGallery
 import org.beliefnav.app.ui.screens.StudyScreen
 
@@ -160,6 +162,8 @@ fun AppNavHost(
                 onCapture = { nav.navigate(Capture) },
                 onStudy = { nav.navigate(Study) },
                 onDiagnostics = { nav.navigate(Diagnostics) },
+                onOcrTest = { nav.navigate(OcrTestRoute) },
+                onSoakTest = { nav.navigate(SoakTestRoute) },
                 onGallery = { nav.navigate(StateGallery) },
                 onBack = back,
             )
@@ -168,5 +172,7 @@ fun AppNavHost(
         composable<Capture> { CaptureScreen(back) }
         composable<Study> { StudyScreen(back) }
         composable<Diagnostics> { DiagnosticsScreen(back) }
+        composable<OcrTestRoute> { OcrTestScreen(back) }
+        composable<SoakTestRoute> { SoakTestScreen(back) }
     }
 }

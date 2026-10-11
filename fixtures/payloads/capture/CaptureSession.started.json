@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "session_id": "20261011T093000Z-SM-A566E",
   "kind": "MAPPING",
   "building": "bmsce_ise",
@@ -34,5 +34,6 @@
   "depth_every_frames": 6,
   "imu_rate_hz": 200,
   "clock_period_s": 60.0,
+  "device_period_s": 10.0,
   "started_at": "2026-10-11T09:30:00Z"
 }

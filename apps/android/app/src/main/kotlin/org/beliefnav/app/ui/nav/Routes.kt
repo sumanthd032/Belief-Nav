@@ -39,3 +39,9 @@ object Diagnostics
 
 @Serializable
 object StateGallery
+
+@Serializable
+object OcrTestRoute
+
+@Serializable
+object SoakTestRoute

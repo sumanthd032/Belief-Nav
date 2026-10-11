@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:beliefnav:schemas:capture:v1:CaptureSession",
-  "x-schema-version": "1.0.0",
+  "x-schema-version": "1.1.0",
   "$defs": {
     "CaptureCamera": {
       "additionalProperties": false,
@@ -189,6 +189,12 @@
     "clock_period_s": {
       "exclusiveMinimum": 0.0,
       "title": "Clock Period S",
+      "type": "number"
+    },
+    "device_period_s": {
+      "default": 10.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Device Period S",
       "type": "number"
     },
     "started_at": {

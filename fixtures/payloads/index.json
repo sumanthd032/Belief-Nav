@@ -102,6 +102,16 @@
       "model": "ClockSample"
     },
     {
+      "file": "capture/DeviceSample.warm.json",
+      "family": "capture",
+      "model": "DeviceSample"
+    },
+    {
+      "file": "capture/DeviceSample.no_headroom.json",
+      "family": "capture",
+      "model": "DeviceSample"
+    },
+    {
       "file": "capture/CaptureSummary.thirty_minutes.json",
       "family": "capture",
       "model": "CaptureSummary"

@@ -24,5 +24,6 @@
     6
   ],
   "clock_samples": 31,
+  "max_thermal_status": 2,
   "bytes": 3100000000
 }

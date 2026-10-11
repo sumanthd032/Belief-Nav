@@ -82,6 +82,7 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | Accessibility Test Framework for Android | 4.1.1 | Step 4 |
 | ARCore SDK (`com.google.ar:core`) | 1.56.0 | Step 4 |
 | kotlinx-coroutines-core (`ar` module) | 1.11.0 | Step 4 |
+| ML Kit text recognition (`com.google.mlkit:text-recognition`, Latin model bundled) | 16.0.1 | Step 4 |
 
 ## Web (Map Studio)
 

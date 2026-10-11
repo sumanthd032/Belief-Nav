@@ -321,4 +321,25 @@
     <string name="study_gave_up">Gave up</string>
     <string name="study_end">End session (experimenter)</string>
     <string name="study_saved">Study session saved</string>
+
+    <!-- Device tests (developer, S4.8) -->
+    <string name="title_t3">OCR test (T3)</string>
+    <string name="title_t1">Soak test (T1)</string>
+    <string name="t3_target">Text on the plate, for example 503</string>
+    <string name="t3_distance">%1$.1f&#160;m</string>
+    <string name="t3_read">Read here</string>
+    <string name="t3_save">Save T3 report</string>
+    <string name="t3_cell">%1$.1f&#160;m, %2$s: read %3$d of %4$d. Median %5$.0f&#160;ms.</string>
+    <string name="t3_last">Last read: %1$s</string>
+    <string name="t1_idle">Soak test not running</string>
+    <string name="t1_unplug">Unplug the phone and keep this screen open; walk a corridor for the full T1.</string>
+    <string name="t1_minutes">%1$d&#160;min</string>
+    <string name="t1_start">Start soak</string>
+    <string name="t1_stop">Stop early</string>
+    <string name="t1_result_fps">Frame rate: median %1$.1f fps, worst window %2$.1f fps.</string>
+    <string name="t1_result_heat">Highest thermal status: %1$d. Longest tracking loss: %2$.1f&#160;s.</string>
+    <string name="t1_result_battery">Battery used: %1$d%%. Memory peak: %2$.0f&#160;MB.</string>
+    <string name="t1_result_jank">Main-thread janky frames: %1$.2f%%.</string>
+    <string name="t1_result_pass">Pass: %1$s</string>
+    <string name="diag_rate_simple">%1$.1f fps</string>
 </resources>
