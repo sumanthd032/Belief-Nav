@@ -140,6 +140,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0069 | Capture session format: contracts with their own version, JSON lines and CSV | Decision | Minor | 4 | Accepted |
 | D-0070 | Capture paths: pair CPU images by frame timestamp, time device tests on a release-speed build | Decision | Minor | 4 | Accepted |
 | D-0071 | ARCore frame times use the boot clock on the Galaxy A56; the clock map gets a same-clock mode | Plan change | Major | 4 | Accepted |
+| D-0072 | Step 4 closes with the A56 field tests carried to the next college visit, before Step 6 | Plan change | Major | 4 | Accepted |
+| D-0073 | Step 4 report: Android app foundation, design system and capture mode | Step report | n/a | 4 | Closed |
 
 ---
 
@@ -1635,4 +1637,84 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - docs/06 §6.3, docs/08 §3, docs/17 H1 and ARCHITECTURE.md now state this.
 **Why it matters.** Applying the old conversion on the A56 would have shifted every IMU-derived event (stairs, lifts, gyro checks) by days.
 **Affects.** `beliefnav_core.config`, `core-contracts` config, `core-frames` `ClockMap`, `fixtures/config/defaults.json`.
+
+### D-0072: Step 4 closes with the A56 field tests carried to the next college visit, before Step 6
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (close) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (the tests wait for the next college visit); closing with a carry-over proposed by Claude |
+
+**Context.** All Step 4 code is done and the tests that need no building have run on the A56 (T2, T4, T9, accessibility, a soak check). The walking tests need the A56 in the PJ block, and the team cannot go to college now. The team reviewed the screens and approved them.
+**Options considered.** Keep Step 4 open until the walking tests (nothing else moves); close now and carry the tests with a deadline (STEPS.md already allows "Step 4 device tests alongside Step 5"); close and drop the tests (G1 would rest on desk measurements).
+**Decision.** Step 4 closes. These items move to the next college visit with the A56, run alongside Step 5, and must pass, or have a recorded fallback, before Step 6 starts:
+- T1 soak, 30 minutes walking, unplugged, from a cool start (Soak test screen);
+- T3 OCR at 0.5 to 4 m from a door plate (OCR test screen);
+- T7 phone-down and T8 stairs and lift, recorded as capture sessions;
+- one 30-minute capture session with no dropped frames (the recorder now reports its own GL-thread time, so a drop can be attributed);
+- a TalkBack walk-through of the main flow.
+**Reasons.** None of these needs new code, and Step 5 does not depend on them; Step 6 does, because it scans with the capture mode and needs the G1 answers on heat and capture.
+**Consequences.** G1 stays open until these pass. The heat result (SEVERE after 3 minutes on a warm, charging phone) is the main risk; if T1 fails, the thermal-adaptive policy of docs/06 §6.4 and a smaller CPU-image mode are the fallbacks.
+**Affects.** STEPS.md (Step 4 review, Step 6 precondition), HANDOFF.md.
+
+### D-0073: Step 4 report: Android app foundation, design system and capture mode
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-11, closed 2026-10-11 (field tests carried, D-0072) |
+| Step | 4 |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM) and Samsung Galaxy A56 5G (SM-A566E, Android 16, Exynos 1580, ARCore 1.56) over USB |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S4.1 Tooling | Done (`aaff979`): Android SDK from the Studio wizard (platform 37, build tools 36), Gradle memory caps, the app module only where an SDK is configured, phone over USB (D-0067) |
+| S4.2 App skeleton | Done (`554d4be`): Compose and Material 3, light, dark and high-contrast themes generated from `design/tokens.json`, every string in resources, type-safe navigation, settings in DataStore |
+| S4.3 Screens on mock data | Done (`92d2867`, `5a6f957`): onboarding, home, results, guidance in every state, arrival, settings, about, developer menu; a demo walk drives the real engine through `EngineSession`; a stand-in need service answers in the server's shape (D-0068) |
+| S4.4 Accessibility | Done (`89837a3`, later `ef9e021`): spoken guidance, earcons and haptics, on-device voice input (D-0064), Accessibility Test Framework checks of 9 screens in 3 themes at font scale 1.0 and 2.0; team screen feedback approved. TalkBack walk-through carried (D-0072) |
+| S4.5 ARCore session | Done (`a72bc59`, `50925de`): `ar` module, OpenGL path (D-0066), Diagnostics screen with pose display, capability report (E-04-01) |
+| S4.6 Capture paths | Done (`70f312a`): frame ring, VGA routine JPEG, FBO and PBO readback, T2 harness; T2 passes (E-04-02, D-0070) |
+| S4.7 Capture mode | Done (`91c3962`, `542e405`): capture contracts in both languages (D-0069), `capture` module, Capture screen; sessions validated against the Python models |
+| S4.8 Device tests | Partly done: T2, T4, T9 pass (E-04-02 to E-04-04); harnesses for T1 (with T10 memory and jank) and T3 (`9023fe6`); soak checked at home (E-04-05). T1, T3, T7, T8 and the 30-minute capture carried (D-0072) |
+| S4.9 Study-mode stub | Done (`20cf272`): Study screen, `study.json` contract, event log in STUDY mode |
+
+**What was built.** Android modules `app`, `ar` and `capture` (`apps/android`); contract families `capture` (1.2.0) and `study` (1.0.0) in `beliefnav_core.schemas` and `core-contracts` with schemas and payloads; `view_pitch` in both frame libraries with golden fixtures; `ClockMap` same-clock mode (`cd81471`); analysis tools `beliefnav_eval.t4_clock` and `t9_recording`; tools `pull-device-reports.sh` and `pull-sessions.sh`. 20 commits from `8e50ccf` to the close commit.
+
+**Tests and results.**
+- Python 539 pass (one optional model test skipped); Kotlin JVM 446 pass across 11 modules; ktlint, Android lint (0 findings in `app`, `ar`, `capture`), ruff and the style check are clean; CI passes all four jobs, including the new Android build job.
+- On the phone: 9 of 9 screens pass the accessibility checks at font scale 1.0 and 2.0 (a control test proves the checks fail on a bad button).
+- E-04-01: three camera modes, all 30 fps with a 1920x1080 texture, CPU image 640x480, 1280x720 or 1920x1080; depth supported; 30.0 fps; tracking 100%.
+- E-04-02 (T2): routine convert plus encode p95 19.4 ms (limit 20), readback GL time p95 14.0 ms (limit 30), 0 dropped frames, readback upright (correlation 0.9999998). **Met.**
+- E-04-03 (T4): ARCore uses the boot clock; gyro against ARCore residual 0.17 ms, correlation 0.996 (limit 5 ms). **Met.**
+- E-04-04 (T9): 1920x1080 H.264 at 30 fps in the recording, all 9,365 custom-track poses equal to the frame log; 6.5 GB per 30 minutes. **Met.**
+- E-04-05 (soak check at home, not T1): 30.0 fps, no tracking loss, memory peak 457 MB (T10 limit 1.5 GB), thermal SEVERE after 180 s on a warm, charging phone; gfxinfo 0% janky frames.
+- Capture sessions: monotonic timestamps in all four; dropped frames 0.1 to 0.3% in short sessions, one 400 ms stall at the start of an MP4 recording (now excluded). The 30-minute no-drop test is carried.
+
+**Problems met and how they were solved.**
+1. At 200% font size a growing bottom sheet hid the guidance prompt's Skip button: the prompt got its own area above a capped, scrolling sheet, with a short label instead of the full sentence.
+2. Lint found a missing VIBRATE permission and an API 31 call on a minimum of 30: both fixed before any vibration shipped.
+3. No routine image found its pose in the first T2 run: the CPU image's own timestamp is 2.9 ms off the frame's, so pairing uses the frame timestamp (D-0070).
+4. Routine encoding took 40 ms on the debug build: a row-ordered box filter and a release-speed `benchmark` build for timing tests.
+5. ARCore frame times turned out to use the boot clock, not `System.nanoTime()`; the old conversion would have moved IMU events by 376,183 s (D-0071).
+6. The IMU delivered 125 Hz when asked for 200 Hz; with the high-rate sensor permission it gives 250 Hz (accelerometer and gyroscope) and 125 Hz (magnetometer).
+7. Bumping the shared contract version would have rewritten every building fixture: capture and study contracts have their own version (D-0069).
+8. The app's jank monitor assumed a 120 Hz display while the screen ran at 60 Hz: it now compares each frame with the median interval.
+9. The phone locked during long device tests: the stay-awake-on-USB setting was turned on only during tests and restored after; font scale was restored after the 200% runs.
+
+**System state.** Laptop: RAM 7.7 of 13 GB free, swap 9%, 275 GB free, 49 C, status OK. Installed during the step: Android SDK 4.2 GB in `~/Android/Sdk` (platform 37, build tools 36.0.0, platform tools; by the team through the Studio wizard), Gradle caches 2.7 GB in `~/.gradle/caches`. Data: `~/bn-data/sessions` 1.5 GB (4 test sessions), `~/bn-data/device` and `~/bn-data/experiments/E-04-01` to `E-04-05`. Phone: BeliefNav benchmark build installed; camera and location permission granted to it; its folder holds 1.4 GB of test sessions and reports, all copied to the laptop; stay-awake off, font scale 1.0.
+
+**Decisions taken during the step.** D-0064 to D-0072.
+
+**Review and analysis.**
+- G1 so far: the A56 is stronger than the specs feared on capture (1080p CPU image, 1080p recording at 30 fps, fast asynchronous readback) and weaker on heat. Mapping can use the ARCore recording path at 1080p (T9); routine queries go at 640x360 from the CPU image and high-resolution queries at 1600x900 from the readback (T2).
+- The clock finding (D-0071) is the most important result of the step: a silent shift of days in every IMU event, found by measuring rather than trusting the documentation.
+- Heat decides the guidance budget. The skin thresholds are low (38 to 47 C), and a warm phone on charge reached SEVERE in 3 minutes. T1 at college and the thermal-adaptive policy (docs/06 §6.4) come first if it fails; a smaller CPU-image mode is the cheapest saving to try.
+- Recording storage (6.5 GB per 30 minutes) affects the scanning days and the server disk plan for Step 6.
+
+**Open questions for the team.**
+- The date of the next college visit for the carried tests (D-0072).
+- Step 5 needs the GPU machine confirmed (D-0026).
 

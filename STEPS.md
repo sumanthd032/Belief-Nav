@@ -75,7 +75,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 1 | Done | 2026-10-11 | 2026-10-11 | D-0043 |
 | 2 | Done | 2026-10-11 | 2026-10-11 | D-0051 |
 | 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
-| 4 | In progress | 2026-10-11 | | |
+| 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Not started | | | |
 | 6 | Not started | | | |
 | 7 | Not started | | | |
@@ -315,10 +315,10 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - The A56 may give only VGA CPU images or a VGA recording. Fallback: readback frames at 2 to 3 fps for mapping (`docs/17 H10`).
 - Heat in the 30-minute soak. Fallback: the thermal-adaptive policy, re-test.
 
-**Review and adapt.** *(filled at step close)*
-- G1 result: which capture path is used for mapping, and at which resolution are queries sent?
-- What did the team change in the UI after using it?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, D-0073)*
+- G1 result so far: mapping uses the ARCore recording path, a 1920x1080 H.264 video at 30 fps with our pose track intact (T9, E-04-04), with JPEG frames from the 1080p CPU image as the fallback. Routine queries are sent at 640x360 (box-downscaled CPU image, T2) and high-resolution queries at 1600x900 (texture readback, T2). ARCore frame times use the boot clock, so sensor times need no conversion on the A56 (T4, D-0071). Heat is the open risk: SEVERE after 3 minutes on a warm, charging phone (E-04-05). T1, T3, T7, T8, the 30-minute capture and a TalkBack walk-through run at the next college visit, before Step 6 (D-0072).
+- What did the team change in the UI after using it? Nothing: the four team members reviewed the screens and approved them. The 200% font checks changed the guidance prompt, the About and Developer scrolling and the logo before the review.
+- Result: Done, with the A56 field tests carried (D-0072, report D-0073).
 
 ---
 
@@ -372,7 +372,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | | |
 |---|---|
 | **Machine** | Phone + server + laptop |
-| **Depends on** | Steps 4 and 5 |
+| **Depends on** | Steps 4 and 5, and the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072) |
 | **Spec tasks** | P1.2, P1.3, P1.4, P1.5 |
 | **Gate** | G2 (aliasing severity); G4 for the formative study |
 | **Rough size** | 2 to 3 weeks (the formative study runs in parallel) |
