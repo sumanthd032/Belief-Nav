@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:ClockSample",
+  "x-schema-version": "1.0.0",
+  "additionalProperties": false,
+  "description": "``elapsedRealtimeNanos`` and ``nanoTime`` read back to back, with the\nlatest ARCore frame timestamp when there is one (docs/06 \u00a76.3).",
+  "properties": {
+    "boot_ns": {
+      "title": "Boot Ns",
+      "type": "integer"
+    },
+    "mono_ns": {
+      "title": "Mono Ns",
+      "type": "integer"
+    },
+    "arcore_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Arcore Ns"
+    }
+  },
+  "required": [
+    "boot_ns",
+    "mono_ns"
+  ],
+  "title": "ClockSample",
+  "type": "object"
+}

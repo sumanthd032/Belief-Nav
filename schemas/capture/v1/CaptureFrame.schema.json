@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:CaptureFrame",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "Intrinsics": {
+      "additionalProperties": false,
+      "description": "Pinhole intrinsics rescaled to the sent image size.",
+      "properties": {
+        "fx": {
+          "title": "Fx",
+          "type": "number"
+        },
+        "fy": {
+          "title": "Fy",
+          "type": "number"
+        },
+        "cx": {
+          "title": "Cx",
+          "type": "number"
+        },
+        "cy": {
+          "title": "Cy",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "integer"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fx",
+        "fy",
+        "cx",
+        "cy",
+        "w",
+        "h"
+      ],
+      "title": "Intrinsics",
+      "type": "object"
+    },
+    "TrackingState": {
+      "enum": [
+        "TRACKING",
+        "PAUSED",
+        "STOPPED"
+      ],
+      "title": "TrackingState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One ARCore camera frame: pose ``T_{A<-C_gl}``, tracking and intrinsics.",
+  "properties": {
+    "t_ns": {
+      "title": "T Ns",
+      "type": "integer"
+    },
+    "T_A_Cgl": {
+      "description": "4x4 matrix, row by row",
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 16,
+      "minItems": 16,
+      "title": "T A Cgl",
+      "type": "array"
+    },
+    "tracking": {
+      "$ref": "#/$defs/TrackingState"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "TrackingFailureReason while not tracking",
+      "title": "Failure"
+    },
+    "image_intrinsics": {
+      "$ref": "#/$defs/Intrinsics"
+    },
+    "texture_intrinsics": {
+      "$ref": "#/$defs/Intrinsics"
+    },
+    "image": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "images/ file name",
+      "title": "Image"
+    },
+    "depth": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "depth/ file name stem",
+      "title": "Depth"
+    }
+  },
+  "required": [
+    "t_ns",
+    "T_A_Cgl",
+    "tracking",
+    "image_intrinsics",
+    "texture_intrinsics"
+  ],
+  "title": "CaptureFrame",
+  "type": "object"
+}

@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:CaptureSummary",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "ImuRates": {
+      "additionalProperties": false,
+      "properties": {
+        "accel_hz": {
+          "minimum": 0.0,
+          "title": "Accel Hz",
+          "type": "number"
+        },
+        "gyro_hz": {
+          "minimum": 0.0,
+          "title": "Gyro Hz",
+          "type": "number"
+        },
+        "mag_hz": {
+          "minimum": 0.0,
+          "title": "Mag Hz",
+          "type": "number"
+        }
+      },
+      "required": [
+        "accel_hz",
+        "gyro_hz",
+        "mag_hz"
+      ],
+      "title": "ImuRates",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Counts and checks computed on the phone when the session stops.",
+  "properties": {
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "duration_s": {
+      "minimum": 0.0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "frames": {
+      "minimum": 0,
+      "title": "Frames",
+      "type": "integer"
+    },
+    "dropped_frames": {
+      "description": "Intervals over the drop factor times nominal",
+      "minimum": 0,
+      "title": "Dropped Frames",
+      "type": "integer"
+    },
+    "max_gap_ms": {
+      "minimum": 0.0,
+      "title": "Max Gap Ms",
+      "type": "number"
+    },
+    "monotonic": {
+      "title": "Monotonic",
+      "type": "boolean"
+    },
+    "tracking_share": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Tracking Share",
+      "type": "number"
+    },
+    "tracking_losses": {
+      "minimum": 0,
+      "title": "Tracking Losses",
+      "type": "integer"
+    },
+    "longest_loss_s": {
+      "minimum": 0.0,
+      "title": "Longest Loss S",
+      "type": "number"
+    },
+    "images": {
+      "minimum": 0,
+      "title": "Images",
+      "type": "integer"
+    },
+    "depth_frames": {
+      "minimum": 0,
+      "title": "Depth Frames",
+      "type": "integer"
+    },
+    "imu_samples": {
+      "minimum": 0,
+      "title": "Imu Samples",
+      "type": "integer"
+    },
+    "imu_rates": {
+      "$ref": "#/$defs/ImuRates"
+    },
+    "wifi_scans": {
+      "minimum": 0,
+      "title": "Wifi Scans",
+      "type": "integer"
+    },
+    "annotations": {
+      "minimum": 0,
+      "title": "Annotations",
+      "type": "integer"
+    },
+    "floors": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Floors",
+      "type": "array"
+    },
+    "clock_samples": {
+      "minimum": 0,
+      "title": "Clock Samples",
+      "type": "integer"
+    },
+    "bytes": {
+      "minimum": 0,
+      "title": "Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "session_id",
+    "duration_s",
+    "frames",
+    "dropped_frames",
+    "max_gap_ms",
+    "monotonic",
+    "tracking_share",
+    "tracking_losses",
+    "longest_loss_s",
+    "images",
+    "depth_frames",
+    "imu_samples",
+    "imu_rates",
+    "wifi_scans",
+    "annotations",
+    "floors",
+    "clock_samples",
+    "bytes"
+  ],
+  "title": "CaptureSummary",
+  "type": "object"
+}

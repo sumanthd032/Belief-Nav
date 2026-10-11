@@ -40,15 +40,16 @@ The capture mode of the Android app records, per session:
 | Stream | Rate | Format | Notes |
 |---|---|---|---|
 | CPU camera image | 5 fps (every 6th frame at 30 fps) **plus** every frame the operator marks | JPEG q=90 at the highest CPU-image resolution the A56 offers in an ARCore `CameraConfig`; enumerate configs on first launch, default ARCore CPU image is 640×480 | Named by ARCore timestamp (ns) |
-| Camera pose `T_{A←C_gl}` | every frame (30 Hz) | binary log (float64) | `Camera.getPose()`, tracking state, failure reason |
-| Intrinsics | every frame | fx, fy, cx, cy, width, height | `Camera.getImageIntrinsics()` |
+| Camera pose `T_{A←C_gl}` | every frame (30 Hz) | JSON lines, `frames.jsonl` (`CaptureFrame`, D-0069) | `Camera.getPose()`, tracking state, failure reason |
+| Intrinsics | every frame | fx, fy, cx, cy, width, height, in each `CaptureFrame` | `Camera.getImageIntrinsics()` and `getTextureIntrinsics()` |
 | Depth (ARCore Depth API) | 5 fps | 16-bit PNG + confidence | Used for object lifting (§6) |
-| IMU | 200 Hz | accel, gyro, magnetometer (SensorManager) | `SensorEvent.timestamp` uses `elapsedRealtimeNanos`, while ARCore `Frame.getTimestamp()` has an undefined base (likely `System.nanoTime()`). **Log `(elapsedRealtimeNanos, nanoTime)` pairs** at start and every 60 s, and convert (docs/17 H1) |
+| IMU | 200 Hz | accel, gyro, magnetometer (SensorManager), CSV `imu.csv` | `SensorEvent.timestamp` uses `elapsedRealtimeNanos`, while ARCore `Frame.getTimestamp()` has an undefined base (likely `System.nanoTime()`). **Log `(elapsedRealtimeNanos, nanoTime)` pairs** at start and every 60 s, and convert (docs/17 H1) |
 | Wi-Fi scans | as fast as the OS allows (throttle disabled) | BSSID, SSID hash, RSSI, frequency, timestamp | Fingerprints for §3.4(b) in docs/07 |
 | Operator annotations | events | JSON lines | floor, lift, stairs, POI, voice-note file |
-| Session metadata | once | JSON | device model, ARCore version, camera config, app version |
+| Session metadata | once | JSON, `session.json` (`CaptureSession`) | device model, ARCore version, camera config, app version |
+| Summary | once, at the end | JSON, `summary.json` (`CaptureSummary`) | frame drops, monotonic timestamps, tracking losses, measured IMU rates, counts |
 
-The output is a session folder (`session_<ts>/`) that is copied to the laptop over USB and uploaded to the server with `rsync` over Tailscale. Raw sessions are archived on the laptop-side HDD (docs/11 §2.6). A **session validator** checks for frame drops, monotonic timestamps, tracking-loss segments, image blur (Laplacian variance), and floor-label coverage, and produces an HTML report.
+The file formats are the `capture` contracts (`schemas/capture/v1/`, with the folder layout in `beliefnav_core/schemas/capture.py`). The output is a session folder (`session_<ts>/`) that is copied to the laptop over USB and uploaded to the server with `rsync` over Tailscale. Raw sessions are archived on the laptop-side HDD (docs/11 §2.6). A **session validator** checks for frame drops, monotonic timestamps, tracking-loss segments, image blur (Laplacian variance), and floor-label coverage, and produces an HTML report.
 
 **Preferred capture path for mapping: the ARCore Recording API.** It writes MP4 using the hardware video encoder, which is much lighter than encoding JPEGs. Add a **custom data track carrying our own per-frame pose, intrinsics and tracking-state log**. Do not rely on playback to reproduce poses: ARCore warns that "APIs may produce different results during playback". The recorded video resolution is not documented, so verify it on the A56 (test T9, docs/17).
 - If the recording is only VGA, use on-demand texture readback at 2-3 fps for mapping keyframes instead.

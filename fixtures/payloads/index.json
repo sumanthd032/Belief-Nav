@@ -57,6 +57,56 @@
       "model": "HealthResponse"
     },
     {
+      "file": "capture/CaptureSession.started.json",
+      "family": "capture",
+      "model": "CaptureSession"
+    },
+    {
+      "file": "capture/CaptureSession.ended.json",
+      "family": "capture",
+      "model": "CaptureSession"
+    },
+    {
+      "file": "capture/CaptureFrame.tracking.json",
+      "family": "capture",
+      "model": "CaptureFrame"
+    },
+    {
+      "file": "capture/CaptureFrame.lost.json",
+      "family": "capture",
+      "model": "CaptureFrame"
+    },
+    {
+      "file": "capture/WifiScan.two_aps.json",
+      "family": "capture",
+      "model": "WifiScan"
+    },
+    {
+      "file": "capture/Annotation.floor.json",
+      "family": "capture",
+      "model": "Annotation"
+    },
+    {
+      "file": "capture/Annotation.poi.json",
+      "family": "capture",
+      "model": "Annotation"
+    },
+    {
+      "file": "capture/ClockSample.with_arcore.json",
+      "family": "capture",
+      "model": "ClockSample"
+    },
+    {
+      "file": "capture/ClockSample.start.json",
+      "family": "capture",
+      "model": "ClockSample"
+    },
+    {
+      "file": "capture/CaptureSummary.thirty_minutes.json",
+      "family": "capture",
+      "model": "CaptureSummary"
+    },
+    {
       "file": "belief/BeliefSummary.ambiguous.json",
       "family": "belief",
       "model": "BeliefSummary"

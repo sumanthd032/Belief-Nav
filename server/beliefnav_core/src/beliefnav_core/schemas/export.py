@@ -13,11 +13,14 @@ from typing import Any
 
 from beliefnav_core.paths import fixtures_dir, schemas_dir
 from beliefnav_core.schemas import REGISTRY, SCHEMA_VERSION
+from beliefnav_core.schemas.capture import CAPTURE_SCHEMA_VERSION
 from beliefnav_core.schemas.eventlog import dump_event
 from beliefnav_core.schemas.examples import EVENT_LOG, EXAMPLES
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 MAJOR = "v" + SCHEMA_VERSION.split(".")[0]
+# Families whose version is their own (see capture.py).
+FAMILY_VERSIONS = {"capture": CAPTURE_SCHEMA_VERSION}
 
 
 def schema_document(family: str, name: str) -> dict[str, Any]:
@@ -26,7 +29,7 @@ def schema_document(family: str, name: str) -> dict[str, Any]:
     return {
         "$schema": DRAFT,
         "$id": f"urn:beliefnav:schemas:{family}:{MAJOR}:{name}",
-        "x-schema-version": SCHEMA_VERSION,
+        "x-schema-version": FAMILY_VERSIONS.get(family, SCHEMA_VERSION),
         **doc,
     }
 

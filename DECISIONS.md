@@ -137,6 +137,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0066 | Step 4 AR session and capture use ARCore's OpenGL path | Decision | Minor | 4 | Accepted |
 | D-0067 | Android build set-up: SDK levels and an optional app module | Decision | Minor | 4 | Accepted |
 | D-0068 | Mock data for the Step 4 screens: demo walk and stand-in need service | Decision | Minor | 4 | Accepted |
+| D-0069 | Capture session format: contracts with their own version, JSON lines and CSV | Decision | Minor | 4 | Accepted |
+| D-0070 | Capture paths: pair CPU images by frame timestamp, time device tests on a release-speed build | Decision | Minor | 4 | Accepted |
 
 ---
 
@@ -1579,4 +1581,39 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - A state gallery in the developer menu shows every guidance state with sample content, for reviews and screenshots in all three themes.
 - Presentation thresholds (distance rounding, turn words, likelihood words, floor chip) live in one `UiConfig`.
 **Affects.** `apps/android/app`, `apps/android/decision/EngineSession.kt`.
+
+### D-0069: Capture session format: contracts with their own version, JSON lines and CSV
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (S4.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** docs/08 §3 lists the streams of a capture session but not their file formats; it names a float64 binary log for poses. The Python mapping pipeline (Step 6) reads what the phone writes, so the format must be a shared contract.
+**Decision.**
+- A new contract family `capture` (Pydantic models, JSON Schemas in `schemas/capture/v1/`, example payloads, Kotlin twins in `core-contracts` with round-trip tests): `CaptureSession` (`session.json`), `CaptureFrame` (`frames.jsonl`), `WifiScan`, `Annotation`, `ClockSample`, `CaptureSummary`. The folder layout is described in `beliefnav_core/schemas/capture.py`.
+- The family has its own version, 1.0.0, separate from the shared 1.1.0 of the API and map contracts. Sessions are archived raw data whose format changes on its own schedule, and bumping the shared version would have rewritten every generated building fixture and the map versions derived from them.
+- Poses go to JSON lines (one `CaptureFrame` per frame, about 20 MB per 30 minutes), not a binary log: validated by the same schema in both languages, and doubles round-trip exactly. IMU samples go to CSV (`sensor,t_boot_ns,x,y,z`), about half the size of JSON lines at 600 samples a second.
+**Options considered.** A float64 binary pose log (smaller, but a second format to specify and test); one version for all contracts (rewrites unrelated fixtures).
+**Affects.** `server/beliefnav_core/schemas`, `apps/android/core-contracts`, `apps/android/capture`, docs/08 §3.
+
+### D-0070: Capture paths: pair CPU images by frame timestamp, time device tests on a release-speed build
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (S4.6) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** In the first T2 run on the A56 none of the 30 routine images found their pose in the frame ring: the CPU image's own timestamp is 2.9 ms before the ARCore frame timestamp (E-04-02). The same run, on the debug build, measured routine encoding at p95 40 ms.
+**Decision.**
+- A CPU image acquired from a frame is stamped with that frame's ARCore timestamp, and pairing with a pose always uses it (CLAUDE.md rule 2). The image's own timestamp is logged for test T4.
+- Device timing tests (T2, T10) run on the `benchmark` build type: release code, not debuggable, signed with the debug key. On it all T2 criteria pass.
+- The routine VGA image is a box-filtered 640x360 downscale of the 1920x1080 CPU image; the high-resolution image is the camera texture read back through an FBO and two PBOs, in CPU-image orientation (thumbnail correlation 0.9999998 with the CPU image).
+**Affects.** `apps/android/ar`, `apps/android/app/build.gradle.kts`, test T2.
 

@@ -1,0 +1,27 @@
+{
+  "session_id": "20261011T093000Z-SM-A566E",
+  "duration_s": 1800.0,
+  "frames": 54000,
+  "dropped_frames": 3,
+  "max_gap_ms": 71.2,
+  "monotonic": true,
+  "tracking_share": 0.991,
+  "tracking_losses": 2,
+  "longest_loss_s": 1.8,
+  "images": 9004,
+  "depth_frames": 9000,
+  "imu_samples": 1080000,
+  "imu_rates": {
+    "accel_hz": 200.0,
+    "gyro_hz": 200.0,
+    "mag_hz": 100.0
+  },
+  "wifi_scans": 620,
+  "annotations": 14,
+  "floors": [
+    5,
+    6
+  ],
+  "clock_samples": 31,
+  "bytes": 3100000000
+}

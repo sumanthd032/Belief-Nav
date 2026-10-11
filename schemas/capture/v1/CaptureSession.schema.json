@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:CaptureSession",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "CaptureCamera": {
+      "additionalProperties": false,
+      "description": "The ARCore camera mode the session ran with.",
+      "properties": {
+        "cpu_image": {
+          "$ref": "#/$defs/Size"
+        },
+        "texture": {
+          "$ref": "#/$defs/Size"
+        },
+        "fps_min": {
+          "exclusiveMinimum": 0,
+          "title": "Fps Min",
+          "type": "integer"
+        },
+        "fps_max": {
+          "exclusiveMinimum": 0,
+          "title": "Fps Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_image",
+        "texture",
+        "fps_min",
+        "fps_max"
+      ],
+      "title": "CaptureCamera",
+      "type": "object"
+    },
+    "CaptureDevice": {
+      "additionalProperties": false,
+      "properties": {
+        "manufacturer": {
+          "title": "Manufacturer",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "android_release": {
+          "title": "Android Release",
+          "type": "string"
+        },
+        "sdk_int": {
+          "exclusiveMinimum": 0,
+          "title": "Sdk Int",
+          "type": "integer"
+        },
+        "build_id": {
+          "title": "Build Id",
+          "type": "string"
+        },
+        "soc": {
+          "title": "Soc",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manufacturer",
+        "model",
+        "android_release",
+        "sdk_int",
+        "build_id",
+        "soc"
+      ],
+      "title": "CaptureDevice",
+      "type": "object"
+    },
+    "CapturePath": {
+      "description": "JPEG frames from the CPU image, or an ARCore MP4 recording (test T9).",
+      "enum": [
+        "JPEG",
+        "RECORDING"
+      ],
+      "title": "CapturePath",
+      "type": "string"
+    },
+    "SessionKind": {
+      "description": "The scanning protocol's session types (docs/08 \u00a72).",
+      "enum": [
+        "MAPPING",
+        "HELD_OUT",
+        "STAIR_BRIDGE",
+        "LIFT_LOBBY",
+        "TEST"
+      ],
+      "title": "SessionKind",
+      "type": "string"
+    },
+    "Size": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "Size",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/SessionKind"
+    },
+    "building": {
+      "minLength": 1,
+      "title": "Building",
+      "type": "string"
+    },
+    "start_floor": {
+      "title": "Start Floor",
+      "type": "integer"
+    },
+    "device": {
+      "$ref": "#/$defs/CaptureDevice"
+    },
+    "arcore_sdk": {
+      "title": "Arcore Sdk",
+      "type": "string"
+    },
+    "arcore_apk": {
+      "title": "Arcore Apk",
+      "type": "string"
+    },
+    "app_version": {
+      "title": "App Version",
+      "type": "string"
+    },
+    "camera": {
+      "$ref": "#/$defs/CaptureCamera"
+    },
+    "path": {
+      "$ref": "#/$defs/CapturePath"
+    },
+    "image_every_frames": {
+      "exclusiveMinimum": 0,
+      "title": "Image Every Frames",
+      "type": "integer"
+    },
+    "jpeg_quality": {
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Jpeg Quality",
+      "type": "integer"
+    },
+    "depth": {
+      "title": "Depth",
+      "type": "boolean"
+    },
+    "depth_every_frames": {
+      "exclusiveMinimum": 0,
+      "title": "Depth Every Frames",
+      "type": "integer"
+    },
+    "imu_rate_hz": {
+      "exclusiveMinimum": 0,
+      "title": "Imu Rate Hz",
+      "type": "integer"
+    },
+    "clock_period_s": {
+      "exclusiveMinimum": 0.0,
+      "title": "Clock Period S",
+      "type": "number"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "operator": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Operator"
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "kind",
+    "building",
+    "start_floor",
+    "device",
+    "arcore_sdk",
+    "arcore_apk",
+    "app_version",
+    "camera",
+    "path",
+    "image_every_frames",
+    "jpeg_quality",
+    "depth",
+    "depth_every_frames",
+    "imu_rate_hz",
+    "clock_period_s",
+    "started_at"
+  ],
+  "title": "CaptureSession",
+  "type": "object"
+}

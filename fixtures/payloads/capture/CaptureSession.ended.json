@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "session_id": "20261011T093000Z-SM-A566E",
+  "kind": "MAPPING",
+  "building": "bmsce_ise",
+  "start_floor": 5,
+  "device": {
+    "manufacturer": "samsung",
+    "model": "SM-A566E",
+    "android_release": "16",
+    "sdk_int": 36,
+    "build_id": "BP4A.251205.006",
+    "soc": "s5e8855"
+  },
+  "arcore_sdk": "1.56.0",
+  "arcore_apk": "1.56.262080393",
+  "app_version": "0.1.0",
+  "camera": {
+    "cpu_image": {
+      "width": 1920,
+      "height": 1080
+    },
+    "texture": {
+      "width": 1920,
+      "height": 1080
+    },
+    "fps_min": 30,
+    "fps_max": 30
+  },
+  "path": "JPEG",
+  "image_every_frames": 6,
+  "jpeg_quality": 90,
+  "depth": true,
+  "depth_every_frames": 6,
+  "imu_rate_hz": 200,
+  "clock_period_s": 60.0,
+  "started_at": "2026-10-11T09:30:00Z",
+  "ended_at": "2026-10-11T10:00:00Z",
+  "operator": "SD"
+}

@@ -12,7 +12,7 @@ from uuid import UUID
 
 from beliefnav_core import frames as fr
 from beliefnav_core.config import PHONE_COMPONENTS
-from beliefnav_core.schemas import api, belief, eventlog, maps
+from beliefnav_core.schemas import api, belief, capture, eventlog, maps
 from beliefnav_core.schemas.common import SCHEMA_VERSION, Schema
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -477,6 +477,87 @@ def _bundle_manifest() -> maps.BundleManifest:
     )
 
 
+# Capture session (docs/08 §3)
+
+SESSION_ID = "20261011T093000Z-SM-A566E"
+IMAGE_K = api.Intrinsics(fx=1317.0, fy=1318.6, cx=972.8, cy=554.3, w=1920, h=1080)
+
+
+def _capture_session(ended: bool) -> capture.CaptureSession:
+    return capture.CaptureSession(
+        schema_version=capture.CAPTURE_SCHEMA_VERSION,
+        session_id=SESSION_ID,
+        kind=capture.SessionKind.MAPPING,
+        building=BUILDING,
+        start_floor=5,
+        device=capture.CaptureDevice(
+            manufacturer="samsung",
+            model="SM-A566E",
+            android_release="16",
+            sdk_int=36,
+            build_id="BP4A.251205.006",
+            soc="s5e8855",
+        ),
+        arcore_sdk="1.56.0",
+        arcore_apk="1.56.262080393",
+        app_version="0.1.0",
+        camera=capture.CaptureCamera(
+            cpu_image=capture.Size(width=1920, height=1080),
+            texture=capture.Size(width=1920, height=1080),
+            fps_min=30,
+            fps_max=30,
+        ),
+        path=capture.CapturePath.JPEG,
+        image_every_frames=6,
+        jpeg_quality=90,
+        depth=True,
+        depth_every_frames=6,
+        imu_rate_hz=200,
+        clock_period_s=60.0,
+        started_at=CREATED,
+        ended_at=CREATED + timedelta(minutes=30) if ended else None,
+        operator="SD" if ended else None,
+    )
+
+
+def _capture_frame(tracking: bool) -> capture.CaptureFrame:
+    return capture.CaptureFrame(
+        t_ns=T0,
+        T_A_Cgl=_flat(T_A_CGL),
+        tracking=capture.TrackingState.TRACKING
+        if tracking
+        else capture.TrackingState.PAUSED,
+        failure=None if tracking else "INSUFFICIENT_FEATURES",
+        image_intrinsics=IMAGE_K,
+        texture_intrinsics=IMAGE_K,
+        image=f"{T0}.jpg" if tracking else None,
+        depth=str(T0) if tracking else None,
+    )
+
+
+def _capture_summary() -> capture.CaptureSummary:
+    return capture.CaptureSummary(
+        session_id=SESSION_ID,
+        duration_s=1800.0,
+        frames=54_000,
+        dropped_frames=3,
+        max_gap_ms=71.2,
+        monotonic=True,
+        tracking_share=0.991,
+        tracking_losses=2,
+        longest_loss_s=1.8,
+        images=9_004,
+        depth_frames=9_000,
+        imu_samples=1_080_000,
+        imu_rates=capture.ImuRates(accel_hz=200.0, gyro_hz=200.0, mag_hz=100.0),
+        wifi_scans=620,
+        annotations=14,
+        floors=[5, 6],
+        clock_samples=31,
+        bytes=3_100_000_000,
+    )
+
+
 EXAMPLES: dict[tuple[str, str, str], Schema] = {
     ("api", "LocalizeMeta", "full"): _localize_meta_full(),
     ("api", "LocalizeMeta", "minimal"): _localize_meta_minimal(),
@@ -496,6 +577,45 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         map_versions={BUILDING: VERSION},
         model_hashes={"megaloc": SHA_B},
     ),
+    ("capture", "CaptureSession", "started"): _capture_session(ended=False),
+    ("capture", "CaptureSession", "ended"): _capture_session(ended=True),
+    ("capture", "CaptureFrame", "tracking"): _capture_frame(tracking=True),
+    ("capture", "CaptureFrame", "lost"): _capture_frame(tracking=False),
+    ("capture", "WifiScan", "two_aps"): capture.WifiScan(
+        t_boot_ns=T0 + 5_000_000_000,
+        results=[
+            capture.WifiResult(
+                bssid="a4:5e:60:12:34:56",
+                ssid_hash="3f2a9c0b11d4e5f6",
+                rssi=-52,
+                freq_mhz=5180,
+                t_boot_ns=T0 + 4_900_000_000,
+            ),
+            capture.WifiResult(
+                bssid="a4:5e:60:12:34:57",
+                ssid_hash="3f2a9c0b11d4e5f6",
+                rssi=-71,
+                freq_mhz=2437,
+                t_boot_ns=T0 + 4_800_000_000,
+            ),
+        ],
+    ),
+    ("capture", "Annotation", "floor"): capture.Annotation(
+        t_ns=T0, kind=capture.AnnotationKind.FLOOR, floor=5
+    ),
+    ("capture", "Annotation", "poi"): capture.Annotation(
+        t_ns=T0 + 1_000_000_000,
+        kind=capture.AnnotationKind.POI,
+        note="xerox counter",
+        T_A_Cgl=_flat(T_A_CGL),
+    ),
+    ("capture", "ClockSample", "with_arcore"): capture.ClockSample(
+        boot_ns=T0 + 376_183_000_000_000, mono_ns=T0, arcore_ns=T0 - 33_000_000
+    ),
+    ("capture", "ClockSample", "start"): capture.ClockSample(
+        boot_ns=T0 + 376_183_000_000_000, mono_ns=T0
+    ),
+    ("capture", "CaptureSummary", "thirty_minutes"): _capture_summary(),
     ("belief", "BeliefSummary", "ambiguous"): _belief_ambiguous(),
     ("belief", "BeliefSummary", "committed"): _belief_committed(),
     ("map", "NavGraph", "stairs"): _nav_graph(),

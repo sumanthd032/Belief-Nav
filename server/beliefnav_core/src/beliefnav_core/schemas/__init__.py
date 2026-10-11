@@ -19,6 +19,14 @@ from beliefnav_core.schemas.api import (
     VerifyResponse,
 )
 from beliefnav_core.schemas.belief import BeliefSummary
+from beliefnav_core.schemas.capture import (
+    Annotation,
+    CaptureFrame,
+    CaptureSession,
+    CaptureSummary,
+    ClockSample,
+    WifiScan,
+)
 from beliefnav_core.schemas.common import SCHEMA_VERSION, Schema
 from beliefnav_core.schemas.eventlog import EventLine
 from beliefnav_core.schemas.maps import (
@@ -65,6 +73,17 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
         )
     },
     "eventlog": {"Event": EventLine},
+    "capture": {
+        m.__name__: m
+        for m in (
+            CaptureSession,
+            CaptureFrame,
+            WifiScan,
+            Annotation,
+            ClockSample,
+            CaptureSummary,
+        )
+    },
 }
 
 __all__ = ["REGISTRY", "SCHEMA_VERSION", "Schema"]

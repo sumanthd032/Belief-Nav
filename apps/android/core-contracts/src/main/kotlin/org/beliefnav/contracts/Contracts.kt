@@ -10,6 +10,12 @@ import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.api.VerifyMeta
 import org.beliefnav.contracts.api.VerifyResponse
 import org.beliefnav.contracts.belief.BeliefSummary
+import org.beliefnav.contracts.capture.Annotation
+import org.beliefnav.contracts.capture.CaptureFrame
+import org.beliefnav.contracts.capture.CaptureSession
+import org.beliefnav.contracts.capture.CaptureSummary
+import org.beliefnav.contracts.capture.ClockSample
+import org.beliefnav.contracts.capture.WifiScan
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.map.BundleManifest
 import org.beliefnav.contracts.map.ClientCalibration
@@ -49,5 +55,11 @@ object Contracts {
             ("map" to "BundleManifest") to BundleManifest.serializer(),
             ("map" to "WifiFingerprintSet") to WifiFingerprintSet.serializer(),
             ("eventlog" to "Event") to Event.serializer(),
+            ("capture" to "CaptureSession") to CaptureSession.serializer(),
+            ("capture" to "CaptureFrame") to CaptureFrame.serializer(),
+            ("capture" to "WifiScan") to WifiScan.serializer(),
+            ("capture" to "Annotation") to Annotation.serializer(),
+            ("capture" to "ClockSample") to ClockSample.serializer(),
+            ("capture" to "CaptureSummary") to CaptureSummary.serializer(),
         )
 }

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:WifiScan",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "WifiResult": {
+      "additionalProperties": false,
+      "properties": {
+        "bssid": {
+          "title": "Bssid",
+          "type": "string"
+        },
+        "ssid_hash": {
+          "pattern": "^[0-9a-f]{16}$",
+          "title": "Ssid Hash",
+          "type": "string"
+        },
+        "rssi": {
+          "title": "Rssi",
+          "type": "integer"
+        },
+        "freq_mhz": {
+          "exclusiveMinimum": 0,
+          "title": "Freq Mhz",
+          "type": "integer"
+        },
+        "t_boot_ns": {
+          "title": "T Boot Ns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bssid",
+        "ssid_hash",
+        "rssi",
+        "freq_mhz",
+        "t_boot_ns"
+      ],
+      "title": "WifiResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One Wi-Fi scan; ``t_boot_ns`` is when its results arrived (boot clock).",
+  "properties": {
+    "t_boot_ns": {
+      "title": "T Boot Ns",
+      "type": "integer"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/WifiResult"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "t_boot_ns",
+    "results"
+  ],
+  "title": "WifiScan",
+  "type": "object"
+}

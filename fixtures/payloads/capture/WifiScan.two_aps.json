@@ -1,0 +1,19 @@
+{
+  "t_boot_ns": 1005000000000,
+  "results": [
+    {
+      "bssid": "a4:5e:60:12:34:56",
+      "ssid_hash": "3f2a9c0b11d4e5f6",
+      "rssi": -52,
+      "freq_mhz": 5180,
+      "t_boot_ns": 1004900000000
+    },
+    {
+      "bssid": "a4:5e:60:12:34:57",
+      "ssid_hash": "3f2a9c0b11d4e5f6",
+      "rssi": -71,
+      "freq_mhz": 2437,
+      "t_boot_ns": 1004800000000
+    }
+  ]
+}

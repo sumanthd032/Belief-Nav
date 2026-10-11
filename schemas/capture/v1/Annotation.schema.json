@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:capture:v1:Annotation",
+  "x-schema-version": "1.0.0",
+  "$defs": {
+    "AnnotationKind": {
+      "description": "Operator taps during a scan (docs/08 \u00a72).",
+      "enum": [
+        "FLOOR",
+        "LIFT_DOOR",
+        "STAIRS_START",
+        "STAIRS_END",
+        "ENTRANCE",
+        "POI"
+      ],
+      "title": "AnnotationKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A tap, stamped with the ARCore frame it was made on.",
+  "properties": {
+    "t_ns": {
+      "title": "T Ns",
+      "type": "integer"
+    },
+    "kind": {
+      "$ref": "#/$defs/AnnotationKind"
+    },
+    "floor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Floor"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "T_A_Cgl": {
+      "anyOf": [
+        {
+          "description": "4x4 matrix, row by row",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T A Cgl"
+    }
+  },
+  "required": [
+    "t_ns",
+    "kind"
+  ],
+  "title": "Annotation",
+  "type": "object"
+}
