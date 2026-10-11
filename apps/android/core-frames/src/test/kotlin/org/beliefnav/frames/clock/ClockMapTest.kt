@@ -1,5 +1,6 @@
 package org.beliefnav.frames.clock
 
+import org.beliefnav.contracts.config.ArcoreClock
 import org.beliefnav.contracts.config.ClockConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -45,7 +46,9 @@ private class SyntheticClocks(
 class ClockMapTest {
     private val rnd = Random(7)
     private val minute = 60_000_000_000L
-    private val config = ClockConfig()
+
+    // The pair-based mapping, for phones whose ARCore uses the monotonic clock.
+    private val config = ClockConfig(arcoreClock = ArcoreClock.MONOTONIC)
 
     private fun mapFor(
         clocks: SyntheticClocks,
@@ -137,7 +140,7 @@ class ClockMapTest {
     fun `the ARCore offset is applied`() {
         val offset = 2_500_000L
         val clocks = SyntheticClocks(arcoreOffsetNs = offset)
-        val map = mapFor(clocks, minutes = 2, cfg = ClockConfig(arcoreOffsetNs = offset))
+        val map = mapFor(clocks, minutes = 2, cfg = ClockConfig(arcoreClock = ArcoreClock.MONOTONIC, arcoreOffsetNs = offset))
         val t = 90_000_000_000L
         assertEquals(clocks.arcore(t), map.toArcore(clocks.boot(t)).arcoreNs)
     }
@@ -162,5 +165,20 @@ class ClockMapTest {
         assertThrows(IllegalArgumentException::class.java) { map.add(ClockPair(10, 6)) }
         assertThrows(IllegalArgumentException::class.java) { map.add(ClockPair(11, 5)) }
         assertThrows(IllegalStateException::class.java) { ClockMap(config).toArcore(0) }
+    }
+
+    @Test
+    fun onTheBootClockTimesPassThroughWithTheOffset() {
+        val map = ClockMap(ClockConfig(arcoreClock = ArcoreClock.BOOTTIME, arcoreOffsetNs = 170_000))
+        // No pairs are needed, and a sleep in between changes nothing.
+        val t = map.toArcore(376_183_089_000_000_000)
+        assertEquals(376_183_089_000_170_000, t.arcoreNs)
+        assertEquals(ClockQuality.SAME_CLOCK, t.quality)
+        assertTrue(t.quality.usable)
+    }
+
+    @Test
+    fun theDefaultIsTheBootClockMeasuredOnTheA56() {
+        assertEquals(ArcoreClock.BOOTTIME, ClockConfig().arcoreClock)
     }
 }

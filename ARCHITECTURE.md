@@ -201,7 +201,7 @@ These are hard rules. Code that breaks them is a bug even if tests pass.
 
 **Time.**
 - A localization query always pairs an image with the ARCore pose **of the same frame timestamp**, read from the ring buffer.
-- ARCore frame timestamps have an undefined base (likely `System.nanoTime()`). Android sensor timestamps use `elapsedRealtimeNanos` (includes deep sleep). The app logs `(elapsedRealtimeNanos, nanoTime)` pairs at session start and every 60 s and converts sensor times into the ARCore base. The residual offset is validated by gyro versus ARCore rotation cross-correlation (under 5 ms).
+- ARCore frame timestamps have an undefined base; on the Galaxy A56 it is the boot clock, the clock of Android sensor timestamps (`elapsedRealtimeNanos`, includes deep sleep), so sensor times need no conversion there (test T4, D-0071). The app logs `(elapsedRealtimeNanos, nanoTime)` pairs at session start and every 60 s, so a phone whose ARCore uses `System.nanoTime()` is converted instead (`ClockConfig.arcore_clock`). The residual is validated by gyro versus ARCore rotation cross-correlation (under 5 ms; 0.17 ms on the A56).
 
 **Versions.**
 - `map_version` is a content hash. Phone and server must agree; a mismatch returns HTTP 409 and the app downloads the new bundle.

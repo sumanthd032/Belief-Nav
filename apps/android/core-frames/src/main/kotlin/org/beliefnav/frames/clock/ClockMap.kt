@@ -1,5 +1,6 @@
 package org.beliefnav.frames.clock
 
+import org.beliefnav.contracts.config.ArcoreClock
 import org.beliefnav.contracts.config.ClockConfig
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -7,8 +8,8 @@ import kotlin.math.roundToLong
 /**
  * One logged clock pair: `SystemClock.elapsedRealtimeNanos()` ([bootNs],
  * CLOCK_BOOTTIME, the base of `SensorEvent.timestamp`) and `System.nanoTime()`
- * ([monoNs], CLOCK_MONOTONIC, the likely base of ARCore frame times), read
- * back to back.
+ * ([monoNs], CLOCK_MONOTONIC), read back to back. ARCore frame times use one
+ * of the two, which differs by phone (ClockConfig.arcoreClock).
  */
 data class ClockPair(
     val bootNs: Long,
@@ -19,6 +20,9 @@ data class ClockPair(
 }
 
 enum class ClockQuality {
+    /** ARCore uses the boot clock itself (ClockConfig.arcoreClock BOOTTIME): nothing to map. */
+    SAME_CLOCK,
+
     /** Between two pairs with no step in between. */
     INTERPOLATED,
 
@@ -33,7 +37,7 @@ enum class ClockQuality {
     ;
 
     /** Whether a converted time of this quality may be paired with ARCore data. */
-    val usable: Boolean get() = this == INTERPOLATED || this == EXTRAPOLATED
+    val usable: Boolean get() = this == SAME_CLOCK || this == INTERPOLATED || this == EXTRAPOLATED
 }
 
 data class ConvertedTime(
@@ -70,8 +74,13 @@ class ClockMap(
 
     fun addAll(newPairs: Iterable<ClockPair>) = newPairs.forEach(::add)
 
-    /** Converts a boot-time timestamp into the ARCore base. */
+    /**
+     * Converts a boot-time timestamp into the ARCore base. When ARCore uses
+     * the boot clock (T4 on the A56, D-0071) only the measured offset is added
+     * and no pairs are needed.
+     */
     fun toArcore(bootNs: Long): ConvertedTime {
+        if (config.arcoreClock == ArcoreClock.BOOTTIME) return ConvertedTime(bootNs + config.arcoreOffsetNs, ClockQuality.SAME_CLOCK)
         check(pairs.isNotEmpty()) { "no clock pairs logged yet" }
         val (offset, quality) = offsetAt(bootNs)
         return ConvertedTime(bootNs - offset + config.arcoreOffsetNs, quality)

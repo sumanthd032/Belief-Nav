@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.7 (capture mode: recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs).
+**Next action:** Step 4, sub-task S4.8 (device tests): T4 on a hand-held capture session, T9 Recording API, T10 profiling over USB; then the walking tests T1, T3, T7, T8 with the team (D-0065).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
@@ -36,9 +36,9 @@ Last updated: 2026-10-11 (Step 3 closed)
 | S4.4 Accessibility | spoken guidance, earcons and haptics, on-device voice input, Accessibility Test Framework on every screen in three themes at font scale 1.0 and 2.0; TalkBack walk-through and Accessibility Scanner by the team at step close | done |
 | S4.5 ARCore session | `ar` module; Diagnostics screen with pose display; capability report E-04-01 (3 camera modes, all 30 fps; CPU image up to 1920x1080) | done |
 | S4.6 Capture paths | ring buffer, VGA JPEG, FBO and PBO readback; T2 passes on the benchmark build (E-04-02) | done |
-| S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | next |
-| S4.8 Device tests | T1 to T4, T7 to T10 (walking tests when ready, D-0065) | to do |
-| S4.9 Study-mode stub | consent, participant ID, condition lock, event log | to do |
+| S4.7 Capture mode | `capture` module and Capture screen; session folder in the capture contracts (D-0069); first sessions validated against the Python models | done |
+| S4.8 Device tests | T2 passed (E-04-02), T4 passed (E-04-03); T9 and T10 over USB next; T1, T3, T7, T8 walking tests with the team | next |
+| S4.9 Study-mode stub | Study screen, `study.json` contract, event log in STUDY mode | done |
 
 Decisions at the start: voice input on-device only (D-0064), walking tests on readiness (D-0065), OpenGL path for the Step 4 AR session and capture (D-0066).
 
@@ -66,7 +66,7 @@ Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in 
 
 ## 6. Machine facts (verified)
 - Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio 2026.2.1 installed in `~/.local/opt/android-studio`. Android SDK installed by the first-run wizard in `~/Android/Sdk` (4.2 GB: platform android-37.0, build-tools 36.0.0, platform-tools). The downloaded tarball (1.5 GB) is still in `~/Downloads` and can be deleted. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
-- Phone: Samsung Galaxy A56 5G (SM-A566E), Android 16 (API 36, build BP4A.251205.006.A566EXXSECZI3), 7.6 GB RAM visible, 1080 x 2340 at 450 dpi, arm64, Google Play Services for AR 1.56, ARCore with Depth API, no barometer. Connected to the laptop over USB with debugging allowed (2026-10-11). Wi-Fi scan throttling is still on (needed off for capture mode, S4.7). SoC Exynos 1580 (s5e8855). ARCore camera modes (E-04-01): back camera only, 30 fps, 1920x1080 texture, CPU image 640x480, 1280x720 or 1920x1080. ARCore frame timestamps are not on System.nanoTime() (T4 to confirm the clock). It reached thermal status SEVERE (skin 45 C) after about 20 minutes of camera use while charging on USB.
+- Phone: Samsung Galaxy A56 5G (SM-A566E), Android 16 (API 36, build BP4A.251205.006.A566EXXSECZI3), 7.6 GB RAM visible, 1080 x 2340 at 450 dpi, arm64, Google Play Services for AR 1.56, ARCore with Depth API, no barometer. Connected to the laptop over USB with debugging allowed (2026-10-11). Wi-Fi scan throttling is still on (needed off for capture mode, S4.7). SoC Exynos 1580 (s5e8855). ARCore camera modes (E-04-01): back camera only, 30 fps, 1920x1080 texture, CPU image 640x480, 1280x720 or 1920x1080. ARCore frame timestamps are on the boot clock (elapsedRealtimeNanos), the same clock as SensorEvent, about 140 to 190 ms behind it when read on the GL thread during capture; not on System.nanoTime() as docs/06 6.3 had assumed; T4 residual 0.17 ms (E-04-03, D-0071). With the high-rate sensor permission the IMU delivers 250 Hz accelerometer and gyroscope and 125 Hz magnetometer when asked for 200 Hz (125 Hz for all three without it). Skin throttling thresholds are low: 38, 40, 42, 45 and 47 C for the successive thermal levels. It reached thermal status SEVERE (skin 45 C) after about 20 minutes of camera use while charging on USB.
 - GPU server: not confirmed (D-0026).
 
 ## 7. Working rules in one paragraph

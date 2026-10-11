@@ -8,14 +8,20 @@ import kotlinx.serialization.Serializable
 // checks both against fixtures/config/defaults.json. Field names carry their
 // unit. Every threshold of a component lives here and nowhere else.
 
+/** The clock ARCore frame times use (Frame.getTimestamp()). */
+@Serializable
+enum class ArcoreClock { BOOTTIME, MONOTONIC }
+
 /** Sensor to ARCore time conversion (docs/17 H1, docs/06 §6.3). */
 @Serializable
 data class ClockConfig(
     @SerialName("pair_period_s") val pairPeriodS: Double = 60.0,
+    /** On the Galaxy A56 ARCore frame times use the boot clock: test T4 (E-04-03, D-0071). */
+    @SerialName("arcore_clock") val arcoreClock: ArcoreClock = ArcoreClock.BOOTTIME,
     /** An offset step between two pairs above this means the device slept. */
     @SerialName("jump_threshold_ns") val jumpThresholdNs: Long = 1_000_000,
     @SerialName("max_extrapolation_ns") val maxExtrapolationNs: Long = 120_000_000_000,
-    /** nanoTime to ARCore frame time; measured by device test T4. */
+    /** Added to converted times; T4 measured a residual of 0.17 ms on the A56. */
     @SerialName("arcore_offset_ns") val arcoreOffsetNs: Long = 0,
     @SerialName("max_residual_ms") val maxResidualMs: Double = 5.0,
 )

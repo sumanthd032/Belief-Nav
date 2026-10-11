@@ -12,6 +12,7 @@
   "components": {
     "clock": {
       "pair_period_s": 60.0,
+      "arcore_clock": "BOOTTIME",
       "jump_threshold_ns": 1000000,
       "max_extrapolation_ns": 120000000000,
       "arcore_offset_ns": 0,
@@ -212,7 +213,7 @@
     }
   },
   "hashes": {
-    "clock": "2e40b023c09c1d6292eb2f04b53d861b1540c2f5f1f8c9623e828cabc0a3228d",
+    "clock": "0e3dfd311fe38df86b558fded27cb7ed81627c99f489775491a194088a0bde1b",
     "belief": "b70485cd42fc759939a745a3df3f3165e8e5e959ed830a90a08bfcd5c3b1d1ef",
     "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",

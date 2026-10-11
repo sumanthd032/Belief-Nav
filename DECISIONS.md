@@ -139,6 +139,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0068 | Mock data for the Step 4 screens: demo walk and stand-in need service | Decision | Minor | 4 | Accepted |
 | D-0069 | Capture session format: contracts with their own version, JSON lines and CSV | Decision | Minor | 4 | Accepted |
 | D-0070 | Capture paths: pair CPU images by frame timestamp, time device tests on a release-speed build | Decision | Minor | 4 | Accepted |
+| D-0071 | ARCore frame times use the boot clock on the Galaxy A56; the clock map gets a same-clock mode | Plan change | Major | 4 | Accepted |
 
 ---
 
@@ -1616,4 +1617,22 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - Device timing tests (T2, T10) run on the `benchmark` build type: release code, not debuggable, signed with the debug key. On it all T2 criteria pass.
 - The routine VGA image is a box-filtered 640x360 downscale of the 1920x1080 CPU image; the high-resolution image is the camera texture read back through an FBO and two PBOs, in CPU-image orientation (thumbnail correlation 0.9999998 with the CPU image).
 **Affects.** `apps/android/ar`, `apps/android/app/build.gradle.kts`, test T2.
+
+### D-0071: ARCore frame times use the boot clock on the Galaxy A56; the clock map gets a same-clock mode
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 4 (S4.8, test T4) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Claude (technical, from measurements) |
+
+**Context.** docs/06 §6.3 and docs/17 H1 assumed ARCore frame times are "likely similar to System.nanoTime()" and planned to convert sensor times (boot clock) into that base with logged clock pairs. On the A56, ARCore frame times sit 140 to 230 ms behind `elapsedRealtimeNanos` when read on the GL thread, and 376,183 s (the phone's total deep sleep since boot) away from `System.nanoTime()` (E-04-01, capture sessions). Test T4 cross-correlated gyroscope angular speed with ARCore rotation speed on a 1:44 hand-held session: residual 0.17 ms, correlation 0.996 (E-04-03).
+**Decision.**
+- `ClockConfig` gains `arcore_clock` (`BOOTTIME` or `MONOTONIC`), default `BOOTTIME` from T4 on the A56, in Python and Kotlin. `ClockMap` passes boot-clock times through (plus `arcore_offset_ns`, kept at 0) with quality `SAME_CLOCK` in that mode; the pair-based mapping stays for `MONOTONIC` phones.
+- Clock pairs are still logged (capture `clock.jsonl`, event-log `clock_pair`), so T4 can name the clock on any other phone (T6, the backup phone).
+- docs/06 §6.3, docs/08 §3, docs/17 H1 and ARCHITECTURE.md now state this.
+**Why it matters.** Applying the old conversion on the A56 would have shifted every IMU-derived event (stairs, lifts, gyro checks) by days.
+**Affects.** `beliefnav_core.config`, `core-contracts` config, `core-frames` `ClockMap`, `fixtures/config/defaults.json`.
 

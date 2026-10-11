@@ -150,13 +150,13 @@ def run(session: Path, cfg: T4Config, report_dir: Path) -> dict:
         "frames_tracked": len(ta),
         "gyro_samples": len(tg),
         "peak_speed_rad_s": float(sa.max()),
-        "lag_ms": lag,
+        "lag_ms": float(lag),
         "correlation": corr,
         "arcore_minus_boot_ms_p50": float(
             np.median([(s.arcore_ns - s.boot_ns) / 1e6 for s in samples if s.arcore_ns])
         ),
         "limit_ms": limit,
-        "pass": clock is not None and abs(lag) < limit,
+        "pass": bool(clock is not None and abs(lag) < limit),
         "curve": curve,
     }
     record(

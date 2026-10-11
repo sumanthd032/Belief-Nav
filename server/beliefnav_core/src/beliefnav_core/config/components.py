@@ -12,19 +12,31 @@ checks them against ``fixtures/config/defaults.json``.
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 from pydantic import Field
 
 from beliefnav_core.config.base import Config
+
+
+class ArcoreClock(StrEnum):
+    """The clock ARCore frame times use (``Frame.getTimestamp()``)."""
+
+    BOOTTIME = "BOOTTIME"
+    MONOTONIC = "MONOTONIC"
 
 
 class ClockConfig(Config):
     """Sensor to ARCore time conversion (docs/17 H1, docs/06 §6.3)."""
 
     pair_period_s: float = 60.0
+    # On the Galaxy A56 ARCore frame times use the boot clock, the clock of
+    # SensorEvent.timestamp: test T4 (E-04-03, D-0071).
+    arcore_clock: ArcoreClock = ArcoreClock.BOOTTIME
     # Offset step between two pairs above this means the device slept.
     jump_threshold_ns: int = 1_000_000
     max_extrapolation_ns: int = 120_000_000_000
-    # nanoTime to ARCore frame time; measured by device test T4.
+    # Added to converted times; T4 measured a residual of 0.17 ms on the A56.
     arcore_offset_ns: int = 0
     max_residual_ms: float = 5.0
 

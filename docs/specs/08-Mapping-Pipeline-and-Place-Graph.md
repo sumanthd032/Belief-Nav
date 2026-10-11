@@ -43,7 +43,7 @@ The capture mode of the Android app records, per session:
 | Camera pose `T_{A←C_gl}` | every frame (30 Hz) | JSON lines, `frames.jsonl` (`CaptureFrame`, D-0069) | `Camera.getPose()`, tracking state, failure reason |
 | Intrinsics | every frame | fx, fy, cx, cy, width, height, in each `CaptureFrame` | `Camera.getImageIntrinsics()` and `getTextureIntrinsics()` |
 | Depth (ARCore Depth API) | 5 fps | 16-bit PNG + confidence | Used for object lifting (§6) |
-| IMU | 200 Hz | accel, gyro, magnetometer (SensorManager), CSV `imu.csv` | `SensorEvent.timestamp` uses `elapsedRealtimeNanos`, while ARCore `Frame.getTimestamp()` has an undefined base (likely `System.nanoTime()`). **Log `(elapsedRealtimeNanos, nanoTime)` pairs** at start and every 60 s, and convert (docs/17 H1) |
+| IMU | 200 Hz | accel, gyro, magnetometer (SensorManager), CSV `imu.csv` | `SensorEvent.timestamp` uses `elapsedRealtimeNanos`; ARCore `Frame.getTimestamp()` has an undefined base, the boot clock on the A56 (T4, D-0071). **Log `(elapsedRealtimeNanos, nanoTime)` pairs** at start and every 60 s (`clock.jsonl`), and convert (docs/17 H1). The A56 delivers 250 Hz for accelerometer and gyroscope and 125 Hz for the magnetometer when asked for 200 Hz |
 | Wi-Fi scans | as fast as the OS allows (throttle disabled) | BSSID, SSID hash, RSSI, frequency, timestamp | Fingerprints for §3.4(b) in docs/07 |
 | Operator annotations | events | JSON lines | floor, lift, stairs, POI, voice-note file |
 | Session metadata | once | JSON, `session.json` (`CaptureSession`) | device model, ARCore version, camera config, app version |
