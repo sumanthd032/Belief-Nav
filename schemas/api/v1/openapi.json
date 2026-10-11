@@ -617,6 +617,12 @@
             },
             "description": "Conflict"
           },
+          "411": {
+            "description": "The request has no Content-Length header"
+          },
+          "413": {
+            "description": "The request is larger than the upload cap"
+          },
           "422": {
             "content": {
               "application/json": {

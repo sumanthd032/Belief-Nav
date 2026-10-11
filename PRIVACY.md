@@ -28,7 +28,7 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 | App, device tests (T1, T3) | Text read from signs by ML Kit on the phone, frame rates, heat, battery and memory | Yes, JSON reports with no images; ML Kit's terms let Google collect API usage metrics, never the images | Phone app folder `reports/`, copied to `$BELIEFNAV_DATA/device/` |
 
 ## 3. Rules for code
-- The server never writes a query image to disk unless `study_mode && consent` is true for that request (`CLAUDE.md` rule 7).
+- The server never writes a query image to disk unless `study_mode && consent` is true for that request (`CLAUDE.md` rule 7). Uploads are capped at `ApiConfig.max_upload_bytes` (2 MB) and held in memory up to that cap, so the web framework never spools an image to a temporary file; larger requests and requests without a length are refused.
 - BSSIDs are hashed with a per-building salt before they leave the phone in user mode.
 - Logs never contain raw images, names, phone numbers or email addresses. Participant IDs are random codes; the code-to-person sheet is paper only.
 - Secrets (API keys, tokens, certificates) live in `.env` files or the system keyring on the machine that needs them, never in git. The pre-commit hook blocks common key patterns.

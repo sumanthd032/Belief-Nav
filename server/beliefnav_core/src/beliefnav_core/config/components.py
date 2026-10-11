@@ -350,6 +350,15 @@ class NeedConfig(Config):
     clarify_cost_m: float = 10.0
 
 
+class ApiConfig(Config):
+    """The HTTP API (docs/06 §2.5, §2.6) and its privacy limits (PRIVACY.md)."""
+
+    # Largest accepted /v1/verify request. docs/06 §8 budgets at most 300 KB
+    # for a high-resolution frame. Uploads up to this size are kept in memory,
+    # so a query image never reaches the disk (CLAUDE.md rule 7).
+    max_upload_bytes: int = 2_097_152
+
+
 # Mirrored in Kotlin (core-contracts).
 PHONE_COMPONENTS: dict[str, type[Config]] = {
     "clock": ClockConfig,
@@ -363,6 +372,7 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
 SERVER_COMPONENTS: dict[str, type[Config]] = {
     "localization": LocalizationConfig,
     "need": NeedConfig,
+    "api": ApiConfig,
 }
 
 COMPONENTS: dict[str, type[Config]] = {**PHONE_COMPONENTS, **SERVER_COMPONENTS}

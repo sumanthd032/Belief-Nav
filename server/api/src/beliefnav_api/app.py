@@ -2,7 +2,10 @@
 
 The services are attached to ``app.state`` after creation, so the OpenAPI
 document can be generated without loading any model. Query images are read
-into memory for the request only and never written anywhere (PRIVACY.md).
+into memory for the request only and never written anywhere (PRIVACY.md):
+Starlette spools uploaded files above ``spool_max_size`` to a temporary file
+on disk, so that limit is raised to the request cap of ``ApiConfig`` and
+larger requests are refused before they are read.
 """
 
 from __future__ import annotations
@@ -14,7 +17,9 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from starlette.formparsers import MultiPartParser
 
+from beliefnav_core.config import ApiConfig
 from beliefnav_core.schemas import SCHEMA_VERSION, api
 from beliefnav_core.schemas.common import Schema
 from beliefnav_need.model import PromptTemplate
@@ -23,6 +28,11 @@ from beliefnav_need.service import NeedService, RequestError, StubVerifier
 SERVER_VERSION = "0.1.0"
 JPEG_MAGIC = b"\xff\xd8"
 CONFLICT = {409: {"model": api.MapVersionConflict}}
+UPLOAD_LIMITS = {
+    411: {"description": "The request has no Content-Length header"},
+    413: {"description": "The request is larger than the upload cap"},
+}
+VERIFY_PATH = "/v1/verify"
 
 
 def _json(model: Schema, status: int = 200) -> JSONResponse:
@@ -37,8 +47,16 @@ def _error(status: int, detail: str) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=status)
 
 
-def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
+def create_app(
+    clock: Callable[[], datetime] | None = None, cfg: ApiConfig | None = None
+) -> FastAPI:
     now = clock or (lambda: datetime.now(UTC))
+    limits = cfg or ApiConfig()
+    # Class-wide in Starlette; only ever raised, so every accepted upload of
+    # every app in this process stays in memory.
+    MultiPartParser.spool_max_size = max(
+        MultiPartParser.spool_max_size, limits.max_upload_bytes
+    )
     app = FastAPI(
         title="BeliefNav server",
         version=SERVER_VERSION,
@@ -47,6 +65,20 @@ def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
 
     def need_service(request: Request) -> NeedService | None:
         return getattr(request.app.state, "need", None)
+
+    @app.middleware("http")
+    async def cap_uploads(request: Request, call_next):
+        # Checked before the body is read, so an oversized image is never
+        # spooled. Without a length the size is unknown until read: refuse.
+        if request.method == "POST" and request.url.path == VERIFY_PATH:
+            length = request.headers.get("content-length", "")
+            if not length.isdigit():
+                return _error(411, "a Content-Length header is required")
+            if int(length) > limits.max_upload_bytes:
+                return _error(
+                    413, f"the request exceeds {limits.max_upload_bytes} bytes"
+                )
+        return await call_next(request)
 
     @app.get("/healthz", response_model=api.HealthResponse)
     def healthz(request: Request) -> JSONResponse:
@@ -84,7 +116,11 @@ def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
         except RequestError as e:
             return _error(422, str(e))
 
-    @app.post("/v1/verify", response_model=api.VerifyResponse, responses=CONFLICT)
+    @app.post(
+        VERIFY_PATH,
+        response_model=api.VerifyResponse,
+        responses={**CONFLICT, **UPLOAD_LIMITS},
+    )
     async def verify(
         request: Request,
         meta: Annotated[str, Form(description="VerifyMeta as JSON")],

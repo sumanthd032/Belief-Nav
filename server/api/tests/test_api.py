@@ -4,9 +4,11 @@ from datetime import datetime
 
 import jsonschema
 import pytest
+from starlette import formparsers
 
 from beliefnav_api import openapi
 from beliefnav_api.app import create_app
+from beliefnav_core.config import ApiConfig
 from beliefnav_core.paths import schemas_dir
 from beliefnav_sim.need_world import IST
 
@@ -204,6 +206,47 @@ def test_verify_rejects_bad_input(client, service):
         files={"image": ("f.jpg", JPEG, "image/jpeg")},
     )
     assert r.status_code == 422
+
+
+def test_verify_images_stay_in_memory(client, service, monkeypatch):
+    # Above Starlette's default 1 MB spool and below the API's cap.
+    big = JPEG + b"\x00" * 1_500_000
+    rolled = []
+
+    class Spool(formparsers.SpooledTemporaryFile):
+        def rollover(self):
+            rolled.append(True)
+            super().rollover()
+
+    monkeypatch.setattr(formparsers, "SpooledTemporaryFile", Spool)
+    r = client.post(
+        "/v1/verify",
+        data={"meta": meta(service, ["OPEN"])},
+        files={"image": ("f.jpg", big, "image/jpeg")},
+    )
+    service.pipe.cache.clear()
+    assert r.status_code == 200
+    assert not rolled
+
+
+def test_verify_refuses_oversized_and_unsized_uploads(client, service):
+    cap = ApiConfig().max_upload_bytes
+    r = client.post(
+        "/v1/verify",
+        data={"meta": meta(service, [])},
+        files={"image": ("f.jpg", JPEG + b"\x00" * cap, "image/jpeg")},
+    )
+    assert r.status_code == 413
+
+    def chunks():
+        yield b"--x\r\n"
+
+    r = client.post(
+        "/v1/verify",
+        content=chunks(),
+        headers={"content-type": "multipart/form-data; boundary=x"},
+    )
+    assert r.status_code == 411
 
 
 def test_nothing_open_routes_to_the_help_desk(client, service):
