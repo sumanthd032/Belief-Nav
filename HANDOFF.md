@@ -27,7 +27,24 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** start Step 3 (need engine in simulation). Step 2 is closed (D-0051): integrity met by a wide margin in simulation; certification of tau and the value of prompts are carried into Step 11 (D-0052).
+**Next action:** Step 3, sub-task S3.1 (synthetic need world).
+
+### Step 3 plan (autonomous, D-0041)
+| Sub-task | Produces | State |
+|---|---|---|
+| S3.1 Need world | `beliefnav_sim.need_world`: PJ worst building plus objects (printers, water, seating, chargers, first aid, notice boards), timetables, need intents and classes, a synthetic need generator with satisfying sets and context times | next |
+| S3.2 Model backend | `server/need` (`beliefnav_need`): `NeedModel` interface (expand, score yes/no), deterministic stub, CPU Hugging Face backend; versioned prompt templates | to do |
+| S3.3 Retrieval | embeddings (hashing stub, small CPU model), top-40, named-entity recall | to do |
+| S3.4 Calibration and conformal | score calibrator, Mondrian PAC split conformal, clarify above K_max, help-desk fallback | to do |
+| S3.5 Cost-aware sets | lambda family, thresholds on split 1, lambda chosen by expected walking on split 2 | to do |
+| S3.6 Availability | hours, timetables, priors, decaying verification cache | to do |
+| S3.7 Visiting order | exact DP and greedy baselines, brute force up to 8 | to do |
+| S3.8 Verification | Bayes update with a confusion matrix, replanning, user override | to do |
+| S3.9 Certified loop | Learn-then-Test over (lambda, t, tau_v) by replaying calibration needs | to do |
+| S3.10 API | FastAPI `/v1/need`, `/v1/verify`, `/healthz` on the stub backend; OpenAPI in `schemas/` | to do |
+| S3.11 Evaluation | coverage per class at alpha 0.05, 0.1, 0.2; set sizes; clarification rate; walking at equal coverage; bad outcomes against the certified level; E-03-xx | to do |
+
+Battery-aware order: code and stub-backend experiments first; model downloads and CPU-model runs when the charger is connected or at the end.
 
 **Battery warning (2026-10-11 about 07:40):** the laptop was running on battery (charger not connected), 38% and discharging. A watchdog releases the sleep block at 10% so the machine can hibernate cleanly. If the session stopped, plug in the charger and start Claude Code with "Read HANDOFF.md and continue".
 
