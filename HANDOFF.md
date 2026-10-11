@@ -37,7 +37,7 @@ Notes from the autonomous run (D-0041):
 | Capstone review and submission dates (the team will decide as the work moves on) | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | Which GPU server (college machine or the A5000 workstation)? | Step 5 sets it up | Step 5 |
 | Ten to twenty real need phrasings from the team (optional) | A sanity check of the prompt templates before Step 5 | Step 5 |
-| PJ block: which of the four entries are stairs and which the lift; the ground-floor label; rough corridor lengths (D-0061) | The simulation assumes them; Step 6 needs them | Step 6 |
+| PJ block: the ground-floor label and rough corridor lengths (D-0061) | Step 6 needs them | Step 6 |
 
 Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in Step 1 (D-0035); logo approved (D-0025); teammates' GitHub access not needed for now; phone is the 8 GB RAM, 256 GB storage variant; one Claude Code session at a time (D-0031); teaching notes per step (D-0032). Still open from Claude's suggestions: the early look-alike photo test.
 
@@ -45,7 +45,8 @@ Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in 
 - Target building: **PJ block**, 7 floors. ISE department on the **5th floor**: classrooms CR 501 to CR 510, labs LAB 1 to LAB 5, lecturers' cabins with names in the middle.
 - Floors 4, 5 and 6 share one layout: three horizontal corridors joined by two vertical corridors, classrooms along the top and bottom, labs at the four outer corners, two central cabin blocks, four entry or exit points. The floor is close to symmetric under a half turn, so it has look-alikes within a floor as well as across floors.
 - Room numbers carry the floor (CR 403, CR 503, CR 603); cabin names and wall infographics differ per floor. Plates read like "ISE - UG - CR 504".
-- Not known yet: which entries are stairs and which the lift, the ground-floor label, true dimensions. The simulation assumes a lift at the north entry, stairs at the other three, a 60 m by 36 m floor.
+- Stairs and lifts (from the team): all four entries are staircases; there are two lifts, one on each side, near the ends of the long middle corridor on the cabin side. The simulation keeps a simpler arrangement (one lift at the north entry, stairs at the other three); the team agreed this precision is not needed in simulation. Step 6 maps the real ones.
+- Not known yet: the ground-floor label and true dimensions (the simulation assumes a 60 m by 36 m floor).
 - Data: layout sketch `~/Downloads/Your paragraph text.png`; floor 5 corridor video and frames in `~/Projects/capstone/offline_pipeline/data/` (outside the repository; the `slam_output` there is a stub).
 
 ## 6. Machine facts (verified)

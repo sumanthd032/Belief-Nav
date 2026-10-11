@@ -1443,7 +1443,8 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 
 **Facts from the team.** Floors 4, 5 and 6 have the same layout. Room numbers carry the floor (CR 403, CR 503, CR 603); cabin names differ; the wall infographics differ per floor. The layout sketch shows three horizontal corridors (top, middle, bottom) joined by two vertical corridors, classrooms along the top and bottom, labs at the four outer corners, two central blocks of lecturers' cabins, and four entry or exit points. A 68 s corridor video of floor 5 (343 frames, 1080p, kept outside the repository) walks the corridor between labs and cabins and then the corridor between classrooms and cabins.
 **Reading.** The floor is close to symmetric under a half turn about its centre (entries, labs and classroom rows map onto each other), so views on one side look like views on the other side with the same handedness: look-alikes within a floor, not only across floors. Plates read "ISE - UG - CR 504" in small blue letters; large murals (for example a "DATA" infographic at a corridor end) and plaques are the big floor-specific features. Walls are white and low-texture, floors glossy, cabins glass-walled, and corridor ends bright. The `slam_output` folder beside the frames is a stub (a straight synthetic line), not a reconstruction.
-**Still unknown.** Which entries hold stairs and which the lift, the ground-floor label, true dimensions. The simulation assumes a lift at the north entry and stairs at the other three, and a 60 m by 36 m floor.
+**Stairs and lifts (from the team, later the same day).** All four entries are staircases; two lifts stand one on each side, near the ends of the long middle corridor on the cabin side. The simulation keeps one lift at the north entry and stairs at the other three: the team agreed this precision does not matter in simulation, and Step 6 maps the real ones.
+**Still unknown.** The ground-floor label and true dimensions (the simulation assumes a 60 m by 36 m floor).
 **Affects.** `server/sim/src/beliefnav_sim/pj_building.py`, HANDOFF.md §5.
 
 ### D-0062: Rebuild the simulated PJ floors and rerun Steps 2 and 3 before Step 4
@@ -1492,5 +1493,5 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - Look-alikes within a floor are now part of the problem the belief solves; the engine handles them without new code paths, because twins come from the map's own descriptors. Field data (Steps 6 and 11) must show whether real descriptors separate a view from its half-turn twin as well as the simulation assumes (0.90 similarity).
 - The prompt result is robust to the layout: the next test is where informative views are rare and the text cue is weighted (D-0052).
 - The need engine's numbers moved with the building (walking, set sizes, the give-up rule). This is the main reason the real map (Step 6) and NeedQA (D-0060) matter before any claim about C4.
-**Open questions for the team.** Which entries are stairs and which the lift; the ground-floor label; rough corridor lengths (D-0061).
+**Open questions for the team.** The ground-floor label and rough corridor lengths (D-0061).
 
