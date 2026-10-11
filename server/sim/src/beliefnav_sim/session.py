@@ -195,9 +195,18 @@ class SessionSim:
         self.queries = 0
         # Android throttles Wi-Fi scans, so the first one lands anywhere in a period.
         first_wifi = float(self.rng.uniform(0.0, c.wifi_period_s))
-        self.next = {"query": 0.0, "ocr": 0.5, "wifi": first_wifi, "clock": 0.0, "truth": 0.0}
+        self.next = {
+            "query": 0.0,
+            "ocr": 0.5,
+            "wifi": first_wifi,
+            "clock": 0.0,
+            "truth": 0.0,
+        }
         self.device_offset = self.rng.normal(0.0, c.wifi_device_offset_sd_db)
+        # Truth the phone never sees, for evaluation: per request, whether each
+        # returned fix is correct, and the true camera pose and floor.
         self.fix_labels: dict[str, list[bool]] = {}
+        self.fix_truth: dict[str, tuple[np.ndarray, int]] = {}
         self._emit(
             ev.SessionStart(
                 t_ns=self._ns(),
@@ -331,6 +340,7 @@ class SessionSim:
             self.world, c.fix_model, self.true_m_cgl(), self.floor, self.rng, high_res
         )
         self.fix_labels[str(request_id)] = [f.correct for f in found]
+        self.fix_truth[str(request_id)] = (self.true_m_cgl(), self.floor)
         hyps = [f.hypothesis for f in found]
         response = api.LocalizeResponse(
             request_id=request_id,
@@ -463,7 +473,9 @@ class SessionSim:
 
     def _move(self, dt: float) -> None:
         c = self.cfg
-        if self.prompt is not None and self.prompt.phase != "react":
+        # The user stops to turn the phone and hold it; while turning back
+        # they already walk on (docs/07 §4.5).
+        if self.prompt is not None and self.prompt.phase in ("turn", "hold"):
             return
         leg = self.legs[self.leg_i]
         kind = leg.edge.kind
@@ -659,9 +671,8 @@ class SessionSim:
                 tracking=ev.TrackingState.TRACKING,
             )
         )
-        if self.t >= n["query"] and (
-            self.prompt is None or self.prompt.phase == "react"
-        ):
+        # Routine queries continue during a prompt: the camera keeps streaming.
+        if self.t >= n["query"]:
             cold = self.queries < c.cold_queries
             self._query(api.Priority.COLD if cold else api.Priority.NORMAL)
             self.queries += 1
