@@ -11,11 +11,18 @@ data class Measured(
     @SerialName("fps_median") val fpsMedian: Double,
     /** Frame rate at the 95th percentile of the frame interval: the slow end. */
     @SerialName("fps_p5") val fpsP5: Double,
+    /** Includes waiting for the next camera frame: update() blocks in ARCore's default mode. */
     @SerialName("update_ms_p50") val updateMsP50: Double,
     @SerialName("update_ms_p95") val updateMsP95: Double,
-    /** System.nanoTime() at the end of session.update() minus the frame timestamp (docs/06 6.3). */
+    /**
+     * System.nanoTime() at the end of session.update() minus the frame
+     * timestamp; a small positive value means ARCore uses that clock (docs/06 6.3).
+     */
     @SerialName("arcore_lag_ms_p50") val arcoreLagMsP50: Double,
     @SerialName("arcore_lag_ms_p95") val arcoreLagMsP95: Double,
+    /** The same against SystemClock.elapsedRealtimeNanos(), the sensor clock. */
+    @SerialName("boot_lag_ms_p50") val bootLagMsP50: Double,
+    @SerialName("boot_lag_ms_p95") val bootLagMsP95: Double,
     @SerialName("tracking_share") val trackingShare: Double,
 )
 
@@ -30,6 +37,7 @@ class FrameStats(
     private val intervals = LongRing(window)
     private val updates = LongRing(window)
     private val lags = LongRing(window)
+    private val bootLags = LongRing(window)
     private val tracked = LongRing(window)
     private var lastFrameNs = 0L
 
@@ -39,6 +47,7 @@ class FrameStats(
         frameNs: Long,
         updateNs: Long,
         nowNs: Long,
+        bootNs: Long,
         tracking: Boolean,
     ) {
         if (frameNs == lastFrameNs) return
@@ -46,6 +55,7 @@ class FrameStats(
         lastFrameNs = frameNs
         updates.add(updateNs)
         lags.add(nowNs - frameNs)
+        bootLags.add(bootNs - frameNs)
         tracked.add(if (tracking) 1 else 0)
     }
 
@@ -61,6 +71,7 @@ class FrameStats(
         val iv = intervals.sorted()
         val up = updates.sorted()
         val lag = lags.sorted()
+        val bootLag = bootLags.sorted()
         return Measured(
             frames = up.size,
             fpsMedian = rate(percentile(iv, MEDIAN)),
@@ -69,6 +80,8 @@ class FrameStats(
             updateMsP95 = ms(percentile(up, SLOW_END)),
             arcoreLagMsP50 = ms(percentile(lag, MEDIAN)),
             arcoreLagMsP95 = ms(percentile(lag, SLOW_END)),
+            bootLagMsP50 = ms(percentile(bootLag, MEDIAN)),
+            bootLagMsP95 = ms(percentile(bootLag, SLOW_END)),
             trackingShare = if (tracked.size == 0) 0.0 else tracked.sorted().sum().toDouble() / tracked.size,
         )
     }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.EnumSet
+import java.util.concurrent.Executors
 
 /**
  * One ARCore session on the back camera: lists every camera mode, picks one
@@ -27,6 +28,10 @@ class ArSession(
     val modes: List<CameraMode>
     val selected: Int?
     private val stats = FrameStats(cfg.statsWindow)
+    private val ring = FrameRing((cfg.capture.ringSeconds * cfg.targetFps).toInt())
+
+    // Encoding and other heavy work, off the GL thread (docs/06 6).
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-frame-worker") }
     private val hudState = MutableStateFlow(HudState.START)
     val hud: StateFlow<HudState> = hudState.asStateFlow()
     private var renderer: ArRenderer? = null
@@ -54,13 +59,28 @@ class ArSession(
     val selectedMode: CameraMode? get() = selected?.let { modes[it] }
 
     /** The renderer for a GLSurfaceView; [rotation] gives the display rotation (Surface.ROTATION_*). */
-    fun renderer(rotation: () -> Int): ArRenderer = ArRenderer(session, cfg, stats, rotation) { hudState.value = it }.also { renderer = it }
+    fun renderer(rotation: () -> Int): ArRenderer =
+        ArRenderer(session, cfg, stats, ring, selectedMode?.texture, rotation) { hudState.value = it }.also { renderer = it }
+
+    /** Starts test T2; [onReport] runs on the frame worker. False when a test is already running. */
+    fun startCaptureTest(
+        createdUtc: () -> String,
+        onReport: (T2Report) -> Unit,
+    ): Boolean {
+        val r = renderer ?: return false
+        if (r.test != null) return false
+        r.test = CaptureTest(cfg.capture, cfg.targetFps, worker, ring) { onReport(t2Report(createdUtc(), it)) }
+        return true
+    }
 
     fun resume() = session.resume()
 
     fun pause() = session.pause()
 
-    fun close() = session.close()
+    fun close() {
+        session.close()
+        worker.shutdown()
+    }
 
     fun report(createdUtc: String): CapabilityReport =
         CapabilityReport(
@@ -77,6 +97,78 @@ class ArSession(
             thermal = Thermal.of(context, cfg),
             config = cfg,
         )
+
+    private fun t2Report(
+        createdUtc: String,
+        c: CaptureTest.Collected,
+    ): T2Report {
+        val cc = cfg.capture
+        val empty = PhaseFrames(0, Spread.of(emptyList()), 0)
+        val baseline = c.phases[CaptureTest.Phase.BASELINE] ?: empty
+        val routineFrames = c.phases[CaptureTest.Phase.ROUTINE] ?: empty
+        val readFrames = c.phases[CaptureTest.Phase.READBACK] ?: empty
+        val routineTotal = c.convertMs.zip(c.encodeMs) { a, b -> a + b }
+        val glTotal = c.readMs.zip(c.mapMs) { a, b -> a + b }
+        val k = renderer?.intrinsics
+        val routineK = k?.image?.let { i -> c.routineOutput?.let { o -> i.scaled(o.width.toDouble() / i.width, o.width, o.height) } }
+        val highResK = k?.texture?.let { i -> c.readOutput?.let { o -> i.scaled(c.readScale, o.width, o.height) } }
+
+        fun share(p: PhaseFrames) = if (p.frames == 0) 0.0 else p.drops.toDouble() / p.frames
+        val routine =
+            RoutineResult(
+                c.routineSource ?: Size(0, 0),
+                c.routineOutput ?: Size(0, 0),
+                Spread.of(c.copyMs),
+                Spread.of(c.convertMs),
+                Spread.of(c.encodeMs),
+                Spread.of(routineTotal),
+                Spread.of(c.jpegKb),
+                c.routinePaired,
+                Spread.of(c.imageMinusFrameMs),
+            )
+        val readback =
+            ReadbackResult(
+                c.readSource ?: Size(0, 0),
+                c.readOutput ?: Size(0, 0),
+                Spread.of(c.readMs),
+                Spread.of(c.mapMs),
+                Spread.of(glTotal),
+                Spread.of(c.readEncodeMs),
+                Spread.of(c.readJpegKb),
+                c.readPaired,
+            )
+        val pass =
+            T2Pass(
+                routineEncode = routine.totalMs.n > 0 && routine.totalMs.p95 <= cc.t2RoutineMaxMs,
+                readbackTime = readback.glTotalMs.n > 0 && readback.glTotalMs.p95 <= cc.t2ReadbackMaxMs,
+                readbackNoExtraDrops = share(readFrames) <= share(baseline) + cc.t2ExtraDropShare,
+                textureIntrinsicsLogged = k != null,
+                readbackOrientation =
+                    c.orientation?.let { it.flip == NO_FLIP && it.correlation >= cc.t2MinOrientationCorrelation } ?: false,
+            )
+        return T2Report(
+            createdUtc = createdUtc,
+            device = DeviceInfo.of(context),
+            arcore = ArcoreInfo.of(context),
+            mode = selectedMode,
+            baseline = baseline,
+            routineFrames = routineFrames,
+            readbackFrames = readFrames,
+            routine = routine,
+            readback = readback,
+            orientation = c.orientation,
+            intrinsics = k,
+            routineIntrinsics = routineK,
+            highResIntrinsics = highResK,
+            thermal = Thermal.of(context, cfg),
+            pass = pass,
+            config = cc,
+        )
+    }
+
+    private companion object {
+        const val NO_FLIP = "none"
+    }
 }
 
 internal fun CameraConfig.toMode(): CameraMode =

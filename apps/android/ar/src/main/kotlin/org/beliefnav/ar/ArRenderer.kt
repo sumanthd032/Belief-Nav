@@ -2,6 +2,7 @@ package org.beliefnav.ar
 
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
+import android.os.SystemClock
 import com.google.ar.core.Camera
 import com.google.ar.core.CameraIntrinsics
 import com.google.ar.core.Pose
@@ -27,10 +28,17 @@ class ArRenderer internal constructor(
     private val session: Session,
     private val cfg: ArConfig,
     private val stats: FrameStats,
+    private val ring: FrameRing,
+    private val textureSize: Size?,
     private val rotation: () -> Int,
     private val onHud: (HudState) -> Unit,
 ) : GLSurfaceView.Renderer {
     private val background = CameraBackground()
+    private val readback = TextureReadback(cfg.capture.pixelBuffers)
+
+    /** A running capture test, stepped once per frame; cleared when it finishes. */
+    @Volatile
+    var test: CaptureTest? = null
     private var width = 0
     private var height = 0
     private var lastRotation = NO_ROTATION
@@ -48,6 +56,7 @@ class ArRenderer internal constructor(
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         background.create()
         session.setCameraTextureName(background.textureId)
+        textureSize?.let { readback.create(background.textureId, it.width, it.height) }
     }
 
     override fun onSurfaceChanged(
@@ -82,9 +91,15 @@ class ArRenderer internal constructor(
         background.draw(frame)
         val camera = frame.camera
         val tracking = camera.trackingState == TrackingState.TRACKING
-        if (frame.timestamp != 0L) stats.add(frame.timestamp, end - start, end, tracking)
-        if (tracking && intrinsics == null) {
-            intrinsics = IntrinsicsPair(camera.imageIntrinsics.toData(), camera.textureIntrinsics.toData())
+        if (frame.timestamp != 0L) {
+            stats.add(frame.timestamp, end - start, end, SystemClock.elapsedRealtimeNanos(), tracking)
+            val pair = IntrinsicsPair(camera.imageIntrinsics.toData(), camera.textureIntrinsics.toData())
+            ring.push(FrameRecord(frame.timestamp, camera.pose.toSe3(), tracking, pair.image, pair.texture))
+            if (tracking && intrinsics == null) intrinsics = pair
+        }
+        test?.let { t ->
+            if (readback.created) t.onFrame(frame, readback)
+            if (t.phase == CaptureTest.Phase.DONE) test = null
         }
         if (end - lastHudNs >= cfg.hudPeriodMs * NS_PER_MS) {
             lastHudNs = end
@@ -106,6 +121,7 @@ class ArRenderer internal constructor(
             pitchDeg = pose?.let { Math.toDegrees(viewPitch(it.rotation)) },
             fps = stats.fpsMedian(),
             frames = stats.frames(),
+            test = test?.let { "${it.phase.name} ${it.progress}/${cfg.capture.t2Captures}" },
         )
     }
 

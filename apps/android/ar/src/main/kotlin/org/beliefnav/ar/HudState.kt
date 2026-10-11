@@ -15,6 +15,8 @@ data class HudState(
     val pitchDeg: Double?,
     val fps: Double,
     val frames: Int,
+    /** Phase and progress of a running capture test. */
+    val test: String? = null,
     /** Set when the camera or the session failed. */
     val error: String? = null,
 ) {

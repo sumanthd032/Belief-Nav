@@ -95,7 +95,21 @@ data class Intrinsics(
     val cy: Double,
     val width: Int,
     val height: Int,
-)
+) {
+    /**
+     * Intrinsics of the image scaled by [s] (output over input size) to
+     * [w] x [h]. Pixel centres map as x' = (x + 0.5) s - 0.5.
+     */
+    fun scaled(
+        s: Double,
+        w: Int,
+        h: Int,
+    ): Intrinsics = Intrinsics(fx * s, fy * s, (cx + HALF) * s - HALF, (cy + HALF) * s - HALF, w, h)
+
+    private companion object {
+        const val HALF = 0.5
+    }
+}
 
 /** CPU-image intrinsics and camera-texture intrinsics; queries use the one matching their image (docs/06 6.2). */
 @Serializable

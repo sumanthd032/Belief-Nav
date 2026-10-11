@@ -251,4 +251,6 @@
     </plurals>
     <string name="diag_save_report">Save capability report</string>
     <string name="diag_saved">Saved to %1$s</string>
+    <string name="diag_run_t2">Run capture test (T2)</string>
+    <string name="diag_test_running">Capture test: %1$s</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -157,6 +158,7 @@ private fun ArPanel() {
                 Text(pluralStringResource(R.plurals.diag_rate, hud.frames, hud.fps, hud.frames))
                 ar.selectedMode?.let { Text(stringResource(R.string.diag_mode, it.cpuImage.toString(), it.texture.toString(), it.fpsMax)) }
                 Text(pluralStringResource(R.plurals.diag_modes, ar.modes.size, ar.modes.size))
+                hud.test?.let { Text(stringResource(R.string.diag_test_running, it)) }
                 (problem ?: hud.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }
@@ -169,24 +171,39 @@ private fun ArPanel() {
                     Text(stringResource(R.string.diag_saved, it), Modifier.padding(Spacing.m))
                 }
             }
-            Button(
-                { scope.launch { saved = withContext(Dispatchers.IO) { saveReport(context, ar) } } },
-                Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget),
-            ) { Text(stringResource(R.string.diag_save_report)) }
+            val target = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
+            Button({ scope.launch { saved = withContext(Dispatchers.IO) { saveReport(context, ar) } } }, target) {
+                Text(stringResource(R.string.diag_save_report))
+            }
+            OutlinedButton(
+                {
+                    ar.startCaptureTest({ Instant.now().toString() }) { report ->
+                        val path = write(context, "t2", report.toJson())
+                        scope.launch { saved = path }
+                    }
+                },
+                target,
+                enabled = hud.test == null,
+            ) { Text(stringResource(R.string.diag_run_t2)) }
         }
     }
 }
 
-/** Writes the report under the app's external files (no images, no personal data); returns the path. */
 private fun saveReport(
     context: Context,
     ar: ArSession,
+): String = write(context, "capability", ar.report(Instant.now().toString()).toJson())
+
+/** Writes a report under the app's external files (no images, no personal data); returns the path. */
+private fun write(
+    context: Context,
+    kind: String,
+    json: String,
 ): String {
-    val now = Instant.now()
-    val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(now)
+    val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
     val dir = File(context.getExternalFilesDir(null), REPORT_DIR).apply { mkdirs() }
-    val file = File(dir, "capability-${Build.MODEL}-$stamp.json")
-    file.writeText(ar.report(now.toString()).toJson())
+    val file = File(dir, "$kind-${Build.MODEL}-$stamp.json")
+    file.writeText(json)
     return file.absolutePath
 }
 

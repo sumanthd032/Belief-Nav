@@ -20,4 +20,5 @@ data class ArConfig(
     @SerialName("stats_window") val statsWindow: Int = 900,
     /** Forecast horizon of the thermal headroom reading. */
     @SerialName("thermal_forecast_s") val thermalForecastS: Int = 10,
+    val capture: CaptureConfig = CaptureConfig(),
 )

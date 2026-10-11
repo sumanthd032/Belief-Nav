@@ -56,6 +56,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildTypes {
+        // Release-speed code for the device timing tests (T2, T10): not
+        // debuggable, signed with the debug key so it installs over USB.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+        }
+    }
+
     buildFeatures {
         compose = true
     }

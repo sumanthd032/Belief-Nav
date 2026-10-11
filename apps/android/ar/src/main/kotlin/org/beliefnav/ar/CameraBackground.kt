@@ -14,29 +14,12 @@ import java.nio.FloatBuffer
  * (docs/06 6.2), so the app owns it (D-0066). Call everything on the GL thread.
  */
 class CameraBackground {
-    var textureId = 0
-        private set
-    private var program = 0
-    private var aPosition = 0
-    private var aTexCoord = 0
-    private var uTexture = 0
+    private val oes = OesProgram()
+    val textureId: Int get() = oes.textureId
     private val quad = floats(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
     private val texCoords = floats(FloatArray(QUAD_FLOATS))
 
-    fun create() {
-        val ids = IntArray(1)
-        GLES30.glGenTextures(1, ids, 0)
-        textureId = ids[0]
-        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-        program = linkProgram(VERTEX_SHADER, FRAGMENT_SHADER)
-        aPosition = GLES30.glGetAttribLocation(program, "a_Position")
-        aTexCoord = GLES30.glGetAttribLocation(program, "a_TexCoord")
-        uTexture = GLES30.glGetUniformLocation(program, "u_Texture")
-    }
+    fun create() = oes.create()
 
     fun draw(frame: Frame) {
         if (frame.hasDisplayGeometryChanged()) {
@@ -51,6 +34,51 @@ class CameraBackground {
         }
         // No camera image yet.
         if (frame.timestamp == 0L) return
+        oes.draw(quad, texCoords)
+    }
+}
+
+/**
+ * Draws the external camera texture onto a quad: the program, the texture
+ * it samples, and the draw call. GL thread only.
+ */
+internal class OesProgram {
+    var textureId = 0
+        private set
+    private var program = 0
+    private var aPosition = 0
+    private var aTexCoord = 0
+    private var uTexture = 0
+
+    fun create() {
+        val ids = IntArray(1)
+        GLES30.glGenTextures(1, ids, 0)
+        textureId = ids[0]
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
+        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        linkShaders()
+    }
+
+    /** Links the program for a texture made elsewhere (the readback samples the background's texture). */
+    fun createFor(texture: Int) {
+        textureId = texture
+        linkShaders()
+    }
+
+    private fun linkShaders() {
+        program = linkProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+        aPosition = GLES30.glGetAttribLocation(program, "a_Position")
+        aTexCoord = GLES30.glGetAttribLocation(program, "a_TexCoord")
+        uTexture = GLES30.glGetUniformLocation(program, "u_Texture")
+    }
+
+    fun draw(
+        quad: FloatBuffer,
+        texCoords: FloatBuffer,
+    ) {
         quad.rewind()
         texCoords.rewind()
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -71,9 +99,6 @@ class CameraBackground {
     }
 
     private companion object {
-        const val QUAD_VERTICES = 4
-        const val QUAD_FLOATS = 2 * QUAD_VERTICES
-
         const val VERTEX_SHADER = """#version 300 es
 in vec2 a_Position;
 in vec2 a_TexCoord;
@@ -94,16 +119,19 @@ void main() {
     o_Color = texture(u_Texture, v_TexCoord);
 }
 """
-
-        fun floats(values: FloatArray): FloatBuffer =
-            ByteBuffer
-                .allocateDirect(values.size * Float.SIZE_BYTES)
-                .order(ByteOrder.nativeOrder())
-                .asFloatBuffer()
-                .put(values)
-                .also { it.rewind() }
     }
 }
+
+internal const val QUAD_VERTICES = 4
+internal const val QUAD_FLOATS = 2 * QUAD_VERTICES
+
+internal fun floats(values: FloatArray): FloatBuffer =
+    ByteBuffer
+        .allocateDirect(values.size * Float.SIZE_BYTES)
+        .order(ByteOrder.nativeOrder())
+        .asFloatBuffer()
+        .put(values)
+        .also { it.rewind() }
 
 /** Compiles and links a GLSL program, failing loudly with the driver's log. */
 internal fun linkProgram(

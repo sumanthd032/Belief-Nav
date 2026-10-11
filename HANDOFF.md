@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.5 (ARCore session: pose and tracking display, camera configs, capability report).
+**Next action:** Step 4, sub-task S4.7 (capture mode: recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs).
 
 ### Step 4 plan
 | Sub-task | Produces | State |
@@ -34,9 +34,9 @@ Last updated: 2026-10-11 (Step 3 closed)
 | S4.2 App skeleton | Compose and Material 3, `design/tokens.json` to Kotlin themes, string resources, navigation, settings | done |
 | S4.3 Screens on mock data | every screen and guidance state, fake server and scripted walk driving the real engine (D-0068) | done |
 | S4.4 Accessibility | spoken guidance, earcons and haptics, on-device voice input, Accessibility Test Framework on every screen in three themes at font scale 1.0 and 2.0; TalkBack walk-through and Accessibility Scanner by the team at step close | done |
-| S4.5 ARCore session | pose and tracking display, camera configs, capability report | next |
-| S4.6 Capture paths | ring buffer, VGA JPEG, asynchronous high-resolution readback | to do |
-| S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | to do |
+| S4.5 ARCore session | `ar` module; Diagnostics screen with pose display; capability report E-04-01 (3 camera modes, all 30 fps; CPU image up to 1920x1080) | done |
+| S4.6 Capture paths | ring buffer, VGA JPEG, FBO and PBO readback; T2 passes on the benchmark build (E-04-02) | done |
+| S4.7 Capture mode | recording with a pose track, IMU, Wi-Fi, depth, operator taps, clock pairs, session folder | next |
 | S4.8 Device tests | T1 to T4, T7 to T10 (walking tests when ready, D-0065) | to do |
 | S4.9 Study-mode stub | consent, participant ID, condition lock, event log | to do |
 
@@ -66,7 +66,7 @@ Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in 
 
 ## 6. Machine facts (verified)
 - Laptop: Fedora 44, Ryzen 7 7735HS (16 threads), 12 GB RAM (about 7 GB usually free), 8 GB swap, about 285 GB free disk. Installed: git 2.56, gh 2.97 (logged in as sumanthd032), uv 0.12.21, Node 22.23, Docker 29.9, ImageMagick 7.1. Android Studio 2026.2.1 installed in `~/.local/opt/android-studio`. Android SDK installed by the first-run wizard in `~/Android/Sdk` (4.2 GB: platform android-37.0, build-tools 36.0.0, platform-tools). The downloaded tarball (1.5 GB) is still in `~/Downloads` and can be deleted. System Java is 27-ea (not used for builds). `~/.zshrc` has zoxide initialised last (backup `~/.zshrc.bak-2026-10-11`).
-- Phone: Samsung Galaxy A56 5G (SM-A566E), Android 16 (API 36, build BP4A.251205.006.A566EXXSECZI3), 7.6 GB RAM visible, 1080 x 2340 at 450 dpi, arm64, Google Play Services for AR 1.56, ARCore with Depth API, no barometer. Connected to the laptop over USB with debugging allowed (2026-10-11). Wi-Fi scan throttling is still on (needed off for capture mode, S4.7).
+- Phone: Samsung Galaxy A56 5G (SM-A566E), Android 16 (API 36, build BP4A.251205.006.A566EXXSECZI3), 7.6 GB RAM visible, 1080 x 2340 at 450 dpi, arm64, Google Play Services for AR 1.56, ARCore with Depth API, no barometer. Connected to the laptop over USB with debugging allowed (2026-10-11). Wi-Fi scan throttling is still on (needed off for capture mode, S4.7). SoC Exynos 1580 (s5e8855). ARCore camera modes (E-04-01): back camera only, 30 fps, 1920x1080 texture, CPU image 640x480, 1280x720 or 1920x1080. ARCore frame timestamps are not on System.nanoTime() (T4 to confirm the clock). It reached thermal status SEVERE (skin 45 C) after about 20 minutes of camera use while charging on USB.
 - GPU server: not confirmed (D-0026).
 
 ## 7. Working rules in one paragraph
