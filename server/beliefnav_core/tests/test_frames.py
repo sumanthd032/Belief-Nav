@@ -56,6 +56,8 @@ def _check(op: str, inp: dict, exp: dict, tol: float) -> None:
             )
         case "view_heading":
             assert _angle_close(fr.view_heading(inp["r"]), exp["heading"], tol)
+        case "view_pitch":
+            assert math.isclose(fr.view_pitch(inp["r"]), exp["pitch"], abs_tol=tol)
         case "heading_bin":
             assert fr.heading_bin(inp["heading"], inp["bins"]) == exp["bin"]
         case "tilt":

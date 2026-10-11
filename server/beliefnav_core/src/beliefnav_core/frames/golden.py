@@ -309,6 +309,21 @@ def view_heading_cases(rnd: _Random) -> list[Case]:
     return cases
 
 
+def view_pitch_cases(rnd: _Random) -> list[Case]:
+    portrait_pitched = fr.rot_y(0.7) @ fr.rot_x(-0.3) @ fr.rot_z(PI / 2)
+    known = [
+        ("level", I3, 0.0),
+        ("looking up", _m(fr.rot_x(0.4)), 0.4),
+        ("portrait, turned and pitched down", _m(portrait_pitched), -0.3),
+        ("straight down", _m(fr.rot_x(-PI / 2)), -PI / 2),
+    ]
+    cases = [_case(n, {"r": r}, {"pitch": p}) for n, r, p in known]
+    for i in range(N_RANDOM):
+        r = rnd.phone_pose()[:3, :3]
+        cases.append(_case(f"random {i}", {"r": _m(r)}, {"pitch": fr.view_pitch(r)}))
+    return cases
+
+
 def heading_bin_cases(rnd: _Random) -> list[Case]:
     known = [
         ("zero", 0.0, 8, 0),
@@ -448,6 +463,8 @@ OPERATIONS: dict[str, tuple[str, Callable[[_Random], list[Case]]]] = {
         "Unit gravity in C_gl from T_{A<-C_gl}",
         gravity_in_camera_cases,
     ),
+    # Appended last: each operation's random seed follows its position.
+    "view_pitch": ("Elevation of the C_gl viewing direction", view_pitch_cases),
 }
 
 

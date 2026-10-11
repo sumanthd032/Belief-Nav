@@ -109,6 +109,10 @@ class GoldenFramesTest {
                 assertAngle(expected.num("heading"), viewHeading(input.mat3("r")), tol)
             }
 
+            "view_pitch" -> {
+                assertEquals(expected.num("pitch"), viewPitch(input.mat3("r")), tol)
+            }
+
             "heading_bin" -> {
                 assertEquals(
                     expected.getValue("bin").jsonPrimitive.int,
@@ -168,6 +172,7 @@ class GoldenFramesTest {
                 "pose4_to_matrix",
                 "camera_position_yaw",
                 "gravity_in_camera",
+                "view_pitch",
             )
 
         private fun JsonObject.str(key: String): String = getValue(key).jsonPrimitive.content

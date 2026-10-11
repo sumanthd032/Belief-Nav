@@ -1,5 +1,6 @@
 package org.beliefnav.frames
 
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -62,6 +63,12 @@ fun yawConditioning(r: Mat3): Double = 0.5 * hypot(r[0, 2] - r[2, 0], r[0, 0] + 
  * portrait phone pitches, so it is the angle for visibility and heading bins.
  */
 fun viewHeading(r: Mat3): Double = atan2(r[0, 2], r[2, 2])
+
+/**
+ * Elevation of the C_gl viewing direction (its -z axis) above the horizontal,
+ * radians: 0 is level, positive looks up (the quality gate of docs/06 6.2).
+ */
+fun viewPitch(r: Mat3): Double = asin((-r[1, 2]).coerceIn(-1.0, 1.0))
 
 /** Unit horizontal viewing direction for a heading (C_gl looks down -z). */
 fun viewDirection(heading: Double): Vec3 = Vec3(-sin(heading), 0.0, -cos(heading))

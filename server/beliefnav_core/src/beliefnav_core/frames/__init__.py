@@ -191,6 +191,17 @@ def view_heading(r: ArrayLike) -> float:
     return math.atan2(m[0, 2], m[2, 2])
 
 
+def view_pitch(r: ArrayLike) -> float:
+    """Elevation of a C_gl camera's viewing direction (its -z axis) above the
+    horizontal, in radians: 0 is level and positive looks up.
+
+    The frame quality gate keeps query images within 35 degrees of level
+    (docs/06 6.2).
+    """
+    m = np.asarray(r, dtype=np.float64)
+    return math.asin(max(-1.0, min(1.0, -m[1, 2])))
+
+
 def view_direction(heading: float) -> Mat:
     """Unit horizontal viewing direction for a heading (C_gl looks down -z)."""
     return np.array([-math.sin(heading), 0.0, -math.cos(heading)])
