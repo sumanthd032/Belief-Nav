@@ -25,7 +25,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 - Tooling and CI: `tools/` (style check, hooks, sysmon), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites).
 
 ## 3. Next action
-**Next action:** Step 4, sub-task S4.8 (device tests): T4 on a hand-held capture session, T9 Recording API, T10 profiling over USB; then the walking tests T1, T3, T7, T8 with the team (D-0065).
+**Next action:** Step 4, S4.8: T9 (5-minute recording-path session, `beliefnav_eval.t9_recording`) and an accessibility re-run over USB when the phone is free; the team runs the walking tests (T1 soak 30 min, T3 door plates, T7 phone-down and T8 stairs and lift as capture sessions, one 30-minute mapping-style capture). Then the Step 4 close.
 
 ### Step 4 plan
 | Sub-task | Produces | State |
@@ -37,7 +37,7 @@ Last updated: 2026-10-11 (Step 3 closed)
 | S4.5 ARCore session | `ar` module; Diagnostics screen with pose display; capability report E-04-01 (3 camera modes, all 30 fps; CPU image up to 1920x1080) | done |
 | S4.6 Capture paths | ring buffer, VGA JPEG, FBO and PBO readback; T2 passes on the benchmark build (E-04-02) | done |
 | S4.7 Capture mode | `capture` module and Capture screen; session folder in the capture contracts (D-0069); first sessions validated against the Python models | done |
-| S4.8 Device tests | T2 passed (E-04-02), T4 passed (E-04-03); T9 and T10 over USB next; T1, T3, T7, T8 walking tests with the team | next |
+| S4.8 Device tests | T2 passed (E-04-02), T4 passed (E-04-03); harnesses for T1 (with T10 memory and jank), T3 and T9 built; T9 over USB next; walking tests with the team | next |
 | S4.9 Study-mode stub | Study screen, `study.json` contract, event log in STUDY mode | done |
 
 Decisions at the start: voice input on-device only (D-0064), walking tests on readiness (D-0065), OpenGL path for the Step 4 AR session and capture (D-0066).
