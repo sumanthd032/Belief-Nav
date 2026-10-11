@@ -27,14 +27,14 @@ Last updated: 2026-10-11
 ## 3. Next action
 **Autonomous run in progress (D-0041, started 2026-10-11 03:30).** The team is asleep. Claude closes Step 1, then runs Steps 2 and 3 back to back without pausing, closing each step fully (tests, report, teaching note, push). Team-type decisions take the recommended option and are recorded as "Claude (autonomous run, D-0041)". A `systemd-inhibit` process blocks sleep; an hourly session cron job restarts work after a usage-limit stop. When Step 3 closes: stop the inhibitor (`pkill -f 'systemd-inhibit --what=sleep:idle:handle-lid-switch'`), delete the cron job, write the final summary.
 
-**Next action:** Step 3, sub-task S3.1 (synthetic need world).
+**Next action:** Step 3, sub-task S3.3 (retrieval).
 
 ### Step 3 plan (autonomous, D-0041)
 | Sub-task | Produces | State |
 |---|---|---|
-| S3.1 Need world | `beliefnav_sim.need_world`: PJ worst building plus objects (printers, water, seating, chargers, first aid, notice boards), timetables, need intents and classes, a synthetic need generator with satisfying sets and context times | next |
-| S3.2 Model backend | `server/need` (`beliefnav_need`): `NeedModel` interface (expand, score yes/no), deterministic stub, CPU Hugging Face backend; versioned prompt templates | to do |
-| S3.3 Retrieval | embeddings (hashing stub, small CPU model), top-40, named-entity recall | to do |
+| S3.1 Need world | `beliefnav_sim.need_world`: PJ worst building plus objects (printers, water, seating, chargers, first aid, notice boards), timetables, need intents and classes, a synthetic need generator with satisfying sets and context times | done |
+| S3.2 Model backend | `server/need` (`beliefnav_need`): `NeedModel` interface (expand, score yes/no), deterministic stub, CPU Hugging Face backend; versioned prompt templates (D-0053) | done |
+| S3.3 Retrieval | embeddings (hashing stub, small CPU model), top-40, named-entity recall | next |
 | S3.4 Calibration and conformal | score calibrator, Mondrian PAC split conformal, clarify above K_max, help-desk fallback | to do |
 | S3.5 Cost-aware sets | lambda family, thresholds on split 1, lambda chosen by expected walking on split 2 | to do |
 | S3.6 Availability | hours, timetables, priors, decaying verification cache | to do |

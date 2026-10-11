@@ -3,7 +3,7 @@ name = "beliefnav-server"
 version = "0.1.0"
 description = "BeliefNav server workspace: shared core, simulation and (later) services"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval"]
+dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval", "beliefnav-need"]
 
 [dependency-groups]
 dev = [
@@ -17,15 +17,16 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["beliefnav_core", "sim", "eval"]
+members = ["beliefnav_core", "sim", "eval", "need"]
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }
 beliefnav-sim = { workspace = true }
 beliefnav-eval = { workspace = true }
+beliefnav-need = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests"]
+testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests", "need/tests"]
 addopts = ["-ra", "--strict-markers"]
 markers = ["slow: statistical tests with many repeated draws"]
 
@@ -44,4 +45,4 @@ select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM"]
 "eval/src/beliefnav_eval/step*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval"]
+known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval", "beliefnav_need"]

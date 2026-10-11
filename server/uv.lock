@@ -6,6 +6,7 @@ requires-python = "==3.12.*"
 members = [
     "beliefnav-core",
     "beliefnav-eval",
+    "beliefnav-need",
     "beliefnav-server",
     "beliefnav-sim",
 ]
@@ -63,12 +64,24 @@ requires-dist = [
 ]
 
 [[package]]
+name = "beliefnav-need"
+version = "0.1.0"
+source = { editable = "need" }
+dependencies = [
+    { name = "beliefnav-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "beliefnav-core", editable = "beliefnav_core" }]
+
+[[package]]
 name = "beliefnav-server"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "beliefnav-core" },
     { name = "beliefnav-eval" },
+    { name = "beliefnav-need" },
     { name = "beliefnav-sim" },
 ]
 
@@ -84,6 +97,7 @@ dev = [
 requires-dist = [
     { name = "beliefnav-core", editable = "beliefnav_core" },
     { name = "beliefnav-eval", editable = "eval" },
+    { name = "beliefnav-need", editable = "need" },
     { name = "beliefnav-sim", editable = "sim" },
 ]
 
@@ -101,10 +115,14 @@ version = "0.1.0"
 source = { editable = "sim" }
 dependencies = [
     { name = "beliefnav-core" },
+    { name = "beliefnav-need" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "beliefnav-core", editable = "beliefnav_core" }]
+requires-dist = [
+    { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "beliefnav-need", editable = "need" },
+]
 
 [[package]]
 name = "colorama"

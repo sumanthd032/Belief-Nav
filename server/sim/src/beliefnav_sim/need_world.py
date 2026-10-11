@@ -14,6 +14,7 @@ needs never appear in two splits.
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -21,24 +22,13 @@ import numpy as np
 
 from beliefnav_core.schemas import maps as m
 from beliefnav_core.schemas.common import Schema
+from beliefnav_need.availability import Slot, Timetable, is_available
 from beliefnav_sim import pj_building as pj
 from beliefnav_sim.bundle import UPDATED, WEEKDAYS, WEEKDAYS_SAT
 
 IST = timezone(timedelta(hours=5, minutes=30))
 NEED_CLASSES = ("basic", "academic_admin", "medical_urgent", "comfort", "named_place")
 SPLITS = ("train", "cal1", "cal2", "test")
-
-
-class Slot(Schema):
-    day: int
-    start: str
-    end: str
-    activity: str
-
-
-class Timetable(Schema):
-    id: str
-    slots: list[Slot]
 
 
 @dataclass(frozen=True)
@@ -244,32 +234,23 @@ class Place:
 @dataclass
 class NeedWorld:
     scene: m.SceneGraph
+    nav: m.NavGraph
     timetables: dict[str, Timetable]
     places: dict[str, Place]
     help_desk: str
 
     def available(self, place_id: str, t: datetime) -> bool:
         """Open at local time ``t`` (hours), and for timetabled rooms, free."""
-        node = self.places[place_id].node
-        k = node.knowledge
-        day = t.isoweekday()
-        hhmm = t.strftime("%H:%M")
-        if k.hours is not None and not any(
-            day in h.days and h.open <= hhmm < h.close for h in k.hours
-        ):
-            return False
-        tt = self.timetables.get(k.timetable_id or "")
-        busy = tt is not None and any(
-            s.day == day and s.start <= hhmm < s.end for s in tt.slots
+        return is_available(self.places[place_id].node, self.timetables, t)
+
+    def relevant(self, intent: Intent) -> list[str]:
+        """Places of the right kind, whatever the time."""
+        return sorted(
+            pid for pid, p in self.places.items() if intent.affordance in p.affordances
         )
-        return not busy
 
     def satisfying(self, intent: Intent, t: datetime) -> list[str]:
-        return sorted(
-            pid
-            for pid, p in self.places.items()
-            if intent.affordance in p.affordances and self.available(pid, t)
-        )
+        return [pid for pid in self.relevant(intent) if self.available(pid, t)]
 
 
 def _obj(
@@ -436,28 +417,36 @@ def build(seed: int = 20261011) -> NeedWorld:
         ),
     ]
     places: dict[str, Place] = {}
+    floors = [n for n in nodes if n.kind is m.SceneKind.FLOOR]
     for n in base + objects:
         aff = set(n.affordances)
         if n.kind is m.SceneKind.ROOM and n.label.startswith("CR"):
             aff |= {"free classroom"}
         if n.kind is m.SceneKind.ROOM and n.label.startswith("LAB"):
             aff |= {"computers", "print", "charging"}
-        if n.id.endswith("R-OFFICE"):
+        if n.kind is m.SceneKind.ROOM and n.id.endswith("-R-OFFICE"):
             aff |= {"submit forms", "first aid"}
-        if n.id.endswith("P-WASH"):
+        if n.id.endswith("-P-WASH"):
             aff |= {"washroom"}
-        places[n.id] = Place(n, frozenset(aff))
+        # The scene graph carries the affordances, so the need service sees
+        # exactly what the generator used.
+        node = n.model_copy(update={"affordances": sorted(aff)})
+        places[n.id] = Place(node, frozenset(aff))
     scene = m.SceneGraph(
         schema_version=b.scene.schema_version,
         building_id=b.scene.building_id,
         map_version=b.scene.map_version,
-        nodes=nodes + objects,
+        nodes=floors + [p.node for p in places.values()],
     )
     timetables = _timetables(
         spec, [n for n in base if n.kind is m.SceneKind.ROOM], seed
     )
     return NeedWorld(
-        scene=scene, timetables=timetables, places=places, help_desk="F5-R-OFFICE"
+        scene=scene,
+        nav=b.nav,
+        timetables=timetables,
+        places=places,
+        help_desk="F5-R-OFFICE",
     )
 
 
@@ -471,6 +460,8 @@ class Need(Schema):
     time_local: datetime
     start_floor: int
     start_node: str
+    # Places of the right kind whatever the time, and those also open and free.
+    relevant: list[str]
     satisfying: list[str]
 
 
@@ -508,6 +499,27 @@ def split_of(template: int) -> str:
     ]
 
 
+PREFIXES = ("", "", "", "Hi, ", "Excuse me, ", "Sorry, ")
+SUFFIXES = ("", "", "", " please", " now", " quickly")
+LOWERCASE_SHARE = 0.2
+
+
+def _surface(text: str, rng: np.random.Generator) -> str:
+    """Small surface variation, so that no two needs share an exact string."""
+    pre = PREFIXES[int(rng.integers(len(PREFIXES)))]
+    suf = SUFFIXES[int(rng.integers(len(SUFFIXES)))]
+    if suf.strip() and suf.strip() in re.findall(r"[a-z]+", text.lower()):
+        suf = ""
+    keep_case = text.startswith("I ") or text[:2].isupper()
+    core = text[0].lower() + text[1:] if pre and not keep_case else text
+    if suf and core[-1] in "?.!":
+        core = core[:-1] + suf + core[-1]
+    else:
+        core += suf
+    out = pre + core
+    return out.lower() if rng.random() < LOWERCASE_SHARE else out
+
+
 def generate(
     world: NeedWorld, n: int, seed: int, named_share: float = 0.15
 ) -> list[Need]:
@@ -528,7 +540,7 @@ def generate(
             out.append(
                 Need(
                     need_id=f"n{seed}-{i:05d}",
-                    text=phrasings[k],
+                    text=_surface(phrasings[k], rng),
                     intent="named_place",
                     need_class="named_place",
                     split=split_of(k),
@@ -536,6 +548,7 @@ def generate(
                     time_local=t,
                     start_floor=floor,
                     start_node=start,
+                    relevant=[pid],
                     satisfying=[pid],
                 )
             )
@@ -544,7 +557,7 @@ def generate(
         out.append(
             Need(
                 need_id=f"n{seed}-{i:05d}",
-                text=intent.templates[k],
+                text=_surface(intent.templates[k], rng),
                 intent=intent.name,
                 need_class=intent.need_class,
                 split=split_of(k),
@@ -552,6 +565,7 @@ def generate(
                 time_local=t,
                 start_floor=floor,
                 start_node=start,
+                relevant=world.relevant(intent),
                 satisfying=world.satisfying(intent, t),
             )
         )

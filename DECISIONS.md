@@ -121,6 +121,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0050 | Evaluation definitions for simulated sessions | Decision | Minor | 2 | Accepted |
 | D-0051 | Step 2 report: localization belief engine in simulation | Step report | n/a | 2 | Closed |
 | D-0052 | Step 11 gains misread-robust text and sparse-sign prompt tests | Plan change | Minor | 2 | Accepted |
+| D-0053 | Need scores judge the kind of place; time enters through availability | Decision | Minor | 3 | Accepted |
 
 ---
 
@@ -1227,3 +1228,21 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - *Does the decision layer need anything the UI cannot show?* No: actions, guidance states, prompt direction and label, robust prefix steps and the re-aligning flag are all plain fields of the `decision` event; Step 4's UI can render them.
 
 **Open questions for the team.** The PJ block facts of D-0042 (floors 4 and 6, stairs and lifts, corridor shape) and whether the ISE floor has sparse-sign areas worth testing prompts in.
+
+### D-0053: Need scores judge the kind of place; time enters through availability
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (S3.2) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** docs/07 §5.2 put opening hours and timetable status in the yes/no prompt and then multiplied the score by an availability term `a_c` again (§5.4), which counts time twice and asks a small model to compare clock times.
+**Options considered.** (1) Hours in the prompt and in `a_c`. (2) Hours in the prompt only. (3) The prompt asks whether the *kind* of place can satisfy the need when open and working; hours, timetables, priors and verification outcomes enter only through `a_c`.
+**Decision.** Option 3. The conformal score is the satisfaction probability `p_c = s̃_c a_c`, so sets target places that satisfy the need now. Needs with no satisfying place at that time are outside the coverage statement and are handled by the help-desk fallback. The need service lives in `server/need` (`beliefnav_need`); the timetable models live there and the simulator imports them. Backends: a deterministic stub (hand-written lexicon with deliberate gaps, logistic score with hashed noise) and a CPU Hugging Face backend; prompt templates are files `prompts/<name>-v1.txt` with their sha256 recorded.
+**Reasons.** Exact, auditable time handling; a cheaper and more stable prompt; no double counting.
+**Consequences.** docs/07 §5.2 and §5.3 and docs/06 §4 updated in the same commit.
+**Affects.** `server/need/`, `server/sim/src/beliefnav_sim/need_world.py`, docs/06 §4, docs/07 §5.
+

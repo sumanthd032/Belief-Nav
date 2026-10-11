@@ -165,10 +165,10 @@ Load for the active map version: the global descriptor matrix (`[K×D]` fp16 on 
 1. **Parse and normalize** the input (language detection; Kannada → English via the LLM if needed).
 2. **Expand.** LLM prompt → JSON list of ≤ 8 affordance phrases. Cached by normalized text.
 3. **Retrieve.** Embed the original text plus the expansions, take the max-similarity over node texts, top-40. Add **mandatory recall nodes**: any node whose text anchors or name fuzzily match a named entity in the query (e.g., "Dr. Rao's cabin").
-4. **Score.** Batched yes/no prompts to vLLM (temperature 0, `logprobs=5`). `s = softmax(logit_Yes, logit_No)`. The prompt template is versioned (docs/09 reports results per template version).
+4. **Score.** Batched yes/no prompts to vLLM (temperature 0, `logprobs=5`): "could this place satisfy the need when it is open and working?". `s = softmax(logit_Yes, logit_No)`. The prompt template is versioned (docs/09 reports results per template version).
 5. **Calibrate** with `s̃ = calibrator(s, sim, overlap)`.
-6. **Conformal** (Mondrian by need class, chosen by a small classifier on the query): `C = {c : 1 − s̃ ≤ q̂_class(α)}`. If `|C| > 6`, generate a clarifying question; if `|C| = 0`, use the help-desk fallback.
-7. **Availability.** `a_c` from hours and timetable at `time_local`, the knowledge priors, and recent verification outcomes (a decaying cache, so a "printer broken" report persists for N hours).
+6. **Availability.** `a_c` from hours and timetable at `time_local`, the knowledge priors, and recent verification outcomes (a decaying cache, so a "printer broken" report persists for N hours). `p_c = s̃ · a_c`.
+7. **Conformal** (Mondrian by need class, chosen by a small classifier on the query): `C = {c : 1 − p_c ≤ q̂_class(α)}`. If `|C| > 6`, generate a clarifying question; if `|C| = 0`, use the help-desk fallback.
 8. **Plan.** All-pairs nav-graph distances among {belief places ∪ C ∪ fallback} (cached per map version), then the DP of docs/07 §6.2.
 9. **Explain.** Short template-based explanations from the node fields (no free-form LLM text, so it cannot hallucinate): "Library 2F · has 2 printers · open till 8 pm · 120 m".
 

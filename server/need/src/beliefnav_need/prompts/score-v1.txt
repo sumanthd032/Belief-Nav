@@ -1,0 +1,9 @@
+### system
+You help people find places in a college building. Answer with Yes or No only.
+### user
+Need: {need}
+
+Place:
+{place}
+
+Could this place satisfy the need when it is open and working? Answer Yes or No.

@@ -204,19 +204,21 @@ This is evaluated against passive behaviour, random prompts, LangLoc-style verba
 ### 5.2 Scoring pipeline
 1. **Expansion.** An LLM rewrites q into needed affordances/attributes (e.g., `{printer, print shop, xerox counter, library with printing}`). This adds recall for indirect needs.
 2. **Recall stage.** Dense retrieval of the top-N nodes (N = 40) from G, using text embeddings of each node's name, aliases, caption, affordances and text anchors (multilingual embedding model), unioned over the expanded affordances.
-3. **Precision stage.** For each candidate c, a local instruction-tuned LLM gets the need, the context, and a structured description of c (type, floor, room, affordances, opening hours, current timetable status). It is asked "Can this place satisfy the need right now? Answer Yes or No." The score is `s(q,c) = P(Yes)`, read from token log-probabilities.
+3. **Precision stage.** For each candidate c, a local instruction-tuned LLM gets the need and a structured description of c (type, floor, name, aliases, affordances, services). It is asked "Could this place satisfy the need when it is open and working? Answer Yes or No." The score is `s(q,c) = P(Yes)`, read from token log-probabilities. Opening hours, timetables and outages are not in the prompt: they enter through the availability term `a_c(κ)` of §5.4, which is exact for hours and timetables and does not rely on the model reading a clock.
    - Open-weight models running locally expose log-probs, which makes this exact and cheap: 40 short prompts with a shared prefix take about one to two seconds on the RTX A5000 (measured in P0.3).
 4. **Optional fusion.** A 3-feature logistic calibrator (LLM log-odds, retrieval similarity, affordance overlap) produces the final `s̃(q,c)`. It is fitted on the calibration split only.
 
 ### 5.3 Split-conformal calibration (set-valued truth)
 - **Calibration data.** `D_cal = {(q_m, κ_m, Y_m)}`, m = 1..n, where `Y_m ⊆ V(G)` is the set of all places that satisfy need m in context κ_m. Annotation protocol in docs/09 §5.
-- **Nonconformity score.** Per calibration example, the score of its *best* satisfying candidate:
+- **Nonconformity score.** Per calibration example, the score of its *best* satisfying candidate, using the satisfaction probability `p(q,κ,c) = s̃(q,c) · a_c(κ)` of §5.4 so that the set targets places that satisfy the need *now*:
 
 ```
-r_m = 1 − max_{c ∈ Y_m} s̃(q_m, κ_m, c)
+r_m = 1 − max_{c ∈ Y_m} p(q_m, κ_m, c)          (r_m = ∞ when no member of Y_m was retrieved)
 q̂  = the ⌈(n+1)(1−α)⌉-th smallest of {r_1, …, r_n}
-C(q) = { c : 1 − s̃(q, κ, c) ≤ q̂ }
+C(q) = { c : 1 − p(q, κ, c) ≤ q̂ }
 ```
+
+Needs that nothing in the building can satisfy at that time (`Y_m = ∅`) are outside the coverage statement; for them the correct behaviour is the help-desk fallback, which the outcome risk of §6.4 checks.
 
 - **Guarantee.** By standard split-conformal arguments, if calibration and test needs are exchangeable, `P( C(q) ∩ Y(q) ≠ ∅ ) ≥ 1 − α`. This is the property that matters for a need: one satisfying place is enough.
 - **Attribution.** This "at least one acceptable option" construction is **standard**: KnowNo, CoRL 2023, Appendix A3; Conformal Language Modeling, ICLR 2024. We use it and cite it; it is not claimed as new.
