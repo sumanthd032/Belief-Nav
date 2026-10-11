@@ -198,7 +198,7 @@
       "named_min_similarity": 0.85,
       "distance_ref_m": 50.0,
       "default_availability_prior": 0.95,
-      "verification_half_life_h": 4.0,
+      "verification_half_life_h": 2.0,
       "fallback_penalty_m": 60.0,
       "dp_max_candidates": 12,
       "replan_threshold": 0.2,
@@ -216,6 +216,6 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "b8cccf271af9796ebd07c13b866b579f0eca5bd0dada900bb561d18e50ad0202"
+    "need": "40a76bef8beb9a2b350e218771fc02b5adaef2f1b0b3a50eca60effd89e48654"
   }
 }

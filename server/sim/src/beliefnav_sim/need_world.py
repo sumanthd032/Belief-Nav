@@ -41,7 +41,7 @@ class NeedWorldConfig(Config):
     # Every place is out of order now and then (a broken printer, a locked
     # room): alternating up and down periods with exponential lengths, so
     # that the long-run share of up time equals the place's prior.
-    outage_mean_h: float = 2.0
+    outage_mean_h: float = 3.0
     default_prior: float = 0.95
     named_share: float = 0.15
 

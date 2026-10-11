@@ -314,8 +314,9 @@ class NeedConfig(Config):
     distance_ref_m: float = 50.0
     # a_c for places whose knowledge has no availability prior (§5.4).
     default_availability_prior: float = 0.95
-    # A verification outcome decays toward the prior with this half-life.
-    verification_half_life_h: float = 4.0
+    # A verification outcome decays toward the prior with this half-life,
+    # fitted on verification data (fit_half_life).
+    verification_half_life_h: float = 2.0
     # C_fail: walking to the help desk plus this penalty (§6.1).
     fallback_penalty_m: float = 60.0
     # Larger sets are cut to the most probable members before the DP (§6.2).

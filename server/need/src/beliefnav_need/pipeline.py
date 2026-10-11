@@ -17,7 +17,7 @@ from numpy.typing import NDArray
 
 from beliefnav_core.config import NeedConfig
 from beliefnav_core.schemas import maps as m
-from beliefnav_need.availability import Timetable, availability
+from beliefnav_need.availability import Timetable, VerificationCache, availability
 from beliefnav_need.calibrate import ScoreCalibrator, features, overlap
 from beliefnav_need.cards import PlaceCard
 from beliefnav_need.classify import NAMED_PLACE, NeedClassifier
@@ -68,6 +68,7 @@ class NeedPipeline:
         self.cards: list[PlaceCard] = retriever.places
         self.calibrator = calibrator
         self.classifier = classifier
+        self.cache = VerificationCache(self.cfg.verification_half_life_h)
         self._raw: dict[str, Raw] = {}
 
     def raw(self, text: str) -> Raw:
@@ -102,7 +103,11 @@ class NeedPipeline:
         return np.array(
             [
                 availability(
-                    self.nodes[self.cards[int(i)].id], self.timetables, t, prior
+                    self.nodes[self.cards[int(i)].id],
+                    self.timetables,
+                    t,
+                    prior,
+                    self.cache,
                 )
                 for i in index
             ]
