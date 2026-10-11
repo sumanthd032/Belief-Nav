@@ -126,6 +126,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0055 | Need search costs, giving up, and lambda selection | Decision | Minor | 3 | Accepted |
 | D-0056 | Verification loop and certification of need searches | Decision | Minor | 3 | Accepted |
 | D-0057 | Evaluation definitions for the need engine in simulation | Decision | Minor | 3 | Accepted |
+| D-0058 | Step 3 report: need engine in simulation | Step report | n/a | 3 | Closed |
+| D-0059 | NeedQA needs phrasing diversity and per-class counts; clarification policy ablation | Plan change | Minor | 3 | Accepted |
 
 ---
 
@@ -1332,3 +1334,79 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - Long runs on the laptop go through a thermal guard that pauses the process at 90 C and resumes it at 75 C (CLAUDE.md, machine care).
 **Reasons.** Separates what the method guarantees (exchangeable data) from what a phrasing shift does to it, with every number replayable from `run.json`.
 **Affects.** `server/eval/src/beliefnav_eval/step3.py`, `EXPERIMENTS.md`.
+
+### D-0058: Step 3 report: need engine in simulation
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-11, closed 2026-10-11 (autonomous run, D-0041) |
+| Step | 3 |
+| Type | Step report |
+| Machine | Dev laptop (Fedora 44, 12 GB RAM, CPU only); no phone, no GPU |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S3.1 Synthetic need world | Done (`7814dae`, extended in `a62e6b4`): worst-case PJ building plus objects, opening hours, timetables, hidden outages; 12 intents in 4 classes plus named rooms, 8 templates each |
+| S3.2 Model backend | Done (`98675f4`): `NeedModel` (expand, P(Yes)), deterministic stub, CPU Hugging Face backend, prompt files v1 (D-0053) |
+| S3.3 Retrieval | Done (`c504330`, `9a8947c`): feature hashing and E5 embedders, top 40, mandatory recall of named places |
+| S3.4 Calibration and conformal | Done (`a62e6b4`): two-part logistic calibrator, need-class classifier, Mondrian PAC thresholds with pooled fallback, clarifying question, help-desk fallback, named rooms as lookups (D-0054) |
+| S3.5 Cost-aware sets | Done (`57ce423`): lambda family, thresholds on calibration split 1, lambda by mean DP cost plus clarification effort on split 2 (D-0055) |
+| S3.6 Availability | Done (`38727db`): hours, timetables, priors, decaying verification cache with a maximum-likelihood half-life |
+| S3.7 Visiting order | Done (`47a0ff8`, before S3.5 which needs it): exact DP with giving up and exclusive outcomes, greedy baselines, brute force (D-0055) |
+| S3.8 Verification | Done (`378579b`): confusion-matrix Bayes update, replanning, one-tap check, closed-loop replay (D-0056) |
+| S3.9 Certified loop | Done (`200814f`): Learn-then-Test over (lambda, set level, tau_v) with ordering on split 1 and fixed-sequence tests on split 2 (D-0056) |
+| S3.10 API | Done (`b19c047`): FastAPI `/v1/need`, `/v1/verify`, `/healthz`, 409 on map mismatch, OpenAPI in `schemas/api/v1/openapi.json`, contract tests |
+| S3.11 Evaluation | Done (`1f45b99`): E-03-01 to E-03-06 (D-0057) |
+
+**What was built.** Python packages `beliefnav_need` (`server/need`) and `beliefnav_api` (`server/api`); `beliefnav_sim.need_world` and `need_sessions`; evaluation drivers `beliefnav_eval.step3` and `step3_llm`; reports `server/eval/reports/step03.md` and `step03_llm.md` with three figures. Commits `80b5232` to the close commit.
+
+**Tests and results.**
+- Python: 501 tests pass (one more with the `llm` group and cached models); Kotlin: 370 pass; ruff, ktlint and the style check are clean.
+- The DP equals brute force on every case from 0 to 8 candidates, with independent and exclusive outcomes (196 random instances, plus 20 with non-metric costs). **Met.**
+- API contract tests pass: request and response bodies validate against the committed JSON Schemas; 409 on map mismatch; clarifying round trip; help-desk fallback; verification updates availability. **Met.**
+- E-03-01: with exchangeable data, mean coverage per class is in the NFR-COV-01 band in 11 of 12 class and alpha cells (alpha 0.1: basic 0.910, academic 0.914, comfort 0.921). Medical at alpha 0.1 over-covers (0.966; band top 0.95) because the first-aid availability prior puts many scores at one value. **Met except one cell, on the safe side.** Under a template shift coverage falls to 0.75 to 0.89 (sd up to 0.26).
+- E-03-02: median set size 3.0 at alpha 0.1 (NFR-COV-02 met); one need in four gets a clarifying question; 7% of sets are empty.
+- E-03-03: cost-aware sets walk 11.8 to 14.1% less (42.2 m to 36.5 m) at coverage 0.908 to 0.922 in all 5 splits; the DP is 1.8 to 3.0% shorter than the best greedy rule.
+- E-03-04: in 3 exchangeable splits, 60 to 78 of 120 settings certified and **all** held on fresh needs (max risk 0.145 against alpha_out 0.15). **Met.** Under the template shift, 16 of 58 held (max 0.194).
+- E-03-05: ECE 0.027 (s_tilde) and 0.013 (p).
+- E-03-06: Qwen2.5-0.5B-Instruct on CPU: AUROC 0.709 against 0.979 for the stub; E5-small recall at 40 83% against 94% for hashing; about 21 s per need, so NFR-LAT-02 needs the server GPU.
+
+**Problems met and how they were solved.**
+1. The single calibrator gave "take me to CR 504" `s_tilde` 0.07: separate models for name and meaning matches, and named rooms handled as lookups (D-0054).
+2. Named rooms got zero availability during a lecture: availability ignored for named destinations.
+3. The office printer was tagged as an office because its id ends in `R-OFFICE`: kind check.
+4. Choosing lambda by walking alone made 56% of sets too large: clarification effort added to the objective (D-0055).
+5. The DP took 72 ms for 12 places: subsets of one size processed as one array operation (9 ms).
+6. The CPU reached 95 C on one core during a smoke run: long runs go through a guard that pauses at 90 C and resumes at 75 C (307 short pauses in the 39-minute evaluation, peak 93 C).
+7. The first E-03-06 run lost its results when hashing an incomplete cache snapshot: hashing moved to the start and done on the cached file.
+8. A pipe hid a ruff failure once: a style fix commit (`9a8947c`); checks now chain without pipes.
+
+**System state.** RAM never below 5.5 GB free; disk 278 GB free. Installed in Step 3: FastAPI 0.143.0 with Starlette, python-multipart, HTTPX (a few MB); the optional `llm` group with PyTorch 2.14.1 CPU (707 MB) and transformers 5.19.0 (`server/.venv` now 1.1 GB); models Qwen2.5-0.5B-Instruct and multilingual-e5-small in `~/.cache/huggingface` (1.4 GB). Raw outputs in `~/bn-data/experiments/E-03-0x`. The laptop ran on the charger from about 12:20.
+
+**Decisions taken during the step.** D-0053 to D-0057.
+
+**Review and analysis.**
+- *What NeedQA needs for stable calibration:* at least 300 satisfiable calibration needs per Mondrian class after the split (classes below use the pooled threshold, which under- or over-covers single classes), so about 750 per class with a 40/20/40 split, and, more important than counts, many writers and phrasings: with 8 templates per intent the coverage under a template shift varied with sd up to 0.26 and certification failed. Splits must be by writer and template, and coverage must be reported under that split.
+- *Which prompt template goes to the server:* `score-v1` and `expand-v1` as the starting point. The 0.5B model's expansions are generic ("library", "cafeteria"), so Step 5 measures the template with the server model, and any change makes a new version and a new calibration.
+- *Clarification:* a question for one need in four is a lot for a person in a corridor. Many sets are large because several equivalent places satisfy the need (15 labs, 30 classrooms), where a question saves little walking. Asking only when the expected walking saved exceeds the effort is a candidate policy for Step 13's ablations.
+- *Atoms in scores* (availability priors shared by a class of objects) make coverage jump past the band; report it rather than randomise sets.
+
+**Open questions for the team.** NeedQA size (D-0059); ten to twenty real need phrasings from the team to sanity-check the prompts; the earlier PJ block facts (D-0042), capstone review dates and the GPU server (D-0026).
+
+### D-0059: NeedQA needs phrasing diversity and per-class counts; clarification policy ablation
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (review) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041); the NeedQA size is for the team to confirm |
+
+**Context.** E-03-01 and E-03-04 show that conformal coverage and Learn-then-Test certification hold with exchangeable needs and fail under a phrasing shift, and that a class needs about 300 calibration needs for its own threshold. S13.2 plans 800 to 1,200 needs, which gives about 120 calibration needs per class.
+**Change.**
+- S13.2: NeedQA is split by writer and template; it targets at least 300 calibration needs per Mondrian class, or the team accepts pooled thresholds for the smaller classes. Coverage is reported under the writer split.
+- S5.4: the server model is calibrated afresh with the `score-v1` and `expand-v1` templates before any result is reported.
+- S13.4: add the clarification-policy ablation (ask above `K_max` against ask only when the expected walking saved exceeds `clarify_cost_m`).
+**Open for the team.** Whether to grow NeedQA to about 3,000 needs (more writers, shorter cards) or keep 800 to 1,200 and pool thresholds.
+

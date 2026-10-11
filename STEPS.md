@@ -74,7 +74,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 0 | Done | 2026-10-11 | 2026-10-11 | D-0030 |
 | 1 | Done | 2026-10-11 | 2026-10-11 | D-0043 |
 | 2 | Done | 2026-10-11 | 2026-10-11 | D-0051 |
-| 3 | In progress | 2026-10-11 | | |
+| 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
 | 4 | Not started | | | |
 | 5 | Not started | | | |
 | 6 | Not started | | | |
@@ -265,9 +265,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - Small CPU models score poorly. That is acceptable here: this step checks the machinery, not the final quality. The model choice is made on the server in Step 5.
 
 **Review and adapt.** *(filled at step close)*
-- What does NeedQA need to contain for calibration to be stable (counts per class)?
-- Which prompt template version goes to the server?
-- Result: *pending*
+- What does NeedQA need to contain for calibration to be stable (counts per class)? At least 300 satisfiable calibration needs per class after the split, and above all many writers and phrasings: with 8 templates per intent, coverage under a phrasing shift varied with sd up to 0.26 and certification failed (E-03-01, E-03-04).
+- Which prompt template version goes to the server? `score-v1` and `expand-v1` as the starting point, calibrated afresh with the server model in Step 5.
+- Result: coverage in band for 11 of 12 cells with exchangeable needs (medical over-covers at alpha 0.1), the DP equals brute force, certified settings held on fresh needs, API contract tests pass; cost-aware sets walk 12 to 14% less. Report D-0058; plan change D-0059 (S5.4, S13.2, S13.4).
 
 ---
 
@@ -338,7 +338,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S5.1 Machine facts.** Record the confirmed machine (OS, GPU, RAM, disk, access, owner rules) in `CLAUDE.md` and `DECISIONS.md`; compare against `SERVER_REQUIREMENTS.md`.
 - **S5.2 Setup skill.** Write `.claude/skills/setup-server/` for this machine (native Ubuntu or WSL2 variant) and run it: driver check, uv, Python 3.12, PyTorch wheels for the GPU, `$BELIEFNAV_DATA` folders, model cache.
 - **S5.3 Vision stack (P0.2).** pycolmap 4.x, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR; run the feasibility checks on the GPU.
-- **S5.4 Vision-language model (P0.3).** Choose and pin a 4-bit Qwen-VL-class 7 to 8B checkpoint; serve it with vLLM capped by `--gpu-memory-utilization`; check log-probs, an image question, the 40-prompt scoring latency and peak VRAM; run the D-0016 check against a same-size text model; plug it into the Step 3 backend interface.
+- **S5.4 Vision-language model (P0.3).** Choose and pin a 4-bit Qwen-VL-class 7 to 8B checkpoint; serve it with vLLM capped by `--gpu-memory-utilization`; check log-probs, an image question, the 40-prompt scoring latency and peak VRAM; run the D-0016 check against a same-size text model; plug it into the Step 3 backend interface and calibrate it afresh with the `score-v1` and `expand-v1` templates (D-0059).
 - **S5.5 API online.** FastAPI with TLS bound to the tailnet address, `/healthz`, `/v1/need` and `/v1/verify` on the real model, systemd user services.
 - **S5.6 Network (P0.4).** Tailscale on server, laptops and phone; the phone reaches `/healthz`; T5 connectivity map from the BMSCE block (direct path, p50 at most 80 ms); laptop to server upload rate.
 - **S5.7 Health check.** `.claude/skills/server-health/` (read-only): GPU, disk, services, versions, tailnet path, certificates. `tools/sysmon.sh` on the server.
@@ -618,9 +618,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Sub-tasks.**
 - **S13.1 Ground truth.** Total-station survey of control points and AprilTags; dense capture; reference reconstruction; query ground truth with its error distribution.
-- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha.
+- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. Split by writer and template; target at least 300 calibration needs per Mondrian class, or accept pooled thresholds for the smaller classes (team decision, D-0059); report coverage under the writer split.
 - **S13.3 BMSCE-MF packaging (P8.2).** Face and screen blurring, splits, loaders, datasheet.
-- **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness.
+- **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness, including the clarification policy (ask above `K_max` against ask only when the expected walking saved exceeds the effort, D-0059).
 - **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests.
 - **S13.6 System costs.** Latency breakdown, bandwidth, battery, GPU load with 1, 4 and 8 clients, failure taxonomy.
 
