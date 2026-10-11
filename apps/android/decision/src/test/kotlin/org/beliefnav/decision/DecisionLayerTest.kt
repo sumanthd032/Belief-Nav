@@ -1,0 +1,194 @@
+package org.beliefnav.decision
+
+import org.beliefnav.belief.BeliefEngine
+import org.beliefnav.contracts.api.EmptyReason
+import org.beliefnav.contracts.api.LocalizeHypothesis
+import org.beliefnav.contracts.api.LocalizeLatency
+import org.beliefnav.contracts.api.LocalizeResponse
+import org.beliefnav.contracts.api.Priority
+import org.beliefnav.contracts.eventlog.ArPose
+import org.beliefnav.contracts.eventlog.DecisionAction
+import org.beliefnav.contracts.eventlog.GuidanceState
+import org.beliefnav.contracts.eventlog.LocalizeResult
+import org.beliefnav.contracts.eventlog.LocalizeSent
+import org.beliefnav.contracts.eventlog.SessionMode
+import org.beliefnav.contracts.eventlog.SessionStart
+import org.beliefnav.contracts.eventlog.TrackingState
+import org.beliefnav.frames.Pose4
+import org.beliefnav.frames.Se3
+import org.beliefnav.frames.Vec3
+import org.beliefnav.frames.cvFromGl
+import org.beliefnav.frames.rotX
+import org.beliefnav.frames.rotY
+import org.beliefnav.frames.rotZ
+import org.beliefnav.map.BundleLoader
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.io.File
+import kotlin.math.PI
+import kotlin.math.abs
+
+class DecisionLayerTest {
+    private val map = BundleLoader.load(File(System.getProperty("beliefnav.fixtures"), "buildings/pj_sim_worst"))
+
+    /** Drives a belief engine with scripted poses and fixes on the PJ building, floor 5. */
+    private inner class Script(
+        prompts: Boolean = true,
+    ) {
+        val truth = Pose4(3.0, 18.0, 0.0, PI / 2)
+        val engine = BeliefEngine(map)
+        val decision = DecisionLayer(engine, prompts = prompts)
+        var t = 1_000_000_000_000L
+        var x = 12.0
+        var heading = -PI / 2
+        private var req = 0
+
+        init {
+            feed(SessionStart(t, "1.1.0", "test", SessionMode.SIMULATION, "test", "0", map.mapVersion))
+        }
+
+        fun feed(e: org.beliefnav.contracts.eventlog.Event) {
+            engine.onEvent(e)
+            decision.onEvent(e)
+        }
+
+        fun camMap(): Se3 = Se3(rotY(heading) * rotX(-0.17) * rotZ(PI / 2), Vec3(x, 19.4, 0.0))
+
+        fun camAr(): Se3 = truth.toSe3().inverse() * camMap()
+
+        fun step() {
+            t += 200_000_000L
+            feed(ArPose(t, camAr().toRowMajor().toList(), TrackingState.TRACKING))
+        }
+
+        fun hyp(
+            dyFloors: Int,
+            p: Double,
+        ): LocalizeHypothesis {
+            val cam = camMap()
+            val shifted = Se3(cam.rotation, cam.translation + Vec3(0.0, dyFloors * 3.6, 0.0))
+            val cov = DoubleArray(36).also { c -> for (i in 0..2) c[i * 7] = 0.01 }.also { c -> for (i in 3..5) c[i * 7] = 4e-4 }
+            val floor = 5 + dyFloors
+            return LocalizeHypothesis(
+                cvFromGl(shifted).toRowMajor().toList(),
+                cov.toList(),
+                floor,
+                map.nearestPlace(shifted.translation, floor)!!.id,
+                150,
+                0.5,
+                0.8,
+                0.0,
+                1.5,
+                p,
+            )
+        }
+
+        fun fix(
+            vararg hyps: LocalizeHypothesis,
+            status: Int = 200,
+        ) {
+            val id = "r${req++}"
+            feed(LocalizeSent(t, id, Priority.NORMAL, t, camAr().toRowMajor().toList()))
+            t += 300_000_000L
+            val sorted = hyps.sortedByDescending { it.pCorrect }
+            val response =
+                if (status == 200) {
+                    LocalizeResponse(
+                        id,
+                        map.mapVersion,
+                        LocalizeLatency(1.0, 1.0, 1.0, 3.0),
+                        sorted,
+                        if (sorted.isEmpty()) EmptyReason.LOW_TEXTURE else null,
+                    )
+                } else {
+                    null
+                }
+            feed(LocalizeResult(t, id, status, 300.0, response))
+        }
+
+        fun commitOnFloor5() {
+            step()
+            repeat(25) {
+                fix(hyp(0, 0.75))
+                step()
+            }
+        }
+    }
+
+    @Test
+    fun `an empty belief asks the user to look around`() {
+        val s = Script()
+        s.step()
+        val d = s.decision.decide(s.t)
+        assertEquals(DecisionAction.INITIALIZE, d.action)
+        assertEquals(GuidanceState.LOCATING, d.state)
+    }
+
+    @Test
+    fun `an ambiguous belief gets a camera prompt`() {
+        val s = Script()
+        s.decision.destination = "F5-D-CR508"
+        s.step()
+        s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+        val d = s.decision.decide(s.t)
+        assertEquals(DecisionAction.DISAMBIGUATE, d.action)
+        assertEquals(GuidanceState.PROMPTING, d.state)
+        assertEquals(-45.0, d.prompt!!.yawOffsetDeg, 1e-9)
+        // The cooldown stops an immediate second prompt.
+        assertTrue(s.decision.decide(s.t + 1).action != DecisionAction.DISAMBIGUATE)
+    }
+
+    @Test
+    fun `without prompts, a shared route start becomes robust guidance`() {
+        val s = Script(prompts = false)
+        s.decision.destination = "F4-D-CR403"
+        s.step()
+        s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+        val d = s.decision.decide(s.t)
+        assertEquals(DecisionAction.ROBUST_GUIDE, d.action)
+        val prefix = d.prefix!!
+        assertTrue(prefix.lengthM >= 4.0, "prefix $prefix")
+        assertEquals(180.0, abs(prefix.steps.first().turnDeg), 1e-6)
+    }
+
+    @Test
+    fun `committed guidance, then verify and arrive`() {
+        val s = Script()
+        s.decision.destination = "F5-D-CR510"
+        s.commitOnFloor5()
+        val guide = s.decision.decide(s.t)
+        assertEquals(DecisionAction.GUIDE, guide.action)
+        assertEquals(5, guide.committedFloor)
+        assertTrue(guide.routeLengthM!! > 15.0)
+        // Walk to x = 26, within 6 m of the door of CR 510 at x = 30.
+        while (s.x < 26.0) {
+            s.x += 0.25
+            s.step()
+            if (s.x.toInt() % 2 == 0) s.fix(s.hyp(0, 0.75))
+        }
+        assertEquals(DecisionAction.VERIFY, s.decision.decide(s.t).action)
+        while (s.x < 29.5) {
+            s.x += 0.25
+            s.step()
+            s.fix(s.hyp(0, 0.75))
+        }
+        val last = s.decision.decide(s.t)
+        assertEquals(DecisionAction.ARRIVED, last.action)
+        assertEquals(GuidanceState.ARRIVED, last.state)
+    }
+
+    @Test
+    fun `failed requests mean degraded, and decisions keep their rate`() {
+        val s = Script()
+        s.step()
+        repeat(3) { s.fix(status = 504) }
+        assertEquals(GuidanceState.DEGRADED, s.decision.decide(s.t).state)
+        val first = s.decision.maybeTick(s.t)
+        assertNotNull(first)
+        assertNull(s.decision.maybeTick(s.t + 100_000_000L))
+        assertNotNull(s.decision.maybeTick(s.t + 500_000_000L))
+    }
+}

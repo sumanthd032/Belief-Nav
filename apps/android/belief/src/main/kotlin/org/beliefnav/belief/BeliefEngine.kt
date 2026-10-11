@@ -85,7 +85,7 @@ class BeliefEngine(
     private var tracking = TrackingState.TRACKING
     private var pendingLift: MotionEvent? = null
     private var floorsBeforeLift: Map<Int, Double> = emptyMap()
-    private var lastMapCheckNs = Long.MIN_VALUE
+    private var lastMapCheckNs: Long? = null
     var lastSupportNs: Long? = null
         private set
     var nowNs: Long = 0
@@ -123,7 +123,7 @@ class BeliefEngine(
         tracking = TrackingState.TRACKING
         pendingLift = null
         lastSupportNs = null
-        lastMapCheckNs = Long.MIN_VALUE
+        lastMapCheckNs = null
     }
 
     // Views and weights
@@ -305,7 +305,8 @@ class BeliefEngine(
             reinitAfterLift(it, e.tNs)
         }
         refreshViews()
-        if (comps.isNotEmpty() && e.tNs - lastMapCheckNs >= secondsToNs(cfg.motion.mapCheckPeriodS)) {
+        val mapDue = lastMapCheckNs.let { it == null || e.tNs - it >= secondsToNs(cfg.motion.mapCheckPeriodS) }
+        if (comps.isNotEmpty() && mapDue) {
             lastMapCheckNs = e.tNs
             mapMatch()
         }

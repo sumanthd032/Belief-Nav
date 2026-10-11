@@ -205,6 +205,10 @@ data class DecisionConfig(
     @SerialName("min_ig_per_s") val minIgPerS: Double = 0.05,
     /** Arrival: within this distance of the destination while committed. */
     @SerialName("arrival_distance_m") val arrivalDistanceM: Double = 2.0,
+    /** No new prompt until the last one has had time to be followed. */
+    @SerialName("prompt_cooldown_s") val promptCooldownS: Double = 4.0,
+    /** Consecutive failed requests that mean the server is unreachable. */
+    @SerialName("degraded_after_failures") val degradedAfterFailures: Int = 3,
 )
 
 /** Rate-limited AR alignment for drawing (docs/07 §2.5). */

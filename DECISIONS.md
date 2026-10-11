@@ -116,6 +116,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0045 | Session simulator: error models and assumptions | Decision | Minor | 2 | Accepted |
 | D-0046 | Module `core-map`, view heading and the filter's anchor convention | Decision | Minor | 2 | Accepted |
 | D-0047 | Aliasing-aware clutter in the belief weight update | Decision | Major | 2 | Accepted |
+| D-0048 | Routing, prompt and decision-layer details | Decision | Minor | 2 | Accepted |
 
 ---
 
@@ -977,6 +978,26 @@ Ground truth (true `T_{M<-A}`, floor, place) is written once per second; the eng
 **Reasons.** It is the Bayesian answer for structured confusers and needs only two interpretable parameters, both to be fitted in the field. In the scripted tests a lone confuser leaves the true floor above 0.5, while repeated correct fixes still reach a commit.
 **Consequences.** The per-fix odds between floors are bounded by the evidence in the fix, so commitment needs several agreeing cues; simulation (S2.8) measures what that costs in time to commit.
 **Affects.** `docs/07 §3.3`, `apps/android/belief/BeliefEngine.kt`, configs.
+
+### D-0048: Routing, prompt and decision-layer details
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 2 (S2.4 to S2.6) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** `docs/07 §4`, §7 and §8 leave several details open that the code had to fix.
+**Decision.**
+- Routing: turn cost tau interpolates linearly between 0 (straight), 1 (90 degrees) and 1.5 (U-turn); the weights are 3 m per unit turn and 10 m per floor change; reliability weight 0 (off, an ablation). Transitions into or out of a vertical edge (stairs shaft, lift) carry no turn cost. The A* heuristic is the 3D distance plus one floor-change weight when floors differ, which is admissible because every edge is at least as long as its straight line.
+- Common prefix: the camera is projected onto the first route edge; bends under 20 degrees join one straight step; the prefix stops at the first vertical segment. A step whose turn matches but whose distance does not still enters the prefix with the shortest distance ("walk at least this far").
+- Prompts: view similarity compares the canonical *text* legible in each view, not anchor ids, so identical signs on two floors (EXIT, LAB 1 in the worst case) do not separate them; kappa beta 5 and gamma 1 until fitted. The prompt label names the kind of text in view under the heaviest hypothesis ("the room number", "the name sign", "the sign"). Wheelchair users turn at 30 degrees per second instead of 60. The information-seeking prefix samples predicted views every 2 m along each candidate prefix and picks the most bits per metre.
+- Decision layer: a prompt must be worth at least 0.05 bits per second (theta_IG) and is not repeated within 4 s; with no prompt and no usable prefix, the action is INITIALIZE in state AMBIGUOUS ("look around slowly"). For a named destination, VERIFY starts within 6 m and ARRIVED within 2 m on the same floor; three failed requests in a row put the state in DEGRADED. The render smoother runs inside the decision layer at its 2 Hz rate to flag REALIGNING; the app runs it again at frame rate.
+**Reasons.** Each choice is the simplest that matches the spec's intent and can be checked in a unit test (A* against brute force on 60 random graphs, the plate-facing prompt, the shared walk to the staircase).
+**Consequences.** All the values are config fields and enter every experiment's `run.json`.
+**Affects.** `apps/android/routing/`, `apps/android/active/`, `apps/android/decision/`, configs.
 
 ---
 

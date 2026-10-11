@@ -243,6 +243,10 @@ class DecisionConfig(Config):
     min_ig_per_s: float = 0.05
     # Arrival: within this distance of the destination while committed.
     arrival_distance_m: float = 2.0
+    # No new prompt until the last one has had time to be followed.
+    prompt_cooldown_s: float = 4.0
+    # Consecutive failed requests that mean the server is unreachable.
+    degraded_after_failures: int = 3
 
 
 class RenderConfig(Config):
