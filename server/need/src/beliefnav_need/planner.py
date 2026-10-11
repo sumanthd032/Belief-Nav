@@ -75,7 +75,11 @@ def plan_dp(
     fail: ArrayLike,
     exclusive: bool = False,
 ) -> Plan:
-    """Exact minimum of the expected cost, O(n^2 2^n)."""
+    """Exact minimum of the expected cost, O(n^2 2^n).
+
+    Subsets are processed level by level (by size, largest first), each level
+    as one array operation over all its subsets.
+    """
     pv = np.asarray(p, dtype=np.float64)
     d0v = np.asarray(d0, dtype=np.float64)
     dm = np.asarray(d, dtype=np.float64)
@@ -83,27 +87,34 @@ def plan_dp(
     n = len(pv)
     if n == 0:
         return Plan((), float(fail0))
-    full = (1 << n) - 1
-    j = np.empty((1 << n, n))
-    choice = np.full((1 << n, n), -1, dtype=np.int64)
+    size = 1 << n
     bits = np.arange(n)
-    mask_p = np.zeros(1 << n)
-    for mask in range(1, 1 << n):
-        low = mask & -mask
-        mask_p[mask] = mask_p[mask ^ low] + pv[low.bit_length() - 1]
-    j[full] = fv
-    for mask in range(full - 1, -1, -1):
-        cand = bits[(mask >> bits) & 1 == 0]
-        q = np.array([_fail_prob(pv, mask_p[mask], c, exclusive) for c in cand])
-        nxt = q * j[mask | (1 << cand), cand]
-        vals = dm[:, cand] + nxt[None, :]
-        best = np.argmin(vals, axis=1)
-        go = vals[np.arange(n), best]
-        stop = fv <= go
-        j[mask] = np.where(stop, fv, go)
-        choice[mask] = np.where(stop, -1, cand[best])
-    q0 = np.array([_fail_prob(pv, 0.0, c, exclusive) for c in range(n)])
-    start_vals = d0v + q0 * j[1 << bits, bits]
+    masks = np.arange(size)
+    member = (masks[:, None] >> bits[None, :]) & 1 == 1
+    mask_p = member @ pv
+    level = member.sum(axis=1)
+    if exclusive:
+        remaining = 1.0 - mask_p
+        safe = np.where(remaining > TINY, remaining, 1.0)
+        q = 1.0 - np.minimum(1.0, pv[None, :] / safe[:, None])
+        q[remaining <= TINY] = 1.0
+    else:
+        q = np.broadcast_to(1.0 - pv, (size, n))
+    j = np.empty((size, n))
+    choice = np.full((size, n), -1, dtype=np.int64)
+    j[size - 1] = fv
+    for k in range(n - 1, -1, -1):
+        ms = masks[level == k]
+        nxt_mask = ms[:, None] | (1 << bits)[None, :]
+        nxt = q[ms] * j[nxt_mask, bits[None, :]]
+        nxt[member[ms]] = np.inf
+        vals = dm[None, :, :] + nxt[:, None, :]
+        best = np.argmin(vals, axis=2)
+        go = np.take_along_axis(vals, best[:, :, None], axis=2)[:, :, 0]
+        stop = fv[None, :] <= go
+        j[ms] = np.where(stop, fv[None, :], go)
+        choice[ms] = np.where(stop, -1, best)
+    start_vals = d0v + q[0] * j[1 << bits, bits]
     c0 = int(np.argmin(start_vals))
     if fail0 <= start_vals[c0]:
         return Plan((), float(fail0))

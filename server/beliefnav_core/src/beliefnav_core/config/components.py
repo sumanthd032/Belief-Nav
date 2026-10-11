@@ -326,6 +326,9 @@ class NeedConfig(Config):
     # Verifier accept threshold tau_v on calibrated p_yes (§6.4).
     verifier_accept: float = 0.5
     clarify_max_options: int = 4
+    # The effort of answering one clarifying question, in metres of walking;
+    # counted when lambda is selected (§5.3b).
+    clarify_cost_m: float = 10.0
 
 
 # Mirrored in Kotlin (core-contracts).

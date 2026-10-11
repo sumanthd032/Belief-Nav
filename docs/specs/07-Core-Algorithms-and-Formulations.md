@@ -235,7 +235,7 @@ s_λ(q, c) = s̃(q, c) − λ · d̄(start, c) / d_ref          λ ∈ Λ (small
 
 1. Split the calibration data into `D_cal1` and `D_cal2`.
 2. For each λ, compute the any-of conformal threshold `t̂_λ` on `D_cal1` (§5.3). The coverage guarantee holds for each fixed λ.
-3. Choose `λ*` by minimizing the **mean DP expected walking cost** (§6.2) of the induced sets on `D_cal2`. Selecting on a disjoint split keeps validity. Alternatively, run Learn-then-Test over (λ, t) with family-wise error control.
+3. Choose `λ*` by minimizing the **mean DP expected walking cost** (§6.2) of the induced sets on `D_cal2`, adding the effort of one clarifying question (`clarify_cost_m`, in metres of walking) for sets larger than `K_max`. Selecting on a disjoint split keeps validity. Alternatively, run Learn-then-Test over (λ, t) with family-wise error control.
 4. Report, at equal coverage, the walking cost and set size against size-minimal conformal sets.
 
 **Nearest prior work (cite):** Compact Conformal Subgraphs (2026) makes sets compact in graph structure. Conformal decision theory (ICRA 2024) and decision-theoretic conformal prediction (2025) make sets decision-optimal. Pandora's Regret (2026) scores predictions by the cost of sequential search. **None uses the expected sequential walking cost from an uncertain start as the efficiency criterion of an any-of set.** Safe claim: "conformal *search* sets whose efficiency is the expected walking cost to satisfaction".
@@ -259,16 +259,18 @@ Given candidates `c_1..c_n ∈ C(q)` with probabilities `p_i`, a start distribut
 E[cost(π)] = Σ_{k=1}^{n} ( Π_{m<k} (1 − p_{π_m}) ) · d(π_{k−1}, π_k)  +  ( Π_{m≤n} (1 − p_{π_m}) ) · C_fail
 ```
 
-`π_0` is the start and `C_fail` is the cost of the fallback: walking to the help desk plus a penalty. The first leg uses the belief-averaged cost `d̄(start, c) = Σ_j w_j d(ρ_j, c)`.
+`π_0` is the start and `C_fail(l)` is the cost of the fallback from the last place l: walking to the help desk plus a penalty. The searcher may give up before the set is exhausted, so an order can be a subset of the set. The first leg uses the belief-averaged cost `d̄(start, c) = Σ_j w_j d(ρ_j, c)`. The need service computes `d` as shortest paths on the nav graph with the router's edge and floor-change weights but without turn costs; turn-aware routing stays on the phone.
 
 ### 6.2 Exact dynamic program
 The probability of reaching a state depends only on the *set* already visited, not its order, so the following DP is exact:
 
 ```
-J(S, l) = min_{c ∉ S} [ d(l, c) + (1 − p_c) · J(S ∪ {c}, c) ]          J(V, l) = C_fail
+J(S, l) = min( C_fail(l),  min_{c ∉ S} [ d(l, c) + q(S, c) · J(S ∪ {c}, c) ] )          J(V, l) = C_fail(l)
+q(S, c) = 1 − p_c                              (independent outcomes)
+q(S, c) = 1 − p_c / (1 − Σ_{m ∈ S} p_m)          (exclusive outcomes: one named room is meant)
 ```
 
-- Complexity is O(n² 2ⁿ), which is instant for n ≤ 12 (larger sets have already been reduced by clarification).
+- Complexity is O(n² 2ⁿ): about 9 ms for n = 12 on the laptop CPU with the subsets of one size processed as one array operation. Sets are cut to the 12 most probable members (larger sets have normally been reduced by clarification).
 - Greedy rules (nearest-first, highest-p first, best p/d ratio) are optimal only on special topologies. They are the baselines in docs/09 §5.
 
 ### 6.3 Closed-loop verification and replanning

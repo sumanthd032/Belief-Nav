@@ -204,7 +204,8 @@
       "replan_threshold": 0.2,
       "verify_radius_m": 6.0,
       "verifier_accept": 0.5,
-      "clarify_max_options": 4
+      "clarify_max_options": 4,
+      "clarify_cost_m": 10.0
     }
   },
   "hashes": {
@@ -215,6 +216,6 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "0743da6af5cc60700d676f178d9470d4f3960ded34d93b5e0439071778244287"
+    "need": "b8cccf271af9796ebd07c13b866b579f0eca5bd0dada900bb561d18e50ad0202"
   }
 }

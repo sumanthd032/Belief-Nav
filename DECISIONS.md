@@ -123,6 +123,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0052 | Step 11 gains misread-robust text and sparse-sign prompt tests | Plan change | Minor | 2 | Accepted |
 | D-0053 | Need scores judge the kind of place; time enters through availability | Decision | Minor | 3 | Accepted |
 | D-0054 | Need calibration, named places and clarification | Decision | Minor | 3 | Accepted |
+| D-0055 | Need search costs, giving up, and lambda selection | Decision | Minor | 3 | Accepted |
 
 ---
 
@@ -1269,4 +1270,24 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Correct probabilities for names (ECE stays under 0.05 on held-out pairs) and a behaviour that matches how people ask for rooms.
 **Consequences.** docs/07 §5.2 and §5.3 and docs/06 §2.5 updated in the same commit. Coverage under a template shift is weaker than under exchangeable splits; S3.11 reports both.
 **Affects.** `server/need/`, docs/06, docs/07.
+
+### D-0055: Need search costs, giving up, and lambda selection
+| Field | Value |
+|---|---|
+| Date | 2026-10-11 |
+| Step | 3 (S3.5, S3.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (autonomous run, D-0041) |
+
+**Context.** The DP of docs/07 §6.2 forced a visit to every member before the fallback and used one constant `C_fail`; the server needs walking costs; and choosing lambda by expected walking alone favoured large sets (lambda 0.75 made 56% of sets too large to plan without a question).
+**Decision.**
+- The searcher may give up at any point: `J(S, l) = min(C_fail(l), ...)`, with `C_fail(l)` = walking from l to the help desk plus `fallback_penalty_m` (60 m). Named-room needs use exclusive outcomes.
+- Server costs are shortest paths on the nav graph (scipy Dijkstra, all pairs, per map version and step-free flag) with the router's edge length and floor-change weight, without turn costs.
+- Lambda is chosen on `D_cal2` by the mean DP expected cost plus `clarify_cost_m` (10 m) for sets above `K_max`. On a first simulated check this picked lambda 0.5 (42.5 m against 46.4 m at lambda 0) with coverage unchanged.
+- The DP processes all subsets of one size as one array operation (12 candidates in about 9 ms).
+**Reasons.** Giving up is what a person does when the rest of the set is far and unlikely; costs match the phone's routes up to turns; the clarification term reflects that a question is effort too.
+**Consequences.** docs/07 §5.3b, §6.1 and §6.2 updated in the same commit.
+**Affects.** `server/need/src/beliefnav_need/{distances,planner,search}.py`, `NeedConfig`.
 
