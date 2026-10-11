@@ -53,6 +53,7 @@ class BeliefEngineTest {
         val engine = BeliefEngine(map)
         var t = 1_000_000_000_000L
         var x = 3.0
+        var y = 18.0
         var z = 0.0
         var heading = -PI / 2
         private var req = 0
@@ -63,7 +64,7 @@ class BeliefEngineTest {
 
         fun camMap(): Se3 {
             val r = rotY(heading) * rotX(-0.17) * rotZ(PI / 2)
-            return Se3(r, Vec3(x, 18.0 + 1.4, z))
+            return Se3(r, Vec3(x, y + 1.4, z))
         }
 
         fun camAr(): Se3 = truth.toSe3().inverse() * camMap()
@@ -260,6 +261,30 @@ class BeliefEngineTest {
         val up = rideLift(3.5)
         assertTrue(up.floorP(6) > 0.5 && up.floorP(6) > up.floorP(5))
         assertTrue(up.floorP(4) < 0.05)
+    }
+
+    @Test
+    fun `a ride ARCore tracks through starts from the floor it began on`() {
+        val s = Script()
+        s.step()
+        // An early tracking loss while the belief favours floor 6.
+        s.fix(s.hyp(1, 0.9))
+        s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
+        s.t += 1_000_000_000L
+        s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
+        // Fixes then settle floor 5.
+        repeat(8) {
+            repeat(5) { s.step(0.24) }
+            s.fix(s.hyp(0, 0.9))
+        }
+        assertTrue(s.floorP(5) > 0.9, "before the ride P(floor 5) = ${s.floorP(5)}")
+        // A lift ride one floor down with no tracking loss.
+        val start = s.t
+        s.y -= floorH
+        s.step(dt = 10.0)
+        s.engine.onEvent(MotionEvent(s.t, MotionKind.LIFT, start, s.t, -floorH))
+        s.step()
+        assertTrue(s.floorP(4) > 0.5 && s.floorP(4) > s.floorP(5), "after the ride P(4) = ${s.floorP(4)}, P(5) = ${s.floorP(5)}")
     }
 
     @Test

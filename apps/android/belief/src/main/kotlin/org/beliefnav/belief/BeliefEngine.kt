@@ -88,6 +88,7 @@ class BeliefEngine(
     private var tracking = TrackingState.TRACKING
     private var pendingLift: MotionEvent? = null
     private var floorsBeforeLift: Map<Int, Double> = emptyMap()
+    private var floorsBeforeLiftNs: Long? = null
     private var lastMapCheckNs: Long? = null
     var lastSupportNs: Long? = null
         private set
@@ -133,6 +134,8 @@ class BeliefEngine(
         pending.clear()
         tracking = TrackingState.TRACKING
         pendingLift = null
+        floorsBeforeLift = emptyMap()
+        floorsBeforeLiftNs = null
         lastSupportNs = null
         lastMapCheckNs = null
     }
@@ -423,7 +426,10 @@ class BeliefEngine(
 
     private fun onTracking(e: TrackingChange) {
         if (e.state != TrackingState.TRACKING) {
-            if (tracking == TrackingState.TRACKING) floorsBeforeLift = floorPosterior()
+            if (tracking == TrackingState.TRACKING) {
+                floorsBeforeLift = floorPosterior()
+                floorsBeforeLiftNs = e.tNs
+            }
             tracking = e.state
             lastPose = null
             return
@@ -479,7 +485,9 @@ class BeliefEngine(
     ) {
         val pose = lastPose ?: return
         val anc = anchor ?: return
-        val before = floorsBeforeLift.ifEmpty { comps.mapNotNull { it.view?.floor }.associateWith { 1.0 } }
+        val before = floorsAtRideStart(e).ifEmpty { comps.mapNotNull { it.view?.floor }.associateWith { 1.0 } }
+        floorsBeforeLift = emptyMap()
+        floorsBeforeLiftNs = null
         val sd = cfg.motion.liftDySdM
         val pA = anc.toAnchor(pose.translation)
         val viewA = viewHeading(pose.rotation)
@@ -505,6 +513,26 @@ class BeliefEngine(
             spawn(Gauss4(doubleArrayOf(t.x, t.y, t.z, yaw), cov), ln(max(prior, MIN_PRIOR)), tNs, HypothesisSource.LIFT_REINIT)
         }
         tidy()
+    }
+
+    /**
+     * The floor posterior just before the ride [e]: the snapshot taken when
+     * tracking was lost, if no tracked pose came between it and the start of
+     * the ride; otherwise (a ride ARCore tracked through, after an older
+     * tracking loss) the components seen from the last pose before the ride.
+     */
+    private fun floorsAtRideStart(e: MotionEvent): Map<Int, Double> {
+        val lastBefore = poses.lastOrNull { it.first <= e.startTNs }
+        val snapNs = floorsBeforeLiftNs
+        if (snapNs != null && (lastBefore == null || snapNs >= lastBefore.first)) return floorsBeforeLift
+        val pose = lastBefore?.second ?: return emptyMap()
+        val w = weights()
+        val out = HashMap<Int, Double>()
+        comps.forEachIndexed { i, c ->
+            val f = cameraView(c, pose).floor
+            out[f] = (out[f] ?: 0.0) + w[i]
+        }
+        return out
     }
 
     /** Heading from a lift door toward the corridor it opens onto. */
