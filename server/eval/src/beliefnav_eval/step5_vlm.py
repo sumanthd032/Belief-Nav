@@ -88,7 +88,7 @@ CHECKPOINTS = (
     Checkpoint(
         key="text-fp8",
         repo="Qwen/Qwen3-8B-FP8",
-        revision="",
+        revision="220b46e3b2180893580a4454f21f22d3ebb187d3",
         vision=False,
     ),
 )
