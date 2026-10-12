@@ -26,7 +26,7 @@ This skill only reads. It never starts, stops or restarts a service, changes a f
 | api, vllm | The API or the model does not answer | Service logs as above; vLLM needs about 2 minutes to start, the API a few seconds with the fitted cache |
 | cert, cert-key | The certificate does not match the app pin, expires within 60 days, or its key is readable by others | A new certificate means a new app build (D-0088): ask the team |
 | vllm-bind | vLLM listens beyond 127.0.0.1 | Check the `--host` flag in `server/deploy/systemd/beliefnav-vllm.service` |
-| inbound | A Hyper-V inbound rule for 8443 exists | Allowed only after S5.9 (per-device API keys) and the network decision (D-0081) |
+| inbound | A Hyper-V inbound rule for 8443 exists, so the API is reachable from outside | Expected only once D-0081 settles the network path; the per-device keys (S5.9) are already enforced, which the api-auth check confirms. Otherwise ask the team before anyone removes the rule |
 | torch, vllm-env | An environment lost its pinned packages | `cd ~/beliefnav/server && uv sync --group gpu`; `cd server/vllm-env && uv sync` |
 | repo | Uncommitted changes or unpushed commits | Commit and push the finished work (pushes after each sub-task during Step 5) |
 

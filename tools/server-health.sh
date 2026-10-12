@@ -132,7 +132,8 @@ fi
 unauth=$(curl -s -o /dev/null -w '%{http_code}' -m 10 --cacert "$tls/server.crt" -H 'Content-Type: application/json' -d '{}' "$api/v1/need")
 if [ "$unauth" = "401" ]; then pass api-auth "a request without a key gets 401"; else fail api-auth "a request without a key got $unauth, expected 401"; fi
 
-# Network exposure: vLLM must stay on loopback; 8443 open inbound only after S5.9.
+# Network exposure: vLLM must stay on loopback; 8443 opens inbound only once
+# D-0081 settles the network path (API keys, S5.9, are already enforced).
 if ss -ltnH 'sport = :8001' | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then
   fail vllm-bind "port 8001 listens beyond 127.0.0.1"
 else
@@ -143,9 +144,9 @@ default_in=$(ps_win '(Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -E
 if [ -z "$rule" ] || [ -z "$default_in" ]; then
   warn inbound "could not read the Hyper-V firewall from Windows"
 elif [ "$rule" -gt 0 ]; then
-  warn inbound "an inbound rule for 8443 exists (default $default_in): per-device API keys (S5.9) must be enforced"
+  warn inbound "an inbound rule for 8443 exists (default $default_in): the API is reachable from outside; expected only once D-0081 is settled"
 else
-  pass inbound "default inbound $default_in, no rule for 8443 (closed until D-0081 and S5.9)"
+  pass inbound "default inbound $default_in, no rule for 8443 (closed until D-0081 settles the network path)"
 fi
 
 # Versions and repository
