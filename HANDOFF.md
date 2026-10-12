@@ -14,7 +14,7 @@ Last updated: 2026-10-12 (Step 5: every sub-task done except S5.6, which waits f
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
-| Pushes | During Step 5, push to `origin main` after each finished sub-task (team, 2026-10-12). Last push `fb9be89`, CI green |
+| Pushes | During Step 5, push to `origin main` after each finished sub-task (team, 2026-10-12). Everything so far is pushed and CI is green |
 
 ## 2. Next action
 **S5.6, the network path (P0.4, D-0081 Proposed).** Settle with the team how to run the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor. The plan to agree at the start of the session:
