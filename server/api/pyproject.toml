@@ -6,13 +6,17 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "beliefnav-core",
     "beliefnav-need",
+    # The place data of the simulated need world until Step 6 maps the PJ block.
+    "beliefnav-sim",
     "fastapi==0.143.0",
     "python-multipart==0.0.32",
+    "uvicorn==0.54.0",
 ]
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }
 beliefnav-need = { workspace = true }
+beliefnav-sim = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13"]

@@ -168,4 +168,34 @@ E3. P0.3 acceptance (E-05-03): starts vLLM for each checkpoint in turn (needs th
 cd ~/beliefnav/server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_eval.step5_vlm
 ```
 
-Parts for the API services and the keep-alive task (S5.5) are added below when they are done.
+## Part F. API online (S5.5)
+
+F1. Certificate (Claude, once for the project; the app pins its public key, so a new one means a new app build):
+```bash
+mkdir -p ~/.config/beliefnav/tls && chmod 700 ~/.config/beliefnav/tls && cd ~/.config/beliefnav/tls
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1095 -subj "/CN=beliefnav-server" -addext "subjectAltName=IP:10.127.10.230,IP:127.0.0.1,DNS:localhost" -keyout server.key -out server.crt
+chmod 600 server.key
+```
+The current pin is `sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM=` (D-0088).
+
+F2. Services (Claude): `~/beliefnav/server/deploy/install-services.sh` links and starts `beliefnav-vllm` and `beliefnav-api`. Logs: `journalctl --user -u beliefnav-api -u beliefnav-vllm -f`. The first start of the API fits the need pipeline on the model for several minutes and caches the result.
+
+F3. Linger (team, in Ubuntu), so the services run without anyone signed in to WSL:
+```bash
+sudo loginctl enable-linger beliefnav
+loginctl show-user beliefnav -p Linger
+```
+
+F4. Keep-alive task (team, PowerShell as administrator). WSL stops the distribution when no Windows process holds it; this task holds it from sign-in, in a hidden console:
+```powershell
+$action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless wsl.exe -d Ubuntu-24.04 --exec sleep infinity"
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName "BeliefNav WSL keep-alive" -Action $action -Trigger $trigger -Settings $settings -Description "Keeps Ubuntu-24.04 running for the BeliefNav services (docs/11 section 2.4)"
+Start-ScheduledTask -TaskName "BeliefNav WSL keep-alive"
+Get-ScheduledTask -TaskName "BeliefNav WSL keep-alive" | Select-Object TaskName, State
+wsl -l -v
+```
+After a reboot or power cut, someone signs in once over Chrome Remote Desktop; the task starts WSL and systemd starts both services.
+
+F5. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`. The inbound firewall rule for 8443 waits for the network decision (D-0081).

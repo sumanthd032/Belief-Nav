@@ -1,0 +1,168 @@
+"""Run the API on the server: the need service on the vLLM model, over TLS.
+
+    ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu \\
+        python -m beliefnav_api.serve
+
+The model is served by vLLM on the loopback address (``beliefnav-vllm``
+systemd unit); this process fits the need pipeline on it and serves
+``/healthz``, ``/v1/need`` and ``/v1/verify`` on port 8443 with the
+self-signed certificate that the app pins (docs/11 §5).
+
+Until Step 6 maps the PJ block, the place data come from the simulated need
+world. Fitting the calibrator, the classifier and the conformal thresholds
+calls the model a few thousand times, so the fitted state is cached under
+``$BELIEFNAV_DATA/models/need-fitted`` and keyed by everything it depends on.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import pickle
+import time
+from pathlib import Path
+
+from beliefnav_api.app import create_app
+from beliefnav_core.config import NeedConfig
+from beliefnav_core.config.base import Config, canonical_hash
+from beliefnav_need.cards import cards
+from beliefnav_need.distances import Distances
+from beliefnav_need.embed import HashingEmbedder
+from beliefnav_need.fit import fit
+from beliefnav_need.model import PromptTemplate
+from beliefnav_need.pipeline import NeedPipeline
+from beliefnav_need.retrieval import Retriever
+from beliefnav_need.search import fit_thresholds
+from beliefnav_need.service import Fitted, NeedService, StubVerifier
+from beliefnav_need.vllm import VllmModel, VllmModelConfig
+from beliefnav_sim import need_world as nw
+from beliefnav_sim.need_sessions import (
+    NeedSessionConfig,
+    replay_items,
+    verifier_calibrations,
+)
+
+log = logging.getLogger("beliefnav.serve")
+
+
+class ServeConfig(Config):
+    host: str = "0.0.0.0"
+    port: int = 8443
+    tls_dir: str = "~/.config/beliefnav/tls"
+    vllm_url: str = "http://127.0.0.1:8001"
+    # The resident checkpoint (D-0086), for the records and the cache key.
+    checkpoint: str = "Qwen/Qwen3-VL-8B-Instruct-FP8"
+    revision: str = "9cdc6310a8cb770ce18efaf4e9935334512aee45"
+    fit_pool: int = 3000
+    fit_seed: int = 21
+    train_needs: int = 600
+    calibration_needs: int = 400
+    alphas: tuple[float, ...] = (0.05, 0.1, 0.2)
+    lam: float = 0.5
+    vllm_wait_s: float = 900.0
+
+
+def data_root() -> Path:
+    return Path(os.environ.get("BELIEFNAV_DATA", "~/bn-data")).expanduser()
+
+
+def cache_key(cfg: ServeConfig, need_cfg: NeedConfig) -> str:
+    parts = {
+        "serve": canonical_hash(cfg),
+        "need": canonical_hash(need_cfg),
+        "templates": [PromptTemplate.load(n).sha256 for n in ("score", "expand")],
+    }
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def wait_for_vllm(model: VllmModel, cfg: ServeConfig) -> None:
+    t0 = time.time()
+    while True:
+        try:
+            model.post(
+                f"{cfg.vllm_url}/v1/chat/completions",
+                {
+                    "model": model.cfg.model,
+                    "messages": [{"role": "user", "content": "Ready?"}],
+                    "max_tokens": 1,
+                },
+            )
+            return
+        except OSError:
+            if time.time() - t0 > cfg.vllm_wait_s:
+                raise
+            time.sleep(5)
+
+
+def build(cfg: ServeConfig) -> tuple[NeedService, StubVerifier]:
+    need_cfg = NeedConfig()
+    world = nw.build()
+    model = VllmModel(
+        VllmModelConfig(
+            base_url=cfg.vllm_url, checkpoint=cfg.checkpoint, revision=cfg.revision
+        )
+    )
+    wait_for_vllm(model, cfg)
+    embedder = HashingEmbedder()
+    pipe = NeedPipeline(
+        world.scene,
+        world.timetables,
+        model,
+        Retriever(cards(world.scene), embedder, need_cfg),
+        need_cfg,
+    )
+    cache = data_root() / "models/need-fitted" / f"{cache_key(cfg, need_cfg)}.pkl"
+    sim = NeedSessionConfig()
+    if cache.exists():
+        with cache.open("rb") as fh:
+            pipe.calibrator, pipe.classifier, fitted = pickle.load(fh)
+        log.info("fitted state loaded from %s", cache)
+    else:
+        t0 = time.time()
+        needs = nw.generate(world, cfg.fit_pool, cfg.fit_seed)
+        train = [n for n in needs if n.split == "train"][: cfg.train_needs]
+        cal = [n for n in needs if n.split == "cal1"][: cfg.calibration_needs]
+        fit(pipe, train, embedder)
+        items = replay_items(
+            world,
+            pipe,
+            cal,
+            Distances(world.nav, step_free=False),
+            need_cfg,
+            sim,
+            seed=cfg.fit_seed,
+        )
+        thresholds = {
+            a: fit_thresholds(items, cfg.lam, a, need_cfg) for a in cfg.alphas
+        }
+        calib = verifier_calibrations((need_cfg.verifier_accept,), sim, cfg.fit_seed)
+        fitted = Fitted(thresholds, cfg.lam, calib[need_cfg.verifier_accept])
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with cache.open("wb") as fh:
+            pickle.dump((pipe.calibrator, pipe.classifier, fitted), fh)
+        log.info("fitted in %.0f s, cached at %s", time.time() - t0, cache)
+    service = NeedService(pipe, world.nav, world.help_desk, fitted, need_cfg)
+    return service, StubVerifier(fitted.verifier)
+
+
+def main() -> None:
+    import uvicorn
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    cfg = ServeConfig()
+    tls = Path(cfg.tls_dir).expanduser()
+    app = create_app()
+    app.state.need, app.state.verifier = build(cfg)
+    uvicorn.run(
+        app,
+        host=cfg.host,
+        port=cfg.port,
+        ssl_certfile=str(tls / "server.crt"),
+        ssl_keyfile=str(tls / "server.key"),
+    )
+
+
+if __name__ == "__main__":
+    main()

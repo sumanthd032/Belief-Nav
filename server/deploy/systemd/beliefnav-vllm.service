@@ -1,0 +1,21 @@
+# vLLM serving the resident model (D-0086) on the loopback address only.
+# Settings from D-0085; install with server/deploy/install-services.sh.
+[Unit]
+Description=BeliefNav vLLM (Qwen3-VL-8B-Instruct FP8)
+
+[Service]
+WorkingDirectory=%h/beliefnav/server/vllm-env
+EnvironmentFile=%h/.config/beliefnav/server.env
+EnvironmentFile=%h/.config/beliefnav/vllm.env
+Environment=HF_HUB_OFFLINE=1
+ExecStart=%h/beliefnav/server/vllm-env/.venv/bin/vllm serve Qwen/Qwen3-VL-8B-Instruct-FP8 \
+    --revision 9cdc6310a8cb770ce18efaf4e9935334512aee45 \
+    --served-model-name need-model --host 127.0.0.1 --port 8001 \
+    --gpu-memory-utilization 0.45 --max-model-len 4096 --max-num-seqs 64 \
+    --max-logprobs 20 --limit-mm-per-prompt '{"image":1,"video":0}' \
+    --mm-processor-kwargs '{"max_pixels":1003520}'
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

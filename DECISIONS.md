@@ -156,6 +156,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted; precision choice superseded by D-0086 |
 | D-0086 | The team chooses the FP8 checkpoint over the tie-break's AWQ | Decision | Minor | 5 | Accepted |
 | D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Result | Minor | 5 | Accepted |
+| D-0088 | The server API runs as two systemd user services with a self-signed certificate pinned in the app | Decision | Minor | 5 | Accepted |
 
 ---
 
@@ -2027,3 +2028,24 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 3. Keep the fused model only where it beats the log-odds-only calibrator on held-out needs, and give the pairs found by name more data or a simpler model.
 **Plan.** Before Step 12 relies on the scores: option 2 with option 3, re-running E-03-05 (the stub) and E-05-04 so both calibrations are reported, under the exchangeable and the phrasing split. Until then the Step 3 code is unchanged, so the Step 3 results stay reproducible.
 **Affects.** `server/need` (`calibrate.py`, `vllm.py`), Step 12, Step 13 (NeedQA, D-0060).
+
+### D-0088: The server API runs as two systemd user services with a self-signed certificate pinned in the app
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.5) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (self-signed certificate, 2026-10-12); Claude (technical details) |
+
+**Context.** S5.5 puts the API online on the real model before the network path is settled (D-0081). Both paths under consideration, the direct campus network and a Cloudflare Zero Trust private network (option 3b), keep the project's own TLS end to end.
+**Options considered.** A self-signed certificate pinned in the app, or a certificate from a public authority (needs a domain and, for most methods, a public endpoint). Uvicorn's own TLS, or Caddy in front. A systemd user service, or a `tmux` session started by hand.
+**Decision.**
+- `beliefnav-vllm.service` runs vLLM with the resident checkpoint (D-0086) on 127.0.0.1:8001 only; `beliefnav-api.service` runs `beliefnav_api.serve` (FastAPI on Uvicorn 0.54.0) with TLS on 0.0.0.0:8443. The unit files live in `server/deploy/systemd/` and are linked into `~/.config/systemd/user` by `server/deploy/install-services.sh`.
+- A self-signed EC P-256 certificate for 10.127.10.230, 127.0.0.1 and localhost, valid until 2029-10-11. Its key stays in `~/.config/beliefnav/tls` (mode 600), outside the repository. The app pins the public key: `sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM=`.
+- Until Step 6 maps the PJ block, the API serves the place data of the simulated need world. The fitted need state (calibrator, classifier, conformal thresholds) is cached under `$BELIEFNAV_DATA/models/need-fitted`, keyed by the configs and template hashes, so a restart does not refit.
+- Inbound traffic stays blocked until the network path is chosen: mirrored networking binds the Windows address too, and the Hyper-V firewall drops inbound connections until a rule for 8443 is added.
+**Reasons.** The certificate fits either network path without a domain or a public endpoint; Uvicorn's TLS avoids another component; systemd restarts the services after a failure and, with linger, without anyone signed in to WSL.
+**Consequences.** The phone app pins `sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM=` (Step 10). A new certificate means a new app build, so it is made once for the project. The calibrator inherits the clip issue of D-0087 until it is fixed.
+**Affects.** `server/api`, `server/deploy/`, the setup skill (part F), `docs/11 §5`, `PRIVACY.md` (no change: query images stay in memory).

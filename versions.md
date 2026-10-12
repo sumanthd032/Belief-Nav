@@ -45,7 +45,7 @@ The machine-specific rows record what was installed on each machine when a step 
 
 ## Python (server workspace)
 
-The full tree is in `server/uv.lock`. Step 5 adds Uvicorn after the vision stack and vLLM below.
+The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM below.
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
@@ -61,6 +61,7 @@ The full tree is in `server/uv.lock`. Step 5 adds Uvicorn after the vision stack
 | ruff (dev) | 0.17.0 | PyPI | Step 1 |
 | fastapi | 0.143.0 (with starlette 1.7.0, anyio 4.15.1, annotated-doc 0.0.5, opentelemetry-api 1.45.1) | PyPI | Step 3 |
 | python-multipart | 0.0.32 | PyPI | Step 3 |
+| uvicorn | 0.54.0 | PyPI | Step 5 |
 | httpx (dev, FastAPI test client) | 0.28.1 | PyPI | Step 3 |
 | torch (optional `llm` group, CPU wheels) | 2.14.1+cpu | download.pytorch.org/whl/cpu | Step 3 |
 | transformers (optional `llm` group) | 5.19.0 (with tokenizers 0.23.3, safetensors 0.8.0, huggingface-hub 2.2.0) | PyPI | Step 3 |

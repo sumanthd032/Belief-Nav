@@ -81,6 +81,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Design tokens to the app theme: `python3 design/build_tokens.py`
 - Python tests (from Step 1): `cd server && uv run pytest`
 - GPU environment on the server (D-0082): `cd server && uv sync --group gpu`. GPU commands load the data paths with `~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu ...`; checks: `python -m beliefnav_eval.gpu_check` (P0.1), `python -m beliefnav_eval.vision_check` (P0.2)
+- Server services (D-0088): `server/deploy/install-services.sh`; logs `journalctl --user -u beliefnav-api -u beliefnav-vllm -f`; health `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`
 - Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
 - Schemas and OpenAPI after a contract change: `cd server && uv run python -m beliefnav_core.schemas.export && uv run python -m beliefnav_api.openapi`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`

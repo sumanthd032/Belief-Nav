@@ -1,0 +1,16 @@
+# The BeliefNav API over TLS on port 8443 (docs/11 section 5).
+# Install with server/deploy/install-services.sh.
+[Unit]
+Description=BeliefNav API
+Wants=beliefnav-vllm.service
+After=beliefnav-vllm.service
+
+[Service]
+WorkingDirectory=%h/beliefnav/server
+EnvironmentFile=%h/.config/beliefnav/server.env
+ExecStart=%h/beliefnav/server/.venv/bin/python -m beliefnav_api.serve
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
