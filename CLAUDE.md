@@ -80,6 +80,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 - Logo and Android launcher icon: `uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py`
 - Design tokens to the app theme: `python3 design/build_tokens.py`
 - Python tests (from Step 1): `cd server && uv run pytest`
+- GPU environment on the server (D-0082): `cd server && uv sync --group gpu`; P0.1 check: `uv run --group gpu python -m beliefnav_eval.gpu_check`
 - Python lint and format: `cd server && uv run ruff check . && uv run ruff format --check .`
 - Schemas and OpenAPI after a contract change: `cd server && uv run python -m beliefnav_core.schemas.export && uv run python -m beliefnav_api.openapi`
 - Kotlin JVM tests (from Step 1): `cd apps/android && ./gradlew test`

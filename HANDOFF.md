@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-12 (Step 5: S5.1 done; S5.2 moves to the server, parts A and B by the team)
+Last updated: 2026-10-12 (Step 5: S5.1 and S5.2 done; next S5.3 on the server)
 
 ---
 
@@ -26,9 +26,9 @@ Last updated: 2026-10-12 (Step 5: S5.1 done; S5.2 moves to the server, parts A a
 - Tooling and CI: `tools/` (style check, hooks, sysmon, thermal guard, report and session pull tools), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites, Android app build).
 
 ## 3. Next action
-**Next action:** S5.2 on the server. S5.1 is done (`7d35747`). The setup skill `.claude/skills/setup-server/SKILL.md` has parts A and B (Windows, then Ubuntu, Claude Code and GitHub), which the team runs over Chrome Remote Desktop, and part C, which Claude runs inside WSL on the server.
-- **If you are Claude on the server** (the repository is at `~/beliefnav` inside WSL): continue S5.2 with part C of the setup skill (C1 to C5: driver and disk checks, uv and Python, data folders, PyTorch `cu130` for Blackwell, the P0.1 acceptance checks), then S5.3, S5.4, S5.5, S5.7 and S5.8 in order. Commit after each finished piece and keep this file current. The laptop session stays idle meanwhile (D-0031).
-- **If you are Claude on the laptop:** the team is running parts A and B on the server. Help with any error they bring back; do not start other work, since the server session holds the step.
+**Next action:** S5.3 (vision stack, P0.2) on the server. S5.2 is done: parts A and B by the team, part C by Claude on the server. WSL Ubuntu 24.04.5 with 48 GB RAM and 20 cores, uv 0.12.21, Python 3.12.14, `~/bn-data` with `HF_HOME` in `~/.profile`, torch 2.14.1+cu130 through the `gpu` group (D-0082). P0.1 passes (E-05-01): capability 12.0, bf16 matmul 135 to 150 TFLOPS, C: 690 GB free. A real Hugging Face download works through the college filter (548 MB in 48 s, about 11 MB/s). All 543 Python tests pass on the server.
+- **If you are Claude on the server** (the repository is at `~/beliefnav` inside WSL): continue with S5.3, then S5.4, S5.5, S5.7 and S5.8 in order. On the server always sync with `uv sync --group gpu` (a plain `uv sync` removes the CUDA torch). Commit after each finished piece and keep this file current. The laptop session stays idle meanwhile (D-0031).
+- **If you are Claude on the laptop:** the server session holds the step; do not start other work. Run `git pull` before anything else.
 - GitHub tokens on the server (D-0079): two fine-grained tokens, made on the day of part B and valid for 90 days. Write their expiry date here when they are made: *not yet made*.
 
 Two things move independently:

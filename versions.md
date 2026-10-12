@@ -10,14 +10,14 @@ The machine-specific rows record what was installed on each machine when a step 
 
 | Tool | Version | Used for | Since |
 |---|---|---|---|
-| git | 2.56.0 (laptop) | version control | Step 0 |
-| GitHub CLI `gh` | 2.97.0 (laptop) | repository creation, CI status | Step 0 |
+| git | 2.56.0 (laptop), 2.43.0 (server, Ubuntu package) | version control | Step 0 |
+| GitHub CLI `gh` | 2.97.0 (laptop), 2.45.0 (server, Ubuntu package) | repository creation, CI status | Step 0 |
 | Python for repo tools | 3.12 or newer, standard library only | `tools/check_text.py` | Step 0 |
 | uv | 0.12.21 | Python environments | Step 0 |
 | fonttools | 4.66.1 (run through uv with Python 3.12.14) | `design/brand/build_logo.py` | Step 0 |
 | Noto Sans Bold | Fedora package google-noto-sans-fonts 20251201 | wordmark outlines | Step 0 |
 | ImageMagick | 7.1.2-32 (librsvg 2.62.3) | logo PNG previews | Step 0 |
-| Claude Code | 2.1.296 | development assistant | Step 0 |
+| Claude Code | 2.1.296 (laptop and server) | development assistant | Step 0 |
 | GitHub Actions in CI | actions/checkout v7, actions/setup-python v7 (Python 3.12), actions/setup-java v6 (Temurin 25), gradle/actions v6 (wrapper validation, setup-gradle); uv 0.12.21 installed with pip | `.github/workflows/ci.yml` | Step 1 |
 
 ## Laptop (development)
@@ -32,9 +32,20 @@ The machine-specific rows record what was installed on each machine when a step 
 | JBR (JDK bundled with Android Studio) | OpenJDK 25.0.3 (build 25.0.3+-15898627-b508.16) | the JDK for Gradle and Kotlin builds (D-0033) |
 | Android SDK | platform android-37.0, build-tools 36.0.0, platform-tools 37.0.1 (adb 1.0.41) | installed by the team through the Android Studio first-run wizard in `~/Android/Sdk` (4.2 GB) |
 
+## GPU server (college workstation, D-0077)
+
+| Item | Version | Notes |
+|---|---|---|
+| Windows | 11 Pro for Workstations, build 26200.9457 | |
+| NVIDIA driver (Windows) | 596.51 (CUDA 13.2); `nvidia-smi` inside WSL 595.76 | never installed inside WSL |
+| WSL | 2.7.14.0, kernel 6.18.33.2-2, WSLg 1.0.73.2 | `.wslconfig` of `docs/11 §2.4` |
+| Ubuntu (WSL) | 24.04.5 LTS, image `ubuntu-24.04.5-wsl-amd64.wsl`, sha256 `bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e` | installed 2026-10-12 on C: with a 300 GB virtual disk |
+| uv | 0.12.21 | `~/.local/bin` |
+| Python | 3.12.14 (uv-managed) | |
+
 ## Python (server workspace)
 
-The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index for the server GPU, pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, Uvicorn, vLLM in its own environment).
+The full tree is in `server/uv.lock`. Step 5 adds (pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, Uvicorn, vLLM in its own environment).
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
@@ -53,6 +64,9 @@ The full tree is in `server/uv.lock`. Step 5 adds (PyTorch with the CUDA index f
 | httpx (dev, FastAPI test client) | 0.28.1 | PyPI | Step 3 |
 | torch (optional `llm` group, CPU wheels) | 2.14.1+cpu | download.pytorch.org/whl/cpu | Step 3 |
 | transformers (optional `llm` group) | 5.19.0 (with tokenizers 0.23.3, safetensors 0.8.0, huggingface-hub 2.2.0) | PyPI | Step 3 |
+| torch (optional `gpu` group, server only, D-0082) | 2.14.1+cu130 (kernels sm_75 to sm_120; triton 3.8.0) | download.pytorch.org/whl/cu130 | Step 5 |
+| CUDA libraries bundled by the cu130 wheel | runtime 13.0.96, cuBLAS 13.1.1.3, cuDNN 9.24.0.43, NCCL 2.30.7, cuSPARSELt 0.8.1, nvJitLink 13.4.92 | PyPI (nvidia-*) | Step 5 |
+| transformers (optional `gpu` group) | 5.19.0, as in `llm` | PyPI | Step 5 |
 
 ## Kotlin and Android
 

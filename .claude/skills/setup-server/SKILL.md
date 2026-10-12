@@ -123,8 +123,14 @@ export HF_HOME="$BELIEFNAV_DATA/hf_cache"
 EOF
 ```
 
-C4. PyTorch for Blackwell from the `cu130` index, at the CPU pin's version (2.14.1) unless a reason to differ is recorded (D-0080). CI stays on CPU wheels, so the GPU wheels come through a separate dependency group or index setting that only applies on the server; record the choice in `DECISIONS.md`.
+C4. PyTorch 2.14.1 for Blackwell from the `cu130` index, through the `gpu` dependency group (D-0082). It conflicts with the CPU `llm` group, so CI and the laptop are unaffected. A plain `uv sync` is exact and removes the CUDA torch: on the server always sync with the group.
+```bash
+cd ~/beliefnav/server && uv sync --group gpu
+```
 
-C5. P0.1 acceptance (`docs/10`): `torch.cuda.get_device_capability()` returns `(12, 0)`; a bf16 matmul benchmark runs (log the TFLOPS); the disk budget is checked from Windows; versions go into `versions.md`.
+C5. P0.1 acceptance (`docs/10`, E-05-01): capability `(12, 0)`, a bf16 matmul benchmark, the free space on C: from Windows against the 300 GB cap. It writes `$BELIEFNAV_DATA/experiments/E-05-01/` and `server/eval/reports/step05_gpu.md`, and must end with `pass: True`. Record versions in `versions.md`.
+```bash
+cd ~/beliefnav/server && uv run --group gpu python -m beliefnav_eval.gpu_check
+```
 
 Parts for the vision stack (S5.3), the language model (S5.4), the API services and the keep-alive task (S5.5) are added below as each one is done.

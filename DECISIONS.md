@@ -150,6 +150,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0079 | The server reaches GitHub with a fine-grained token limited to the two project repositories | Decision | Minor | 5 | Accepted |
 | D-0080 | Server software targets Blackwell (compute capability 12.0) and the college machine's sizes | Decision | Major | 5 | Accepted |
 | D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Proposed |
+| D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 
 ---
 
@@ -1893,3 +1894,23 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Most of Step 5 does not depend on the path, and the choice involves college rules and, for option 3, privacy.
 **Consequences.** Until it is settled, the documents listed above still name Tailscale; `docs/11` and `SERVER_REQUIREMENTS.md` already describe the open choice. Remote work uses Chrome Remote Desktop. Scan uploads from the laptop need a path too: the campus network if option 1 works, otherwise a USB drive.
 **Affects.** D-0003, the documents listed above, S5.5, S5.6, `PRIVACY.md` if option 3 is chosen.
+
+### D-0082: CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm`
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.2) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** D-0080 puts PyTorch 2.14.1 from the `cu130` index on the server. The laptop and CI use the CPU wheel of the same version through the optional `llm` group, and CI must never download CUDA wheels. The `cu130` index has `torch-2.14.1+cu130` for CPython 3.12 on x86_64, so there is no reason to differ from the CPU pin.
+**Options considered.**
+1. A `gpu` dependency group with the same pins as `llm` (torch 2.14.1, transformers 5.19.0), declared as conflicting with `llm` in `[tool.uv]`, and the torch source chosen per group: `pytorch-cpu` for `llm`, `pytorch-cu130` for `gpu`. One lock file holds both.
+2. A second uv project or a separate requirements file for the server: two lock files to keep in step.
+3. `uv pip install` of the CUDA wheel over the synced environment: not in any lock file, and the next `uv sync` removes it.
+**Decision.** Option 1. On the server: `uv sync --group gpu`, and `uv run --group gpu ...` for GPU code. The laptop and CI are unchanged: the `llm` group still resolves to `2.14.1+cpu`, and default syncs install neither group.
+**Reasons.** One lock, reproducible on both machines, and nothing changes for CI.
+**Consequences.** On the server a plain `uv sync` (which is exact) removes the CUDA torch; always add `--group gpu`. `uv run` without the group does not remove packages. The server's `.venv` is 5.6 GB with the CUDA libraries. Later GPU libraries of S5.3 join the `gpu` group. P0.1 passes (E-05-01).
+**Affects.** `server/pyproject.toml`, `server/uv.lock`, `versions.md`, `THIRD_PARTY.md`, the setup skill (part C), `docs/11 §2.5`.

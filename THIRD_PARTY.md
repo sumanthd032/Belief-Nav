@@ -50,6 +50,8 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | ML Kit text recognition (bundled Latin model) | 16.0.1 | developers.google.com/ml-kit | ML Kit Terms of Service (proprietary, free to use) | `ar` module | Step 4 | On-device OCR for tests T1 and T3, later the text evidence of docs/06 6.1 |
 | kotlinx.coroutines (test) | 1.11.0 | github.com/Kotlin/kotlinx.coroutines | Apache-2.0 | tooling | Step 4 | App unit tests |
 | PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
+| PyTorch (CUDA 13.0) with the NVIDIA CUDA libraries it bundles | 2.14.1+cu130 | pytorch.org, PyPI (nvidia-*) | BSD-3-Clause; NVIDIA libraries under the NVIDIA CUDA Toolkit EULA (redistributable runtime) | tooling and server runtime (optional `gpu` group) | Step 5 | Runs models on the server GPU (D-0082) |
+| Triton | 3.8.0 | github.com/triton-lang/triton | MIT | server runtime (dependency of the CUDA torch wheel) | Step 5 | GPU kernel compiler used by PyTorch |
 | Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
 | tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |
