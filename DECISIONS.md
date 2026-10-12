@@ -153,10 +153,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 | D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
-| D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted; precision choice superseded by D-0086 |
+| D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Decision | Major | 5 | Accepted; precision choice superseded by D-0086 |
 | D-0086 | The team chooses the FP8 checkpoint over the tie-break's AWQ | Decision | Minor | 5 | Accepted |
-| D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Result | Minor | 5 | Accepted |
+| D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Plan change | Minor | 5 | Accepted |
 | D-0088 | The server API runs as two systemd user services with a self-signed certificate pinned in the app | Decision | Minor | 5 | Accepted |
+| D-0089 | Per-device API keys before the server accepts any inbound connection (new sub-task S5.9) | Plan change | Minor | 5 | Accepted |
 
 ---
 
@@ -1897,7 +1898,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 3b. Cloudflare Zero Trust private network, with permission: `cloudflared` runs in WSL and shares only the route 10.127.10.230/32; the phone and the laptop run the WARP app with split tunnelling for that address only. No domain and no public endpoint; the project's own TLS (a self-signed certificate pinned in the app) stays end to end, so Cloudflare carries only encrypted traffic. The filter may block it too, and it adds Cloudflare's network to the path.
 4. Tailscale with an exception from college IT: the original design.
 5. A rented cloud GPU on live test and study days; the college server keeps all mapping work.
-**Update (2026-10-12).** The guide has approved a VPN or tunnel from this PC (the approval date is to be recorded). The team is testing a Cloudflare quick tunnel from Windows; option 3b is the candidate that keeps TLS end to end without a public endpoint. This entry stays Proposed until the tests are done.
+**Update (2026-10-12).** The guide has approved a VPN or tunnel from this PC (approval date: to be recorded). A Cloudflare quick-tunnel test from Windows (E-05-06): `cloudflared` 2026.10.0 passes every precheck from the server (DNS, QUIC on UDP 7844, HTTP/2 on TCP 7844, api.cloudflare.com); the tunnel registered at the Mumbai edge (bom09), 14 ms away; a phone on 5G and a laptop at home both reached the server's test page. Quick tunnels add 300 to 500 ms per request, also from a laptop at home with no college network on the path, so the delay is in Cloudflare's quick-tunnel service, not the campus network. Option 3b (Zero Trust) is deferred: its sign-up needs a payment card, which the team does not have now. The next test is option 1, the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor (building: to be recorded). Before any inbound rule for port 8443, the API enforces per-device API keys (S5.9, D-0089). This entry stays Proposed until the tests are done.
 **Decision (proposed).** The team asks the guide for permission. Until the answer, Step 5 builds everything that does not need the path (S5.1 to S5.5, S5.7, S5.8) and tests option 1 at the next campus visit, or through a teammate on campus. S5.6 records the chosen path, updates the documents that still name Tailscale (`ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S9.6, `docs/04`, `docs/05`, `docs/06`, `docs/10` P3.6 and the visit checklist, `docs/12` R5, `docs/16`, `docs/17` T5) and supersedes the Tailscale part of D-0003.
 **Reasons.** Most of Step 5 does not depend on the path, and the choice involves college rules and, for option 3, privacy.
 **Consequences.** Until it is settled, the documents listed above still name Tailscale; `docs/11` and `SERVER_REQUIREMENTS.md` already describe the open choice. Remote work uses Chrome Remote Desktop. Scan uploads from the laptop need a path too: the campus network if option 1 works, otherwise a USB drive.
@@ -1975,7 +1976,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 |---|---|
 | Date | 2026-10-12 |
 | Step | 5 (S5.4) |
-| Type | Result |
+| Type | Decision |
 | Size | Major |
 | Status | Accepted; precision choice superseded by D-0086 |
 | Decided by | The pre-registered rules of D-0084; the team may overrule the precision choice |
@@ -2015,7 +2016,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 |---|---|
 | Date | 2026-10-12 |
 | Step | 5 (S5.4) |
-| Type | Result |
+| Type | Plan change |
 | Size | Minor |
 | Status | Accepted |
 | Decided by | Claude, from E-05-04; the fix is planned with the team before Step 12 |
@@ -2026,6 +2027,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 1. Lower the clip to 1e-15 (the smallest gap below 1 observed is 2.4e-12; float64 resolves about 1e-16 near 1).
 2. Have the backend return the log-odds `log P(Yes) - log P(No)` from the log-probs directly, so no probability near 1 is formed.
 3. Keep the fused model only where it beats the log-odds-only calibrator on held-out needs, and give the pairs found by name more data or a simpler model.
+**Pairs found by name.** In one E-05-04 run the fused model ranked the 118 name-found test pairs backwards (AUROC 0.12; 0.51 in the other run): their log-odds sit at the clip, so the named model fits on similarity and name share alone, with about 100 pairs. The fix must cover this case explicitly: a held-out test on name-found pairs, with a fallback to the log-odds-only calibrator, or one shared model, whenever the named model does not beat it.
 **Plan.** Before Step 12 relies on the scores: option 2 with option 3, re-running E-03-05 (the stub) and E-05-04 so both calibrations are reported, under the exchangeable and the phrasing split. Until then the Step 3 code is unchanged, so the Step 3 results stay reproducible.
 **Affects.** `server/need` (`calibrate.py`, `vllm.py`), Step 12, Step 13 (NeedQA, D-0060).
 
@@ -2049,3 +2051,22 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** The certificate fits either network path without a domain or a public endpoint; Uvicorn's TLS avoids another component; systemd restarts the services after a failure and, with linger, without anyone signed in to WSL.
 **Consequences.** The phone app pins `sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM=` (Step 10). A new certificate means a new app build, so it is made once for the project. The calibrator inherits the clip issue of D-0087 until it is fixed.
 **Affects.** `server/api`, `server/deploy/`, the setup skill (part F), `docs/11 §5`, `PRIVACY.md` (no change: query images stay in memory).
+
+### D-0089: Per-device API keys before the server accepts any inbound connection (new sub-task S5.9)
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** `PRIVACY.md` and `docs/04` NFR-SEC-01 require a per-device API key on top of TLS. The S5.5 API (D-0088) has none; it is reachable only from the server itself, because the Hyper-V firewall drops inbound traffic until a rule for port 8443 is added.
+**Change.** New sub-task S5.9, done before the inbound rule for 8443 is ever added:
+- every route except `/healthz` requires an `X-API-Key` header;
+- keys are stored on the server only as hashes, outside git;
+- a small command-line tool issues and revokes a key per device;
+- tests cover a missing, a wrong and a revoked key.
+S5.5's inbound firewall rule depends on S5.9 as well as on the network decision (D-0081).
+**Affects.** `STEPS.md` (S5.5, S5.9), `server/api`, the setup skill, `docs/06 §2`.

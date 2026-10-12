@@ -346,6 +346,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S5.6 Network (P0.4).** Settle the path with the guide's answer (D-0081) and test it on campus; the phone reaches `/healthz`; T5 connectivity map from the PJ block (p50 at most 80 ms); laptop to server upload rate; update the documents that still name Tailscale.
 - **S5.7 Health check.** `.claude/skills/server-health/` (read-only): GPU, disk, services, versions, network path, certificates. `tools/sysmon.sh` on the server.
 - **S5.8 Versions.** Every installed version and model hash in `versions.md`.
+- **S5.9 API keys (D-0089).** An `X-API-Key` header on every route except `/healthz`; keys stored hashed on the server, outside git; a command-line tool to issue and revoke a key per device; tests for a missing, a wrong and a revoked key. Done before any inbound rule for port 8443.
 
 **Outcome.** A running server reachable from the phone, with setup and health skills.
 

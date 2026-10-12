@@ -10,6 +10,7 @@ Machine facts are in `docs/11 §2.1`; the settings and their reasons in `docs/11
 Rules for every part:
 - Never install an NVIDIA driver inside WSL. WSL uses the Windows driver.
 - Repository and data live in the Linux file system (`~/beliefnav`, `~/bn-data`), never on `/mnt/c` or `/mnt/d`.
+- On Windows, `curl.exe` downloads need `--ssl-no-revoke`: the college network blocks certificate revocation servers, so Windows' revocation check fails.
 - The college network filters traffic. Never work around it: no Tailscale, tunnel or proxy unless D-0081 allows one. A file hosted only on a blocked site is downloaded on another network and copied in.
 - Every installed version goes into `versions.md`, every new component into `THIRD_PARTY.md`.
 
@@ -44,7 +45,7 @@ wsl --shutdown
 A4. Download the official Ubuntu 24.04 WSL image (389 MB) and check it. `wsl --install` cannot be used by name, because it reads its list from `raw.githubusercontent.com`, which the college blocks. The hash must be `BB415D824822C4B878125729AF451A5D18FB13D1CF5CBED9A7393AD64AC6039E` (from `https://releases.ubuntu.com/noble/SHA256SUMS`).
 ```powershell
 New-Item -ItemType Directory -Force C:\WSL | Out-Null
-curl.exe -L -o C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl
+curl.exe --ssl-no-revoke -L -o C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl
 (Get-FileHash C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl -Algorithm SHA256).Hash
 ```
 
