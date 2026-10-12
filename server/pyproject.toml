@@ -22,6 +22,14 @@ llm = [
 gpu = [
     "torch==2.14.1",
     "transformers==5.19.0",
+    # Vision stack (S5.3, P0.2).
+    "torchvision==0.29.1",
+    "pycolmap==4.2.1",
+    "poselib==2.0.5",
+    "kornia==0.8.3",
+    "hloc",
+    "lightglue",
+    "python-doctr",
 ]
 
 [tool.uv]
@@ -36,6 +44,12 @@ torch = [
     { index = "pytorch-cpu", group = "llm" },
     { index = "pytorch-cu130", group = "gpu" },
 ]
+torchvision = { index = "pytorch-cu130", group = "gpu" }
+# hloc and LightGlue publish no releases on PyPI; docTR 1.1.0 caps
+# huggingface-hub below 2, and its main branch lifts that cap (D-0083).
+hloc = { git = "https://github.com/cvg/Hierarchical-Localization", rev = "c13273bd0ecc2917a35910fd843712a1c6243193" }
+lightglue = { git = "https://github.com/cvg/LightGlue", rev = "eb42fee2d71449efb0aa5c10549752b5d75384d8" }
+python-doctr = { git = "https://github.com/mindee/doctr", rev = "434145cdd7dc475a6d642e11300d38c9fbc5248b" }
 beliefnav-core = { workspace = true }
 beliefnav-sim = { workspace = true }
 beliefnav-eval = { workspace = true }

@@ -52,6 +52,15 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
 | PyTorch (CUDA 13.0) with the NVIDIA CUDA libraries it bundles | 2.14.1+cu130 | pytorch.org, PyPI (nvidia-*) | BSD-3-Clause; NVIDIA libraries under the NVIDIA CUDA Toolkit EULA (redistributable runtime) | tooling and server runtime (optional `gpu` group) | Step 5 | Runs models on the server GPU (D-0082) |
 | Triton | 3.8.0 | github.com/triton-lang/triton | MIT | server runtime (dependency of the CUDA torch wheel) | Step 5 | GPU kernel compiler used by PyTorch |
+| torchvision | 0.29.1+cu130 | pytorch.org | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Image transforms for the vision models |
+| pycolmap (COLMAP 4.2) | 4.2.1 | github.com/colmap/colmap | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Incremental and global SfM, bundle adjustment |
+| PoseLib | 2.0.5 | github.com/PoseLib/PoseLib | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | RANSAC PnP and two-view geometry |
+| kornia | 0.8.3 | github.com/kornia/kornia | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Image operations used by hloc |
+| hloc (Hierarchical-Localization) | commit c13273b | github.com/cvg/Hierarchical-Localization | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Feature extraction, matching and reconstruction pipeline |
+| LightGlue and ALIKED (code and weights) | commit eb42fee | github.com/cvg/LightGlue | Apache-2.0 (LightGlue), BSD-3-Clause (ALIKED) | server runtime (`gpu` group) | Step 5 | Local features and matching |
+| MegaLoc (code and weights) | commit 5fe0dd6, weights `gberton/MegaLoc` on Hugging Face | github.com/gmberton/MegaLoc | MIT | server runtime | Step 5 | Image retrieval |
+| docTR (code and weights) | commit 434145c | github.com/mindee/doctr | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Door-plate OCR |
+| OpenCV | 5.0.0.93 | opencv.org | Apache-2.0 | server runtime (through hloc and docTR) | Step 5 | Image input and geometry |
 | Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
 | tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |

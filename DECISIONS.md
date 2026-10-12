@@ -151,6 +151,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0080 | Server software targets Blackwell (compute capability 12.0) and the college machine's sizes | Decision | Major | 5 | Accepted |
 | D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Proposed |
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
+| D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
 
 ---
 
@@ -1914,3 +1915,24 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** One lock, reproducible on both machines, and nothing changes for CI.
 **Consequences.** On the server a plain `uv sync` (which is exact) removes the CUDA torch; always add `--group gpu`. `uv run` without the group does not remove packages. The server's `.venv` is 5.6 GB with the CUDA libraries. Later GPU libraries of S5.3 join the `gpu` group. P0.1 passes (E-05-01).
 **Affects.** `server/pyproject.toml`, `server/uv.lock`, `versions.md`, `THIRD_PARTY.md`, the setup skill (part C), `docs/11 §2.5`.
+
+### D-0083: Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.3) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default), git sources approved by team |
+
+**Context.** P0.2 installs the vision stack in the server's `gpu` group (D-0082). hloc and LightGlue publish no releases on PyPI. docTR 1.1.0, its latest release, requires `huggingface-hub<2`, while transformers 5.19 uses huggingface-hub 2.2.0, so the two cannot share an environment. pycolmap 4.2.1 has a CPU wheel and a CUDA 12 wheel (`pycolmap-cuda12`).
+**Options considered.**
+1. hloc, LightGlue and docTR as git sources pinned to full commit hashes in `server/pyproject.toml`; the CPU pycolmap wheel.
+2. docTR 1.1.0 in a separate environment, or transformers held back to a huggingface-hub 1.x release: two environments, or an older stack for the language model.
+3. An `override-dependencies` entry forcing huggingface-hub 2 onto docTR 1.1.0: untested by docTR.
+4. `pycolmap-cuda12`: COLMAP's CUDA code paths (SIFT extraction and matching, dense stereo) are not used, since mapping runs on learned features (`docs/08`), and the wheel's Blackwell support is unverified.
+**Decision.** Option 1. Commits: hloc `c13273bd` (2025-12-10), LightGlue `eb42fee2` (2026-02-18), docTR `434145cd` (2026-10-09, main branch, which allows huggingface-hub below 3). MegaLoc is loaded through `torch.hub` at commit `5fe0dd69`.
+**Reasons.** One locked environment, exact code identities, no forced dependency ranges.
+**Consequences.** docTR moves to its next release once one lifts the cap. If dense reconstruction is needed (Step 6), COLMAP is built from source for architecture 120, as `docs/10` P0.2 now says. The upstream hloc MegaLoc extractor loads an unpinned `torch.hub` reference; project code loads the pinned one.
+**Affects.** `server/pyproject.toml`, `server/uv.lock`, `versions.md`, `THIRD_PARTY.md`, `docs/10` P0.2.

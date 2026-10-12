@@ -45,7 +45,7 @@ The machine-specific rows record what was installed on each machine when a step 
 
 ## Python (server workspace)
 
-The full tree is in `server/uv.lock`. Step 5 adds (pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, Uvicorn, vLLM in its own environment).
+The full tree is in `server/uv.lock`. Step 5 adds Uvicorn and vLLM (in its own environment) after the vision stack below.
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
@@ -67,6 +67,15 @@ The full tree is in `server/uv.lock`. Step 5 adds (pycolmap, hloc, LightGlue, AL
 | torch (optional `gpu` group, server only, D-0082) | 2.14.1+cu130 (kernels sm_75 to sm_120; triton 3.8.0) | download.pytorch.org/whl/cu130 | Step 5 |
 | CUDA libraries bundled by the cu130 wheel | runtime 13.0.96, cuBLAS 13.1.1.3, cuDNN 9.24.0.43, NCCL 2.30.7, cuSPARSELt 0.8.1, nvJitLink 13.4.92 | PyPI (nvidia-*) | Step 5 |
 | transformers (optional `gpu` group) | 5.19.0, as in `llm` | PyPI | Step 5 |
+| torchvision (`gpu` group) | 0.29.1+cu130 | download.pytorch.org/whl/cu130 | Step 5 |
+| pycolmap (`gpu` group, CPU build: the pipeline uses learned features, so COLMAP's CUDA SIFT and MVS are not needed yet) | 4.2.1 | PyPI | Step 5 |
+| PoseLib (`gpu` group) | 2.0.5 | PyPI | Step 5 |
+| kornia (`gpu` group) | 0.8.3 (kornia-rs 0.2.0) | PyPI | Step 5 |
+| hloc (`gpu` group) | 1.5, git commit `c13273bd0ecc2917a35910fd843712a1c6243193` | github.com/cvg/Hierarchical-Localization | Step 5 |
+| LightGlue with ALIKED (`gpu` group) | git commit `eb42fee2d71449efb0aa5c10549752b5d75384d8` | github.com/cvg/LightGlue | Step 5 |
+| docTR (`gpu` group, D-0083) | 1.1.1a0, git commit `434145cdd7dc475a6d642e11300d38c9fbc5248b` | github.com/mindee/doctr | Step 5 |
+| MegaLoc code (loaded through torch.hub) | git commit `5fe0dd697c4a70ba3e23607f6716ab3c606b16db` | github.com/gmberton/MegaLoc | Step 5 |
+| OpenCV, h5py, onnx (through hloc and docTR) | opencv-python 5.0.0.93, h5py 3.16.0, onnx 1.23.2 | PyPI | Step 5 |
 
 ## Kotlin and Android
 
