@@ -53,5 +53,6 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 
 ## 7. Data deletion
 - Raw sessions: deleted from the server after the map version is built and checked; kept on the archive disk until the dataset release, then deleted unless released.
+- Test sessions recorded outside the college (the Step 4 sessions recorded at a teammate's home): only in `$BELIEFNAV_DATA/sessions/` on the server for pipeline tests, never shared, and deleted from the server when Step 7 closes (D-0094).
 - Study data: kept until the paper's analysis is final and the artifact is published, then reduced to what the release needs.
 - On request from a participant: delete their records within one week and note the deletion (without personal details) in the study log.

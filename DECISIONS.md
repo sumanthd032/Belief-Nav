@@ -161,6 +161,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0090 | Step 5 closes with the network test (S5.6) carried to the next campus visit, before Step 6 | Plan change | Major | 5 | Accepted |
 | D-0091 | Step 5 report: GPU server setup | Step report | Major | 5 | Accepted |
 | D-0092 | The need calibrator is fixed now, not before Step 12: unclipped log-odds and held-out model selection | Plan change | Major | 5 | Accepted |
+| D-0093 | Step 7 starts before Step 6, on public, home and corridor data; whole-building parts wait for the scans | Plan change | Major | 7 | Accepted |
+| D-0094 | Data for the early Step 7 work and how it reaches the server | Decision | Minor | 7 | Accepted |
+| D-0095 | The session validator (S6.1) moves into the early Step 7 work as S7.0 | Plan change | Minor | 7 | Accepted |
 
 ---
 
@@ -2180,3 +2183,60 @@ Before the test, the team adds an inbound Hyper-V firewall rule for 8443 (its sc
 **Tests.** Unit tests for the log-odds of every backend, the feature, the legacy fit and the selection; a regression test on the real E-05-08 pairs (`fixtures/need/e05_08_phrasing_pairs.npz`) that shows the inversion with the Step 3 calibrator and checks the fix keeps the model's name-found ranking (AUROC above 0.8 and within 0.02 of the raw), the overall AUROC within 0.005 of the raw, and a lower ECE.
 **Consequences.** The live API refits with the new calibrator (its fitted-state cache key changes with the config). E-05-03's calibrated numbers were made with the Step 3 calibrator; the fixed numbers are E-05-08. D-0087's plan is done.
 **Affects.** `server/need` (`model.py`, `stub.py`, `hf.py`, `vllm.py`, `pipeline.py`, `calibrate.py`, `fit.py`), `NeedConfig`, `fixtures/config/defaults.json`, `fixtures/need/`, `docs/07 §5.2`, Steps 12 and 13.
+
+### D-0093: Step 7 starts before Step 6, on public, home and corridor data; whole-building parts wait for the scans
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 7 (start) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Step 6 (first scans, G2) waits for the campus visit (D-0072, D-0090). Step 7 depends on Step 6, but most of its pipeline code can be built and tested without the PJ scans.
+**Options considered.** Wait for the visit (the server sits idle); start Step 7 now on the data at hand and leave the building-scale parts for after the scans; start Step 8 (Map Studio) instead, which needs a map to show.
+**Decision.** Step 7 starts now. In scope: S7.0 (the session validator, moved from S6.1, D-0095) and S7.1 to S7.8, tested on (a) the hloc demo and three small LaMAR CAB iPhone sessions with ARKit poses, (b) the three A56 capture sessions recorded at home in Step 4, (c) the PJ 5th-floor corridor video and its 343 frames (no poses), and (d) synthetic sessions and trajectories from the simulated PJ building (D-0094). Waiting for the Step 6 scans: S7.9 (whole building), S7.10 (localizability from S2) and gate G3.
+**Reasons.** The pipeline is the largest piece of Step 7, and every stage can be checked on these data: the AR-prior reconstruction and alignment on LaMAR, the capture-format reading on the A56 sessions, OCR and pose-free reconstruction on real PJ frames, floor gating and the navigation graph on synthetic data with known answers.
+**What may need rework after Step 6.**
+- G2 (aliasing severity). If the wrong-floor rate of a plain pipeline is high, pair selection and reconstruction gain the doppelganger check of `docs/08 §4.4` (planned, not in this scope) and possibly stricter gating; if it is low, the gating stays as a safeguard and the paper's weight shifts (`docs/16 §5`).
+- Real A56 drift. The position-prior covariances (0.05 m plus 1 to 2% of distance walked) and the VIO-consistency gate are set from the specs; S6.4 measures the drift per 100 m and across a lift ride, and the priors are retuned then.
+- The scan protocol. If the pilot scan changes the capture path (MP4 recording against JPEG frames), the floor-label taps or the bridge sessions, the keyframe stage's input adapter and the bridge joining change with it.
+- Real stairs and lifts. The two lifts and four staircases of the PJ block (`HANDOFF.md` §7) may need navigation-graph rules that the simulated building (one lift) does not exercise.
+- Building scale. Run times, memory and the bundle size are measured on small data now; the whole building may need batching or a smaller descriptor in the bundle.
+**Consequences.** Step 7 shows as started early on the status board. G3 and the Step 7 close come after the Step 6 scans. The rework items above are checked at the Step 6 close and at S7.9.
+**Affects.** `STEPS.md` (status board, Calendar overlap table, Steps 6 and 7), `HANDOFF.md`.
+
+### D-0094: Data for the early Step 7 work and how it reaches the server
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 7 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The early Step 7 work (D-0093) needs real capture data, which is on the laptop at home, and public data with AR poses.
+**Options considered.** Transfer: Chrome Remote Desktop file upload, a private cloud-drive link, or a USB drive at the campus visit. Home sessions: store them on the server and delete them after Step 7, keep them, or not use them. Public data: three small LaMAR CAB iPhone sessions, the LaMAR CAB benchmark (5.9 GB), or only the hloc demo.
+**Decision.**
+- The laptop data (the three A56 sessions, about 1.5 GB, and the corridor video with its frames, about 0.1 GB) are zipped on the laptop and uploaded with Chrome Remote Desktop's file upload. Claude moves them from the Windows Downloads folder into `~/bn-data` (sessions in `~/bn-data/sessions/`, the corridor data in `~/bn-data/datasets/pj_corridor/`) and deletes the Windows copy.
+- The home sessions show a teammate's home. They stay only in `~/bn-data/sessions/` on the server, outside git and unshared, and are deleted from the server when Step 7 closes; derived numbers (poses, metrics) stay.
+- Three small LaMAR CAB iPhone sessions (CC BY-SA 4.0, about 1 to 1.5 GB) go to `~/bn-data/datasets/lamar_cab/`.
+**Reasons.** The upload is direct and encrypted and leaves no cloud copy. The LaMAR phone sessions are the public data closest to our capture format (phone images with AR poses and gravity). InLoc's download address no longer answers from the server.
+**Consequences.** LaMAR is attributed in `THIRD_PARTY.md`; derived results that are published carry its licence terms.
+**Affects.** `PRIVACY.md`, `THIRD_PARTY.md`, `HANDOFF.md`.
+
+### D-0095: The session validator (S6.1) moves into the early Step 7 work as S7.0
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 7 (start) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** S6.1 (P1.2) is code only, and S7.2 reads validated sessions.
+**Change.** The session validator (frame drops, tracking-loss spans, blur histogram, floor-label coverage, depth lag, HTML report) is built as S7.0, before S7.1, and tested on the A56 sessions. Step 6 keeps the pilot scan and the protocol update, and uses the validator on scan days.
+**Affects.** `STEPS.md` (S6.1, Step 7 sub-tasks).

@@ -9,7 +9,7 @@ Last updated: 2026-10-12 (Step 5 closed, D-0091; the network test is carried to 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 5 closed 2026-10-12** (report D-0091); the need calibrator fix is done (D-0092). Next, as the team decided: `/step-start 7` early, while Step 6 waits for the campus visit |
+| Current step | **Step 7 (offline mapping pipeline), started early on 2026-10-12** (D-0093 to D-0095): S7.0 to S7.8 on public, home and corridor data; S7.9, S7.10 and G3 wait for the Step 6 scans. Step 5 closed (D-0091); calibrator fixed (D-0092) |
 | Carried to the campus visit | The A56 field tests (D-0072) and the Step 5 network test S5.6 (D-0090); both must pass, or have a recorded fallback, before Step 6 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -17,8 +17,9 @@ Last updated: 2026-10-12 (Step 5 closed, D-0091; the network test is carried to 
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**After the team has read the Step 5 summary:**
-1. **`/step-start 7` early, as a plan change** (team): S7.1 to S7.8 on public data (hloc demo, a small InLoc or LaMAR subset), the three A56 capture sessions from Step 4 and the PJ 5th-floor corridor video; S7.9, S7.10 and gate G3 wait for the Step 6 scans. Ask the team how to bring the laptop data (`~/bn-data/sessions`, about 1.5 GB, and the corridor video, 79 MB plus 343 frames) to the server. Present the plan and every question before any code.
+**Step 7, in order:** S7.0 session validator, S7.1 CLI framework (`server/mapping`, `beliefnav-map`), S7.2 keyframes, S7.3 features and gated pairs, S7.4 reconstruction, S7.5 QA report, S7.6 text anchors, S7.7 navigation graph, S7.8 map store and bundle. Push after each sub-task.
+- Data (D-0094): the team uploads `a56_sessions.zip` and `pj_corridor.zip` from the laptop with Chrome Remote Desktop; Claude moves them into `~/bn-data/sessions/` and `~/bn-data/datasets/pj_corridor/` and deletes the copy in Windows Downloads. Three small LaMAR CAB iPhone sessions go to `~/bn-data/datasets/lamar_cab/`. The home sessions are deleted from the server when Step 7 closes.
+- What may need rework after the Step 6 scans is listed in D-0093.
 
 **At the next campus visit: S5.6, the network path (P0.4, D-0081 Proposed, carried by D-0090).** Run the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor. The plan to agree beforehand:
 1. **Inbound rule (team, administrator PowerShell on Windows).** Open TCP 8443 in the Hyper-V firewall for the WSL VM. The default inbound action is Block, so nothing outside the server reaches it today. S5.9 (per-device API keys) is done, so the rule is allowed for the test; agree its scope (the campus range, or any address) with the team. `tools/server-health.sh` reports the rule as WARN while it exists.

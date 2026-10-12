@@ -56,6 +56,7 @@ Done one after another, the step sizes above add up to about **38 to 51 weeks**.
 | Step 3 alongside Step 2 | Both need only Step 1; one is Kotlin (phone engine), the other Python (need engine) |
 | Step 5 as soon as the GPU machine is confirmed, even during Step 4 | Server setup does not touch the app |
 | Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
+| Step 7 pipeline work (S7.0 to S7.8) before Step 6, on public, home and corridor data (D-0093) | The stages are tested on data with known answers; the whole building (S7.9), localizability (S7.10) and G3 wait for the Step 6 scans, and the rework items of D-0093 are checked then |
 | The Step 5 network test (S5.6) at the campus visit with the Step 4 field tests (D-0090) | The server is ready; only the measurement from the building remains, and Step 6 needs it first |
 | Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
 | NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
@@ -79,7 +80,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Not started | | | |
-| 7 | Not started | | | |
+| 7 | In progress (started early, before Step 6, D-0093) | 2026-10-12 | | |
 | 8 | Not started | | | |
 | 9 | Not started | | | |
 | 10 | Not started | | | |
@@ -388,7 +389,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Why now.** The wrong-floor rate decides how strongly the paper leads with C1 (`docs/16 §5`). It must be known before the heavy research work.
 
 **Sub-tasks.**
-- **S6.1 Session validator (P1.2).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, and how far depth images lag their frames (`depth_t_ns`, D-0074), as an HTML report.
+- **S6.1 Session validator (P1.2).** Built in Step 7 as S7.0 (D-0095); Step 6 runs it on every scan session.
 - **S6.2 Pilot scan (P1.3).** One floor, S1 and S2; update the protocol from what went wrong. Test a seated-height pass on one corridor for the wheelchair mode.
 - **S6.3 Two look-alike floors.** Scan with bridges and lift lobbies.
 - **S6.4 Decisive experiment (P1.4).** Plain hloc maps per floor; localize queries from both floors against the joint map; wrong-floor rate and confidently-wrong rate with and without the gravity check and the doppelganger check. Validate the server stack on InLoc against published numbers. Measure A56 ARCore drift per 100 m and across a lift ride.
@@ -415,14 +416,15 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | | |
 |---|---|
 | **Machine** | Server (laptop for review) |
-| **Depends on** | Step 6 |
-| **Spec tasks** | P2.1 to P2.6, P5.1, P5.2, P6.1 (localizability v0) |
+| **Depends on** | Step 6 for S7.9, S7.10 and G3; S7.0 to S7.8 start early on public, home and corridor data (D-0093) |
+| **Spec tasks** | P1.2 (validator), P2.1 to P2.6, P5.1, P5.2, P6.1 (localizability v0) |
 | **Gate** | G3 (map quality) |
 | **Rough size** | 3 to 4 weeks |
 
 **Goal.** The `beliefnav-map` pipeline that turns sessions into a complete, versioned, quality-checked map of every floor.
 
 **Sub-tasks.**
+- **S7.0 Session validator (P1.2, moved from S6.1, D-0095).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, and how far depth images lag their frames (`depth_t_ns`, D-0074), as an HTML report.
 - **S7.1 CLI framework.** Resumable stages with cached outputs, config logging and a run report.
 - **S7.2 Keyframes (P2.1).** Motion and sharpness selection.
 - **S7.3 Features and gated pairs (P2.2).** MegaLoc and ALIKED features; sequential, prior-spatial and floor-gated retrieval pairs.
