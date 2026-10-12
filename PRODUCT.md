@@ -1,6 +1,6 @@
 # BeliefNav: Product
 
-This page describes BeliefNav as a product: who buys it, what they get, how we deliver it, how it earns money, and what the capstone MVP must show. The capstone (Steps 0 to 14 of `STEPS.md`) builds the MVP; the full product is built after the capstone presentation. The research contributions (`docs/03`) belong to the paper, which is secondary; they are not the product's selling points.
+This page describes BeliefNav as a product: who buys it, what they get, how we deliver it, how it earns money, and what the capstone MVP must show. The capstone (Steps 0 to 14 of `STEPS.md`) builds the MVP: two floors of the PJ block at BMSCE, delivered as option A of section 4. The full product is built after the capstone presentation. The research contributions (`docs/03`) belong to the paper, which is secondary; they are not the product's selling points.
 
 ---
 
@@ -38,9 +38,9 @@ Both ways are built from one code base and use the same map bundles and server.
 | What the visitor does | Installs BeliefNav once, then scans the building's QR poster or types its code. The app downloads that building's map (one bundle of at most 25 MB) | Installs the customer's own app, for example a college's navigator |
 | Branding | The customer's name, logo and colours inside the app once the building is loaded | Everything is the customer's: name, icon, store listing |
 | For us | One app to publish and maintain | One store listing per customer, each release reviewed per app |
-| Suits | First customers, events, smaller sites | Large customers that want their own brand; later an SDK inside an app they already have |
+| Suits | Most customers, events, smaller sites | Exclusive customers that want their own brand; later an SDK inside an app they already have |
 
-Option A comes first, for the MVP and early customers; option B is a premium choice. A location code points to a building's `building_id` and its current map version. The map store and client bundles are already organised per building and per version (`docs/08 §9`), and a visitor can keep several buildings on the phone and switch between them.
+Both options are offered. Option A is the standard; option B is for exclusive customers, at a higher price. The MVP uses option A. A location code points to a building's `building_id` and its current map version. The map store and client bundles are already organised per building and per version (`docs/08 §9`), and a visitor can keep several buildings on the phone and switch between them.
 
 ## 5. How it earns money
 - **Map-making fee**, once per building, by area and number of floors.
@@ -74,8 +74,8 @@ Approaches a customer may compare us with:
 Named competitors in each row, with their prices and coverage in India, are researched before the first pitch outside BMSCE.
 
 ## 8. What the capstone MVP shows
-The capstone presentation shows BeliefNav as a product MVP, live in the PJ block:
-1. A visitor scans the BMSCE code and the PJ block map downloads.
+The MVP covers one college building: **two floors of the PJ block** at BMSCE, mapped by us and delivered through option A. Two look-alike floors are enough to show the core promise (never the wrong floor) and the whole service. The capstone presentation shows it live:
+1. A visitor scans the BMSCE code and the map of the two floors downloads.
 2. Search by room or person, and by need.
 3. AR guidance across floors, including the moment where the app is unsure and asks for one look at a sign.
 4. The arrival check, and the switch to the next option when a place does not work.
@@ -114,7 +114,7 @@ Already in place: plain product language in the app's text (no research terms), 
 | A store listing per customer (option B) | Maintenance load | Option A by default |
 
 ## 12. Open decisions
-- Option A only at first, or A and B from the start.
+- Which two floors of the PJ block the MVP covers.
 - Price levels.
 - The first customer after BMSCE.
 - When the iPhone app comes.
