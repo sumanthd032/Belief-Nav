@@ -72,6 +72,21 @@ class NeedModel(Protocol):
         """Up to ``max_items`` affordance phrases for the need."""
         ...
 
-    def score(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
-        """P(Yes) for each place."""
+    def logodds(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
+        """log P(Yes) - log P(No) for each place, unclipped (D-0092)."""
         ...
+
+    def score(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
+        """P(Yes) for each place: the sigmoid of ``logodds``."""
+        ...
+
+
+def sigmoid(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Logistic function, stable for large positive and negative inputs."""
+    x = np.asarray(x, dtype=np.float64)
+    out = np.empty_like(x)
+    pos = x >= 0
+    out[pos] = 1.0 / (1.0 + np.exp(-x[pos]))
+    e = np.exp(x[~pos])
+    out[~pos] = e / (1.0 + e)
+    return out

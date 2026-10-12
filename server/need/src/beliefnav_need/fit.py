@@ -32,12 +32,18 @@ def labels(pipe: NeedPipeline, raw: Raw, ids: Sequence[str]) -> NDArray[np.bool_
 def fit_calibrator(
     pipe: NeedPipeline, needs: Sequence[LabelledNeed]
 ) -> ScoreCalibrator:
-    xs, ys = [], []
-    for n in needs:
+    xs, ys, gs = [], [], []
+    for k, n in enumerate(needs):
         raw = pipe.raw(n.text)
         xs.append(pipe.features(raw))
         ys.append(labels(pipe, raw, n.relevant))
-    return ScoreCalibrator.fit(np.vstack(xs), np.concatenate(ys).astype(np.float64))
+        gs.append(np.full(len(raw.index), k))
+    return ScoreCalibrator.fit(
+        np.vstack(xs),
+        np.concatenate(ys).astype(np.float64),
+        groups=np.concatenate(gs),
+        cfg=pipe.cfg,
+    )
 
 
 def fit_classifier(

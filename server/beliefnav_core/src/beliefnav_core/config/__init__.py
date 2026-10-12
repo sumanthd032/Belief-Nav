@@ -19,6 +19,7 @@ from beliefnav_core.config.components import (
     NeedConfig,
     RenderConfig,
     RoutingConfig,
+    ScoreFeature,
     TextEvidenceConfig,
     WifiEvidenceConfig,
 )
@@ -42,6 +43,7 @@ __all__ = [
     "NeedConfig",
     "RenderConfig",
     "RoutingConfig",
+    "ScoreFeature",
     "TextEvidenceConfig",
     "WifiEvidenceConfig",
     "canonical_hash",

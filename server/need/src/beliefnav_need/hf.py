@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 
 from beliefnav_core.config.base import Config
 from beliefnav_need.cards import PlaceCard
-from beliefnav_need.model import TEMPLATE_VERSION, PromptTemplate
+from beliefnav_need.model import TEMPLATE_VERSION, PromptTemplate, sigmoid
 
 
 class HfModelConfig(Config):
@@ -79,6 +79,9 @@ class HfModel:
         )
 
     def score(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
+        return sigmoid(self.logodds(need, places))
+
+    def logodds(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
         torch = self._torch
         prompts = [
             self._prompt(self.score_template.messages(need=need, place=p.describe()))
@@ -90,8 +93,9 @@ class HfModel:
             for i in range(0, len(prompts), bs):
                 enc = self.tok(prompts[i : i + bs], return_tensors="pt", padding=True)
                 logits = self.model(**enc).logits[:, -1, :]
-                two = logits[:, [self.yes_id, self.no_id]].float()
-                out.extend(torch.softmax(two, dim=-1)[:, 0].tolist())
+                # Over the two answers, log P(Yes) - log P(No) is the logit gap.
+                two = logits[:, [self.yes_id, self.no_id]].double()
+                out.extend((two[:, 0] - two[:, 1]).tolist())
         return np.asarray(out, dtype=np.float64)
 
     def expand(self, need: str) -> list[str]:

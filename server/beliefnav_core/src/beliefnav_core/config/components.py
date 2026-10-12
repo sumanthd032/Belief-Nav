@@ -19,6 +19,13 @@ from pydantic import Field
 from beliefnav_core.config.base import Config
 
 
+class ScoreFeature(StrEnum):
+    """The model feature of the need score calibrator (D-0092)."""
+
+    LOGODDS = "logodds"
+    CLIPPED_PROBABILITY = "clipped_probability"
+
+
 class ArcoreClock(StrEnum):
     """The clock ARCore frame times use (``Frame.getTimestamp()``)."""
 
@@ -311,6 +318,18 @@ class NeedConfig(Config):
     """Need grounding, conformal sets and search (docs/07 §5 and §6)."""
 
     recall_top_n: int = 40
+    # The model feature of the score calibrator (D-0092): the backend's
+    # log-odds, unclipped; or the Step 3 feature, P(Yes) clipped to
+    # [1e-6, 1 - 1e-6], kept to reproduce Step 3.
+    score_feature: ScoreFeature = ScoreFeature.LOGODDS
+    # Keep the fused calibrator for a group of pairs only where it beats the
+    # log-odds-only one on held-out training needs (D-0092); off reproduces
+    # Step 3.
+    calibrator_selection: bool = True
+    calibrator_holdout_share: float = 0.3
+    calibrator_selection_seed: int = 11
+    # Pairs found by name below this count share the pooled log-odds model.
+    min_named_pairs: int = 200
     alpha: float = 0.1
     # PAC (training-conditional) confidence (§5.3).
     delta: float = 0.1

@@ -21,7 +21,7 @@ from numpy.typing import NDArray
 from beliefnav_core.config.base import Config
 from beliefnav_need.cards import PlaceCard
 from beliefnav_need.hf import parse_list
-from beliefnav_need.model import TEMPLATE_VERSION, PromptTemplate
+from beliefnav_need.model import TEMPLATE_VERSION, PromptTemplate, sigmoid
 
 Post = Callable[[str, dict], dict]
 
@@ -57,23 +57,35 @@ def http_post(timeout_s: float) -> Post:
     return post
 
 
-def p_yes(top: Sequence[dict]) -> float:
-    """P(Yes) renormalised over the answers Yes and No.
+def logodds(top: Sequence[dict]) -> float:
+    """log P(Yes) - log P(No) from the ``top_logprobs`` of the first token.
 
-    ``top`` is the ``top_logprobs`` list of the first generated token. Token
-    variants of one answer (with a leading space, other casing) are summed.
-    An answer missing from the list gets the lowest listed log-prob, an upper
-    bound on its true value.
+    Token variants of one answer (a leading space, other casing) are summed in
+    log space, so no probability near 1 is formed (D-0092). An answer missing
+    from the list gets the lowest listed log-prob, an upper bound on its true
+    value, so the log-odds are then a bound in the right direction.
     """
-    mass = {"yes": 0.0, "no": 0.0}
+    groups: dict[str, list[float]] = {"yes": [], "no": []}
     for t in top:
         word = t["token"].strip().lower()
-        if word in mass:
-            mass[word] += math.exp(t["logprob"])
-    floor = math.exp(min(t["logprob"] for t in top)) if top else 0.0
-    yes = mass["yes"] or floor
-    no = mass["no"] or floor
-    return yes / (yes + no) if yes + no > 0 else 0.5
+        if word in groups:
+            groups[word].append(float(t["logprob"]))
+    if not top:
+        return 0.0
+    floor = min(float(t["logprob"]) for t in top)
+
+    def lse(xs: list[float]) -> float:
+        if not xs:
+            return floor
+        m = max(xs)
+        return m + math.log(sum(math.exp(x - m) for x in xs))
+
+    return lse(groups["yes"]) - lse(groups["no"])
+
+
+def p_yes(top: Sequence[dict]) -> float:
+    """P(Yes) renormalised over the answers Yes and No."""
+    return float(sigmoid(np.array([logodds(top)]))[0])
 
 
 class VllmModel:
@@ -96,19 +108,22 @@ class VllmModel:
         }
         return self.post(f"{self.cfg.base_url}/v1/chat/completions", body)
 
-    def score_one(self, need: str, place: PlaceCard) -> float:
+    def logodds_one(self, need: str, place: PlaceCard) -> float:
         out = self._chat(
             self.score_template.messages(need=need, place=place.describe()),
             max_tokens=1,
             logprobs=True,
             top_logprobs=self.cfg.top_logprobs,
         )
-        return p_yes(out["choices"][0]["logprobs"]["content"][0]["top_logprobs"])
+        return logodds(out["choices"][0]["logprobs"]["content"][0]["top_logprobs"])
+
+    def logodds(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
+        with ThreadPoolExecutor(self.cfg.concurrency) as pool:
+            out = list(pool.map(lambda p: self.logodds_one(need, p), places))
+        return np.asarray(out, dtype=np.float64)
 
     def score(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
-        with ThreadPoolExecutor(self.cfg.concurrency) as pool:
-            out = list(pool.map(lambda p: self.score_one(need, p), places))
-        return np.asarray(out, dtype=np.float64)
+        return sigmoid(self.logodds(need, places))
 
     def expand(self, need: str) -> list[str]:
         out = self._chat(

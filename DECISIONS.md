@@ -155,11 +155,12 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
 | D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Decision | Major | 5 | Accepted; precision choice superseded by D-0086 |
 | D-0086 | The team chooses the FP8 checkpoint over the tie-break's AWQ | Decision | Minor | 5 | Accepted |
-| D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Plan change | Minor | 5 | Accepted |
+| D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Plan change | Minor | 5 | Accepted; done by D-0092 |
 | D-0088 | The server API runs as two systemd user services with a self-signed certificate pinned in the app | Decision | Minor | 5 | Accepted |
 | D-0089 | Per-device API keys before the server accepts any inbound connection (new sub-task S5.9) | Plan change | Minor | 5 | Accepted |
 | D-0090 | Step 5 closes with the network test (S5.6) carried to the next campus visit, before Step 6 | Plan change | Major | 5 | Accepted |
 | D-0091 | Step 5 report: GPU server setup | Step report | Major | 5 | Accepted |
+| D-0092 | The need calibrator is fixed now, not before Step 12: unclipped log-odds and held-out model selection | Plan change | Major | 5 | Accepted |
 
 ---
 
@@ -2020,7 +2021,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 | Step | 5 (S5.4) |
 | Type | Plan change |
 | Size | Minor |
-| Status | Accepted |
+| Status | Accepted; done by D-0092 |
 | Decided by | Claude, from E-05-04; the fix is planned with the team before Step 12 |
 
 **Context.** In E-05-03 the fresh calibrator (D-0059) lowered test AUROC from 0.966 to 0.926. The team asked why, since a monotone map of one score cannot change AUROC, and whether it is a bug.
@@ -2155,3 +2156,27 @@ Before the test, the team adds an inbound Hyper-V firewall rule for 8443 (its sc
 - The date of the campus visit for S5.6 and the Step 4 field tests, and who runs them.
 - The scope of the inbound rule for 8443 during the test.
 - Whether the server PC powers on by itself after a power cut (the BIOS setting, at the next visit).
+
+### D-0092: The need calibrator is fixed now, not before Step 12: unclipped log-odds and held-out model selection
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (after the close) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (timing and scope); Claude (the selection rule and the test protocol) |
+
+**Context.** D-0087 found that the Step 3 calibrator clips P(Yes) to [1e-6, 1 - 1e-6], which ties about half of the server model's pairs, and that its fused model ranked the 118 name-found pairs backwards in one run (AUROC 0.12). D-0087 planned the fix before Step 12; the team brought it forward.
+**Change.**
+- The model interface gains `logodds()`: log P(Yes) - log P(No), unclipped. The vLLM backend computes it from the log-probs in log space (log-sum-exp over the variants of each answer), so no probability near 1 is formed; the CPU backend uses the gap of the two answer logits; the stub returns its logit. `score()` is the sigmoid of it in every backend.
+- `NeedConfig.score_feature` selects the calibrator's model feature: `logodds` (default) or `clipped_probability` (Step 3).
+- `NeedConfig.calibrator_selection` (default on): within the training needs, 30% of the needs are held out (grouped by need). For pairs found by meaning, the fused model is kept only if its held-out log-loss beats a log-odds-only model. For name-found pairs the candidates are the fused model, a log-odds-only model and a log-odds model pooled over all pairs; below 200 name-found pairs the pooled model is used. The chosen model is refitted on all training needs, and the choices are reported with the calibrator.
+- With `clipped_probability` and selection off, the calibrator is exactly the Step 3 one, so every Step 3 result stays reproducible.
+**Results.**
+- E-05-07 (stub): the legacy method reproduces E-03-05 (ECE 0.0209 on 195,680 pairs). The new method gives the same numbers on the stub, whose log-odds never reach the clip; selection keeps the fused models, which the stub needs for name-found pairs (AUROC 0.93 to 0.97 against 0.18 to 0.38 for its raw log-odds).
+- E-05-08 (server model, FP8): exchangeable split AUROC 0.947 to 0.972 and ECE 0.041 to 0.014; phrasing split AUROC 0.927 to 0.967, ECE 0.075 to 0.058, and the name-found AUROC 0.181 to 0.865 (the raw log-odds give 0.865). Selection chose log-odds only for the pairs found by meaning under the phrasing split, and the pooled model for name-found pairs on both splits.
+- Under the phrasing split ECE is still 0.058: calibration across phrasing styles needs the NeedQA data (D-0059, D-0060).
+**Tests.** Unit tests for the log-odds of every backend, the feature, the legacy fit and the selection; a regression test on the real E-05-08 pairs (`fixtures/need/e05_08_phrasing_pairs.npz`) that shows the inversion with the Step 3 calibrator and checks the fix keeps the model's name-found ranking (AUROC above 0.8 and within 0.02 of the raw), the overall AUROC within 0.005 of the raw, and a lower ECE.
+**Consequences.** The live API refits with the new calibrator (its fitted-state cache key changes with the config). E-05-03's calibrated numbers were made with the Step 3 calibrator; the fixed numbers are E-05-08. D-0087's plan is done.
+**Affects.** `server/need` (`model.py`, `stub.py`, `hf.py`, `vllm.py`, `pipeline.py`, `calibrate.py`, `fit.py`), `NeedConfig`, `fixtures/config/defaults.json`, `fixtures/need/`, `docs/07 §5.2`, Steps 12 and 13.

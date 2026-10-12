@@ -40,7 +40,7 @@ Why it matters: from Step 6 on, every map is built here and every phone query is
 - The Step 3 code clips P(Yes) to between 0.000001 and 0.999999 before taking log-odds. The 8B model is so sure of itself that **50.6%** of pairs lie beyond that clip, and all of them become ties. AUROC of the clipped score: **0.928**.
 - The same one-feature calibrator with a clip of 1e-15 keeps **0.967** and reaches ECE **0.060**.
 - The extra features (retrieval similarity, overlap) cost another 0.002. On the 118 pairs found by a room name, the separate model ranked them backwards in one run (AUROC 0.12), because their only informative feature was clipped flat.
-The fix comes next: take the log-odds straight from the log-probs, and keep the fused model only where it beats the simple one on held-out needs.
+The fix (D-0092, right after the close) takes the log-odds straight from the log-probs and keeps the fused model only where it beats the simple one on held-out needs. On the same kind of test (E-05-08, phrasing split) AUROC went from 0.927 to 0.967, ECE from 0.075 to 0.058, and the name-found pairs from 0.181 (backwards) to 0.865.
 
 **The memory budget.** The FP8 model's weights are 10.2 GiB. At `--gpu-memory-utilization` 0.40 (13 GB) nothing was left for the KV cache; at 0.45 (14.3 GB), with images capped at about 1 megapixel, 3.5 GiB holds 25,700 tokens. The whole GPU shows 15.5 of 32 GB in use, and the vision checks ran beside it.
 

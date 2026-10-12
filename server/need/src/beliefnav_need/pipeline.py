@@ -15,13 +15,13 @@ from datetime import datetime
 import numpy as np
 from numpy.typing import NDArray
 
-from beliefnav_core.config import NeedConfig
+from beliefnav_core.config import NeedConfig, ScoreFeature
 from beliefnav_core.schemas import maps as m
 from beliefnav_need.availability import Timetable, VerificationCache, availability
 from beliefnav_need.calibrate import ScoreCalibrator, features, overlap
 from beliefnav_need.cards import PlaceCard
 from beliefnav_need.classify import NAMED_PLACE, NeedClassifier
-from beliefnav_need.model import NeedModel
+from beliefnav_need.model import NeedModel, sigmoid
 from beliefnav_need.retrieval import Retriever
 
 
@@ -34,6 +34,8 @@ class Raw:
     named: frozenset[int]
     s: NDArray[np.float64]
     overlap: NDArray[np.float64]
+    # log P(Yes) - log P(No) from the backend, unclipped (D-0092).
+    logodds: NDArray[np.float64]
 
 
 @dataclass(frozen=True)
@@ -78,14 +80,16 @@ class NeedPipeline:
         expansions = tuple(self.model.expand(text)[: self.cfg.max_expansions])
         r = self.retriever.retrieve(text, expansions)
         places = [self.cards[int(i)] for i in r.index]
+        lo = self.model.logodds(text, places)
         out = Raw(
             text=text,
             expansions=expansions,
             index=r.index,
             similarity=r.similarity,
             named=r.named,
-            s=self.model.score(text, places),
+            s=sigmoid(lo),
             overlap=np.array([overlap(expansions, p) for p in places]),
+            logodds=lo,
         )
         self._raw[text] = out
         return out
@@ -93,7 +97,8 @@ class NeedPipeline:
     def features(self, raw: Raw) -> NDArray[np.float64]:
         share = 1.0 / len(raw.named) if raw.named else 0.0
         named = [share if int(i) in raw.named else 0.0 for i in raw.index]
-        return features(raw.s, raw.similarity, raw.overlap, named)
+        lo = raw.logodds if self.cfg.score_feature == ScoreFeature.LOGODDS else None
+        return features(raw.s, raw.similarity, raw.overlap, named, lo)
 
     def names_a_room(self, raw: Raw) -> bool:
         return any(self.cards[i].kind == m.SceneKind.ROOM.value for i in raw.named)

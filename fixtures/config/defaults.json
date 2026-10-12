@@ -179,6 +179,11 @@
     },
     "need": {
       "recall_top_n": 40,
+      "score_feature": "logodds",
+      "calibrator_selection": true,
+      "calibrator_holdout_share": 0.3,
+      "calibrator_selection_seed": 11,
+      "min_named_pairs": 200,
       "alpha": 0.1,
       "delta": 0.1,
       "min_calibration_per_class": 300,
@@ -223,7 +228,7 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "need": "5c3d560dde234b682f8f170d414682c28dffea002291c39d1ef73d748acecb53",
+    "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
   }
 }

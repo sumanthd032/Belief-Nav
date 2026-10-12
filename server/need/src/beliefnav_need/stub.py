@@ -20,7 +20,7 @@ from numpy.typing import NDArray
 
 from beliefnav_core.config.base import Config
 from beliefnav_need.cards import PlaceCard
-from beliefnav_need.model import TEMPLATE_VERSION
+from beliefnav_need.model import TEMPLATE_VERSION, sigmoid
 from beliefnav_need.text import code, terms, words
 
 # Affordance phrase -> cues. A cue matches a word prefix, or a phrase when it
@@ -121,6 +121,9 @@ class StubModel:
         return hits[: self.cfg.max_items]
 
     def score(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
+        return sigmoid(self.logodds(need, places))
+
+    def logodds(self, need: str, places: Sequence[PlaceCard]) -> NDArray[np.float64]:
         c = self.cfg
         expanded = set(self.expand(need))
         need_terms = terms(need) | {t for a in expanded for t in terms(a)}
@@ -138,5 +141,5 @@ class StubModel:
                 + c.name_match * named
                 + c.noise_sd * _gauss(str(c.seed), need, p.id)
             )
-            out[i] = 1.0 / (1.0 + math.exp(-logit))
+            out[i] = logit
         return out
