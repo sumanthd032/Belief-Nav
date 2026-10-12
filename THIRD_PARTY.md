@@ -63,6 +63,8 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | OpenCV | 5.0.0.93 | opencv.org | Apache-2.0 | server runtime (through hloc and docTR) | Step 5 | Image input and geometry |
 | vLLM | 0.31.0 | github.com/vllm-project/vllm | Apache-2.0 | server runtime (own environment) | Step 5 | Serves the vision-language model |
 | Uvicorn | 0.54.0 | github.com/encode/uvicorn | BSD-3-Clause | server runtime | Step 5 | Serves the API over TLS |
+| Pillow | 12.3.0 | python-pillow.org | MIT-CMU (HPND) | server runtime (`beliefnav-map`) | Step 7 | Reads and scales images for the session validator |
+| LaMAR dataset, CAB iPhone sessions (data) | sessions `ios_2022-06-20_18.24.49`, `18.27.53`, `18.31.40` | cvg-data.inf.ethz.ch/lamar (Sarlin et al., ECCV 2022) | CC BY-SA 4.0 (attribution; derived data shared under the same licence) | evaluation only, not shipped | Step 7 | Public phone sessions with ARKit poses for the mapping pipeline tests (D-0094) |
 | FlashInfer | 0.7.0.post1 | github.com/flashinfer-ai/flashinfer | Apache-2.0 | server runtime (through vLLM) | Step 5 | Attention kernels |
 | Qwen3-VL-8B-Instruct (weights; AWQ 4-bit quantization by cyankiwi, FP8 by Qwen) | revisions in `versions.md` | huggingface.co/Qwen, huggingface.co/cyankiwi | Apache-2.0 | server runtime | Step 5 | The resident vision-language model (D-0085) |
 | Qwen3-8B FP8 (weights) | revision in `versions.md` | huggingface.co/Qwen | Apache-2.0 | evaluation only | Step 5 | The D-0016 text-model comparison |

@@ -3,7 +3,7 @@ name = "beliefnav-server"
 version = "0.1.0"
 description = "BeliefNav server workspace: shared core, simulation and (later) services"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval", "beliefnav-need", "beliefnav-api"]
+dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-eval", "beliefnav-need", "beliefnav-api", "beliefnav-map"]
 
 [dependency-groups]
 dev = [
@@ -37,7 +37,7 @@ package = false
 conflicts = [[{ group = "llm" }, { group = "gpu" }]]
 
 [tool.uv.workspace]
-members = ["beliefnav_core", "sim", "eval", "need", "api"]
+members = ["beliefnav_core", "sim", "eval", "need", "api", "mapping"]
 exclude = ["vllm-env"]
 
 [tool.uv.sources]
@@ -56,9 +56,10 @@ beliefnav-sim = { workspace = true }
 beliefnav-eval = { workspace = true }
 beliefnav-need = { workspace = true }
 beliefnav-api = { workspace = true }
+beliefnav-map = { workspace = true }
 
 [tool.pytest.ini_options]
-testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests", "need/tests", "api/tests"]
+testpaths = ["beliefnav_core/tests", "sim/tests", "eval/tests", "need/tests", "api/tests", "mapping/tests"]
 addopts = ["-ra", "--strict-markers"]
 markers = ["slow: statistical tests with many repeated draws"]
 # Starlette 1.7 announces a move of its test client to httpx2; httpx 0.28 still works.
@@ -79,7 +80,7 @@ select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM"]
 "eval/src/beliefnav_eval/step*.py" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval", "beliefnav_need", "beliefnav_api"]
+known-first-party = ["beliefnav_core", "beliefnav_sim", "beliefnav_eval", "beliefnav_need", "beliefnav_api", "beliefnav_map"]
 
 # PyTorch CPU wheels for the optional llm group (Step 3 development models).
 [[tool.uv.index]]

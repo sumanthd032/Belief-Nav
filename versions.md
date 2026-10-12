@@ -58,6 +58,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | scipy | 1.18.1 | PyPI | Step 1 |
 | pydantic | 2.14.0 (pydantic-core 2.50.0) | PyPI | Step 1 |
 | matplotlib | 3.11.2 | PyPI | Step 1 |
+| pillow (direct dependency of `beliefnav-map` from Step 7; already installed through matplotlib) | 12.3.0 | PyPI | Step 7 |
 | pytest (dev) | 9.1.1 | PyPI | Step 1 |
 | hypothesis (dev) | 6.168.5 | PyPI | Step 1 |
 | jsonschema (dev) | 4.26.0 | PyPI | Step 1 |

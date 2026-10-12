@@ -298,6 +298,30 @@ class RenderConfig(Config):
     realign_jump_deg: float = 20.0
 
 
+class ValidatorConfig(Config):
+    """The capture-session validator (docs/08 §3, S7.0)."""
+
+    # The phone's own rule (CaptureSettings): an interval this many times the
+    # nominal frame interval is a dropped frame.
+    nominal_fps: int = 30
+    drop_factor: float = 1.5
+    # Warn above these shares of dropped frames and of time not tracking.
+    max_drop_share: float = 0.01
+    max_untracked_share: float = 0.05
+    # A tracking loss longer than this is listed as a gap in coverage.
+    long_loss_s: float = 2.0
+    # Sharpness: variance of the Laplacian of the image, scaled to this width
+    # first so images of different sizes compare.
+    blur_width_px: int = 640
+    blur_bins: int = 30
+    # A recording is sampled at this rate for the sharpness histogram.
+    recording_sample_hz: float = 2.0
+    # Every frame needs a floor label: the start floor, or a FLOOR tap.
+    min_floor_label_share: float = 1.0
+    # Depth older than its frame by more than this is flagged (D-0074).
+    max_depth_lag_ms: float = 200.0
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -391,6 +415,7 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
 }
 
 SERVER_COMPONENTS: dict[str, type[Config]] = {
+    "validator": ValidatorConfig,
     "localization": LocalizationConfig,
     "need": NeedConfig,
     "api": ApiConfig,

@@ -17,6 +17,7 @@ members = [
     "beliefnav-api",
     "beliefnav-core",
     "beliefnav-eval",
+    "beliefnav-map",
     "beliefnav-need",
     "beliefnav-server",
     "beliefnav-sim",
@@ -142,6 +143,21 @@ requires-dist = [
 ]
 
 [[package]]
+name = "beliefnav-map"
+version = "0.1.0"
+source = { editable = "mapping" }
+dependencies = [
+    { name = "beliefnav-core" },
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "pillow", specifier = "==12.3.0" },
+]
+
+[[package]]
 name = "beliefnav-need"
 version = "0.1.0"
 source = { editable = "need" }
@@ -160,6 +176,7 @@ dependencies = [
     { name = "beliefnav-api" },
     { name = "beliefnav-core" },
     { name = "beliefnav-eval" },
+    { name = "beliefnav-map" },
     { name = "beliefnav-need" },
     { name = "beliefnav-sim" },
 ]
@@ -194,6 +211,7 @@ requires-dist = [
     { name = "beliefnav-api", editable = "api" },
     { name = "beliefnav-core", editable = "beliefnav_core" },
     { name = "beliefnav-eval", editable = "eval" },
+    { name = "beliefnav-map", editable = "mapping" },
     { name = "beliefnav-need", editable = "need" },
     { name = "beliefnav-sim", editable = "sim" },
 ]

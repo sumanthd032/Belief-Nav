@@ -164,6 +164,18 @@
       "realign_jump_m": 1.5,
       "realign_jump_deg": 20.0
     },
+    "validator": {
+      "nominal_fps": 30,
+      "drop_factor": 1.5,
+      "max_drop_share": 0.01,
+      "max_untracked_share": 0.05,
+      "long_loss_s": 2.0,
+      "blur_width_px": 640,
+      "blur_bins": 30,
+      "recording_sample_hz": 2.0,
+      "min_floor_label_share": 1.0,
+      "max_depth_lag_ms": 200.0
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -227,6 +239,7 @@
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
+    "validator": "f665e0af70dd50541b4e740b47eeb52562a42a669b060ac66bef9c08fbc27887",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
