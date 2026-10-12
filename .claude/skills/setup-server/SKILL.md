@@ -160,10 +160,10 @@ Both settings are needed while the server has no CUDA toolkit: DeepGEMM and the 
 E2. Checkpoints (revisions in `versions.md`). On the college network use one plain stream: `HF_HUB_DISABLE_XET=1` is in `server.env`, and `--max-workers 1` keeps one connection (about 11 MB/s; the parallel downloader drops to 0.2 MB/s).
 ```bash
 cd ~/beliefnav/server/vllm-env
-~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env hf download cyankiwi/Qwen3-VL-8B-Instruct-AWQ-4bit --revision 87196f7771efdd7022a8d8f094ac6e063bf87f5c --max-workers 1
+~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env hf download Qwen/Qwen3-VL-8B-Instruct-FP8 --revision 9cdc6310a8cb770ce18efaf4e9935334512aee45 --max-workers 1
 ```
 
-E3. P0.3 acceptance (E-05-03): starts vLLM for each checkpoint in turn (needs the two FP8 checkpoints of D-0084 as well), about 15 minutes.
+E3. P0.3 acceptance (E-05-03): starts vLLM for each checkpoint in turn (needs the AWQ and text checkpoints of D-0084 as well), about 15 minutes.
 ```bash
 cd ~/beliefnav/server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_eval.step5_vlm
 ```

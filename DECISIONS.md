@@ -153,7 +153,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 | D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
-| D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted |
+| D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted; precision choice superseded by D-0086 |
+| D-0086 | The team chooses the FP8 checkpoint over the tie-break's AWQ | Decision | Minor | 5 | Accepted |
 
 ---
 
@@ -1891,8 +1892,10 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 1. Direct campus network: the phone on campus Wi-Fi calls the server's campus address over HTTPS, with the server's certificate pinned in the app. No third party and the lowest latency. It works only if campus Wi-Fi may reach the lab network, only on campus, and needs a fixed address.
 2. A rule from college IT for one server and one port: the same path as option 1 where the network blocks it.
 3. Cloudflare Tunnel, with permission: an outbound tunnel from the server, reachable from anywhere (5G, home). It needs a domain on Cloudflare and authentication on a public endpoint; query images are decrypted at Cloudflare's edge (a third party, `PRIVACY.md`); the edge adds latency; the filter may block it too.
+3b. Cloudflare Zero Trust private network, with permission: `cloudflared` runs in WSL and shares only the route 10.127.10.230/32; the phone and the laptop run the WARP app with split tunnelling for that address only. No domain and no public endpoint; the project's own TLS (a self-signed certificate pinned in the app) stays end to end, so Cloudflare carries only encrypted traffic. The filter may block it too, and it adds Cloudflare's network to the path.
 4. Tailscale with an exception from college IT: the original design.
 5. A rented cloud GPU on live test and study days; the college server keeps all mapping work.
+**Update (2026-10-12).** The guide has approved a VPN or tunnel from this PC (the approval date is to be recorded). The team is testing a Cloudflare quick tunnel from Windows; option 3b is the candidate that keeps TLS end to end without a public endpoint. This entry stays Proposed until the tests are done.
 **Decision (proposed).** The team asks the guide for permission. Until the answer, Step 5 builds everything that does not need the path (S5.1 to S5.5, S5.7, S5.8) and tests option 1 at the next campus visit, or through a teammate on campus. S5.6 records the chosen path, updates the documents that still name Tailscale (`ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S9.6, `docs/04`, `docs/05`, `docs/06`, `docs/10` P3.6 and the visit checklist, `docs/12` R5, `docs/16`, `docs/17` T5) and supersedes the Tailscale part of D-0003.
 **Reasons.** Most of Step 5 does not depend on the path, and the choice involves college rules and, for option 3, privacy.
 **Consequences.** Until it is settled, the documents listed above still name Tailscale; `docs/11` and `SERVER_REQUIREMENTS.md` already describe the open choice. Remote work uses Chrome Remote Desktop. Scan uploads from the laptop need a path too: the campus network if option 1 works, otherwise a USB drive.
@@ -1972,7 +1975,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 | Step | 5 (S5.4) |
 | Type | Result |
 | Size | Major |
-| Status | Accepted |
+| Status | Accepted; precision choice superseded by D-0086 |
 | Decided by | The pre-registered rules of D-0084; the team may overrule the precision choice |
 
 **Context.** E-05-03 ran the three checkpoints of D-0084 on the server with vLLM 0.31.0.
@@ -1987,3 +1990,20 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Decision.** AWQ is the resident model, as the rule says. The team may choose FP8 instead for the official checkpoint and the speed; both fit.
 **Consequences.** The need calibrator gets a follow-up before Step 12 relies on it: compare temperature or isotonic calibration of the log-odds alone, and report ECE under both the exchangeable and the phrasing split (Step 13 NeedQA, D-0059, D-0060). The server API (S5.5) serves the AWQ checkpoint with the settings above.
 **Affects.** `docs/11 §2.3` and `§2.5`, `versions.md` (models), `THIRD_PARTY.md`, the setup skill (part E), S5.5, Steps 12 and 13.
+
+### D-0086: The team chooses the FP8 checkpoint over the tie-break's AWQ
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (overrides the pre-registered tie-break of D-0084) |
+
+**Context.** The precision rule of D-0084 picked AWQ 4-bit in E-05-03: the FP8 lead in test AUROC (0.966 against 0.957) fell inside the 0.01 tie margin, so lower memory decided (D-0085).
+**Options considered.** AWQ 4-bit, as the rule picked; `Qwen/Qwen3-VL-8B-Instruct-FP8`.
+**Decision.** The resident model is `Qwen/Qwen3-VL-8B-Instruct-FP8` at revision `9cdc6310a8cb770ce18efaf4e9935334512aee45`.
+**Reasons.** It is Qwen's own release, a clearer source than a community quantizer; it scored at least as well (0.966 against 0.957); it scored the need set about 26% faster (94 s against 128 s) and starts in half the time (36 s against 78 s); memory is not tight on 32 GB (10.18 GiB of weights, 25,712 KV tokens at the 0.45 cap).
+**Consequences.** E-05-03 keeps the AWQ results and records that the pre-registered rule picked AWQ. S5.5 serves the FP8 checkpoint with the settings of D-0085.
+**Affects.** `versions.md` (models), `docs/11 §2.5`, the setup skill (part E), S5.5.
