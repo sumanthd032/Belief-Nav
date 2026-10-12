@@ -122,6 +122,11 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 |---|---|---|---|---|---|
 | Qwen2.5-0.5B-Instruct | need expansion and yes/no scoring on the laptop CPU (development) | `Qwen/Qwen2.5-0.5B-Instruct` @ `7ae557604adf67be50417f59c2c2f167def9a775` | `model.safetensors` fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe | Apache-2.0 | Step 3 |
 | multilingual-e5-small | need retrieval embeddings on the laptop CPU (development) | `intfloat/multilingual-e5-small` @ `614241f622f53c4eeff9890bdc4f31cfecc418b3` | `model.safetensors` 1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477 | MIT | Step 3 |
+| ALIKED n16 | local features (mapping and localization) | LightGlue release `v0.1_arxiv`, `aliked-n16.pth` | 5be8704840ed662d9d8c561bf7279c222092674e7eb05fd0feab94899e9d82f2 | BSD-3-Clause | Step 5 |
+| LightGlue for ALIKED | feature matching | LightGlue release `v0.1_arxiv`, `aliked_lightglue.pth` | d975e965b105311a6143194852297dff4f02aea5cc2e10cecfed966ca0e22503 | Apache-2.0 | Step 5 |
+| MegaLoc | image retrieval | `gberton/MegaLoc` @ `a0f34722c4297ff787e022433799250180860af7` | `model.safetensors` d4f9f2bcb60018f91eb6a8e061ed054fd55654e10c2569cf13841ea986ffb4f8 | MIT | Step 5 |
+| docTR FAST base | text detection (door plates) | docTR release weights `fast_base-688a8b34.pt` | 688a8b3489e9f5d0290c476c6272ec3b18de3ee646c8a0dc158203b1a9c62ace | Apache-2.0 | Step 5 |
+| docTR CRNN VGG16-BN | text recognition (door plates) | docTR release weights `crnn_vgg16_bn-0417f351.pt` | 0417f3511f5c75369bdcbe06539853b9c2d170aa3baceb2acc454c775ddac087 | Apache-2.0 | Step 5 |
 
 ## Prompt templates
 

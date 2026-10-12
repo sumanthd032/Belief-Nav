@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-12 (Step 5: S5.1 and S5.2 done; next S5.3 on the server)
+Last updated: 2026-10-12 (Step 5: S5.1 to S5.3 done; next S5.4 on the server)
 
 ---
 
@@ -26,8 +26,8 @@ Last updated: 2026-10-12 (Step 5: S5.1 and S5.2 done; next S5.3 on the server)
 - Tooling and CI: `tools/` (style check, hooks, sysmon, thermal guard, report and session pull tools), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites, Android app build).
 
 ## 3. Next action
-**Next action:** S5.3 (vision stack, P0.2) on the server. S5.2 is done: parts A and B by the team, part C by Claude on the server. WSL Ubuntu 24.04.5 with 48 GB RAM and 20 cores, uv 0.12.21, Python 3.12.14, `~/bn-data` with `HF_HOME` in `~/.profile`, torch 2.14.1+cu130 through the `gpu` group (D-0082). P0.1 passes (E-05-01): capability 12.0, bf16 matmul 135 to 150 TFLOPS, C: 690 GB free. A real Hugging Face download works through the college filter (548 MB in 48 s, about 11 MB/s). All 543 Python tests pass on the server.
-- **If you are Claude on the server** (the repository is at `~/beliefnav` inside WSL): continue with S5.3, then S5.4, S5.5, S5.7 and S5.8 in order. On the server always sync with `uv sync --group gpu` (a plain `uv sync` removes the CUDA torch). Commit after each finished piece and keep this file current. The laptop session stays idle meanwhile (D-0031).
+**Next action:** S5.4 (vision-language model, P0.3) on the server. S5.3 is done: the vision stack is in the `gpu` group (D-0083) and P0.2 passes (E-05-02, all six blocks). GPU commands use `~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu ...` (Claude's shell does not read `~/.profile`); `.claude/settings.local.json` on the server allows `uv lock`, `uv sync` and `uv run` (made by the team). Earlier, S5.2: S5.2 is done: parts A and B by the team, part C by Claude on the server. WSL Ubuntu 24.04.5 with 48 GB RAM and 20 cores, uv 0.12.21, Python 3.12.14, `~/bn-data` with `HF_HOME` in `~/.profile`, torch 2.14.1+cu130 through the `gpu` group (D-0082). P0.1 passes (E-05-01): capability 12.0, bf16 matmul 135 to 150 TFLOPS, C: 690 GB free. A real Hugging Face download works through the college filter (548 MB in 48 s, about 11 MB/s). All 543 Python tests pass on the server.
+- **If you are Claude on the server** (the repository is at `~/beliefnav` inside WSL): continue with S5.4, then S5.5, S5.7 and S5.8 in order. On the server always sync with `uv sync --group gpu` (a plain `uv sync` removes the CUDA torch). Commit after each finished piece and keep this file current. The laptop session stays idle meanwhile (D-0031).
 - **If you are Claude on the laptop:** the server session holds the step; do not start other work. Run `git pull` before anything else.
 - GitHub tokens on the server (D-0079): two fine-grained tokens, made on the day of part B and valid for 90 days. Made 2026-10-12; both expire on **2026-11-11** (30 days, not the 90 planned). Before that date the team makes new tokens and replaces them in `~/.git-credentials` and `gh auth login`.
 

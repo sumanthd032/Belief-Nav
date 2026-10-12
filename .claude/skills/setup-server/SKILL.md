@@ -133,4 +133,19 @@ C5. P0.1 acceptance (`docs/10`, E-05-01): capability `(12, 0)`, a bf16 matmul be
 cd ~/beliefnav/server && uv run --group gpu python -m beliefnav_eval.gpu_check
 ```
 
-Parts for the vision stack (S5.3), the language model (S5.4), the API services and the keep-alive task (S5.5) are added below as each one is done.
+## Part D. Vision stack (Claude on the server, S5.3)
+
+D1. Environment file for uv. Claude's shell does not read `~/.profile`, so uv commands load the data paths with `--env-file` (the project's permission rule matches commands that start with `~/.local/bin/uv`). The same four variables are exported in `~/.profile` for interactive shells.
+```bash
+mkdir -p ~/.config/beliefnav
+printf '%s\n' BELIEFNAV_DATA=$HOME/bn-data HF_HOME=$HOME/bn-data/hf_cache TORCH_HOME=$HOME/bn-data/models/torch DOCTR_CACHE_DIR=$HOME/bn-data/models/doctr > ~/.config/beliefnav/server.env
+```
+
+D2. The vision stack is part of the `gpu` group (D-0083), so C4 already installed it. Data for the check, outside the repository: `~/bn-data/datasets/sacre_coeur` (the `datasets/sacre_coeur` folder of the hloc repository) and `~/bn-data/datasets/feasibility` (the `feasibility-lab/assets` photos of the research archive).
+
+D3. P0.2 acceptance (E-05-02). The first run downloads about 1.6 GB of weights (MegaLoc from Hugging Face; ALIKED, LightGlue and docTR from GitHub releases, docTR's slowly through the college network). Every block must pass.
+```bash
+cd ~/beliefnav/server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_eval.vision_check
+```
+
+Parts for the language model (S5.4), the API services and the keep-alive task (S5.5) are added below as each one is done.
