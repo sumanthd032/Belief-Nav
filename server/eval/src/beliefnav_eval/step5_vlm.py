@@ -97,8 +97,13 @@ CHECKPOINTS = (
 class Step5VlmConfig(Config):
     vllm_bin: str = str(repo_root() / "server/vllm-env/.venv/bin/vllm")
     port: int = 8001
-    gpu_memory_utilization: float = 0.40
+    # 0.40 leaves no KV cache for the FP8 checkpoint (10.2 GiB of weights);
+    # 0.45 leaves about 3.5 GiB (25,700 tokens).
+    gpu_memory_utilization: float = 0.45
     max_model_len: int = 4096
+    # Images are query crops and door plates; the default limit makes vLLM
+    # profile the vision encoder at a far larger size (1,280 tiles of 28 px).
+    max_pixels: int = 1003520
     max_num_seqs: int = 64
     start_timeout_s: float = 900.0
     need_concurrency: int = 8
@@ -175,10 +180,22 @@ class VllmServer:
             "--max-logprobs", "20",
         ]  # fmt: skip
         if ck.vision:
-            args += ["--limit-mm-per-prompt", json.dumps({"image": 1, "video": 0})]
+            args += [
+                "--limit-mm-per-prompt",
+                json.dumps({"image": 1, "video": 0}),
+                "--mm-processor-kwargs",
+                json.dumps({"max_pixels": cfg.max_pixels}),
+            ]
         self.log_path = log
         self._log = log.open("w")
-        env = {**os.environ, "HF_HUB_OFFLINE": "1"}
+        # DeepGEMM and the FlashInfer sampler compile kernels at start-up and
+        # need a CUDA toolkit, which the server does not have (D-0084).
+        env = {
+            **os.environ,
+            "HF_HUB_OFFLINE": "1",
+            "VLLM_USE_DEEP_GEMM": "0",
+            "VLLM_USE_FLASHINFER_SAMPLER": "0",
+        }
         self.proc = subprocess.Popen(
             args, stdout=self._log, stderr=subprocess.STDOUT, env=env
         )
@@ -188,11 +205,11 @@ class VllmServer:
         while time.time() - t0 < self.cfg.start_timeout_s:
             if self.proc.poll() is not None:
                 raise RuntimeError(f"vLLM exited; see {self.log_path}")
-            try:
-                with urllib.request.urlopen(f"{self.url}/health", timeout=2):
+            # /health answers before warm-up ends; the start-up line comes after.
+            if "Application startup complete" in self.log_path.read_text():
+                with urllib.request.urlopen(f"{self.url}/health", timeout=5):
                     return time.time() - t0
-            except OSError:
-                time.sleep(2)
+            time.sleep(2)
         raise TimeoutError(f"vLLM did not start; see {self.log_path}")
 
     def stop(self) -> None:
