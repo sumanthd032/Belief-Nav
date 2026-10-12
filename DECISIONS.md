@@ -155,6 +155,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
 | D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted; precision choice superseded by D-0086 |
 | D-0086 | The team chooses the FP8 checkpoint over the tie-break's AWQ | Decision | Minor | 5 | Accepted |
+| D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Result | Minor | 5 | Accepted |
 
 ---
 
@@ -2007,3 +2008,22 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** It is Qwen's own release, a clearer source than a community quantizer; it scored at least as well (0.966 against 0.957); it scored the need set about 26% faster (94 s against 128 s) and starts in half the time (36 s against 78 s); memory is not tight on 32 GB (10.18 GiB of weights, 25,712 KV tokens at the 0.45 cap).
 **Consequences.** E-05-03 keeps the AWQ results and records that the pre-registered rule picked AWQ. S5.5 serves the FP8 checkpoint with the settings of D-0085.
 **Affects.** `versions.md` (models), `docs/11 §2.5`, the setup skill (part E), S5.5.
+
+### D-0087: The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.4) |
+| Type | Result |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, from E-05-04; the fix is planned with the team before Step 12 |
+
+**Context.** In E-05-03 the fresh calibrator (D-0059) lowered test AUROC from 0.966 to 0.926. The team asked why, since a monotone map of one score cannot change AUROC, and whether it is a bug.
+**Result (E-05-04).** The calibrator is not a monotone map of one score: `ScoreCalibrator` fits two logistic models (pairs found by name, pairs found by meaning) over the log-odds, the retrieval similarity, the expansion overlap and the name share. Most of the drop, though, comes before any fitting: `calibrate.features` clips P(Yes) to [1e-6, 1 - 1e-6]. The 8B model puts 50.6% of test pairs beyond that clip, where they tie (AUROC 0.967 unclipped, 0.928 clipped). A logistic map of the log-odds alone reproduces the AUROC of its input (no fitting bug). With a 1e-15 clip it keeps 0.967 and reaches ECE 0.060. The fusion costs 0.002 more on the pairs found by meaning and is unstable on the 118 pairs found by name.
+**Options for the fix.**
+1. Lower the clip to 1e-15 (the smallest gap below 1 observed is 2.4e-12; float64 resolves about 1e-16 near 1).
+2. Have the backend return the log-odds `log P(Yes) - log P(No)` from the log-probs directly, so no probability near 1 is formed.
+3. Keep the fused model only where it beats the log-odds-only calibrator on held-out needs, and give the pairs found by name more data or a simpler model.
+**Plan.** Before Step 12 relies on the scores: option 2 with option 3, re-running E-03-05 (the stub) and E-05-04 so both calibrations are reported, under the exchangeable and the phrasing split. Until then the Step 3 code is unchanged, so the Step 3 results stay reproducible.
+**Affects.** `server/need` (`calibrate.py`, `vllm.py`), Step 12, Step 13 (NeedQA, D-0060).
