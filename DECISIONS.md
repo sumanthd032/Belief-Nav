@@ -153,6 +153,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 | D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
+| D-0085 | The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift | Result | Major | 5 | Accepted |
 
 ---
 
@@ -1963,3 +1964,26 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Qwen3-VL-8B-Instruct is the newest model that fits the plan as written, and the comparison D-0080 asks for exists for it as two checkpoints of one model. vLLM 0.31.0 bounds transformers to the versions it was tested with. Fixing the set and the rules before any server model scores the needs keeps the choice honest.
 **Consequences.** Qwen3.5-9B stays a candidate if Qwen3-VL-8B fails a check. The college network slows Hugging Face's Xet downloader, which opens many parallel connections, to about 0.2 MB/s; one plain stream reaches about 11 MB/s, so downloads on the server use `HF_HUB_DISABLE_XET=1` and `--max-workers 1`.
 **Affects.** `server/vllm-env/`, `server/pyproject.toml` (workspace exclude), `server/need` (the vLLM backend), `server/eval` (E-05-03), `versions.md`, `THIRD_PARTY.md`.
+
+### D-0085: The resident server model is Qwen3-VL-8B-Instruct AWQ 4-bit; the need calibrator needs work under phrasing shift
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.4) |
+| Type | Result |
+| Size | Major |
+| Status | Accepted |
+| Decided by | The pre-registered rules of D-0084; the team may overrule the precision choice |
+
+**Context.** E-05-03 ran the three checkpoints of D-0084 on the server with vLLM 0.31.0.
+**Result.**
+- P0.3 passes: completion log-probs, an image question (door plate read, and P(Yes) 1.0 for the right text and 0.0 for a wrong one), 40 places scored in 0.17 s.
+- Precision: FP8 0.966 against AWQ 0.957 test AUROC, a lead of 0.009, inside the 0.01 tie margin, so the lower memory decides: **AWQ** (weights 8.8 GiB against 10.18 GiB; 29,264 against 25,712 KV tokens under the same cap). The rule was written with peak GPU memory, which under a shared cap differs by only 42 MiB; the weight memory gives the same order.
+- D-0016: the text model Qwen3-8B-FP8 is not better (lead -0.003, 95% interval -0.016 to +0.009, margin 0.03). One VLM stays resident for language and vision.
+- Memory: `--gpu-memory-utilization` 0.45 (0.40 leaves no KV cache for FP8) with images capped at 1,003,520 pixels; about 15.6 GB of the GPU in use while it runs.
+- vLLM on this machine runs with `VLLM_USE_DEEP_GEMM=0` and `VLLM_USE_FLASHINFER_SAMPLER=0`, because both compile kernels at start-up and the server has no CUDA toolkit.
+- Calibration: the fresh logistic calibrator (D-0059) reaches test ECE 0.072 for the VLM and lowers AUROC below the raw P(Yes) (0.926 to 0.931). The need set uses the template split, a phrasing shift between training and test needs, where Step 3 already found calibration degrading; the 8B model's P(Yes) is also mostly near 0 or 1, which a linear calibrator on clipped log-odds fits poorly.
+**Options considered for the precision.** AWQ by the rule; FP8, which is Qwen's own checkpoint, scored the need set 26% faster (94 s against 128 s) and starts in 36 s against 78 s, while AWQ comes from a community quantizer (`cyankiwi`).
+**Decision.** AWQ is the resident model, as the rule says. The team may choose FP8 instead for the official checkpoint and the speed; both fit.
+**Consequences.** The need calibrator gets a follow-up before Step 12 relies on it: compare temperature or isotonic calibration of the log-odds alone, and report ECE under both the exchangeable and the phrasing split (Step 13 NeedQA, D-0059, D-0060). The server API (S5.5) serves the AWQ checkpoint with the settings above.
+**Affects.** `docs/11 §2.3` and `§2.5`, `versions.md` (models), `THIRD_PARTY.md`, the setup skill (part E), S5.5, Steps 12 and 13.

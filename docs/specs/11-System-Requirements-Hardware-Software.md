@@ -61,11 +61,11 @@ One open **vision-language model serves both the language role** (need expansion
 | Global VPR model (DINOv2-B class, fp16) + activations | ~1-2 GB |
 | ALIKED + LightGlue (batch of 8 pairs) | ~1-2 GB |
 | Global descriptor DB (12k keyframes, fp16) | ~0.2 GB |
-| VLM 7-8B weights, including the vision encoder | ~6-7 GB at 4-bit (AWQ/GPTQ), ~9-10 GB at FP8 |
+| VLM 7-8B weights, including the vision encoder | 8.8 GiB at AWQ 4-bit (the vision encoder stays bf16), 10.2 GiB at FP8 (Qwen3-VL-8B, measured, E-05-03) |
 | vLLM KV cache + image activations (capped with `--gpu-memory-utilization`) | ~3-5 GB |
 | **Total online** | **~12-21 GB of 32 GB** |
 
-- **Cap vLLM explicitly.** By default vLLM reserves 90% of GPU memory. Start it with `--gpu-memory-utilization` 0.40 (about 13 GB) and tune it in P0.3; an FP8 checkpoint needs the higher end.
+- **Cap vLLM explicitly.** By default vLLM reserves 90% of GPU memory. Run it with `--gpu-memory-utilization` 0.45 (about 14.3 GB) and images capped at 1,003,520 pixels (`--mm-processor-kwargs`); at 0.40 the FP8 checkpoint has no room for a KV cache (E-05-03, D-0085).
 - **Mapping runs** (SfM, scene graph) stop the online services, or run at night. The caption stage of mapping uses the same vLLM server while the other jobs are stopped.
 - **Speed.** The P3.1 target (p50 ≤ 150 ms server-side per fix) is kept. If it is missed, reduce the matched candidates per query (8 → 5) or the keypoints (2,048 → 1,024) and record the trade-off.
 
