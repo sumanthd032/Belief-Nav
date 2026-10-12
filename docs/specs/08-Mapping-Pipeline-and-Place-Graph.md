@@ -2,7 +2,7 @@
 
 This is everything that runs **once per building** (plus incremental updates). It turns walking scans from the Samsung Galaxy A56 into: (1) a metric, gravity-aligned visual localization map, (2) scene-text anchors, (3) an open-vocabulary functional scene graph, (4) a navigation graph, (5) a localizability map and per-view signatures, and (6) the server and client bundles.
 
-> **Design rule:** The phone only *records*. Every heavy step runs on the GPU server (RTX A5000 24 GB). ARCore supplies metric scale, gravity and a good initial trajectory. Offline SfM supplies global consistency.
+> **Design rule:** The phone only *records*. Every heavy step runs on the GPU server (RTX PRO 4500 Blackwell 32 GB). ARCore supplies metric scale, gravity and a good initial trajectory. Offline SfM supplies global consistency.
 
 ---
 
@@ -204,9 +204,9 @@ calibration_client.json            # OCR/Wi-Fi/motion likelihood parameters
 
 ---
 
-## 10. Compute and time estimates (RTX A5000 24 GB, 18-core Xeon, 96 GB RAM for WSL2)
+## 10. Compute and time estimates (RTX PRO 4500 Blackwell 32 GB, 12-core Xeon, 48 GB RAM for WSL2)
 
-Assumed scale: a 5-floor block, ~12,000 keyframes. Each stage is a resumable CLI step with cached outputs. The figures are estimates, measured in Phase P2. Online services are stopped during mapping, except vLLM for the caption stage (docs/11 §2.3).
+Assumed scale: a 5-floor block, ~12,000 keyframes. Each stage is a resumable CLI step with cached outputs. The figures are estimates, measured in Phase P2: the GPU stages may finish sooner than listed, and the CPU-bound bundle adjustment later, on 12 cores (D-0080). Online services are stopped during mapping, except vLLM for the caption stage (docs/11 §2.3).
 
 | Stage | Estimate |
 |---|---|

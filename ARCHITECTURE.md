@@ -428,7 +428,7 @@ The server software does not care which machine it runs on, as long as it provid
 - `$BELIEFNAV_DATA` on a local Linux file system with enough free space (`SERVER_REQUIREMENTS.md`);
 - membership in the tailnet, SSH by key, and the API port reachable only from the tailnet.
 
-Step 5 writes the setup for the confirmed machine as a Claude Code skill (`/setup-server`) plus a read-only health check (`/server-health`). The known candidate is a remote Windows 11 workstation with an RTX A5000 24 GB running the stack in WSL2 (D-0015); its WSL-specific settings are kept in `docs/11 §2.4`.
+Step 5 writes the setup for the confirmed machine as a Claude Code skill (`/setup-server`) plus a read-only health check (`/server-health`). The server is a college workstation with an RTX PRO 4500 Blackwell 32 GB running the stack in Ubuntu 24.04 on WSL2 (D-0077, D-0080); its WSL-specific settings are kept in `docs/11 §2.4`.
 
 ### 12.3 Processes and ports
 | Process | Port | Managed by |
@@ -439,7 +439,7 @@ Step 5 writes the setup for the confirmed machine as a Claude Code skill (`/setu
 | SSH | 22 (native) or 2222 (WSL) | system |
 
 ### 12.4 GPU memory and scheduling
-All online models stay resident at once (`docs/11 §2.3`, estimated 12 to 18 GB on 24 GB). vLLM is capped with `--gpu-memory-utilization` (about 0.45). Mapping jobs stop the online services or run at night. On user-study days the GPU serves BeliefNav only.
+All online models stay resident at once (`docs/11 §2.3`, estimated 12 to 21 GB on the 32 GB GPU). vLLM is capped with `--gpu-memory-utilization` (starting at 0.40). Mapping jobs stop the online services or run at night. On user-study days the GPU serves BeliefNav only.
 
 ### 12.5 Data paths and storage tiers
 - `$BELIEFNAV_DATA` (default `~/bn-data`): `sessions/`, `maps/`, `datasets/`, `models/`, `hf_cache/` (`HF_HOME`), `experiments/`, `logs/`.

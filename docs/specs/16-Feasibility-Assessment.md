@@ -2,7 +2,7 @@
 
 **Subject:** BeliefNav, as specified in docs/04-09 and docs/15.
 **Review date:** 2026-10-02.
-**Method:** an adversarial component-by-component review against the platform facts verified in `research-papers/*/FINDINGS.md`, the hardware the team has (Galaxy A56, a remote RTX A5000 24 GB workstation), and realistic team effort with Claude Code.
+**Method:** an adversarial component-by-component review against the platform facts verified in `research-papers/*/FINDINGS.md`, the hardware the team has (Galaxy A56, a GPU workstation with at least 24 GB VRAM; the confirmed machine is in docs/11 §2.1), and realistic team effort with Claude Code.
 
 > ## Verdict: **FEASIBLE**
 > - Every component uses proven, open-source methods running on the team's actual hardware. The research contributions are algorithms on top of these components and need little extra compute.
@@ -50,8 +50,8 @@ Every component that can run without the phone or the GPU server was **actually 
 |---|---|---|
 | The phone supports ARCore with depth | | Galaxy A56 is listed with Depth API support (developers.google.com/ar/devices) |
 | No barometer needed | by design | Floor cues: text, Wi-Fi, motion events, prompts (docs/07 §3.4) |
-| A GPU that fits all online models | | RTX A5000 24 GB with one shared 4-bit VLM (D-0016); estimated online footprint 12-18 GB (docs/11 §2.3) |
-| Server software platform | with care | Ampere (sm_86) is supported by current CUDA/PyTorch/vLLM; Linux stack in WSL2 on Windows 11 (D-0015, docs/11 §2.4-2.5) |
+| A GPU that fits all online models | | RTX PRO 4500 Blackwell 32 GB with one shared VLM (D-0016); estimated online footprint 12-21 GB (docs/11 §2.3) |
+| Server software platform | with care | Blackwell (sm_120) needs CUDA 12.8 or newer builds, which current PyTorch and vLLM releases provide; Linux stack in WSL2 on Windows 11 (D-0080, docs/11 §2.4-2.5) |
 | Server latency ≤ ~150 ms per fix | | LightGlue 7-15 ms/pair on desktop GPUs; retrieval < 10 ms (research-papers/01 FINDINGS §2.2) |
 | Local LLM with log-probs, in seconds | | vLLM + 7-8B 4-bit VLM; ~40 short yes/no prompts with a shared prefix fit within ~1-2 s (to be measured in P0.3) |
 | No paid APIs / cloud | | All models are local and open-weight |
@@ -116,7 +116,7 @@ Every component that can run without the phone or the GPU server was **actually 
 
 **Hardware:**
 - Galaxy A56: in hand.
-- RTX A5000 workstation (remote, Windows 11 Pro, 128 GB RAM): arranged. Needs **≥ 300 GB free disk** before the first scan, the owner's agreement on uptime and shared use, and a 4 TB raw-scan archive HDD on the laptop side (docs/11 §2.6-2.8).
+- College workstation (RTX PRO 4500 Blackwell 32 GB, 64 GB RAM, Windows 11 Pro for Workstations, on the BMSCE campus): confirmed (D-0077). The WSL disk is capped at 300 GB on its NVMe drive; a 4 TB raw-scan archive HDD stays on the laptop side (docs/11 §2.6-2.8). The phone's network path is settled in Step 5 (D-0081).
 - Laptop: fine for development.
 - Evaluation kit: about ₹4-7k.
 

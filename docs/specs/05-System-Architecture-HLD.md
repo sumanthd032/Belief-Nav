@@ -1,7 +1,7 @@
 # 05: System Architecture (High-Level Design)
 
 **System:** BeliefNav, a hybrid vision-based indoor localization and need-aware AR navigation framework.
-**Deployment target:** BMSCE multi-floor academic block. One Samsung Galaxy A56 (ARCore + Depth API, no barometer) per user. One edge GPU server (remote workstation, NVIDIA RTX A5000 24 GB, server stack in WSL2).
+**Deployment target:** BMSCE multi-floor academic block. One Samsung Galaxy A56 (ARCore + Depth API, no barometer) per user. One edge GPU server (college workstation on the BMSCE campus, NVIDIA RTX PRO 4500 Blackwell 32 GB, server stack in WSL2).
 
 Diagrams are Mermaid and render on GitHub, GitLab and most Markdown viewers.
 
@@ -23,7 +23,7 @@ Diagrams are Mermaid and render on GitHub, GitLab and most Markdown viewers.
 ```mermaid
 flowchart LR
     U([Visitor / student\nwith Galaxy A56]) -- "need (text/voice), camera, motion" --> APP[BeliefNav Android app]
-    APP -- "relocalize, need, verify (HTTPS over Tailscale/Wi-Fi/5G)" --> SRV[BeliefNav edge server\nRTX A5000]
+    APP -- "relocalize, need, verify (HTTPS over Tailscale/Wi-Fi/5G)" --> SRV[BeliefNav edge server\nRTX PRO 4500]
     OP([Map operator]) -- "scan sessions + floor/lift taps" --> CAP[Capture mode of the app]
     CAP -- "session uploads" --> MAPP[Mapping pipeline on server]
     ADM([Building admin / dept office]) -- "hours, timetables, POI edits" --> WEB[Verification & knowledge web tool]
@@ -70,7 +70,7 @@ flowchart TB
     NET --> BEL
   end
 
-  subgraph Server["Edge server (Python/FastAPI), RTX A5000 24 GB"]
+  subgraph Server["Edge server (Python/FastAPI), RTX PRO 4500 32 GB"]
     direction TB
     API[API Gateway\nFastAPI, auth, rate limits]
     LOC[Localization Service\nVPR retrieval → place clustering → LightGlue → gravity-checked PnP → calibrated hypotheses]
@@ -201,8 +201,8 @@ flowchart LR
     WF[Campus Wi-Fi or 4G/5G]
     TS[Tailscale overlay\nWireGuard mesh]
   end
-  subgraph Lab["Remote workstation (Windows 11 Pro)"]
-    GPU[Workstation\nRTX A5000 24 GB\n128 GB RAM\nUbuntu 24.04 on WSL2]
+  subgraph Lab["College workstation (Windows 11 Pro for Workstations)"]
+    GPU[Workstation\nRTX PRO 4500 Blackwell 32 GB\n64 GB RAM\nUbuntu 24.04 on WSL2]
     subgraph Svc["Docker / uv services"]
       A[FastAPI API :8443]
       V[vLLM :8000\nVLM: language + vision]
@@ -228,9 +228,9 @@ flowchart LR
 |---|---|---|
 | Android app | Kotlin, Jetpack Compose, Coroutines/Flow, ARCore SDK (latest), SceneView (Filament) for AR rendering, ML Kit Text Recognition v2 (bundled), OkHttp + kotlinx.serialization, Room (logs) | Native ARCore access, mature AR rendering on Filament, offline OCR |
 | Server API | Python 3.11/3.12, `uv`, FastAPI + Uvicorn, Pydantic v2 | Simple, typed, async |
-| Vision | PyTorch (CUDA 12.x build), hloc, LightGlue + ALIKED/SuperPoint, MegaLoc (or SALAD/BoQ), PoseLib (gravity-checked PnP, LO-RANSAC), pycolmap / COLMAP 4.x | Current best practice for learned-feature localization |
+| Vision | PyTorch (CUDA 13 build for Blackwell), hloc, LightGlue + ALIKED/SuperPoint, MegaLoc (or SALAD/BoQ), PoseLib (gravity-checked PnP, LO-RANSAC), pycolmap / COLMAP 4.x | Current best practice for learned-feature localization |
 | Semantics | Open-vocab detector (OWLv2 / Florence-2: Apache-2.0 / MIT), SAM 2, SigLIP-2/CLIP, Depth-Anything-V2-metric / MoGe-class monocular depth, docTR OCR (or PaddleOCR) | Open-source, runs on one GPU |
-| Language | vLLM serving one open VLM (Qwen-VL class, 7-8B, 4-bit) for language scoring (log-probs) and vision (D-0016); multilingual embedding model (bge-m3 class) | Local, free, exact log-probs for conformal scoring; fits 24 GB with the vision models |
+| Language | vLLM serving one open VLM (Qwen-VL class, 7-8B, 4-bit or FP8) for language scoring (log-probs) and vision (D-0016); multilingual embedding model (bge-m3 class) | Local, free, exact log-probs for conformal scoring; fits the 32 GB GPU with the vision models |
 | Data | Parquet/Arrow, HDF5, JSON; SQLite for experiment metadata | Simple, reproducible |
 | Visualization | Rerun.io (3D maps, trajectories, beliefs), web verification tool (React + TypeScript + Three.js) | Fast debugging |
 | Ops | WSL2 (Ubuntu 24.04), Docker (optional), Tailscale, GitHub Actions (unit tests on fixtures) | Reproducibility |
