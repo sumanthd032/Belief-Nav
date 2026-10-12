@@ -14,6 +14,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 | Need | File |
 |---|---|
 | The whole project explained | `PROJECT.md` |
+| The product: customers, delivery (options A and B), pricing, the MVP scope | `PRODUCT.md` |
 | How the system is built | `ARCHITECTURE.md` |
 | The plan (Step 0 to Step 15) | `STEPS.md` |
 | Every decision, plan change and step report | `DECISIONS.md` |

@@ -56,12 +56,12 @@ Done one after another, the step sizes above add up to about **38 to 51 weeks**.
 | Step 3 alongside Step 2 | Both need only Step 1; one is Kotlin (phone engine), the other Python (need engine) |
 | Step 5 as soon as the GPU machine is confirmed, even during Step 4 | Server setup does not touch the app |
 | Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
-| Step 7 pipeline work (S7.0 to S7.8) before Step 6, on public, home and corridor data (D-0093) | The stages are tested on data with known answers; the whole building (S7.9), localizability (S7.10) and G3 wait for the Step 6 scans, and the rework items of D-0093 are checked then |
+| Step 7 pipeline work (S7.0 to S7.8) before Step 6, on public, home and corridor data (D-0093) | The stages are tested on data with known answers; the two MVP floors (S7.9, D-0097), localizability (S7.10) and G3 wait for the Step 6 scans, and the rework items of D-0093 are checked then |
 | The Step 5 network test (S5.6) at the campus visit with the Step 4 field tests (D-0090) | The server is ready; only the measurement from the building remains, and Step 6 needs it first |
 | Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
 | NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
 
-**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; choosing the two look-alike floors for Step 6; preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
+**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; choosing the two look-alike floors for Step 6, which are also the two MVP floors (D-0097); preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
 
 **Rough calendar** (starting mid-October 2026, with the overlaps): MVP (M1) around February to March 2027; complete system (M3) around April to May 2027; user study and evidence (M4) around June to July 2027. The IMWUT cycle of **1 August 2027** is realistic; 1 May 2027 is not. The capstone review dates may need an earlier demonstration (for example the Step 4 app on mock data or the Step 10 MVP); the plan is adjusted once those dates are known.
 
@@ -421,7 +421,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Gate** | G3 (map quality) |
 | **Rough size** | 3 to 4 weeks |
 
-**Goal.** The `beliefnav-map` pipeline that turns sessions into a complete, versioned, quality-checked map of every floor.
+**Goal.** The `beliefnav-map` pipeline that turns sessions into a complete, versioned, quality-checked map, for any number of buildings chosen by `building_id` (`PRODUCT.md` §9); the MVP map covers two floors of the PJ block (D-0097).
 
 **Sub-tasks.**
 - **S7.0 Session validator (P1.2, moved from S6.1, D-0095).** Frame drops, tracking-loss spans, blur histogram, floor-label coverage, and how far depth images lag their frames (`depth_t_ns`, D-0074), as an HTML report.
@@ -432,15 +432,15 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S7.5 QA report (G3).** Registration, reprojection, floor height consistency, cross-floor contamination (must be zero), scale check.
 - **S7.6 Text anchors (P2.4).** OCR, normalization, 3D lifting, clustering, classification, legibility.
 - **S7.7 Navigation graph (P2.5).** Walkable mask, skeleton, graph, attachments, stairs and lift edges, widths and accessibility flags.
-- **S7.8 Map store and bundle (P2.6).** Server store, client bundle at most 25 MB, validator, content hashes.
-- **S7.9 Whole building (P5.1, P5.2).** Scan all floors, bridges and lift lobbies (S1 and S2); multi-floor build with contamination QA at zero.
+- **S7.8 Map store and bundle (P2.6).** Server store and client bundles for many buildings, each chosen by `building_id` and versioned (`PRODUCT.md` §9; option A downloads a bundle by location code); client bundle at most 25 MB, validator, content hashes.
+- **S7.9 The two MVP floors (P5.1, P5.2; D-0097).** Scan the two chosen floors, the staircase bridges and lift lobbies between them (S1 and S2); two-floor build with contamination QA at zero.
 - **S7.10 Localizability v0 (P6.1).** View signatures and empirical localizability from S2.
 
-**Outcome.** A draft map version of the whole block with QA.
+**Outcome.** A draft map version of the two MVP floors with QA, in a store that serves many buildings.
 
-**Done when.** G3 passes on every floor, the bundle is within budget and hashes verify.
+**Done when.** G3 passes on both MVP floors, the bundle is within budget and hashes verify, and the store serves a building chosen by `building_id`.
 
-**What I need from you.** Two more scan days for the remaining floors; two tape-measured distances per floor for the scale check.
+**What I need from you.** A scan day for the two MVP floors if Step 6 did not already cover them; two tape-measured distances per floor for the scale check.
 
 **Risks and fallbacks.** Fragmented corridors: extra coverage passes, fixed-pose triangulation, line features, re-scan (`docs/12 R2`).
 

@@ -164,6 +164,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0093 | Step 7 starts before Step 6, on public, home and corridor data; whole-building parts wait for the scans | Plan change | Major | 7 | Accepted |
 | D-0094 | Data for the early Step 7 work and how it reaches the server | Decision | Minor | 7 | Accepted |
 | D-0095 | The session validator (S6.1) moves into the early Step 7 work as S7.0 | Plan change | Minor | 7 | Accepted |
+| D-0096 | BeliefNav is built as a product; the capstone builds its MVP | Decision | Major | 7 | Accepted |
+| D-0097 | The MVP covers two floors of the PJ block, delivered as option A | Plan change | Major | 7 | Accepted |
 
 ---
 
@@ -2240,3 +2242,36 @@ Before the test, the team adds an inbound Hyper-V firewall rule for 8443 (its sc
 **Context.** S6.1 (P1.2) is code only, and S7.2 reads validated sessions.
 **Change.** The session validator (frame drops, tracking-loss spans, blur histogram, floor-label coverage, depth lag, HTML report) is built as S7.0, before S7.1, and tested on the A56 sessions. Step 6 keeps the pilot scan and the protocol update, and uses the validator on scan days.
 **Affects.** `STEPS.md` (S6.1, Step 7 sub-tasks).
+
+### D-0096: BeliefNav is built as a product; the capstone builds its MVP
+| Field | Value |
+|---|---|
+| Date | 2026-10-13 |
+| Step | 7 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The project was planned as a capstone and a research paper. The team wants it built as a product for large indoor spaces, with the paper secondary (`PRODUCT.md`).
+**Options considered.** Keep the research framing first; build a product with the research as supporting evidence.
+**Decision.** BeliefNav is a product for large indoor spaces (colleges, hospitals, malls, airports). The capstone builds the MVP. We map the building and deliver the app: option A, one BeliefNav app with location codes, is the standard; option B, a branded app per customer, is for exclusive customers (`PRODUCT.md` §4). Customers pay for map making and maintenance (§5). The research claims (`docs/03`) take one slide in the capstone presentation and belong to the paper.
+**Reasons.** The team's goal is a service that buildings pay for; the research explains why it works in look-alike buildings, but customers buy the outcomes of `PRODUCT.md` §6.
+**Consequences.** `PRODUCT.md` §9 schedules the product changes as sub-tasks of Steps 7 to 14; in Step 7 the map store and bundle handle many buildings chosen by `building_id` (S7.8). User-facing text avoids research terms.
+**Affects.** `PRODUCT.md`, `CLAUDE.md`, `STEPS.md` (Steps 7 to 14), the app (Step 10), Map Studio (Step 8).
+
+### D-0097: The MVP covers two floors of the PJ block, delivered as option A
+| Field | Value |
+|---|---|
+| Date | 2026-10-13 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** S7.9 and later steps were planned for the whole PJ block (seven floors). The MVP needs to show the core promise (never the wrong floor) and the whole service, not full coverage (`PRODUCT.md` §8).
+**Change.** The MVP covers two floors of the PJ block, delivered through option A (one app, a location code). S7.9 and the later steps cover these two floors instead of the whole block. Which two floors is decided at the start of Step 6; two look-alike floors show the cross-floor promise.
+**Reasons.** Two look-alike floors carry the hardest case and the full service; scanning, map building and review time drop to a fraction, which leaves room for the product work of `PRODUCT.md` §9.
+**Consequences.** Step 6's look-alike floors and the MVP floors can be the same two, so the decisive experiment and the MVP share scans. S7.9 becomes "the two MVP floors"; the scan days and tape measurements shrink with it. The measured map-making time on two floors also sets the first price levels (`PRODUCT.md` §5).
+**Affects.** `STEPS.md` (Steps 6, 7, 9 to 14), `PRODUCT.md` §12 (the floors are an open decision until Step 6).
