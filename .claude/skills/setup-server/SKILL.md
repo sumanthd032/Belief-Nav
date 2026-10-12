@@ -199,4 +199,12 @@ wsl -l -v
 ```
 After a reboot or power cut, someone signs in once over Chrome Remote Desktop; the task starts WSL and systemd starts both services.
 
-F5. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`. The inbound firewall rule for 8443 waits for the network decision (D-0081).
+F5. Per-device API keys (S5.9, D-0089; docs/06 §2.7). Every route but `/healthz` needs `X-API-Key`. Issue one key per device and hand it over privately; it is shown only once and stored only as a hash in `~/.config/beliefnav/api-keys.json` (mode 600). Revoke a lost device's key at once; it stops working at the next request.
+```bash
+cd ~/beliefnav/server
+~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys issue --device galaxy-a56-team
+~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys list
+~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys revoke KEY_ID
+```
+
+F6. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`. The inbound firewall rule for 8443 waits for the network decision (D-0081).

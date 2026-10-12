@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 from beliefnav_api.app import create_app
+from beliefnav_api.keys import DEFAULT_PATH, KeyStore
 from beliefnav_core.config import NeedConfig
 from beliefnav_core.config.base import Config, canonical_hash
 from beliefnav_need.cards import cards
@@ -51,6 +52,8 @@ class ServeConfig(Config):
     host: str = "0.0.0.0"
     port: int = 8443
     tls_dir: str = "~/.config/beliefnav/tls"
+    # Hashed per-device keys, outside git (D-0089).
+    api_keys: str = DEFAULT_PATH
     vllm_url: str = "http://127.0.0.1:8001"
     # The resident checkpoint (D-0086), for the records and the cache key.
     checkpoint: str = "Qwen/Qwen3-VL-8B-Instruct-FP8"
@@ -69,8 +72,18 @@ def data_root() -> Path:
 
 
 def cache_key(cfg: ServeConfig, need_cfg: NeedConfig) -> str:
+    fit_fields = (
+        "checkpoint",
+        "revision",
+        "fit_pool",
+        "fit_seed",
+        "train_needs",
+        "calibration_needs",
+        "alphas",
+        "lam",
+    )
     parts = {
-        "serve": canonical_hash(cfg),
+        "serve": canonical_hash({f: getattr(cfg, f) for f in fit_fields}),
         "need": canonical_hash(need_cfg),
         "templates": [PromptTemplate.load(n).sha256 for n in ("score", "expand")],
     }
@@ -153,7 +166,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     cfg = ServeConfig()
     tls = Path(cfg.tls_dir).expanduser()
-    app = create_app()
+    app = create_app(keys=KeyStore(cfg.api_keys))
     app.state.need, app.state.verifier = build(cfg)
     uvicorn.run(
         app,

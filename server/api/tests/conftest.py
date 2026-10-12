@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from beliefnav_api.app import create_app
+from beliefnav_api.keys import HEADER, KeyStore
 from beliefnav_core.config import NeedConfig
 from beliefnav_need.cards import cards
 from beliefnav_need.distances import Distances
@@ -58,11 +59,23 @@ def service(world):
 
 
 @pytest.fixture(scope="session")
-def client(service):
-    app = create_app(clock=lambda: NOW)
+def keys(tmp_path_factory):
+    store = KeyStore(tmp_path_factory.mktemp("keys") / "api-keys.json")
+    _, key = store.issue("test-phone")
+    return store, key
+
+
+@pytest.fixture(scope="session")
+def app(service, keys):
+    app = create_app(clock=lambda: NOW, keys=keys[0])
     app.state.need = service
     app.state.verifier = StubVerifier(service.fitted.verifier)
-    return TestClient(app)
+    return app
+
+
+@pytest.fixture(scope="session")
+def client(app, keys):
+    return TestClient(app, headers={HEADER: keys[1]})
 
 
 @pytest.fixture

@@ -14,11 +14,13 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, Security, UploadFile
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import ValidationError
 from starlette.formparsers import MultiPartParser
 
+from beliefnav_api.keys import HEADER, KeyStore
 from beliefnav_core.config import ApiConfig
 from beliefnav_core.schemas import SCHEMA_VERSION, api
 from beliefnav_core.schemas.common import Schema
@@ -33,6 +35,13 @@ UPLOAD_LIMITS = {
     413: {"description": "The request is larger than the upload cap"},
 }
 VERIFY_PATH = "/v1/verify"
+# Reachable without a key, so a client can check the server and the map version
+# before it has one (docs/06 §2.7).
+OPEN_PATHS = frozenset({"/healthz"})
+UNAUTHORIZED = {401: {"description": "No valid X-API-Key header"}}
+# Documents the header in OpenAPI; the middleware enforces it before the body
+# of a request is read.
+API_KEY = Security(APIKeyHeader(name=HEADER, auto_error=False))
 
 
 def _json(model: Schema, status: int = 200) -> JSONResponse:
@@ -48,7 +57,9 @@ def _error(status: int, detail: str) -> JSONResponse:
 
 
 def create_app(
-    clock: Callable[[], datetime] | None = None, cfg: ApiConfig | None = None
+    clock: Callable[[], datetime] | None = None,
+    cfg: ApiConfig | None = None,
+    keys: KeyStore | None = None,
 ) -> FastAPI:
     now = clock or (lambda: datetime.now(UTC))
     limits = cfg or ApiConfig()
@@ -67,7 +78,14 @@ def create_app(
         return getattr(request.app.state, "need", None)
 
     @app.middleware("http")
-    async def cap_uploads(request: Request, call_next):
+    async def guard(request: Request, call_next):
+        # Every route but /healthz needs a live per-device key (D-0089). The
+        # same answer for a missing, wrong or revoked key tells a caller nothing.
+        if request.url.path not in OPEN_PATHS:
+            if keys is None:
+                return _error(503, "API keys are not configured")
+            if keys.check(request.headers.get(HEADER)) is None:
+                return _error(401, "a valid X-API-Key header is required")
         # Checked before the body is read, so an oversized image is never
         # spooled. Without a length the size is unknown until read: refuse.
         if request.method == "POST" and request.url.path == VERIFY_PATH:
@@ -104,7 +122,12 @@ def create_app(
             )
         )
 
-    @app.post("/v1/need", response_model=api.NeedResponse, responses=CONFLICT)
+    @app.post(
+        "/v1/need",
+        response_model=api.NeedResponse,
+        responses={**CONFLICT, **UNAUTHORIZED},
+        dependencies=[API_KEY],
+    )
     def need(req: api.NeedRequest, request: Request) -> JSONResponse:
         svc = need_service(request)
         if svc is None:
@@ -119,7 +142,8 @@ def create_app(
     @app.post(
         VERIFY_PATH,
         response_model=api.VerifyResponse,
-        responses={**CONFLICT, **UPLOAD_LIMITS},
+        responses={**CONFLICT, **UPLOAD_LIMITS, **UNAUTHORIZED},
+        dependencies=[API_KEY],
     )
     async def verify(
         request: Request,

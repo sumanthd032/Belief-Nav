@@ -2069,4 +2069,5 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 - a small command-line tool issues and revokes a key per device;
 - tests cover a missing, a wrong and a revoked key.
 S5.5's inbound firewall rule depends on S5.9 as well as on the network decision (D-0081).
+**Implemented (2026-10-12).** `beliefnav_api.keys` (key store and command-line tool) and a middleware in `beliefnav_api.app` that answers 401 before reading any body; keys look like `bn_<8 hex id>_<43-character secret>` (256 random bits), stored as SHA-256; the file reloads when it changes, so a revocation needs no restart; without a key store every route but `/healthz` answers 503. The OpenAPI document declares the `X-API-Key` scheme. Tests cover a missing, a wrong, a malformed and a revoked key, the upload route, the docs route and the store file. `tools/server-health.sh` checks the key file and that a keyless request gets 401.
 **Affects.** `STEPS.md` (S5.5, S5.9), `server/api`, the setup skill, `docs/06 §2`.

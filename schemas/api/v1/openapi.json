@@ -508,6 +508,13 @@
         "title": "VerifyResponse",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
@@ -559,6 +566,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -580,6 +590,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "summary": "Need"
       }
     },
@@ -606,6 +621,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
           },
           "409": {
             "content": {
@@ -634,6 +652,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "summary": "Verify"
       }
     }

@@ -130,6 +130,9 @@ VerifyRequest  { request_id: uuid, map_version, scene_node, question_template: e
 VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str }
 ```
 
+### 2.7 Authentication
+Every route except `/healthz` requires the header `X-API-Key: bn_<key id>_<secret>`, a per-device key issued on the server (`python -m beliefnav_api.keys issue --device NAME`) and revocable at any time (`revoke KEY_ID`, effective at the next request). The server stores only the SHA-256 of each secret, in `~/.config/beliefnav/api-keys.json` (mode 600, outside git). A missing, wrong or revoked key gets `401` with the same message, checked before any request body is read. The key travels inside the project's TLS, whose certificate the app pins (D-0088, D-0089).
+
 ---
 
 ## 3. Server: Localization Service

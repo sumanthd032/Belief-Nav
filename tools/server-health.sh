@@ -116,6 +116,22 @@ if [ -r "$tls/server.crt" ]; then
   if [ "$key_mode" = "600" ]; then pass cert-key "mode 600"; else fail cert-key "mode $key_mode, expected 600"; fi
 fi
 
+# Per-device API keys (S5.9): hashed, owner-only, outside git.
+keys_file="$HOME/.config/beliefnav/api-keys.json"
+if [ -f "$keys_file" ]; then
+  keys_mode=$(stat -c %a "$keys_file")
+  active=$(python3 -c 'import json,sys; print(sum(1 for k in json.load(open(sys.argv[1]))["keys"] if not k.get("revoked")))' "$keys_file" 2>/dev/null)
+  if [ "$keys_mode" != "600" ]; then
+    fail api-keys "key file mode $keys_mode, expected 600"
+  else
+    pass api-keys "${active:-?} active device keys, mode 600"
+  fi
+else
+  warn api-keys "no key file yet: no device can call the API (python -m beliefnav_api.keys issue --device NAME)"
+fi
+unauth=$(curl -s -o /dev/null -w '%{http_code}' -m 10 --cacert "$tls/server.crt" -H 'Content-Type: application/json' -d '{}' "$api/v1/need")
+if [ "$unauth" = "401" ]; then pass api-auth "a request without a key gets 401"; else fail api-auth "a request without a key got $unauth, expected 401"; fi
+
 # Network exposure: vLLM must stay on loopback; 8443 open inbound only after S5.9.
 if ss -ltnH 'sport = :8001' | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then
   fail vllm-bind "port 8001 listens beyond 127.0.0.1"
