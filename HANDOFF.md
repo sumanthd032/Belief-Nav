@@ -55,6 +55,7 @@ Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and
 | S5.9 API keys | done: `X-API-Key` on every route but `/healthz`, hashed store, issue and revoke tool | D-0089, `docs/06 §2.7` |
 
 Open follow-ups:
+- **Keep-alive stopped (found at the Step 5 close, 18:36 UTC).** The task's hidden PowerShell ended with 0xC000013A (closed as if by Ctrl+C or a closing console, cause unknown, perhaps a remote-desktop sign-out) and the task does not restart it. WSL stays up for now only while a terminal holds it. Fix (team, administrator PowerShell): make the action loop, `while ($true) { wsl.exe -d Ubuntu-24.04 --exec sleep infinity; Start-Sleep 10 }`, then start the task; `tools/server-health.sh` must show keep-alive PASS.
 - **Need calibrator (D-0087), next (team).** The clip of P(Yes) at 1e-6 in `calibrate.features` ties half of the 8B model's pairs (AUROC 0.967 unclipped, 0.928 clipped); the fused model ranked the 118 name-found pairs backwards in one run (AUROC 0.12). Fix: log-odds straight from the log-probs, a held-out check of the fused model against the log-odds-only calibrator, explicit handling of name-found pairs; re-run E-03-05 and E-05-04.
 - **Harmless warning** in `need/src/beliefnav_need/planner.py:109`: a multiply over an `np.empty` array can meet `0 * inf` in cells that the next line overwrites; it shows up only now and then in the full test run. A one-line cleanup (`np.errstate` or masking first).
 
