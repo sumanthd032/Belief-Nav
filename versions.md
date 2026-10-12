@@ -42,6 +42,9 @@ The machine-specific rows record what was installed on each machine when a step 
 | Ubuntu (WSL) | 24.04.5 LTS, image `ubuntu-24.04.5-wsl-amd64.wsl`, sha256 `bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e` | installed 2026-10-12 on C: with a 300 GB virtual disk |
 | uv | 0.12.21 | `~/.local/bin` |
 | Python | 3.12.14 (uv-managed) | |
+| OpenSSL, curl, systemd (Ubuntu packages) | OpenSSL 3.0.13, curl 8.5.0, systemd 255.4-1ubuntu8.17 | the certificate (D-0088), downloads, the user services and linger |
+| Docker Desktop (Windows, installed before the project) | 4.93.0 | not used by the project; it shares the WSL2 virtual machine and its memory cap |
+| cloudflared (Windows) | 2026.10.0 | the team's quick-tunnel test only (E-05-06, D-0081) |
 
 ## Python (server workspace)
 
@@ -77,7 +80,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | docTR (`gpu` group, D-0083) | 1.1.1a0, git commit `434145cdd7dc475a6d642e11300d38c9fbc5248b` | github.com/mindee/doctr | Step 5 |
 | MegaLoc code (loaded through torch.hub) | git commit `5fe0dd697c4a70ba3e23607f6716ab3c606b16db` | github.com/gmberton/MegaLoc | Step 5 |
 | OpenCV, h5py, onnx (through hloc and docTR) | opencv-python 5.0.0.93, h5py 3.16.0, onnx 1.23.2 | PyPI | Step 5 |
-| vLLM (own environment `server/vllm-env`, D-0084) | 0.31.0 with torch 2.13.0, transformers 5.17.0, flashinfer-python 0.7.0.post1, huggingface-hub 1.33.0 (full tree in `server/vllm-env/uv.lock`) | PyPI (CUDA 13.0 wheels) | Step 5 |
+| vLLM (own environment `server/vllm-env`, D-0084) | 0.31.0 with torch 2.13.0+cu130, torchvision 0.28.0, triton 3.7.1, transformers 5.17.0, flashinfer-python 0.7.0.post1, huggingface-hub 1.33.0 (full tree in `server/vllm-env/uv.lock`) | PyPI (CUDA 13.0 wheels) | Step 5 |
 
 ## Kotlin and Android
 
