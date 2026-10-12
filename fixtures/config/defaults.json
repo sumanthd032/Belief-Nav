@@ -175,6 +175,12 @@
       "min_floor_label_share": 1.0,
       "max_depth_lag_ms": 200.0
     },
+    "keyframes": {
+      "min_move_m": 0.3,
+      "min_rotation_deg": 10.0,
+      "sharpness_percentile": 20.0,
+      "sharpness_width_px": 640
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -239,6 +245,7 @@
     "decision": "915d02c996a34070798c9d47bc1727ae55946e83d2e59330fe68fa58a4c5e5ea",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "validator": "29243038ac83b565d858ad76edabb39bbf66f56807c3d6096eb16a685f8ae917",
+    "keyframes": "1565606d3ee68bfd861e549379dfa740847e9a1a336ad5a58729e249e0502c33",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"

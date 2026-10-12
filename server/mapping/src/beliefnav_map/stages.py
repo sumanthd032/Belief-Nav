@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from beliefnav_core.config import ValidatorConfig
-from beliefnav_map import session, validate
+from beliefnav_core.config import KeyframeConfig, ValidatorConfig
+from beliefnav_map import keyframes, session, validate
 from beliefnav_map.pipeline import Context, Pipeline, Stage
 
 
@@ -29,8 +29,27 @@ def run_validate(ctx: Context, cfg: ValidatorConfig, out: Path) -> dict[str, Any
     }
 
 
+def run_keyframes(ctx: Context, cfg: KeyframeConfig, out: Path) -> dict[str, Any]:
+    kept, stats = [], []
+    for d in ctx.sessions:
+        k, st = keyframes.select(session.load(d), cfg)
+        kept += k
+        stats.append(st)
+    keyframes.write(kept, out / "keyframes.jsonl")
+    path_m = sum(x["path_m"] for x in stats)
+    images = sum(x["image_frames"] for x in stats)
+    return {
+        "sessions": stats,
+        "keyframes": len(kept),
+        "summary": f"{len(kept)} keyframes from {images} images over {path_m:.0f} m",
+    }
+
+
 def default_stages() -> list[Stage]:
-    return [Stage("validate", run_validate, ValidatorConfig())]
+    return [
+        Stage("validate", run_validate, ValidatorConfig()),
+        Stage("keyframes", run_keyframes, KeyframeConfig(), deps=("validate",)),
+    ]
 
 
 def pipeline() -> Pipeline:

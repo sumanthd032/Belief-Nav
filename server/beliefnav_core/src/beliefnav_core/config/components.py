@@ -321,6 +321,16 @@ class ValidatorConfig(Config):
     max_depth_lag_ms: float = 200.0
 
 
+class KeyframeConfig(Config):
+    """Keyframe selection for mapping (docs/08 §4.1, S7.2)."""
+
+    min_move_m: float = 0.30
+    min_rotation_deg: float = 10.0
+    # Keep only images sharper than this percentile of their session.
+    sharpness_percentile: float = 20.0
+    sharpness_width_px: int = 640
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -415,6 +425,7 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
 
 SERVER_COMPONENTS: dict[str, type[Config]] = {
     "validator": ValidatorConfig,
+    "keyframes": KeyframeConfig,
     "localization": LocalizationConfig,
     "need": NeedConfig,
     "api": ApiConfig,
