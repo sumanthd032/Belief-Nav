@@ -98,12 +98,13 @@ def test_dependencies_must_run_first():
 
 def test_cli_run_writes_manifest_report_and_validation(tmp_path, sess, capsys):
     run_dir = tmp_path / "run"
-    assert cli.main(["run", str(sess[0]), "--out", str(run_dir)]) == 0
+    args = ["run", str(sess[0]), "--out", str(run_dir), "--until", "validate"]
+    assert cli.main(args) == 0
     manifest = json.loads((run_dir / "run.json").read_text())
     assert manifest["sessions"][0]["fingerprint"]
     assert "validate" in manifest["config_hashes"]
     assert "| validate | ran |" in (run_dir / "report.md").read_text()
     assert list((run_dir / "stages" / "validate").glob("validate_*.html"))
-    assert cli.main(["run", str(sess[0]), "--out", str(run_dir)]) == 0
+    assert cli.main(args) == 0
     assert "cached" in capsys.readouterr().out
     assert cli.main(["status", str(run_dir)]) == 0

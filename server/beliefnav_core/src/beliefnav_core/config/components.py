@@ -331,6 +331,31 @@ class KeyframeConfig(Config):
     sharpness_width_px: int = 640
 
 
+class FeatureConfig(Config):
+    """Map features (docs/08 §4.2, S7.3): ALIKED local features on images
+    turned upright by gravity, and MegaLoc global descriptors."""
+
+    local_max_keypoints: int = 2048
+    # Longest image side for local features; keypoints are scaled back.
+    local_resize_max: int = 1024
+    upright: bool = True
+    megaloc_hub: str = "gmberton/MegaLoc:5fe0dd697c4a70ba3e23607f6716ab3c606b16db"
+    megaloc_size: int = 322
+    batch: int = 16
+
+
+class PairConfig(Config):
+    """Gated pair selection (docs/08 §4.3, S7.3)."""
+
+    sequential_window: int = 8
+    prior_max_distance_m: float = 6.0
+    prior_max_view_angle_deg: float = 60.0
+    prior_max_height_m: float = 1.5
+    retrieval_top_k: int = 15
+    # Same-session retrieval pairs farther apart than this by ARCore are dropped.
+    retrieval_max_prior_distance_m: float = 30.0
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -426,6 +451,8 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
 SERVER_COMPONENTS: dict[str, type[Config]] = {
     "validator": ValidatorConfig,
     "keyframes": KeyframeConfig,
+    "features": FeatureConfig,
+    "pairs": PairConfig,
     "localization": LocalizationConfig,
     "need": NeedConfig,
     "api": ApiConfig,
