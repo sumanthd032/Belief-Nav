@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Read-only health check of the BeliefNav GPU server (S5.7, D-0088).
+# Prints one PASS, WARN or FAIL line per check and changes nothing.
+#
+# Usage: tools/server-health.sh
+# Exit status: 0 when nothing failed, 1 otherwise.
+#
+# Thresholds can be changed with environment variables:
+#   BN_MIN_WSL_FREE_GB (default 30)  BN_MIN_WIN_FREE_GB (default 350)
+#   BN_MIN_CERT_DAYS   (default 60)  BN_MAX_GPU_TEMP_C  (default 85)
+set -uo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+data="${BELIEFNAV_DATA:-$HOME/bn-data}"
+tls="$HOME/.config/beliefnav/tls"
+api="https://127.0.0.1:8443"
+vllm="http://127.0.0.1:8001"
+min_wsl_free_gb="${BN_MIN_WSL_FREE_GB:-30}"
+min_win_free_gb="${BN_MIN_WIN_FREE_GB:-350}"
+min_cert_days="${BN_MIN_CERT_DAYS:-60}"
+max_gpu_temp_c="${BN_MAX_GPU_TEMP_C:-85}"
+# The pin the app carries (D-0088).
+pinned_spki="sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM="
+services=(beliefnav-vllm beliefnav-api)
+
+fails=0
+warns=0
+pass() { printf 'PASS  %-12s %s\n' "$1" "$2"; }
+warn() { printf 'WARN  %-12s %s\n' "$1" "$2"; warns=$((warns + 1)); }
+fail() { printf 'FAIL  %-12s %s\n' "$1" "$2"; fails=$((fails + 1)); }
+ps_win() { powershell.exe -NoProfile -Command "$1" 2>/dev/null | tr -d '\r\0'; }
+
+echo "== BeliefNav server health ($(date -u '+%Y-%m-%d %H:%M UTC')) =="
+
+# GPU
+if command -v nvidia-smi >/dev/null 2>&1; then
+  IFS=',' read -r name cap used total temp driver < <(nvidia-smi \
+    --query-gpu=name,compute_cap,memory.used,memory.total,temperature.gpu,driver_version \
+    --format=csv,noheader,nounits | head -1 | sed 's/, /,/g')
+  if [ "$cap" = "12.0" ]; then
+    pass gpu "$name, capability $cap, driver $driver, $used/$total MiB"
+  else
+    fail gpu "$name reports capability $cap, expected 12.0"
+  fi
+  if [ "$temp" -gt "$max_gpu_temp_c" ]; then warn gpu-temp "${temp} C"; else pass gpu-temp "${temp} C"; fi
+else
+  fail gpu "nvidia-smi not found (it comes from the Windows driver, /usr/lib/wsl/lib)"
+fi
+
+# Disks
+wsl_free=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+if [ "$wsl_free" -lt "$min_wsl_free_gb" ]; then
+  warn disk-wsl "$wsl_free GB free on the WSL disk"
+else
+  pass disk-wsl "$wsl_free GB free on the WSL disk (cap 300 GB)"
+fi
+win_free=$(ps_win '[int]((Get-PSDrive C).Free / 1GB)')
+if [ -z "$win_free" ]; then
+  warn disk-win "could not read C: from Windows"
+elif [ "$win_free" -lt "$min_win_free_gb" ]; then
+  warn disk-win "$win_free GiB free on C:, below the WSL cap plus margin"
+else
+  pass disk-win "$win_free GiB free on C:"
+fi
+[ -d "$data" ] && pass data "$(du -sh "$data" 2>/dev/null | cut -f1) in $data"
+
+# Services, linger, keep-alive
+for s in "${services[@]}"; do
+  state=$(systemctl --user is-active "$s" 2>/dev/null)
+  restarts=$(systemctl --user show -p NRestarts --value "$s" 2>/dev/null)
+  if [ "$state" = "active" ]; then
+    pass "$s" "active, $restarts restarts"
+  else
+    fail "$s" "$state (journalctl --user -u $s -n 50)"
+  fi
+done
+if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = "yes" ]; then
+  pass linger "on"
+else
+  fail linger "off: sudo loginctl enable-linger $USER"
+fi
+task_state=$(ps_win '(Get-ScheduledTask -TaskName "BeliefNav WSL keep-alive" -ErrorAction SilentlyContinue).State')
+if pgrep -x sleep -a | grep -q 'sleep infinity'; then
+  pass keep-alive "Windows task ${task_state:-unknown}, sleep infinity running"
+else
+  fail keep-alive "no sleep infinity in WSL (Windows task: ${task_state:-missing})"
+fi
+
+# API and model
+if [ -r "$tls/server.crt" ]; then
+  health=$(curl -s -m 10 --cacert "$tls/server.crt" "$api/healthz")
+  if [ -n "$health" ] && python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["status"]=="OK"' "$health" 2>/dev/null; then
+    pass api "$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print("OK, maps", d["map_versions"], "| model", d["model_hashes"].get("need_model"))' "$health")"
+  else
+    fail api "no OK from $api/healthz"
+  fi
+else
+  fail api "no certificate at $tls/server.crt"
+fi
+served=$(curl -s -m 5 "$vllm/v1/models" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["root"])' 2>/dev/null)
+if [ -n "$served" ]; then pass vllm "serving $served"; else fail vllm "no answer from $vllm/v1/models"; fi
+
+# Certificate
+if [ -r "$tls/server.crt" ]; then
+  end=$(openssl x509 -in "$tls/server.crt" -noout -enddate | cut -d= -f2)
+  days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+  spki="sha256/$(openssl x509 -in "$tls/server.crt" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
+  key_mode=$(stat -c %a "$tls/server.key" 2>/dev/null)
+  if [ "$spki" != "$pinned_spki" ]; then
+    fail cert "public key $spki differs from the app pin $pinned_spki"
+  elif [ "$days" -lt "$min_cert_days" ]; then
+    warn cert "expires in $days days ($end)"
+  else
+    pass cert "matches the app pin, $days days left"
+  fi
+  if [ "$key_mode" = "600" ]; then pass cert-key "mode 600"; else fail cert-key "mode $key_mode, expected 600"; fi
+fi
+
+# Network exposure: vLLM must stay on loopback; 8443 open inbound only after S5.9.
+if ss -ltnH 'sport = :8001' | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then
+  fail vllm-bind "port 8001 listens beyond 127.0.0.1"
+else
+  pass vllm-bind "loopback only"
+fi
+rule=$(ps_win '$r = Get-NetFirewallHyperVRule -ErrorAction Stop; ($r | Where-Object { $_.LocalPorts -contains 8443 -and $_.Direction -eq "Inbound" } | Measure-Object).Count')
+default_in=$(ps_win '(Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -ErrorAction Stop).DefaultInboundAction')
+if [ -z "$rule" ] || [ -z "$default_in" ]; then
+  warn inbound "could not read the Hyper-V firewall from Windows"
+elif [ "$rule" -gt 0 ]; then
+  warn inbound "an inbound rule for 8443 exists (default $default_in): per-device API keys (S5.9) must be enforced"
+else
+  pass inbound "default inbound $default_in, no rule for 8443 (closed until D-0081 and S5.9)"
+fi
+
+# Versions and repository
+torch_v=$("$repo/server/.venv/bin/python" -c 'import torch; print(torch.__version__, torch.cuda.is_available())' 2>/dev/null)
+vllm_v=$("$repo/server/vllm-env/.venv/bin/python" -c 'import importlib.metadata as m; print(m.version("vllm"))' 2>/dev/null)
+case "$torch_v" in
+  "2.14.1+cu130 True") pass torch "$torch_v" ;;
+  *) fail torch "'$torch_v', expected 2.14.1+cu130 with CUDA (uv sync --group gpu)" ;;
+esac
+if [ "$vllm_v" = "0.31.0" ]; then pass vllm-env "vllm $vllm_v"; else fail vllm-env "vllm '$vllm_v', expected 0.31.0"; fi
+dirty=$(git -C "$repo" status --porcelain | wc -l)
+ahead=$(git -C "$repo" rev-list --count '@{u}..HEAD' 2>/dev/null || echo "?")
+if [ "$dirty" -eq 0 ] && [ "$ahead" = "0" ]; then
+  pass repo "clean, pushed ($(git -C "$repo" log -1 --format=%h))"
+else
+  warn repo "$dirty changed files, $ahead commits not pushed"
+fi
+
+echo "== $fails failed, $warns warnings =="
+[ "$fails" -eq 0 ]
