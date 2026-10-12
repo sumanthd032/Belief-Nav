@@ -186,9 +186,9 @@ sudo loginctl enable-linger beliefnav
 loginctl show-user beliefnav -p Linger
 ```
 
-F4. Keep-alive task (team, PowerShell as administrator). WSL stops the distribution when no Windows process holds it; this task holds it from sign-in, in a hidden console:
+F4. Keep-alive task (team, PowerShell as administrator). WSL stops the distribution when no Windows process holds it; this task holds it from sign-in, from a hidden PowerShell window. (`conhost.exe --headless` does not work here: started on its own it exits without running `wsl.exe`.) Check from Ubuntu with `pgrep -a -x sleep`: it must show `sleep infinity`. A task made in an administrator PowerShell can only be changed from one.
 ```powershell
-$action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless wsl.exe -d Ubuntu-24.04 --exec sleep infinity"
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command wsl.exe -d Ubuntu-24.04 --exec sleep infinity"
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName "BeliefNav WSL keep-alive" -Action $action -Trigger $trigger -Settings $settings -Description "Keeps Ubuntu-24.04 running for the BeliefNav services (docs/11 section 2.4)"
