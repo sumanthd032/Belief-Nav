@@ -1,0 +1,130 @@
+---
+name: setup-server
+description: Set up, rebuild or repair the BeliefNav GPU server, the college RTX PRO 4500 Blackwell workstation with Ubuntu 24.04 in WSL2 (D-0077, D-0080). Part A runs on Windows and part B bootstraps Ubuntu, Claude Code and GitHub (both done by the team over Chrome Remote Desktop); part C installs the GPU stack from inside WSL. Use when asked to set up or rebuild the server, or on /setup-server.
+---
+
+# Set up the BeliefNav server
+
+Machine facts are in `docs/11 §2.1`; the settings and their reasons in `docs/11 §2.4` to `§2.6`; pinned versions in `versions.md`.
+
+Rules for every part:
+- Never install an NVIDIA driver inside WSL. WSL uses the Windows driver.
+- Repository and data live in the Linux file system (`~/beliefnav`, `~/bn-data`), never on `/mnt/c` or `/mnt/d`.
+- The college network filters traffic. Never work around it: no Tailscale, tunnel or proxy unless D-0081 allows one. A file hosted only on a blocked site is downloaded on another network and copied in.
+- Every installed version goes into `versions.md`, every new component into `THIRD_PARTY.md`.
+
+## Part A. Windows (team, PowerShell as administrator, over Chrome Remote Desktop)
+
+A1. Check the GPU and disk. `nvidia-smi` must show the RTX PRO 4500, driver 580 or newer, and `WDDM`; C: needs more free space than the 300 GB cap.
+```powershell
+nvidia-smi
+Get-PSDrive C
+```
+
+A2. Remove Tailscale if it is still installed: Settings, Apps, Installed apps, Tailscale, Uninstall.
+
+A3. Write the WSL settings (`docs/11 §2.4`) and restart WSL so they apply. Docker Desktop shares these limits.
+```powershell
+@"
+[wsl2]
+memory=48GB
+processors=20
+swap=16GB
+networkingMode=mirrored
+dnsTunneling=true
+firewall=true
+
+[experimental]
+sparseVhd=true
+autoMemoryReclaim=gradual
+"@ | Set-Content -Encoding ascii "$env:USERPROFILE\.wslconfig"
+wsl --shutdown
+```
+
+A4. Download the official Ubuntu 24.04 WSL image (389 MB) and check it. `wsl --install` cannot be used by name, because it reads its list from `raw.githubusercontent.com`, which the college blocks. The hash must be `BB415D824822C4B878125729AF451A5D18FB13D1CF5CBED9A7393AD64AC6039E` (from `https://releases.ubuntu.com/noble/SHA256SUMS`).
+```powershell
+New-Item -ItemType Directory -Force C:\WSL | Out-Null
+curl.exe -L -o C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl
+(Get-FileHash C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl -Algorithm SHA256).Hash
+```
+
+A5. Install it on C: with the 300 GB cap and make it the default. It opens Ubuntu and asks for a new Linux user name and password: use `beliefnav` and a password the team keeps.
+```powershell
+wsl --install --from-file C:\WSL\ubuntu-24.04.5-wsl-amd64.wsl --name Ubuntu-24.04 --location C:\WSL\Ubuntu-24.04 --vhd-size 300GB
+wsl --set-default Ubuntu-24.04
+```
+
+A6. Never sleep on mains power. In Settings, Windows Update, Advanced options, set active hours to the working day.
+```powershell
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+```
+
+## Part B. Bootstrap inside Ubuntu (team, in the Ubuntu window)
+
+B1. Base packages, and a check that systemd runs (the command must print `systemd`).
+```bash
+sudo apt update && sudo apt -y upgrade
+sudo apt -y install git curl ca-certificates build-essential tmux unzip gh
+ps -p 1 -o comm=
+```
+
+B2. Git identity, the same as on the laptop (D-0078), and one stored credential per repository (D-0079).
+```bash
+git config --global user.name "Sumanth D"
+git config --global user.email "sumanthd032@gmail.com"
+git config --global init.defaultBranch main
+git config --global credential.helper store
+git config --global credential.https://github.com.useHttpPath true
+```
+
+B3. Two fine-grained GitHub tokens (D-0079), made on github.com under Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token. A fine-grained token gives the same permissions to all its repositories, so read and write for one and read only for the other needs two tokens.
+- Token 1, `beliefnav-server`: expiry 90 days; Only select repositories: `Belief-Nav`; permissions Contents read and write, Actions read only (Metadata read only is added by GitHub).
+- Token 2, `beliefnav-research-read`: expiry 90 days; Only select repositories: `BeliefNav-research`; permission Contents read only.
+
+B4. Clone both. When git asks, the user name is `sumanthd032` and the password is the token (token 1 for the first clone, token 2 for the second). Git stores them in `~/.git-credentials`, readable only by this user.
+```bash
+git clone https://github.com/sumanthd032/Belief-Nav.git ~/beliefnav
+git clone https://github.com/sumanthd032/BeliefNav-research.git ~/beliefnav-research
+chmod 600 ~/.git-credentials
+cd ~/beliefnav && tools/install-hooks.sh && git config core.hooksPath
+```
+
+B5. GitHub CLI for CI checks, with token 1: choose GitHub.com, HTTPS, "Paste an authentication token". If it asks to set up git with GitHub credentials, answer No (git already has its own per-repository tokens).
+```bash
+gh auth login
+```
+
+B6. Claude Code (D-0078). If the installer fails, send its error to the team's laptop session.
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+cd ~/beliefnav && claude
+```
+Sign in when asked (open the printed link in Chrome on the server), then say: **"Read HANDOFF.md and continue."** From here Claude on the server runs part C.
+
+## Part C. GPU stack inside WSL (Claude on the server)
+
+Run `tools/sysmon.sh` before heavy steps. Commit after each finished piece.
+
+C1. Driver and disk. `nvidia-smi` inside WSL must list the GPU (it comes from `/usr/lib/wsl/lib`). Real free space comes from Windows: `powershell.exe -NoProfile -Command "Get-PSDrive C"`.
+
+C2. uv at the pinned version, then Python 3.12 for the workspace.
+```bash
+curl -LsSf https://astral.sh/uv/0.12.21/install.sh | sh
+cd ~/beliefnav/server && uv python install && uv sync
+```
+
+C3. Data folders and model cache (`ARCHITECTURE.md §12.5`), set in `~/.profile`:
+```bash
+mkdir -p ~/bn-data/{sessions,maps,datasets,models,hf_cache,experiments,logs}
+cat >> ~/.profile <<'EOF'
+export BELIEFNAV_DATA="$HOME/bn-data"
+export HF_HOME="$BELIEFNAV_DATA/hf_cache"
+EOF
+```
+
+C4. PyTorch for Blackwell from the `cu130` index, at the CPU pin's version (2.14.1) unless a reason to differ is recorded (D-0080). CI stays on CPU wheels, so the GPU wheels come through a separate dependency group or index setting that only applies on the server; record the choice in `DECISIONS.md`.
+
+C5. P0.1 acceptance (`docs/10`): `torch.cuda.get_device_capability()` returns `(12, 0)`; a bf16 matmul benchmark runs (log the TFLOPS); the disk budget is checked from Windows; versions go into `versions.md`.
+
+Parts for the vision stack (S5.3), the language model (S5.4), the API services and the keep-alive task (S5.5) are added below as each one is done.
