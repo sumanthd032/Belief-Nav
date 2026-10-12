@@ -302,8 +302,7 @@ class ValidatorConfig(Config):
     """The capture-session validator (docs/08 §3, S7.0)."""
 
     # The phone's own rule (CaptureSettings): an interval this many times the
-    # nominal frame interval is a dropped frame.
-    nominal_fps: int = 30
+    # nominal frame interval (from the session's camera mode) is a dropped frame.
     drop_factor: float = 1.5
     # Warn above these shares of dropped frames and of time not tracking.
     max_drop_share: float = 0.01

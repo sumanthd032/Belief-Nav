@@ -54,6 +54,7 @@ class Report:
     sharpness: list[float]
     intervals_ms: list[float]
     depth_lag_ms: list[float]
+    nominal_ms: float = 1e3 / 30
 
     @property
     def status(self) -> str:
@@ -105,7 +106,7 @@ def recording_sharpness(s: Session, cfg: ValidatorConfig) -> list[float]:
     from PIL import Image
 
     cap = cv2.VideoCapture(str(s.path / "recording.mp4"))
-    fps = cap.get(cv2.CAP_PROP_FPS) or float(cfg.nominal_fps)
+    fps = cap.get(cv2.CAP_PROP_FPS) or float(s.meta.camera.fps_max)
     step = max(1, round(fps / cfg.recording_sample_hz))
     out, k = [], 0
     while True:
@@ -205,7 +206,7 @@ def validate(s: Session, cfg: ValidatorConfig | None = None) -> Report:
     # Timestamps and drops, by the phone's own rule.
     dt = np.diff(s.t_ns).astype(np.float64) / 1e6
     monotonic = bool(np.all(dt > 0))
-    nominal_ms = 1e3 / cfg.nominal_fps
+    nominal_ms = 1e3 / s.meta.camera.fps_max
     drops = int(np.sum(dt > cfg.drop_factor * nominal_ms))
     share = drops / max(1, len(dt))
     checks.append(
@@ -380,6 +381,7 @@ def validate(s: Session, cfg: ValidatorConfig | None = None) -> Report:
         sharp,
         dt.tolist(),
         lag,
+        nominal_ms,
     )
 
 
@@ -398,7 +400,7 @@ def charts(r: Report, cfg: ValidatorConfig) -> list[tuple[str, str]]:
     out = []
     fig, ax = plt.subplots(figsize=(6, 2.6))
     ax.hist(np.clip(r.intervals_ms, 0, 200), bins=60)
-    ax.axvline(cfg.drop_factor * 1e3 / cfg.nominal_fps, color="k", linestyle="--")
+    ax.axvline(cfg.drop_factor * r.nominal_ms, color="k", linestyle="--")
     ax.set_xlabel("frame interval, ms (clipped at 200)")
     ax.set_ylabel("frames")
     fig.tight_layout()
