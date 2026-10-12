@@ -45,7 +45,7 @@ The machine-specific rows record what was installed on each machine when a step 
 
 ## Python (server workspace)
 
-The full tree is in `server/uv.lock`. Step 5 adds Uvicorn and vLLM (in its own environment) after the vision stack below.
+The full tree is in `server/uv.lock`. Step 5 adds Uvicorn after the vision stack and vLLM below.
 
 | Package | Version | Index or source | Since |
 |---|---|---|---|
@@ -76,6 +76,7 @@ The full tree is in `server/uv.lock`. Step 5 adds Uvicorn and vLLM (in its own e
 | docTR (`gpu` group, D-0083) | 1.1.1a0, git commit `434145cdd7dc475a6d642e11300d38c9fbc5248b` | github.com/mindee/doctr | Step 5 |
 | MegaLoc code (loaded through torch.hub) | git commit `5fe0dd697c4a70ba3e23607f6716ab3c606b16db` | github.com/gmberton/MegaLoc | Step 5 |
 | OpenCV, h5py, onnx (through hloc and docTR) | opencv-python 5.0.0.93, h5py 3.16.0, onnx 1.23.2 | PyPI | Step 5 |
+| vLLM (own environment `server/vllm-env`, D-0084) | 0.31.0 with torch 2.13.0, transformers 5.17.0, flashinfer-python 0.7.0.post1, huggingface-hub 1.33.0 (full tree in `server/vllm-env/uv.lock`) | PyPI (CUDA 13.0 wheels) | Step 5 |
 
 ## Kotlin and Android
 

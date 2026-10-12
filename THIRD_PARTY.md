@@ -61,6 +61,8 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | MegaLoc (code and weights) | commit 5fe0dd6, weights `gberton/MegaLoc` on Hugging Face | github.com/gmberton/MegaLoc | MIT | server runtime | Step 5 | Image retrieval |
 | docTR (code and weights) | commit 434145c | github.com/mindee/doctr | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Door-plate OCR |
 | OpenCV | 5.0.0.93 | opencv.org | Apache-2.0 | server runtime (through hloc and docTR) | Step 5 | Image input and geometry |
+| vLLM | 0.31.0 | github.com/vllm-project/vllm | Apache-2.0 | server runtime (own environment) | Step 5 | Serves the vision-language model |
+| FlashInfer | 0.7.0.post1 | github.com/flashinfer-ai/flashinfer | Apache-2.0 | server runtime (through vLLM) | Step 5 | Attention kernels |
 | Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
 | tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |

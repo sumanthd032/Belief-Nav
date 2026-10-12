@@ -38,6 +38,7 @@ conflicts = [[{ group = "llm" }, { group = "gpu" }]]
 
 [tool.uv.workspace]
 members = ["beliefnav_core", "sim", "eval", "need", "api"]
+exclude = ["vllm-env"]
 
 [tool.uv.sources]
 torch = [

@@ -1,0 +1,10 @@
+# vLLM in its own environment: it pins its own torch and transformers, which
+# differ from the workspace's (docs/11 §2.5, D-0084). Server only.
+[project]
+name = "beliefnav-vllm-env"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["vllm==0.31.0"]
+
+[tool.uv]
+package = false

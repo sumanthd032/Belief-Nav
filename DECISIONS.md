@@ -152,6 +152,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Proposed |
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 | D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
+| D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
 
 ---
 
@@ -1936,3 +1937,29 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** One locked environment, exact code identities, no forced dependency ranges.
 **Consequences.** docTR moves to its next release once one lifts the cap. If dense reconstruction is needed (Step 6), COLMAP is built from source for architecture 120, as `docs/10` P0.2 now says. The upstream hloc MegaLoc extractor loads an unpinned `torch.hub` reference; project code loads the pinned one.
 **Affects.** `server/pyproject.toml`, `server/uv.lock`, `versions.md`, `THIRD_PARTY.md`, `docs/10` P0.2.
+
+### D-0084: vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (S5.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** P0.3 serves one Qwen-VL-class 7 to 8B model with vLLM (D-0016), compares a 4-bit and an FP8 checkpoint of it (D-0080), and compares its text-only scoring with a same-size text model on a pre-registered need set (D-0016). No need set had been fixed yet. vLLM 0.31.0 (2026-10-05) pins torch 2.13.0 and transformers below 5.18, while the workspace uses torch 2.14.1 and transformers 5.19.0.
+**Options considered.**
+- Model family: Qwen3-VL-8B-Instruct (2025-10, an instruct model with an official FP8 checkpoint and a widely used AWQ 4-bit one); Qwen3.5-9B (2026-02, newer and multimodal, but slightly above the size class, without official quantized checkpoints, and a thinking model by default, which complicates one-token yes/no scoring).
+- vLLM: 0.31.0, or 0.30.0 (2026-09-22), whose transformers range is unbounded.
+**Decision.**
+- vLLM 0.31.0 in its own uv project `server/vllm-env/` with its own lock (CUDA 13.0 wheels from PyPI), excluded from the workspace.
+- Candidates: `Qwen/Qwen3-VL-8B-Instruct-FP8` and `cyankiwi/Qwen3-VL-8B-Instruct-AWQ-4bit` (the same model in 4-bit), and the text model `Qwen/Qwen3-8B-FP8`, the language model Qwen3-VL-8B is built on, with thinking turned off.
+- The need set: 240 training and 240 test needs of every intent from the need world (pool 3,000, seed 2026), the hashing retriever's top 40 places for each, prompt templates v1 (`beliefnav_eval.step5_vlm.NeedSetConfig`).
+- Precision rule: the higher test AUROC of raw P(Yes) wins when it leads by more than 0.01; otherwise the lower peak GPU memory.
+- D-0016 rule: compared at the same precision (FP8). If the text model's test AUROC leads by more than 0.03, the text model becomes the resident one. The lead gets a 95% bootstrap interval over needs.
+- The served model is calibrated afresh on the training needs (D-0059); ECE is reported on the test needs.
+- vLLM starts at `--gpu-memory-utilization` 0.40 and `--max-model-len` 4096.
+**Reasons.** Qwen3-VL-8B-Instruct is the newest model that fits the plan as written, and the comparison D-0080 asks for exists for it as two checkpoints of one model. vLLM 0.31.0 bounds transformers to the versions it was tested with. Fixing the set and the rules before any server model scores the needs keeps the choice honest.
+**Consequences.** Qwen3.5-9B stays a candidate if Qwen3-VL-8B fails a check. The college network slows Hugging Face's Xet downloader, which opens many parallel connections, to about 0.2 MB/s; one plain stream reaches about 11 MB/s, so downloads on the server use `HF_HUB_DISABLE_XET=1` and `--max-workers 1`.
+**Affects.** `server/vllm-env/`, `server/pyproject.toml` (workspace exclude), `server/need` (the vLLM backend), `server/eval` (E-05-03), `versions.md`, `THIRD_PARTY.md`.
