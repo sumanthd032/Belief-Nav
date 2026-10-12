@@ -145,6 +145,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0074 | Report: audit of Steps 0 to 4 | Step report | n/a | 0 to 4 | Closed |
 | D-0075 | Simulation and the decision layer keep a 2 s routine query period; Step 10 brings the docs/06 schedule | Plan change | Minor | 2 (audit) | Accepted |
 | D-0076 | Step 11 starts lift re-initialisation at the ridden lift and applies the floor calibration on the phone | Plan change | Minor | 11 (audit) | Accepted |
+| D-0077 | The GPU server is the college RTX PRO 4500 Blackwell workstation, with the stack in WSL2 | Decision | Major | 5 | Accepted |
+| D-0078 | Claude Code runs on the server during Step 5 | Decision | Minor | 5 | Accepted |
+| D-0079 | The server reaches GitHub with a fine-grained token limited to the two project repositories | Decision | Minor | 5 | Accepted |
+| D-0080 | Server software targets Blackwell (compute capability 12.0) and the college machine's sizes | Decision | Major | 5 | Accepted |
+| D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Proposed |
 
 ---
 
@@ -1783,3 +1788,108 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** Both need the real building: the mapped lifts (Step 6 and 7) and field sessions (Step 11).
 **Consequences.** Two items added to Step 11.
 **Affects.** `STEPS.md` S11.1 and S11.4, `core-map`, `belief`, the calibrator docstring.
+
+## Decisions from Step 5
+
+### D-0077: The GPU server is the college RTX PRO 4500 Blackwell workstation, with the stack in WSL2
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (start) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0026 left the choice of GPU server to Step 5. On 2026-10-12 the team obtained a college workstation for the project and sent its facts (from `nvidia-smi`, `systeminfo`, `Get-PhysicalDisk` and `wsl --version` on the machine).
+**Options considered.**
+1. The college workstation: NVIDIA RTX PRO 4500 Blackwell, 32 GB (driver 596.51, CUDA 13.2, WDDM); Intel Xeon 636, 12 cores, 24 threads; 64 GB RAM; C: Samsung NVMe SSD, 954 GB, 655 GB free; D: WD Blue SATA hard disk, 1.86 TB, 1.79 TB free; Windows 11 Pro for Workstations, build 26200.9457; WSL 2.7.14. On the BMSCE campus, available to the team until the project ends, always on except during power cuts.
+2. The remote A5000 workstation (D-0015): 24 GB VRAM and 128 GB RAM, but about 160 GB free disk against the 300 GB needed, and an owner outside the team.
+3. A rented cloud GPU: paid by the hour, and data leaves the campus.
+**Decision.** Option 1. The stack runs in Ubuntu 24.04 on WSL2 (the D-0015 platform). The WSL virtual disk lives on C: (NVMe) and is capped at 300 GB, which can be raised later (team). D: is a hard disk and holds backups only: raw scan copies and older map versions. The team has admin rights; only the team signs in to the Windows account. Remote access is through Chrome Remote Desktop. The A5000 workstation and a rented GPU stay fallbacks.
+**Reasons.** It meets or exceeds every preferred requirement in `SERVER_REQUIREMENTS.md` except CPU cores (12 against 16 preferred), sits on the same campus as the test building, and is the team's for the whole project.
+**Consequences.** The specs written for the A5000 are updated for this machine (D-0080). Blackwell is a newer GPU generation than the specs assumed, so every library is checked on it. A power cut stops the machine; after one, someone signs in over Chrome Remote Desktop, and the BIOS power-on setting is checked at the next visit. The college network filters traffic, which affects the network path (D-0081).
+**Affects.** `CLAUDE.md`, `SERVER_REQUIREMENTS.md`, `ARCHITECTURE.md`, `PROJECT.md`, `docs/05`, `docs/07`, `docs/08`, `docs/10`, `docs/11`, `docs/12`, `docs/16`; Step 5.
+
+### D-0078: Claude Code runs on the server during Step 5
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, approved by team |
+
+**Context.** The laptop cannot reach the server from home: there is no network path yet (D-0081). Chrome Remote Desktop reaches the server's desktop.
+**Options considered.**
+1. Claude Code inside Ubuntu on the server, with this repository cloned there; the team drives it over Chrome Remote Desktop.
+2. The team relays commands and their output between a laptop session and the server: slow and easy to get wrong over 1 to 2 weeks.
+3. Claude Code on the laptop over SSH: needs a network path that does not exist yet.
+**Decision.** Option 1. The team bootstraps it once with commands from the setup skill (S5.2); the server session continues from `HANDOFF.md`, and the laptop session stays idle, since one session works at a time (D-0031). Claude pushes once inside the step, after S5.1, so the server can clone the work.
+**Reasons.** Real command output, no copying errors, and the same rules and hooks on both machines.
+**Consequences.** The server needs a Claude Code sign-in and GitHub access (D-0079). Commits from the server use the same git identity as the laptop. Android work stays on the laptop.
+**Affects.** `HANDOFF.md`, the setup skill (S5.2).
+
+### D-0079: The server reaches GitHub with a fine-grained token limited to the two project repositories
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Both repositories are private. The server must clone `Belief-Nav` and push to it, and read `BeliefNav-research` for the feasibility checks of S5.3. HTTPS to github.com passes the college filter; SSH to GitHub was not tested.
+**Options considered.**
+1. A fine-grained personal access token: `Belief-Nav` contents read and write and Actions read, `BeliefNav-research` contents read only, expiring after 90 days, over HTTPS.
+2. A full `gh` sign-in: reaches every repository of the account from a college machine.
+3. An SSH deploy key: one repository per key, and SSH to GitHub may be blocked.
+**Decision.** Option 1. The token is stored only inside Ubuntu on the server, in git's credential store with file mode 600, and given to `gh` for CI checks. It is never written to the repository or to Windows. Its expiry date is kept in `HANDOFF.md`, and the team issues a new one before it lapses.
+**Reasons.** Least access that does the job, over a path the filter allows.
+**Consequences.** Only the team signs in to the Windows account (D-0077), so a token inside WSL is not exposed to other users.
+**Affects.** The setup skill (S5.2), `HANDOFF.md`.
+
+### D-0080: Server software targets Blackwell (compute capability 12.0) and the college machine's sizes
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (start) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** `docs/11` and the P0.1 test were written for the Ampere A5000: compute capability 8.6, 24 GB VRAM, 128 GB RAM with 96 GB for WSL. The college machine (D-0077) has a Blackwell GPU with 32 GB, 64 GB RAM and 24 threads.
+**Options considered.** Keep the Ampere-era choices (4-bit only, CUDA 12.8 wheels) and only change the checks; or use what Blackwell adds (FP8 tensor cores, CUDA 13 wheels) and size WSL for 64 GB.
+**Decision.**
+- The P0.1 check becomes `torch.cuda.get_device_capability() == (12, 0)` with a bf16 matmul benchmark.
+- PyTorch comes from the official `cu130` index (the driver supports CUDA 13.2), at the version of the existing CPU pin (2.14.1) unless S5.2 finds a reason to differ. Blackwell needs builds for CUDA 12.8 or newer. The CUDA toolkit is installed only to compile extensions, from NVIDIA's WSL-Ubuntu repository, with architecture 120.
+- S5.4 compares a 4-bit (AWQ or GPTQ) and an FP8 checkpoint of the same model and keeps the one with the better scoring quality on the need set, then the lower memory and latency. vLLM starts at `--gpu-memory-utilization` 0.40 (about 13 GB of 32 GB) and is tuned in S5.4.
+- `.wslconfig`: `memory=48GB`, `processors=20`, `swap=16GB`, mirrored networking, sparse virtual disk, gradual memory reclaim. Windows keeps 16 GB and 4 threads for the desktop and Chrome Remote Desktop.
+**Reasons.** Ampere-era builds lack Blackwell kernels; FP8 usually stays close to bf16 in quality, runs natively on this hardware and may beat 4-bit; the WSL sizes leave Windows enough memory on a 64 GB machine.
+**Consequences.** A library without Blackwell kernels is upgraded, built for architecture 120, or replaced with a pure-PyTorch component (`docs/12` R6). Docker Desktop shares the WSL2 virtual machine and its memory cap. The mapping time estimates (`docs/08 §10`) are measured again in Step 6: the GPU is faster and the CPU has fewer cores.
+**Affects.** `docs/10` P0.1, `docs/11 §2`, `docs/12` R6, `docs/08 §10`, `docs/16`, `versions.md` (S5.8).
+
+### D-0081: The phone's path to the server now that the college network blocks Tailscale
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (start) |
+| Type | Plan change |
+| Size | Major |
+| Status | Proposed |
+| Decided by | Team (waiting for the guide's answer) |
+
+**Context.** D-0003 connects the phone, the laptop and the server over Tailscale. On 2026-10-12 Tailscale 1.104.1 on the server could not sign in: the college filter drops TLS connections to `controlplane.tailscale.com` by server name, while `login.tailscale.com` on the same address loads. The filter also blocks `raw.githubusercontent.com`; PyPI, the PyTorch index, Hugging Face, GitHub, Ubuntu and Anthropic hosts are reachable. The server's campus address is 10.127.10.230. The team does not work around the filter without permission and is asking the guide.
+**Options considered.**
+1. Direct campus network: the phone on campus Wi-Fi calls the server's campus address over HTTPS, with the server's certificate pinned in the app. No third party and the lowest latency. It works only if campus Wi-Fi may reach the lab network, only on campus, and needs a fixed address.
+2. A rule from college IT for one server and one port: the same path as option 1 where the network blocks it.
+3. Cloudflare Tunnel, with permission: an outbound tunnel from the server, reachable from anywhere (5G, home). It needs a domain on Cloudflare and authentication on a public endpoint; query images are decrypted at Cloudflare's edge (a third party, `PRIVACY.md`); the edge adds latency; the filter may block it too.
+4. Tailscale with an exception from college IT: the original design.
+5. A rented cloud GPU on live test and study days; the college server keeps all mapping work.
+**Decision (proposed).** The team asks the guide for permission. Until the answer, Step 5 builds everything that does not need the path (S5.1 to S5.5, S5.7, S5.8) and tests option 1 at the next campus visit, or through a teammate on campus. S5.6 records the chosen path, updates the documents that still name Tailscale (`ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S9.6, `docs/04`, `docs/05`, `docs/06`, `docs/10` P3.6 and the visit checklist, `docs/12` R5, `docs/16`, `docs/17` T5) and supersedes the Tailscale part of D-0003.
+**Reasons.** Most of Step 5 does not depend on the path, and the choice involves college rules and, for option 3, privacy.
+**Consequences.** Until it is settled, the documents listed above still name Tailscale; `docs/11` and `SERVER_REQUIREMENTS.md` already describe the open choice. Remote work uses Chrome Remote Desktop. Scan uploads from the laptop need a path too: the campus network if option 1 works, otherwise a USB drive.
+**Affects.** D-0003, the documents listed above, S5.5, S5.6, `PRIVACY.md` if option 3 is chosen.

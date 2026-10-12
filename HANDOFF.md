@@ -2,22 +2,22 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-12 (GPU server machine confirmed by the team; Step 5 not started)
+Last updated: 2026-10-12 (Step 5 started; S5.1 in progress on the laptop)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | None: Step 4 closed on 2026-10-11 (D-0073); its A56 field tests are carried to the next college visit (D-0072) |
-| Next step | Step 5 (GPU server): the machine is confirmed (section 6); start it with `/step-start 5` |
+| Current step | **Step 5 (GPU server), started 2026-10-12.** Decisions at the start: D-0077 (the college Blackwell workstation), D-0078 (Claude Code runs on the server), D-0079 (fine-grained GitHub token), D-0080 (Blackwell software and sizes), D-0081 (network path, Proposed: the team is asking the guide) |
+| Carried from Step 4 | The A56 field tests, at the next college visit (D-0072) |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073) |
 | Audit | Steps 0 to 4 checked and corrected on 2026-10-11 (D-0074): four code fixes, one new measurement (E-02-07), document fixes; pushed, CI green |
 | Repository | `~/Projects/Belief-Nav`, GitHub `sumanthd032/Belief-Nav` (private) |
 | Research archive | `~/Projects/Capstone-Project`, GitHub `sumanthd032/BeliefNav-research` (private, read-only) |
 
 ## 2. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0076), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-04-05, with E-02-07), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-04.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0081), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-04-05, with E-02-07), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-04.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`): pure JVM modules `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (the phone engine and its replay runner, D-0023); Android modules `app` (screens, themes, feedback, demo walk, capture, study and device-test screens), `ar` (ARCore session, capture paths, device tests T1 to T3) and `capture` (the session recorder).
 - Python (`server`, uv workspace): `beliefnav_core` (frames, schemas, configs, calibration), `beliefnav_sim` (synthetic PJ buildings, session simulator, need world), `beliefnav_eval` (Step 2 and 3 evaluations, T4 and T9 analyses), `beliefnav_need` (the need engine), `beliefnav_api` (FastAPI `/v1/need`, `/v1/verify`, `/healthz`).
@@ -26,8 +26,8 @@ Last updated: 2026-10-12 (GPU server machine confirmed by the team; Step 5 not s
 - Tooling and CI: `tools/` (style check, hooks, sysmon, thermal guard, report and session pull tools), `.github/workflows/ci.yml` (style, commit messages, Python and Kotlin suites, Android app build).
 
 ## 3. Next action
-**Next action:** wait for the team. Two things move independently:
-1. **Step 5 (GPU server)** starts with `/step-start 5`. The machine is confirmed (section 6); S5.1 records it in `CLAUDE.md`, `DECISIONS.md` and `SERVER_REQUIREMENTS.md`, and the `docs/11 §2.4` WSL settings (written for a 128 GB machine) are resized for 64 GB RAM and 24 threads. Tailscale is blocked on purpose by the college network (2026-10-12); the team next tests whether the phone on campus Wi-Fi reaches the server directly. No workarounds for the block.
+**Next action:** S5.1 (laptop): update the machine facts and the specs for the college Blackwell workstation (D-0077, D-0080), then push once so the server can clone the repository (D-0078). Then S5.2 starts with the team bootstrapping Claude Code on the server over Chrome Remote Desktop. Two things move independently:
+1. **Step 5 network (S5.6)** waits for the guide's answer (D-0081). Tailscale is blocked on purpose by the college network; no workarounds without permission. The direct campus test (phone on campus Wi-Fi to `http://10.127.10.230:8000`) needs a campus visit or a teammate on campus.
 2. **Step 4 field tests on the A56** at the next college visit (D-0072), before Step 6 starts. First install a fresh benchmark build, because capture sessions now record each depth image's own time (`depth_t_ns`, D-0074): `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk` (with `-r` the app's sessions stay on the phone). In Developer options turn Wi-Fi scan throttling off; start each test with the phone cool and unplugged.
    - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
    - T3: Developer, OCR test (T3), a door plate's text, Read here at 0.5, 1, 2, 3 and 4 m, then Save.

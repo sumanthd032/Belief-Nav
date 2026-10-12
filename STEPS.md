@@ -76,7 +76,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 2 | Done | 2026-10-11 | 2026-10-11 | D-0051 |
 | 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
-| 5 | Not started | | | |
+| 5 | In progress | 2026-10-12 | | |
 | 6 | Not started | | | |
 | 7 | Not started | | | |
 | 8 | Not started | | | |
@@ -327,39 +327,41 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 | | |
 |---|---|
-| **Machine** | **The confirmed GPU server** (see `SERVER_REQUIREMENTS.md`) |
+| **Machine** | **The college GPU workstation** (RTX PRO 4500 Blackwell 32 GB, Ubuntu 24.04 on WSL2; D-0077) |
 | **Depends on** | Steps 1 and 3 |
 | **Spec tasks** | P0.1, P0.2, P0.3, P0.4 |
 | **Gate** | G1 test T5 (connectivity) |
 | **Rough size** | 1 to 2 weeks |
 
-**Goal.** A working, documented, repeatable server: drivers, Python stack, vision libraries, the shared vision-language model, the API online on the tailnet, health checks and measured network paths.
+**Goal.** A working, documented, repeatable server: drivers, Python stack, vision libraries, the shared vision-language model, the API online, health checks and a measured network path.
 
 **Why now.** Everything from Step 6 on needs it. This is the step where the team gives the machine details.
 
 **Sub-tasks.**
 - **S5.1 Machine facts.** Record the confirmed machine (OS, GPU, RAM, disk, access, owner rules) in `CLAUDE.md` and `DECISIONS.md`; compare against `SERVER_REQUIREMENTS.md`.
-- **S5.2 Setup skill.** Write `.claude/skills/setup-server/` for this machine (native Ubuntu or WSL2 variant) and run it: driver check, uv, Python 3.12, PyTorch wheels for the GPU, `$BELIEFNAV_DATA` folders, model cache.
+- **S5.2 Setup skill.** Write `.claude/skills/setup-server/` for this machine (WSL2 variant, D-0080) and run it: the Windows side (`.wslconfig`, Ubuntu from the official WSL image, since `wsl --install` cannot fetch its list through the college filter), the bootstrap of Claude Code on the server (D-0078) with GitHub access (D-0079), driver check, uv, Python 3.12, PyTorch wheels for Blackwell, `$BELIEFNAV_DATA` folders, model cache.
 - **S5.3 Vision stack (P0.2).** pycolmap 4.x, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR; run the feasibility checks on the GPU.
-- **S5.4 Vision-language model (P0.3).** Choose and pin a 4-bit Qwen-VL-class 7 to 8B checkpoint; serve it with vLLM capped by `--gpu-memory-utilization`; check log-probs, an image question, the 40-prompt scoring latency and peak VRAM; run the D-0016 check against a same-size text model; plug it into the Step 3 backend interface and calibrate it afresh with the `score-v1` and `expand-v1` templates (D-0059).
-- **S5.5 API online.** FastAPI with TLS bound to the tailnet address, `/healthz`, `/v1/need` and `/v1/verify` on the real model, systemd user services.
-- **S5.6 Network (P0.4).** Tailscale on server, laptops and phone; the phone reaches `/healthz`; T5 connectivity map from the BMSCE block (direct path, p50 at most 80 ms); laptop to server upload rate.
-- **S5.7 Health check.** `.claude/skills/server-health/` (read-only): GPU, disk, services, versions, tailnet path, certificates. `tools/sysmon.sh` on the server.
+- **S5.4 Vision-language model (P0.3).** Choose and pin a Qwen-VL-class 7 to 8B checkpoint, comparing its 4-bit and FP8 versions (D-0080); serve it with vLLM capped by `--gpu-memory-utilization`; check log-probs, an image question, the 40-prompt scoring latency and peak VRAM; run the D-0016 check against a same-size text model; plug it into the Step 3 backend interface and calibrate it afresh with the `score-v1` and `expand-v1` templates (D-0059).
+- **S5.5 API online.** FastAPI with TLS, `/healthz`, `/v1/need` and `/v1/verify` on the real model, systemd user services, the WSL keep-alive task; bound to the network path of D-0081 once it is chosen.
+- **S5.6 Network (P0.4).** Settle the path with the guide's answer (D-0081) and test it on campus; the phone reaches `/healthz`; T5 connectivity map from the PJ block (p50 at most 80 ms); laptop to server upload rate; update the documents that still name Tailscale.
+- **S5.7 Health check.** `.claude/skills/server-health/` (read-only): GPU, disk, services, versions, network path, certificates. `tools/sysmon.sh` on the server.
 - **S5.8 Versions.** Every installed version and model hash in `versions.md`.
 
 **Outcome.** A running server reachable from the phone, with setup and health skills.
 
-**Done when.** The P0.1 to P0.4 acceptance tests pass, the phone gets `/healthz` over the tailnet, T5 numbers are recorded, and a fresh shell can rebuild the environment from the skill.
+**Done when.** The P0.1 to P0.4 acceptance tests pass, the phone gets `/healthz` over the chosen network path, T5 numbers are recorded, and a fresh shell can rebuild the environment from the skill.
 
 **What I need from you.**
 - Machine access (SSH or remote desktop) and admin rights, or someone who has them.
 - The owner's rules (uptime, shared use, disk).
-- A Tailscale account login on each device.
+- The guide's answer on the network path (D-0081), and a campus visit or a teammate on campus for the network test.
+- A Claude Code sign-in and a fine-grained GitHub token on the server (D-0078, D-0079).
 - A Hugging Face token only if the chosen model is gated.
 
 **Risks and fallbacks.**
 - Not enough disk (at least 300 GB free needed before scanning). Fallback: process one floor at a time, keep only two map versions.
-- Relayed (not direct) Tailscale path. Fallback: ask for UDP to be allowed, or a dedicated router on study floors.
+- Campus Wi-Fi cannot reach the server. Fallback: a rule from college IT for one port, a tunnel with permission, or a rented GPU on live days (D-0081).
+- A library has no Blackwell build. Fallback: a newer version, a build for architecture 120, or a pure-PyTorch component (D-0080).
 
 **Review and adapt.** *(filled at step close)*
 - Does the model and memory budget leave room for mapping and serving as planned?
