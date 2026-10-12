@@ -56,6 +56,7 @@ Done one after another, the step sizes above add up to about **38 to 51 weeks**.
 | Step 3 alongside Step 2 | Both need only Step 1; one is Kotlin (phone engine), the other Python (need engine) |
 | Step 5 as soon as the GPU machine is confirmed, even during Step 4 | Server setup does not touch the app |
 | Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
+| The Step 5 network test (S5.6) at the campus visit with the Step 4 field tests (D-0090) | The server is ready; only the measurement from the building remains, and Step 6 needs it first |
 | Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
 | NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
 
@@ -76,7 +77,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 2 | Done | 2026-10-11 | 2026-10-11 | D-0051 |
 | 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
-| 5 | In progress | 2026-10-12 | | |
+| 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Not started | | | |
 | 7 | Not started | | | |
 | 8 | Not started | | | |
@@ -364,10 +365,11 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - Campus Wi-Fi cannot reach the server. Fallback: a rule from college IT for one port, a tunnel with permission, or a rented GPU on live days (D-0081).
 - A library has no Blackwell build. Fallback: a newer version, a build for architecture 120, or a pure-PyTorch component (D-0080).
 
-**Review and adapt.** *(filled at step close)*
-- Does the model and memory budget leave room for mapping and serving as planned?
-- Does the network meet the latency budget from the building?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, D-0091)*
+- Does the model and memory budget leave room for mapping and serving as planned? Yes. The resident Qwen3-VL-8B FP8 model holds 15.5 of 32 GB (cap 0.45), and the vision checks ran beside it (P0.2 re-run at close). Mapping runs still stop the online services. On this machine vLLM needs two kernel switches and an image cap (D-0085).
+- Does the network meet the latency budget from the building? Not known yet. A Cloudflare quick tunnel works but adds 300 to 500 ms per request (E-05-06), far above the p50 budget of 80 ms; the direct campus Wi-Fi test runs at the next visit (D-0090).
+- What changed in the plan: S5.9, per-device API keys before any inbound connection (D-0089); the network test becomes a Step 6 precondition (D-0090); the need calibrator fix comes forward from Step 12 (D-0087), because a confident 8B model breaks the Step 3 feature design.
+- Result: Done, with the network test carried (D-0090, report D-0091).
 
 ---
 
@@ -376,7 +378,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | | |
 |---|---|
 | **Machine** | Phone + server + laptop |
-| **Depends on** | Steps 4 and 5, and the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072) |
+| **Depends on** | Steps 4 and 5, the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072), and the Step 5 network test: the phone reaches the server over the chosen path, T5 and the upload rate (D-0090) |
 | **Spec tasks** | P1.2, P1.3, P1.4, P1.5 |
 | **Gate** | G2 (aliasing severity); G4 for the formative study |
 | **Rough size** | 2 to 3 weeks (the formative study runs in parallel) |

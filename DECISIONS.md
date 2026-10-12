@@ -158,6 +158,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0087 | The need calibrator's log-odds clip hides the server model's ranking; fix before Step 12 | Plan change | Minor | 5 | Accepted |
 | D-0088 | The server API runs as two systemd user services with a self-signed certificate pinned in the app | Decision | Minor | 5 | Accepted |
 | D-0089 | Per-device API keys before the server accepts any inbound connection (new sub-task S5.9) | Plan change | Minor | 5 | Accepted |
+| D-0090 | Step 5 closes with the network test (S5.6) carried to the next campus visit, before Step 6 | Plan change | Major | 5 | Accepted |
+| D-0091 | Step 5 report: GPU server setup | Step report | Major | 5 | Accepted |
 
 ---
 
@@ -2071,3 +2073,85 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 S5.5's inbound firewall rule depends on S5.9 as well as on the network decision (D-0081).
 **Implemented (2026-10-12).** `beliefnav_api.keys` (key store and command-line tool) and a middleware in `beliefnav_api.app` that answers 401 before reading any body; keys look like `bn_<8 hex id>_<43-character secret>` (256 random bits), stored as SHA-256; the file reloads when it changes, so a revocation needs no restart; without a key store every route but `/healthz` answers 503. The OpenAPI document declares the `X-API-Key` scheme. Tests cover a missing, a wrong, a malformed and a revoked key, the upload route, the docs route and the store file. `tools/server-health.sh` checks the key file and that a keyless request gets 401.
 **Affects.** `STEPS.md` (S5.5, S5.9), `server/api`, the setup skill, `docs/06 §2`.
+
+### D-0090: Step 5 closes with the network test (S5.6) carried to the next campus visit, before Step 6
+| Field | Value |
+|---|---|
+| Date | 2026-10-12 |
+| Step | 5 (close) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Every Step 5 sub-task is done except S5.6 (P0.4): the phone's path to the server, the T5 connectivity map from the PJ block and the laptop to server upload rate. The direct campus Wi-Fi test needs someone on the 5th floor of the PJ block, and the team is off campus. D-0081 (the network path) stays Proposed: a Cloudflare quick tunnel works but adds 300 to 500 ms per request (E-05-06), and Zero Trust is deferred for lack of a payment card.
+**Options considered.** Keep Step 5 open until the campus test (nothing else moves, and the server work is done); close now and carry S5.6 with a deadline, as D-0072 did for the Step 4 field tests; close and drop the test (the phone's path would stay unknown into Step 6).
+**Decision.** Step 5 closes. S5.6 moves to the next campus visit, alongside the Step 4 field tests (D-0072), and must pass, or have a recorded fallback, before Step 6 starts:
+- the chosen network path: the phone reaches `https://10.127.10.230:8443/healthz` from the 5th floor (or a recorded fallback from D-0081);
+- the T5 connectivity map from the PJ block (`docs/17` T5; round-trip p50 at most 80 ms);
+- the laptop to server upload rate.
+Before the test, the team adds an inbound Hyper-V firewall rule for 8443 (its scope agreed then) and Claude issues a device key (S5.9). D-0081 stays Proposed until the result.
+**Reasons.** The server needs nothing more for the test; the remaining work is a measurement on campus. Step 6 needs the path, because scans are uploaded to the server and the phone queries it.
+**Consequences.** Step 5's "Done when" is met except the network items, which become a Step 6 precondition. The quick tunnel is too slow for live guidance (the budget is p50 at most 80 ms), so the direct campus path or Zero Trust decide whether online guidance works from the building.
+**Affects.** `STEPS.md` (Step 5 review, Step 6 precondition, overlap table), `HANDOFF.md`.
+
+### D-0091: Step 5 report: GPU server setup
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-12, closed 2026-10-12 (S5.6 carried, D-0090) |
+| Step | 5 |
+| Type | Step report |
+| Machine | The college GPU workstation (RTX PRO 4500 Blackwell 32 GB, Windows 11 with Ubuntu 24.04 in WSL2), 7th floor of the PJ block; Claude Code ran on it from S5.2 (D-0078) |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S5.1 Machine facts | Done (`7d35747`): the workstation recorded; Blackwell sizes and software (D-0077 to D-0080); Tailscale found blocked, network decision opened (D-0081) |
+| S5.2 Setup skill | Done (`76d7cb7`, `13e77f0`): `setup-server` skill parts A to F; the team ran A and B (Windows, Ubuntu from the official image, Claude Code, GitHub tokens); Claude ran C (uv, Python 3.12.14, data folders, torch 2.14.1+cu130 in a `gpu` group, D-0082); P0.1 passes (E-05-01) |
+| S5.3 Vision stack (P0.2) | Done (`3ae3d7b`, `9893e52`): pycolmap 4.2.1, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR, from pinned commits where no release fits (D-0083); all six checks pass on the GPU (E-05-02) |
+| S5.4 Vision-language model (P0.3) | Done (`e4895e3` to `a283f3d`): vLLM 0.31.0 in its own environment, need set and rules fixed before scoring (D-0084); FP8 and AWQ compared, one VLM confirmed (D-0016 check), FP8 resident by team choice (D-0085, D-0086); the calibrator's AUROC drop explained (D-0087, E-05-04) |
+| S5.5 API online | Done (`75740f2`, `2a91e8f`): systemd user services for vLLM and the API, TLS on 8443 with a pinned self-signed certificate, fitted-state cache, linger, Windows keep-alive task (D-0088, E-05-05). The inbound firewall rule waits for S5.6 |
+| S5.6 Network (P0.4) | Carried to the next campus visit (D-0090). Done so far: the guide's approval of a tunnel, the quick-tunnel test by the team (E-05-06), option 3b recorded (D-0081 stays Proposed) |
+| S5.7 Health check | Done (`995baa6`, `d59fb3e`): `tools/server-health.sh` and the read-only `server-health` skill; `sysmon.sh` fixed for WSL (no CPU sensors; GPU temperature watched) |
+| S5.8 Versions | Done (`25862d4`): every installed version and model hash in `versions.md` |
+| S5.9 API keys (added, D-0089) | Done (`b75d680`): `X-API-Key` on every route but `/healthz`, hashed key store, issue and revoke tool, `docs/06 §2.7` |
+
+**What was built.** Server code: `beliefnav_need/vllm.py` (vLLM backend of the need model), `beliefnav_api/serve.py` (the API on the real model with TLS and a fitted-state cache), `beliefnav_api/keys.py` (per-device keys), checks `beliefnav_eval/gpu_check.py`, `vision_check.py`, `step5_vlm.py`, `step5_calib.py`. Deployment: `server/vllm-env/` (vLLM project and lock), `server/deploy/` (systemd units and installer). Tooling: `.claude/skills/setup-server/`, `.claude/skills/server-health/`, `tools/server-health.sh`. Contracts: `schemas/api/v1/openapi.json` with the key scheme. 28 commits from `ec33665` to `d59fb3e`, all pushed after each sub-task.
+
+**Tests and results.**
+- Acceptance re-run at close: P0.1 (capability 12.0, bf16 matmul 149, 139 and 134 TFLOPS) and P0.2 (all six blocks) pass again with the vLLM model resident on the same GPU; P0.3's log-probs and image question pass against the live service. P0.4 is carried (D-0090).
+- Python 572 pass (2 skipped as expected: the replay runner is not built on the server, and the optional CPU-model test), ruff and the style check clean, CI green on every push. The Kotlin suite runs in CI (no Java on the server; Step 5 changed no Kotlin).
+- E-05-01: P0.1 pass. E-05-02: P0.2 pass; ALIKED and LightGlue 891 geometric inliers, PnP 0.006 deg and 0.2 mm with 40% outliers, gravity gate rejects a 10 deg roll error, hloc Sacre Coeur 10/10.
+- E-05-03: test AUROC of raw P(Yes) FP8 0.966, AWQ 0.957, text Qwen3-8B 0.963; D-0016 holds (text minus VLM -0.003, interval -0.016 to +0.009); 40 places scored in 0.17 s.
+- E-05-04: the calibrator's drop comes from the 1e-6 clip (AUROC 0.967 unclipped, 0.928 clipped); with a 1e-15 clip the log-odds-only calibrator keeps 0.967 at ECE 0.060.
+- E-05-05: the API answers over TLS, 409 on a stale map version, new needs in about 1 s. S5.9 live test: 200 with a key, 401 without, with a wrong one, and one second after revocation.
+- E-05-06 (team): quick tunnel works from 5G and from home, adds 300 to 500 ms.
+- Health check at close: 20 of 20 pass.
+
+**Problems met and how they were solved.**
+1. Approval typed in chat did not reach Claude Code's auto-mode safety check for git-pinned packages and code fetched at run time: the team ran one lock by hand and then allowed `uv lock`, `uv sync` and `uv run` in `.claude/settings.local.json` on the server.
+2. Claude's shell does not read `~/.profile`: GPU commands load the data paths with `uv run --env-file ~/.config/beliefnav/server.env`.
+3. docTR 1.1.0 caps huggingface-hub below 2, which transformers 5.19 needs: docTR from a pinned commit of its main branch (D-0083).
+4. The college network slows Hugging Face's parallel Xet downloader to 0.2 MB/s: one plain stream (`HF_HUB_DISABLE_XET=1`, `--max-workers 1`) reaches 11 MB/s.
+5. vLLM failed to start: DeepGEMM and the FlashInfer sampler compile kernels and need a CUDA toolkit, which the server lacks; both are switched off. At `--gpu-memory-utilization` 0.40 the FP8 model had no KV cache; 0.45 with images capped at about 1 megapixel leaves 3.5 GiB (25,700 tokens).
+6. The pre-registered precision rule compared peak GPU memory, which a shared cap makes nearly equal; the weight memory gave the same order, and the team chose FP8 for its source and speed (D-0086).
+7. The fresh calibrator lowered AUROC: traced to the probability clip in `calibrate.features`, not a fitting bug (D-0087).
+8. The first keep-alive command (`conhost.exe --headless`) exited without starting WSL; a hidden PowerShell running `wsl.exe` works. The task, made as administrator, needed an administrator to change it.
+9. A here-document nested inside another made one shell command run stray text and repeat the vision check; no file changed, and later edits went through script files.
+10. A log monitor filtered through `cut` buffered its output and missed the API's start-up line; checked directly instead.
+
+**System state.** Server: RAM 45 of 48 GB free in WSL, swap 16% used, GPU 15.5 of 32 GB in use by the resident model, 36 C; status OK. Disk: 234 GB free on the 300 GB WSL disk, about 650 GB free on C:. Installed during the step: Ubuntu 24.04.5 in WSL (by the team), uv 0.12.21 (49 MB) and Python 3.12.14 (111 MB), the workspace environment with the `gpu` group (6.2 GB, `server/.venv`), the vLLM environment (5.9 GB, `server/vllm-env/.venv`), uv cache 0.5 GB. Data in `~/bn-data` (28 GB): checkpoints Qwen3-VL-8B FP8 (11 GB), AWQ (7.1 GB), Qwen3-8B FP8 (8.9 GB), MegaLoc (1.4 GB), docTR (124 MB), ALIKED and LightGlue (49 MB); demo datasets 5.5 MB; experiments E-05-01 to E-05-05. Secrets outside git: `~/.config/beliefnav/tls/` (certificate, key mode 600), `~/.config/beliefnav/api-keys.json` (hashes, mode 600), `~/.git-credentials` (two GitHub tokens, expiring 2027-01-10). Services: `beliefnav-vllm`, `beliefnav-api` (systemd user units, linger on); Windows task "BeliefNav WSL keep-alive".
+
+**Decisions taken during the step.** D-0077 to D-0090 (D-0081 Proposed).
+
+**Review and analysis.**
+- The machine is ample. The resident model takes 15.5 of 32 GB, and the vision checks ran beside it; mapping runs still stop the online services (`docs/11 §3`).
+- The server work showed that every GPU library needed a Blackwell check: two vLLM components compile at start-up, and one memory default did not fit. Recording each finding in the setup skill makes a rebuild repeatable.
+- The calibrator finding (D-0087) matters for the research claims: a confident 8B model breaks a feature design made for small models, and the name-found pairs were ranked backwards in one run. It is fixed next, before any need result is reported.
+- The network path is the open risk. The quick tunnel is too slow for guidance (300 to 500 ms per request against a p50 budget of 80 ms); the campus test decides whether the direct path works.
+- Pre-registering the need set and the rules before scoring (D-0084) kept the model choice checkable, and the team could overrule one rule openly (D-0086).
+
+**Open questions for the team.**
+- The date of the campus visit for S5.6 and the Step 4 field tests, and who runs them.
+- The scope of the inbound rule for 8443 during the test.
+- Whether the server PC powers on by itself after a power cut (the BIOS setting, at the next visit).

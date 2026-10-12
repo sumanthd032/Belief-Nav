@@ -2,22 +2,26 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-12 (Step 5: every sub-task done except S5.6, which waits for the campus Wi-Fi test)
+Last updated: 2026-10-12 (Step 5 closed, D-0091; the network test is carried to the campus visit, D-0090)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 5 (GPU server), started 2026-10-12.** S5.1 to S5.5, S5.7, S5.8 and S5.9 done; S5.6 (network, P0.4) open; then `/step-close 5` |
-| Carried from Step 4 | The A56 field tests, at the next college visit (D-0072), before Step 6 |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073) |
+| Current step | **Step 5 closed 2026-10-12** (report D-0091). Next, as the team decided: the need calibrator fix (D-0087), then `/step-start 7` early, while Step 6 waits for the campus visit |
+| Carried to the campus visit | The A56 field tests (D-0072) and the Step 5 network test S5.6 (D-0090); both must pass, or have a recorded fallback, before Step 6 |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
-| Pushes | During Step 5, push to `origin main` after each finished sub-task (team, 2026-10-12). Everything so far is pushed and CI is green |
+| Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**S5.6, the network path (P0.4, D-0081 Proposed).** Settle with the team how to run the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor. The plan to agree at the start of the session:
+**After the team has read the Step 5 summary:**
+1. **Fix the need calibrator (D-0087), now rather than before Step 12** (team, 2026-10-12): the vLLM backend returns log P(Yes) - log P(No) straight from the log-probs; the fused model is kept only where it beats the log-odds-only calibrator on held-out needs; the name-found pairs get a simpler or pooled model and a test that their ranking is no longer inverted; the Step 3 behaviour stays selectable or is re-run; E-03-05 and E-05-04 re-run under the exchangeable and the phrasing split with reliability and ECE tests. Record the plan change, new experiment rows, commit and push.
+2. **`/step-start 7` early, as a plan change** (team): S7.1 to S7.8 on public data (hloc demo, a small InLoc or LaMAR subset), the three A56 capture sessions from Step 4 and the PJ 5th-floor corridor video; S7.9, S7.10 and gate G3 wait for the Step 6 scans. Ask the team how to bring the laptop data (`~/bn-data/sessions`, about 1.5 GB, and the corridor video, 79 MB plus 343 frames) to the server. Present the plan and every question before any code.
+
+**At the next campus visit: S5.6, the network path (P0.4, D-0081 Proposed, carried by D-0090).** Run the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor. The plan to agree beforehand:
 1. **Inbound rule (team, administrator PowerShell on Windows).** Open TCP 8443 in the Hyper-V firewall for the WSL VM. The default inbound action is Block, so nothing outside the server reaches it today. S5.9 (per-device API keys) is done, so the rule is allowed for the test; agree its scope (the campus range, or any address) with the team. `tools/server-health.sh` reports the rule as WARN while it exists.
 2. **A device key (Claude).** `python -m beliefnav_api.keys issue --device galaxy-a56-team` (setup skill F5); hand it over privately. No device key exists yet, only a revoked self-test key.
 3. **The test (team, on the 5th floor).** A phone on campus Wi-Fi with mobile data off opens `https://10.127.10.230:8443/healthz`; the browser warns about the self-signed certificate, which is expected, and `/healthz` needs no key. Then the T5 connectivity map (`docs/17` T5: round-trip p50 at most 80 ms) and the laptop to server upload rate.
@@ -25,7 +29,7 @@ Last updated: 2026-10-12 (Step 5: every sub-task done except S5.6, which waits f
 
 If campus Wi-Fi cannot reach the server: option 2 (a rule from college IT) or the tunnel options in D-0081. The guide approved a VPN or tunnel from this PC on 2026-10-12. A Cloudflare quick tunnel works but adds 300 to 500 ms per request (E-05-06); Zero Trust (option 3b, our TLS end to end) is deferred until the team has a payment card. No workarounds of the college filter without permission.
 
-**Then close Step 5** with `/step-close 5`. Its "Done when" needs the phone to get `/healthz` over the chosen path and the T5 numbers.
+Step 6 starts only after this test and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090).
 
 **Independently, the A56 field tests (Step 4, D-0072)** at the next college visit, before Step 6. On the laptop first install a fresh benchmark build, because capture sessions now record each depth image's own time (`depth_t_ns`, D-0074): `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk` (with `-r` the app's sessions stay on the phone). In Developer options turn Wi-Fi scan throttling off; start each test with the phone cool and unplugged.
 - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
@@ -37,7 +41,7 @@ If campus Wi-Fi cannot reach the server: option 2 (a rule from college IT) or th
 
 Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and T9 tools on the sessions, rows E-04-06 onward in `EXPERIMENTS.md`, and a G1 entry in `DECISIONS.md`.
 
-## 3. Step 5 so far
+## 3. Step 5 result (D-0091)
 | Sub-task | State | Records |
 |---|---|---|
 | S5.1 Machine facts | done | D-0077 to D-0081 |
@@ -45,13 +49,13 @@ Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and
 | S5.3 Vision stack (P0.2) | done: pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR; all six checks pass on the GPU | D-0083, E-05-02 |
 | S5.4 Vision-language model (P0.3) | done: Qwen3-VL-8B-Instruct FP8 resident (team choice over the tie-break's AWQ); one VLM for language and vision (D-0016 holds) | D-0084 to D-0087, E-05-03, E-05-04 |
 | S5.5 API online | done except the inbound rule (S5.6): `beliefnav-vllm` and `beliefnav-api` systemd user services, TLS on 8443, linger on, Windows keep-alive task | D-0088, E-05-05 |
-| S5.6 Network (P0.4) | open: campus Wi-Fi test next | D-0081 (Proposed), E-05-06 |
+| S5.6 Network (P0.4) | carried to the campus visit (D-0090) | D-0081 (Proposed), E-05-06 |
 | S5.7 Health check | done: `tools/server-health.sh` and the `server-health` skill (read-only) | |
 | S5.8 Versions | done | `versions.md` |
 | S5.9 API keys | done: `X-API-Key` on every route but `/healthz`, hashed store, issue and revoke tool | D-0089, `docs/06 §2.7` |
 
-Open follow-ups, not blocking Step 5:
-- **Need calibrator (D-0087), before Step 12.** The clip of P(Yes) at 1e-6 in `calibrate.features` ties half of the 8B model's pairs (AUROC 0.967 unclipped, 0.928 clipped); the fused model ranked the 118 name-found pairs backwards in one run (AUROC 0.12). Fix: log-odds straight from the log-probs, a held-out check of the fused model against the log-odds-only calibrator, explicit handling of name-found pairs; re-run E-03-05 and E-05-04.
+Open follow-ups:
+- **Need calibrator (D-0087), next (team).** The clip of P(Yes) at 1e-6 in `calibrate.features` ties half of the 8B model's pairs (AUROC 0.967 unclipped, 0.928 clipped); the fused model ranked the 118 name-found pairs backwards in one run (AUROC 0.12). Fix: log-odds straight from the log-probs, a held-out check of the fused model against the log-odds-only calibrator, explicit handling of name-found pairs; re-run E-03-05 and E-05-04.
 - **Harmless warning** in `need/src/beliefnav_need/planner.py:109`: a multiply over an `np.empty` array can meet `0 * inf` in cells that the next line overwrites; it shows up only now and then in the full test run. A one-line cleanup (`np.errstate` or masking first).
 
 ## 4. The server in practice
@@ -67,7 +71,7 @@ Open follow-ups, not blocking Step 5:
 - **GitHub tokens (D-0079):** two fine-grained tokens made 2026-10-12, both expire on **2027-01-10**. Before then the team makes new ones and replaces them in `~/.git-credentials` and `gh auth login`.
 
 ## 5. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0089), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-05-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-04.md` (Step 5's comes at the close).
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0091), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-05-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-05.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`): pure JVM modules `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (D-0023); Android modules `app`, `ar` and `capture`.
 - Python (`server`, uv workspace): `beliefnav_core`, `beliefnav_sim`, `beliefnav_eval` (Step 2 to 5 evaluations, including `gpu_check`, `vision_check`, `step5_vlm`, `step5_calib`), `beliefnav_need` (the need engine, with the vLLM backend `vllm.py`), `beliefnav_api` (FastAPI app, `serve` entry point, `keys` tool). `server/vllm-env/` holds vLLM; `server/deploy/` the systemd units.
