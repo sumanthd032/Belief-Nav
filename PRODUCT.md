@@ -113,12 +113,32 @@ Already in place: plain product language in the app's text (no research terms), 
 | Server cost per visitor | Lower margin | Measured in Step 9; more work moved onto the phone over time |
 | A store listing per customer (option B) | Maintenance load | Option A by default |
 
-## 12. Open decisions
+## 12. Improvement ideas
+Proposed on 2026-10-13; the team picks which ones to schedule. Claude's suggestion for the MVP: ideas 1, 2 and 3, with idea 5 started at once.
+
+| # | Idea | Why it matters | Effort | When |
+|---|---|---|---|---|
+| 1 | QR codes with the destination filled in: "scan to be guided to Ward 7" on an appointment slip, an admission letter or a reception sign | Visitors skip searching; for hospitals the token slip guides the patient | Small: one link format, the app opens it | MVP |
+| 2 | A plain map and step list besides AR, and a pocket mode that vibrates at turns | Many visitors will not hold a phone up while walking (elderly, crowds, safety); less camera time also eases the A56's heat | Medium: same positioning, new screens | MVP |
+| 3 | Coverage feedback in the map-maker app: covered and weak corridors shown live, before leaving the building | Mapping visits are the main cost, and a missed corridor means another trip | Small to medium | MVP, helps Step 6 |
+| 4 | Insights for owners: top searches and needs nobody could meet, aggregated, with no personal data | A reason to keep paying every year, from data only the need search collects | Small: server logs and one report | MVP or soon after |
+| 5 | A baseline at BMSCE before launch: direction questions at the help desk on an admission or event day, and the time visitors take to find rooms | Gives the first case study ("direction questions fell by X%") | People work, with the formative study in Step 6 | Now |
+| 6 | Entry without installing: the QR opens a light web page with a 2D route and a link to the app for AR | One-time hospital and airport visitors often do not install apps | Medium | After the capstone |
+| 7 | Positioning on the phone from the image fingerprints already in the bundle | Lower server cost per visitor; works in basements and lift lobbies without a network | Large | After the capstone |
+| 8 | Kannada and Hindi | Essential for hospitals | Medium | After the capstone, early |
+| 9 | An owner portal for live changes: closures, new hours | Keeps arrival checks right; the owner keeps the content current | Medium | After the capstone |
+| 10 | Campuses with several buildings: outdoor routes between blocks and from parking, handing over to Google Maps outdoors | Colleges and hospitals are often campuses | Medium | After the capstone |
+| 11 | Integrations for option B customers: hospital appointment systems that open the app with the destination, airport gate changes that reroute | Premium value for exclusive customers | Large | After the capstone |
+
+Two things the product does not do: it is not marketed for emergencies or evacuation (a wrong route in a fire is a serious liability; the nearest exit may be shown as information only), and sales material quotes no accuracy figures until the building tests have measured them.
+
+## 13. Open decisions
 - Which two floors of the PJ block the MVP covers.
+- Which improvement ideas of section 12 join the MVP.
 - Price levels.
 - The first customer after BMSCE.
 - When the iPhone app comes.
 - The product and company name: BeliefNav, or a new one.
 
-## 13. Research and the paper
+## 14. Research and the paper
 The paper (target ACM IMWUT) claims the research contributions C1 to C5 (`docs/03`, `PROJECT.md` §8). In the capstone presentation they take one slide. They explain why the product works in look-alike buildings, but customers buy the outcomes in section 6.

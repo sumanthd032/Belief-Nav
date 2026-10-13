@@ -113,3 +113,10 @@ Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in 
 
 ## 9. Working rules in one paragraph
 Pause only at the start and close of each step (D-0029). Ask for anything that is the team's decision. Commit after every finished sub-task with a Conventional Commit and no co-author lines; during Step 5 also push after each sub-task. No em dashes or emoji anywhere. Check `tools/sysmon.sh` before heavy work, and `tools/server-health.sh` on the server. Keep this file current whenever a session might end.
+
+## 10. Notes from the laptop session (2026-10-13)
+- **Product brief:** `PRODUCT.md` (`096a3a3`, `95129f6`, and the improvement ideas in its section 12). The team still picks which ideas join the MVP; Claude suggested ideas 1 to 3 (destination QR codes, a map and pocket mode besides AR, coverage feedback for map makers), with idea 5 (a help-desk baseline at BMSCE) started on the campus visits.
+- **Project website:** a first version was built and deleted at the team's request. It is redone after the project, with real photos, app recordings and building results.
+- **Campus visit on 2026-10-14:** the night before or that morning, build and install the benchmark app on the A56 from the laptop (section 2; only the laptop can do it). Bring the laptop (Chrome Remote Desktop to the server, for the 8443 rule and the device key), the phone, its USB cable and a power bank. The test plan is in section 2.
+- **Working with two sessions:** the laptop only adds new files or appends to the end of this file, then pulls with rebase before pushing, so the server session's work is never overwritten.
+
