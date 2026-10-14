@@ -11,7 +11,7 @@ Rules for every part:
 - Never install an NVIDIA driver inside WSL. WSL uses the Windows driver.
 - Repository and data live in the Linux file system (`~/beliefnav`, `~/bn-data`), never on `/mnt/c` or `/mnt/d`.
 - On Windows, `curl.exe` downloads need `--ssl-no-revoke`: the college network blocks certificate revocation servers, so Windows' revocation check fails.
-- The college network filters traffic. Never work around it: no Tailscale, tunnel or proxy unless D-0081 allows one. A file hosted only on a blocked site is downloaded on another network and copied in.
+- The college network filters traffic. Never work around it: no Tailscale, tunnel or proxy. Phones reach the server directly over campus Wi-Fi (D-0081, F6). A file hosted only on a blocked site is downloaded on another network and copied in.
 - Every installed version goes into `versions.md`, every new component into `THIRD_PARTY.md`.
 
 ## Part A. Windows (team, PowerShell as administrator, over Chrome Remote Desktop)
@@ -207,4 +207,11 @@ cd ~/beliefnav/server
 ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys revoke KEY_ID
 ```
 
-F6. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`. The inbound firewall rule for 8443 waits for the network decision (D-0081).
+F6. Inbound rule for the API (team, PowerShell **as administrator**; D-0081). Phones reach the server directly over campus Wi-Fi (BMS_Students, 10.100.0.0/16). The Hyper-V firewall blocks all inbound traffic to WSL by default; this one rule opens 8443 to that range only. A normal PowerShell window fails with "Access is denied".
+```powershell
+New-NetFirewallHyperVRule -Name BeliefNav-8443 -DisplayName "BeliefNav API 8443" -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8443 -RemoteAddresses 10.100.0.0/16 -Action Allow
+Get-NetFirewallHyperVRule -Name BeliefNav-8443 | Select-Object Name, Action, LocalPorts, RemoteAddresses
+```
+The GUID is WSL's VM creator ID. To close the API again: `Remove-NetFirewallHyperVRule -Name BeliefNav-8443`.
+
+F7. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`, then `tools/server-health.sh`, whose `inbound` line must PASS. From a laptop or phone on campus Wi-Fi, `https://10.127.10.230:8443/healthz` answers (a certificate warning in a browser is expected).

@@ -21,6 +21,9 @@ min_cert_days="${BN_MIN_CERT_DAYS:-60}"
 max_gpu_temp_c="${BN_MAX_GPU_TEMP_C:-85}"
 # The pin the app carries (D-0088).
 pinned_spki="sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM="
+# The only inbound rule for 8443: campus Wi-Fi (BMS_Students) to the API (D-0081).
+inbound_rule="BeliefNav-8443"
+inbound_scope="10.100.0.0/16"
 services=(beliefnav-vllm beliefnav-api)
 
 fails=0
@@ -132,21 +135,29 @@ fi
 unauth=$(curl -s -o /dev/null -w '%{http_code}' -m 10 --cacert "$tls/server.crt" -H 'Content-Type: application/json' -d '{}' "$api/v1/need")
 if [ "$unauth" = "401" ]; then pass api-auth "a request without a key gets 401"; else fail api-auth "a request without a key got $unauth, expected 401"; fi
 
-# Network exposure: vLLM must stay on loopback; 8443 opens inbound only once
-# D-0081 settles the network path (API keys, S5.9, are already enforced).
+# Network exposure: vLLM must stay on loopback. Port 8443 is open inbound to
+# campus Wi-Fi only, through one Hyper-V rule (D-0081); everything else blocks.
 if ss -ltnH 'sport = :8001' | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then
   fail vllm-bind "port 8001 listens beyond 127.0.0.1"
 else
   pass vllm-bind "loopback only"
 fi
-rule=$(ps_win '$r = Get-NetFirewallHyperVRule -ErrorAction Stop; ($r | Where-Object { $_.LocalPorts -contains 8443 -and $_.Direction -eq "Inbound" } | Measure-Object).Count')
+# One "name=remote addresses" item per inbound rule that covers 8443, or "none".
+rules=$(ps_win '$r = @(Get-NetFirewallHyperVRule -ErrorAction Stop | Where-Object { $_.LocalPorts -contains 8443 -and $_.Direction -eq "Inbound" }); if ($r.Count -eq 0) { "none" } else { ($r | ForEach-Object { "$($_.Name)=$($_.RemoteAddresses -join ",")" }) -join ";" }')
 default_in=$(ps_win '(Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -ErrorAction Stop).DefaultInboundAction')
-if [ -z "$rule" ] || [ -z "$default_in" ]; then
+# Windows may print the scope as a prefix length or as a mask.
+m=$(( 0xffffffff ^ ((1 << (32 - ${inbound_scope#*/})) - 1) ))
+scope_mask="${inbound_scope%/*}/$(( (m >> 24) & 255 )).$(( (m >> 16) & 255 )).$(( (m >> 8) & 255 )).$(( m & 255 ))"
+if [ -z "$rules" ] || [ -z "$default_in" ]; then
   warn inbound "could not read the Hyper-V firewall from Windows"
-elif [ "$rule" -gt 0 ]; then
-  warn inbound "an inbound rule for 8443 exists (default $default_in): the API is reachable from outside; expected only once D-0081 is settled"
+elif [ "$default_in" != "Block" ]; then
+  fail inbound "default inbound action is $default_in, expected Block"
+elif [ "$rules" = "none" ]; then
+  warn inbound "no rule for 8443: phones on campus Wi-Fi cannot reach the API (D-0081, setup skill F6)"
+elif [ "$rules" = "$inbound_rule=$inbound_scope" ] || [ "$rules" = "$inbound_rule=$scope_mask" ]; then
+  pass inbound "default Block; 8443 open to $inbound_scope only ($inbound_rule)"
 else
-  pass inbound "default inbound $default_in, no rule for 8443 (closed until D-0081 settles the network path)"
+  warn inbound "unexpected inbound rules for 8443: $rules (expected $inbound_rule=$inbound_scope)"
 fi
 
 # Versions and repository
