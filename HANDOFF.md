@@ -26,8 +26,8 @@ Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098; campus network path 
 **S5.6, the network path: passed on 2026-10-14 (D-0081 Accepted, E-05-09).** From the 5th floor of the PJ block, phones and laptops on BMS_Students Wi-Fi (10.100.0.0/16) reach `https://10.127.10.230:8443` directly. The team added the Hyper-V rule `BeliefNav-8443` (TCP 8443 from 10.100.0.0/16 only; setup skill F6). Laptop round trip p50 3.3 ms, phone about 8.5 ms, upload 9.2 MB/s; the certificate matches the app pin. The documents no longer name Tailscale.
 Still to do for S5.6:
 1. **T5 walk (with the field tests).** Before unplugging the phone: `tools/t5-logger.sh start` (3 h by default). Walk stairwells, a lift ride, lift lobbies and at least one other floor during T1 and T8. Afterwards `tools/t5-logger.sh stop`, `pull`, and `summary FILE`; record the dead zones and recovery times in E-05-09 or a new row. Queued-query recovery after a lift needs the app's server client (S9.6).
-2. **Server session:** run `tools/server-health.sh`. Its inbound check was rewritten on the laptop and has not run on the server yet; it should PASS for `BeliefNav-8443=10.100.0.0/...`. Also check `keys list`: the temporary upload-test key `2c5a660a` must show as revoked (the team was asked to revoke it on 2026-10-14).
-3. **Team:** on Windows, `ipconfig /all`: is DHCP enabled for the Ethernet adapter (is 10.127.10.230 fixed)? Optionally `Get-NetAdapter | Select-Object Name, LinkSpeed`: uploads stopped near 92 Mbit/s, so the server's port may run at 100 Mbit/s.
+2. **Server session:** run `tools/server-health.sh`. Its inbound check was rewritten on the laptop and has not run on the server yet; it should PASS for `BeliefNav-8443=10.100.0.0/...`.
+3. **Team, optional:** `Get-NetAdapter | Select-Object Name, LinkSpeed` on Windows. Uploads stopped near 92 Mbit/s although the adapter (Intel I226-LM) supports 2.5 Gbit/s, so the port or the campus switch may run at 100 Mbit/s.
 
 Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090).
 
@@ -85,14 +85,13 @@ Open follow-ups:
 ## 6. Open questions for the team
 | Question | Why it matters | Needed by |
 |---|---|---|
-| Is the server's address 10.127.10.230 fixed? (`ipconfig /all` on Windows: DHCP enabled or not) | The app calls this address; if DHCP changes it, phones lose the server | Before the app gets its server client |
 | Visitors without BMS_Students sign-in cannot reach the server (D-0081): accept for the MVP, or plan a path for them (a guest network rule, or option 3b) | The product's visitor case (`PRODUCT.md`) | Before the user study |
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | PJ block: the ground-floor label and rough corridor lengths (D-0061) | Step 6 needs them | Step 6 |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
 
-Answered on 2026-10-14: the network test ran on the 5th floor on 2026-10-14; the inbound rule is limited to campus Wi-Fi (10.100.0.0/16); the field tests and the T5 walk are planned for 2026-10-15.
+Answered on 2026-10-14: the network test ran on the 5th floor on 2026-10-14; the inbound rule is limited to campus Wi-Fi (10.100.0.0/16); the server's address 10.127.10.230 is static (DHCP off); the upload-test key `2c5a660a` is revoked (a request with it gets 401); the field tests and the T5 walk are planned for 2026-10-15.
 
 Answered on 2026-10-12: the server is the college workstation on the 7th floor of the PJ block; the team has admin rights; a 300 GB cap on C: for the project; Tailscale is blocked by the college network; the guide approved a VPN or tunnel from this PC; FP8 over AWQ (D-0086); per-device API keys before any inbound rule (D-0089); pushes after each sub-task during Step 5; the GitHub tokens expire on 2027-01-10.
 

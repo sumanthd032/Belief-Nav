@@ -1913,7 +1913,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 **Reasons.** It works, with round trips far below the 80 ms target (`docs/17` T5), no third party on the path and nothing in the college filter to work around. A quick tunnel adds 300 to 500 ms per request (E-05-06), and Zero Trust needs a payment card.
 **Consequences.**
 - The app reaches the server only on campus Wi-Fi. On mobile data or off campus it runs in the degraded offline mode (`docs/04`). Visitors without BMS_Students sign-in cannot reach the server: an open question for the product's visitor case (`PRODUCT.md`).
-- The address must stay 10.127.10.230. Whether the server gets it from DHCP is still to check (`ipconfig /all` on Windows).
+- The address 10.127.10.230 is static: DHCP is off on the server's Ethernet adapter (Intel I226-LM; `ipconfig /all`, 2026-10-14).
 - `tools/server-health.sh` passes its inbound check only for this rule and scope.
 - Laptop to server files still go through Chrome Remote Desktop's file upload (D-0094); an upload route over the campus network is chosen when Step 6 brings the first scans.
 - Still open in S5.6: the T5 walk of stairwells, lift lobbies and other floors, with the Step 4 field tests (`tools/t5-logger.sh`). Queued-query recovery after a lift needs the app's server client and is measured in S9.6.

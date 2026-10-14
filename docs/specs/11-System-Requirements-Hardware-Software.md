@@ -137,7 +137,7 @@ The workstation belongs to the college, and the team uses it until the project e
 3. **Use:** only the team signs in to the machine's Windows account.
 4. **Uptime:** always on; it stops only during power cuts.
 
-Still to check: whether the PC powers on by itself when power returns (a BIOS setting), and whether the server's campus address is fixed (§5).
+Still to check: whether the PC powers on by itself when power returns (a BIOS setting).
 
 After any reboot or power cut, someone signs in once through Chrome Remote Desktop so the keep-alive task starts WSL (§2.4).
 
@@ -176,7 +176,7 @@ After any reboot or power cut, someone signs in once through Chrome Remote Deskt
 - In WSL, mirrored networking lets the API bound in WSL answer on the Windows address. The Hyper-V firewall blocks inbound traffic by default; one rule, `BeliefNav-8443`, opens port 8443 to 10.100.0.0/16 only (§2.4, setup skill F6).
 - The API runs behind TLS (Uvicorn) with a self-signed certificate pinned in the app, and every route but `/healthz` needs a per-device key (D-0088, D-0089).
 - **Measured in P0.4** from the 5th floor of the PJ block on 2026-10-14 (E-05-09): connection round trip 3.3 ms median from the laptop and about 9 ms from the A56 (Wi-Fi, mobile data off); laptop to server upload about 9 MB/s. The T5 map of stairwells, lift lobbies and other floors is recorded with `tools/t5-logger.sh`.
-- **Limits.** Off campus and on mobile data the server is not reachable. If that is needed, a private tunnel (Cloudflare Zero Trust, D-0081 option 3b, which needs a payment card) or a rented GPU on live days (§7) are the options. Whether the server's campus address is fixed is still to check (`ipconfig /all`, DHCP).
+- **Limits.** Off campus and on mobile data the server is not reachable. If that is needed, a private tunnel (Cloudflare Zero Trust, D-0081 option 3b, which needs a payment card) or a rented GPU on live days (§7) are the options. The server's campus address is static (DHCP off, checked 2026-10-14).
 
 ---
 
