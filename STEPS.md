@@ -58,10 +58,11 @@ Done one after another, the step sizes above add up to about **38 to 51 weeks**.
 | Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
 | Step 7 pipeline work (S7.0 to S7.8) before Step 6, on public, home and corridor data (D-0093) | The stages are tested on data with known answers; the two MVP floors (S7.9, D-0097), localizability (S7.10) and G3 wait for the Step 6 scans, and the rework items of D-0093 are checked then |
 | The Step 5 network test (S5.6) at the campus visit with the Step 4 field tests (D-0090) | The server is ready; only the measurement from the building remains, and Step 6 needs it first |
+| The Step 6 scans of floors 5 and 6 on the same visit as the field tests (D-0099) | The floor 5 pilot is validated on site before the other scans; if a field test changes the capture settings, the affected scans are taken again |
 | Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
 | NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
 
-**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; choosing the two look-alike floors for Step 6, which are also the two MVP floors (D-0097); preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
+**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
 
 **Rough calendar** (starting mid-October 2026, with the overlaps): MVP (M1) around February to March 2027; complete system (M3) around April to May 2027; user study and evidence (M4) around June to July 2027. The IMWUT cycle of **1 August 2027** is realistic; 1 May 2027 is not. The capstone review dates may need an earlier demonstration (for example the Step 4 app on mock data or the Step 10 MVP); the plan is adjusted once those dates are known.
 
@@ -79,7 +80,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
-| 6 | Not started | | | |
+| 6 | Not started (scans planned for 2026-10-15, D-0099) | | | |
 | 7 | In progress (started early, before Step 6, D-0093) | 2026-10-12 | | |
 | 8 | Not started | | | |
 | 9 | Not started | | | |
@@ -379,7 +380,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | | |
 |---|---|
 | **Machine** | Phone + server + laptop |
-| **Depends on** | Steps 4 and 5, the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072), and the Step 5 network test: the phone reaches the server over the chosen path, T5 and the upload rate (D-0090) |
+| **Depends on** | Steps 4 and 5, the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072), and the Step 5 network test: the phone reaches the server over the chosen path, T5 and the upload rate (D-0090). The scans of S6.2 and S6.3 may run on the same visit as these tests, once the floor 5 pilot passes the validator on site (D-0099) |
 | **Spec tasks** | P1.2, P1.3, P1.4, P1.5 |
 | **Gate** | G2 (aliasing severity); G4 for the formative study |
 | **Rough size** | 2 to 3 weeks (the formative study runs in parallel) |
@@ -391,7 +392,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Sub-tasks.**
 - **S6.1 Session validator (P1.2).** Built in Step 7 as S7.0 (D-0095); Step 6 runs it on every scan session.
 - **S6.2 Pilot scan (P1.3).** One floor, S1 and S2; update the protocol from what went wrong. Test a seated-height pass on one corridor for the wheelchair mode.
-- **S6.3 Two look-alike floors.** Scan with bridges and lift lobbies.
+- **S6.3 Two look-alike floors.** Floors 5 and 6 (D-0099). Scan with bridges and lift lobbies.
 - **S6.4 Decisive experiment (P1.4).** Plain hloc maps per floor; localize queries from both floors against the joint map; wrong-floor rate and confidently-wrong rate with and without the gravity check and the doppelganger check. Validate the server stack on InLoc against published numbers. Measure A56 ARCore drift per 100 m and across a lift ride.
 - **S6.5 Gate G2.** Apply the decision rule and record it in `DECISIONS.md`; update `STEPS.md` if the claim weight shifts.
 - **S6.6 Formative study (P1.5).** Claude prepares the survey forms, observation sheets and analysis scripts from `docs/15`; the team runs the survey, observations, interviews and signage audit. At least 300 need phrasings feed Step 3's calibration and the NeedQA design.

@@ -74,7 +74,7 @@ Approaches a customer may compare us with:
 Named competitors in each row, with their prices and coverage in India, are researched before the first pitch outside BMSCE.
 
 ## 8. What the capstone MVP shows
-The MVP covers one college building: **two floors of the PJ block** at BMSCE, mapped by us and delivered through option A. Two look-alike floors are enough to show the core promise (never the wrong floor) and the whole service. The capstone presentation shows it live:
+The MVP covers one college building: **floors 5 and 6 of the PJ block** at BMSCE (D-0099), mapped by us and delivered through option A. Two look-alike floors are enough to show the core promise (never the wrong floor) and the whole service. The capstone presentation shows it live:
 1. A visitor scans the BMSCE code and the map of the two floors downloads.
 2. Search by room or person, and by need.
 3. AR guidance across floors, including the moment where the app is unsure and asks for one look at a sign.
@@ -133,7 +133,6 @@ Proposed on 2026-10-13; the team picks which ones to schedule. Claude's suggesti
 Two things the product does not do: it is not marketed for emergencies or evacuation (a wrong route in a fire is a serious liability; the nearest exit may be shown as information only), and sales material quotes no accuracy figures until the building tests have measured them.
 
 ## 13. Open decisions
-- Which two floors of the PJ block the MVP covers.
 - Which improvement ideas of section 12 join the MVP.
 - Price levels.
 - The first customer after BMSCE.

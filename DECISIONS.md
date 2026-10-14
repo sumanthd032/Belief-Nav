@@ -167,6 +167,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0096 | BeliefNav is built as a product; the capstone builds its MVP | Decision | Major | 7 | Accepted |
 | D-0097 | The MVP covers two floors of the PJ block, delivered as option A | Plan change | Major | 7 | Accepted |
 | D-0098 | Reconstruction: matching and VIO gate stage, priors after per-session alignment, and a pose-free video path | Decision | Minor | 7 | Accepted |
+| D-0099 | The Step 6 scans of floors 5 and 6 run on the campus day of 2026-10-15, with the field tests | Plan change | Major | 6 | Accepted |
 
 ---
 
@@ -2308,3 +2309,25 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Option 2 uses every session's ARCore track for scale and gravity without trusting one session's frame for another; the alignment rotations then give the tilt check of `docs/08 §4.5`. The video path tests matching and mapping on real PJ images, which is what D-0093 asked of it, without pretending to have AR data.
 **Consequences.** The gravity check is reported per model as the median angle between the map's +y and ARCore's up seen from each camera, plus the mean tilt of the non-reference session alignments. The prior sigmas and the VIO gate are retuned from measured A56 drift in S6.4 (D-0093). The map origin and yaw (main entrance, main corridor along +x) are set when the Step 6 scans give an entrance annotation; until then M is the ARCore frame of the largest session.
 **Affects.** `docs/08 §4.4` and §4.5, `server/mapping` (`matching.py`, `reconstruct.py`, `video.py`), `beliefnav_core.config` (`VideoKeyframeConfig`, `MatchConfig`, `ReconstructionConfig`), `fixtures/config/defaults.json`.
+
+### D-0099: The Step 6 scans of floors 5 and 6 run on the campus day of 2026-10-15, with the field tests
+| Field | Value |
+|---|---|
+| Date | 2026-10-14 |
+| Step | 6 (scans taken early, with the Step 4 and Step 5 carry-overs) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (floors, schedule, people, permission); the order of the day and the on-site check proposed by Claude |
+
+**Context.** The Step 4 field tests (D-0072) and the T5 walk (D-0090) are planned for 2026-10-15 and were to finish before Step 6 begins. The team wants every capture and walking task done on that one visit. The two MVP floors were still open (D-0097).
+**Options considered.** Field tests only on 2026-10-15 and the scans on a later visit (the plan as written); field tests plus S1, stair bridges and lift lobbies on 2026-10-15, with S2 on another day (the preference of `docs/08 §2`); everything on 2026-10-15, with S2 in the late afternoon.
+**Decision.**
+- The Step 6 and MVP floors are **5 and 6** of the PJ block. They are adjacent, so each stair bridge is one climb.
+- Everything runs on 2026-10-15 with two people. The college has approved the scanning (the team, 2026-10-14; `docs/08 §11`).
+- The floor 5 S1 runs first. It also serves as the 30-minute capture test (D-0072) and the pilot scan (S6.2), and it is checked on site with `beliefnav-map validate` before any other scan. A FAIL stops the scans until its cause is fixed. Then come T1 with the T5 walk, the floor 6 S1, the four stair bridges (each climbing from 5 to 6), the four lift lobbies, a test session through a lift ride (T8 and the drift across a ride), T7, T3, the TalkBack walk-through, and S2 of both floors after 15:30.
+- Each S1 starts and ends at the same tape mark, so the closing offset gives the ARCore drift that S6.4 needs.
+- Step 6 starts formally (step-start) after the day's write-up. The sessions taken count toward S6.2 and S6.3.
+**Reasons.** One trip instead of two. Checking the pilot on site keeps the protocol's learn-then-scan loop. S2 at a different time of day is within `docs/08 §2`.
+**Consequences.** If the field tests change the capture settings (G1), the affected scans are taken again on a later visit. A same-day S2 varies less in light and crowds than one on another day, so a later visit may add a second S2 if the localizability estimates (§8) need it. The day yields about 40 GB of sessions (about 230 MB per minute on the recording path, from the 2026-10-11 test session), copied to the laptop during the cool-down breaks. The laptop validator needs OpenCV for recording sessions; until `beliefnav-map` declares it, the laptop runs `uv run --with opencv-python==5.0.0.93 beliefnav-map validate ...` (the version in `server/uv.lock`).
+**Affects.** `STEPS.md` (Step 6 depends-on, overlap table, status board, people work), `PRODUCT.md` (§8, §13), `HANDOFF.md`.
