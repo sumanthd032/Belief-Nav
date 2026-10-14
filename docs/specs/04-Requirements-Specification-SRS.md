@@ -130,7 +130,7 @@ Targets are **design targets** to be measured in docs/09. Where literature or ph
 | NFR-THERM-01 | Thermal | 30 min of continuous guidance on the Galaxy A56 with median ≥ 28 fps and thermal status ≤ MODERATE, using the adaptive policy (docs/06 §6.4) |
 | NFR-USE-01 | Usability | SUS ≥ 75. NASA-TLX lower than baseline (report effect size) |
 | NFR-PRIV-01 | Privacy | Query images not stored by default. Datasets released only with faces/screens blurred. Consent for study logging |
-| NFR-SEC-01 | Security | No provider API keys on the device. TLS + per-device API key. Server reachable only via Tailscale |
+| NFR-SEC-01 | Security | No provider API keys on the device. TLS + per-device API key. Server reachable only from campus Wi-Fi, through one firewall rule for the API port (D-0081) |
 | NFR-REPRO-01 | Reproducibility | Every result is traceable to a map version, model hashes, calibrator versions and the prompt-template version |
 | NFR-MAINT-01 | Maintainability | Re-scanning a changed floor and rebuilding takes ≤ 1 working day. POI/hours edits need no rebuild of the visual map |
 | NFR-CON-01 | Constraint | Zero building-installed hardware in the deployed system (fiducials only for evaluation) |
@@ -181,7 +181,7 @@ The experimenter selects the participant ID and condition and runs the tasks. Lo
 ## 5. Constraints and assumptions
 1. **Device:** Galaxy A56. No barometer. ARCore CPU image 640×480 by default; a higher-resolution stream is to be measured.
 2. **Android Wi-Fi throttling** limits online Wi-Fi evidence to ≤ 4 scans per 2 minutes per app in the foreground.
-3. **Network:** the server must be reachable (Tailscale over campus Wi-Fi or mobile data) for relocalization and need queries. Degraded offline mode is defined.
+3. **Network:** the server must be reachable (campus Wi-Fi to the server's campus address, D-0081) for relocalization and need queries. Degraded offline mode is defined.
 4. **Building access:** scanning and studies require college permission and notices to occupants.
 5. **Map staleness:** furniture and poster changes are tolerated (learned features, RANSAC, text evidence ignores unknown strings). Structural changes need a partial re-scan.
 6. **Lighting:** mapping sessions at two times of day are recommended to cover day/evening appearance.

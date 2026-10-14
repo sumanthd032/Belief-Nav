@@ -125,7 +125,7 @@ BeliefNav has three stages. `ARCHITECTURE.md` describes each in depth.
 | **2. Build** | Mapping pipeline, then a reviewer | GPU server (batch), then Map Studio in a browser | The pipeline builds the 3D map, text anchors, place graph, navigation graph and localizability map, and prints a quality report. In **Map Studio** a person checks and fixes rooms, objects and graph edges, adds opening hours, services and timetables, and publishes a versioned map |
 | **3. Use** | Visitor | Phone app plus the server | The phone tracks with ARCore, reads signs, keeps the belief, decides and renders. The server answers relocalization, need and verification requests |
 
-**Division of labour (decision D-0003).** The phone does everything that must be real-time or local: tracking, rendering, on-device text reading, the belief filter, prompts, routing and decisions. The GPU server does everything heavy: image retrieval, feature matching, pose solving, and all language and vision model work. They talk over HTTPS on a private Tailscale network.
+**Division of labour (decision D-0003).** The phone does everything that must be real-time or local: tracking, rendering, on-device text reading, the belief filter, prompts, routing and decisions. The GPU server does everything heavy: image retrieval, feature matching, pose solving, and all language and vision model work. They talk over HTTPS on the campus network: a phone on campus Wi-Fi calls the server's campus address directly (D-0081).
 
 **What happens in a typical session.**
 1. The user opens the app. The map bundle for the building is already on the phone. ARCore starts tracking.
@@ -372,7 +372,7 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | Phone | Samsung Galaxy A56 5G: ARCore with Depth API, **no barometer** | The user, capture and study device. A second ARCore phone is required on user-study days |
 | GPU server | NVIDIA GPU with at least 24 GB VRAM, at least 32 GB RAM (64 GB preferred), at least 300 GB free disk (1 TB preferred); details in `SERVER_REQUIREMENTS.md` | A college workstation on the BMSCE campus: RTX PRO 4500 Blackwell 32 GB, 64 GB RAM, Ubuntu 24.04 in WSL2 (D-0077); Step 5 sets it up |
 | Dev laptop | Ryzen 7 7735HS, 12 GB RAM, no CUDA | Android Studio, editing, Map Studio development, Steps 1 to 4 |
-| Network | Campus Wi-Fi or mobile data with Tailscale | Direct connection with p50 round trip at most 80 ms is the target |
+| Network | Campus Wi-Fi (BMS_Students) straight to the server's campus address on port 8443 (D-0081) | p50 round trip at most 80 ms; 3 to 9 ms measured on the 5th floor of the PJ block (E-05-09) |
 | Evaluation kit | AprilTags, laser distance meter, tape, power bank, archive HDD | Total station borrowed from Civil Engineering |
 
 **Software stack.** Phone: Kotlin, Jetpack Compose, ARCore, SceneView (Filament), ML Kit text recognition, OkHttp. Server: Python 3.12 with uv, FastAPI, PyTorch, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, COLMAP 4.x, docTR, one vision-language model served by vLLM. Map Studio: React, TypeScript, Three.js. Versions are pinned in `versions.md`.

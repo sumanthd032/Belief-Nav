@@ -501,7 +501,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report.
 - **S9.4 Model benchmark (P3.4).** MegaLoc versus SALAD versus BoQ, ALIKED versus SuperPoint, on S2 and a public subset; decision recorded with numbers.
 - **S9.5 Fix calibrator (P3.5).** `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
-- **S9.6 Latency study (P3.6).** Campus Wi-Fi, 5G, Tailscale; p50 and p95.
+- **S9.6 Latency study (P3.6).** Campus Wi-Fi on every mapped floor (D-0081); p50 and p95.
 - **S9.7 Fallbacks.** RoMa v2 dense fallback with stored depth; doppelganger score as a feature.
 
 **Outcome.** A calibrated localization service and the evaluation harness.

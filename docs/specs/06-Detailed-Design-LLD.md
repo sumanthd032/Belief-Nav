@@ -270,7 +270,7 @@ The app always caps at 30 fps, uses a dark UI, and is not charged during use.
 - Condition switcher: Baseline / AR-only / Full, locked by the experimenter.
 - Event log (all belief states, prompts, plans, user actions, timestamps).
 - Optional ARCore session recording for replay.
-- Export as a ZIP over Tailscale.
+- Export as a ZIP, copied to the laptop over USB like capture sessions.
 
 ---
 

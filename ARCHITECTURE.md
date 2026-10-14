@@ -48,7 +48,7 @@ flowchart LR
     direction TB
     APP["3. USE: Android app, user mode<br/>ARCore, OCR, belief, decisions, AR"]
     SRV["Online services on the GPU server<br/>localize, need, verify"]
-    APP <-->|HTTPS over Tailscale| SRV
+    APP <-->|HTTPS over campus Wi-Fi| SRV
   end
   STORE -->|published version| SRV
   STORE -->|client bundle .bnav| APP
@@ -84,7 +84,7 @@ The split matters for three reasons. The heavy mapping work never competes with 
 ```mermaid
 flowchart LR
     U([Visitor or student<br/>with an Android phone]) -- "need (text or voice), camera, motion" --> APP[BeliefNav app]
-    APP -- "localize, need, verify<br/>HTTPS over Tailscale" --> SRV[BeliefNav server<br/>GPU machine]
+    APP -- "localize, need, verify<br/>HTTPS over campus Wi-Fi" --> SRV[BeliefNav server<br/>GPU machine]
     OP([Map operator]) -- "walks the building,<br/>taps floor, stairs, lifts" --> CAP[Capture mode]
     CAP -- "session upload" --> MAP[Mapping pipeline]
     ADM([Admin or office staff]) -- "hours, timetables,<br/>place edits" --> STU[Map Studio]
@@ -341,7 +341,7 @@ sequenceDiagram
     Op->>Op: capture sessions (S1 per floor, stair bridges, lift lobbies, S2 later)
     Op->>Lap: copy session folders over USB
     Lap->>Lap: session validator HTML report (drops, blur, floor-label coverage)
-    Lap->>Pipe: rsync over Tailscale to $BELIEFNAV_DATA/sessions
+    Lap->>Pipe: upload to $BELIEFNAV_DATA/sessions (Chrome Remote Desktop for now)
     Pipe->>Pipe: beliefnav-map all (keyframes ... localizability), resumable stages
     Pipe->>Store: draft version + QA report (fails loudly on thresholds)
     Studio->>Store: load draft
@@ -400,10 +400,10 @@ flowchart LR
     P[Phones]
   end
   subgraph Net["Network"]
-    WF[Campus Wi-Fi or 4G/5G]
-    TS[Tailscale tailnet]
+    WF[Campus Wi-Fi<br/>BMS_Students]
+    FW[Hyper-V firewall<br/>8443 from 10.100.0.0/16 only]
   end
-  subgraph GPU["GPU server (machine to be confirmed)"]
+  subgraph GPU["GPU server (college workstation, WSL2)"]
     API[FastAPI :8443<br/>online API + Studio API]
     V[vLLM 127.0.0.1:8000]
     MS[(Map store and data<br/>$BELIEFNAV_DATA)]
@@ -413,8 +413,8 @@ flowchart LR
     AS[Android Studio + adb]
     WEB[Browser: Map Studio]
   end
-  P --- WF --- TS --- API
-  WEB --- TS
+  P --- WF --- FW --- API
+  WEB --- WF
   AS -. USB .- P
   API --- V
   API --- MS
@@ -449,7 +449,7 @@ All online models stay resident at once (`docs/11 §2.3`, estimated 12 to 21 GB 
 ---
 
 ## 13. Security and privacy
-- The server is reachable only through Tailscale. TLS on the API. Per-device API keys for phones, per-user accounts for Map Studio.
+- The server is reachable only from campus Wi-Fi: one Hyper-V firewall rule opens the API port (8443) to the Wi-Fi range, and everything else is blocked (D-0081). TLS on the API, with the certificate pinned in the app. Per-device API keys for phones, per-user accounts for Map Studio.
 - No provider API keys anywhere, and none on the phone: every model runs on our server.
 - Query images are processed in memory and **not stored**, unless study mode is on and the participant consented (D-0014).
 - Logs are pseudonymized. Datasets are released only with faces and screens blurred, and only with the college's written permission.
@@ -528,7 +528,7 @@ Exact versions are pinned in `versions.md` when each component is first used.
 | Language | vLLM serving one 4-bit Qwen-VL-class 7 to 8B model; bge-m3-class embeddings |
 | Map Studio | React, TypeScript, Vite, Three.js, a small component library (decided in Step 8) |
 | Data | Parquet/Arrow, HDF5, JSON, SQLite |
-| Ops | Tailscale, systemd, tmux, GitHub Actions, Rerun.io |
+| Ops | systemd, Chrome Remote Desktop, tmux, GitHub Actions, Rerun.io |
 
 ---
 

@@ -71,7 +71,7 @@ This file records every decision, large or small, every change of plan, and a re
 |---|---|---|---|---|---|
 | D-0001 | ARCore is the only on-device tracker | Decision | Major | Design | Accepted |
 | D-0002 | Maps are built by SfM on learned features with ARCore priors | Decision | Major | Design | Accepted |
-| D-0003 | Heavy vision and language run on a GPU server | Decision | Major | Design | Accepted |
+| D-0003 | Heavy vision and language run on a GPU server | Decision | Major | Design | Accepted; network path superseded by D-0081 |
 | D-0004 | Gravity-aware 4-DoF alignment with gating and rate-limited rendering | Decision | Major | Design | Accepted |
 | D-0005 | Localization is a multi-hypothesis belief with a floor variable | Decision | Major | Design | Accepted |
 | D-0006 | No dependence on a barometer | Decision | Major | Design | Accepted |
@@ -149,7 +149,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0078 | Claude Code runs on the server during Step 5 | Decision | Minor | 5 | Accepted |
 | D-0079 | The server reaches GitHub with a fine-grained token limited to the two project repositories | Decision | Minor | 5 | Accepted |
 | D-0080 | Server software targets Blackwell (compute capability 12.0) and the college machine's sizes | Decision | Major | 5 | Accepted |
-| D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Proposed |
+| D-0081 | The phone's path to the server now that the college network blocks Tailscale | Plan change | Major | 5 | Accepted |
 | D-0082 | CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm` | Decision | Minor | 5 | Accepted |
 | D-0083 | Server vision stack sources: hloc, LightGlue and docTR from pinned git commits; pycolmap CPU build | Decision | Minor | 5 | Accepted |
 | D-0084 | vLLM environment, server model candidates and the S5.4 decision rules, fixed before scoring | Decision | Minor | 5 | Accepted |
@@ -223,7 +223,7 @@ These decisions were made during the design and feasibility work recorded in the
 | Step | Design |
 | Type | Decision |
 | Size | Major |
-| Status | Accepted |
+| Status | Accepted; network path superseded by D-0081 |
 | Decided by | Team |
 
 **Context.** Retrieval, matching against several candidates, PnP and model inference are too heavy for a phone in real time.
@@ -1896,8 +1896,8 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 | Step | 5 (start) |
 | Type | Plan change |
 | Size | Major |
-| Status | Proposed |
-| Decided by | Team (waiting for the guide's answer) |
+| Status | Accepted |
+| Decided by | Team (the path tested on campus and the rule's scope chosen on 2026-10-14) |
 
 **Context.** D-0003 connects the phone, the laptop and the server over Tailscale. On 2026-10-12 Tailscale 1.104.1 on the server could not sign in: the college filter drops TLS connections to `controlplane.tailscale.com` by server name, while `login.tailscale.com` on the same address loads. The filter also blocks `raw.githubusercontent.com`; PyPI, the PyTorch index, Hugging Face, GitHub, Ubuntu and Anthropic hosts are reachable. The server's campus address is 10.127.10.230. The team does not work around the filter without permission and is asking the guide.
 **Options considered.**
@@ -1908,10 +1908,17 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 4. Tailscale with an exception from college IT: the original design.
 5. A rented cloud GPU on live test and study days; the college server keeps all mapping work.
 **Update (2026-10-12).** The guide approved a VPN or tunnel from this PC on 2026-10-12. A Cloudflare quick-tunnel test from Windows (E-05-06): `cloudflared` 2026.10.0 passes every precheck from the server (DNS, QUIC on UDP 7844, HTTP/2 on TCP 7844, api.cloudflare.com); the tunnel registered at the Mumbai edge (bom09), 14 ms away; a phone on 5G and a laptop at home both reached the server's test page. Quick tunnels add 300 to 500 ms per request, also from a laptop at home with no college network on the path, so the delay is in Cloudflare's quick-tunnel service, not the campus network. Option 3b (Zero Trust) is deferred: its sign-up needs a payment card, which the team does not have now. The next test is option 1, the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor of the PJ block, two floors above the test floor. Before any inbound rule for port 8443, the API enforces per-device API keys (S5.9, D-0089). This entry stays Proposed until the tests are done.
-**Decision (proposed).** The team asks the guide for permission. Until the answer, Step 5 builds everything that does not need the path (S5.1 to S5.5, S5.7, S5.8) and tests option 1 at the next campus visit, or through a teammate on campus. S5.6 records the chosen path, updates the documents that still name Tailscale (`ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S9.6, `docs/04`, `docs/05`, `docs/06`, `docs/10` P3.6 and the visit checklist, `docs/12` R5, `docs/16`, `docs/17` T5) and supersedes the Tailscale part of D-0003.
-**Reasons.** Most of Step 5 does not depend on the path, and the choice involves college rules and, for option 3, privacy.
-**Consequences.** Until it is settled, the documents listed above still name Tailscale; `docs/11` and `SERVER_REQUIREMENTS.md` already describe the open choice. Remote work uses Chrome Remote Desktop. Scan uploads from the laptop need a path too: the campus network if option 1 works, otherwise a USB drive.
-**Affects.** D-0003, the documents listed above, S5.5, S5.6, `PRIVACY.md` if option 3 is chosen.
+**Result (2026-10-14, E-05-09).** Tested from the 5th floor of the PJ block. Before any rule, the server's ports timed out from campus Wi-Fi. The team then added one Hyper-V firewall rule, `BeliefNav-8443`: TCP 8443 from 10.100.0.0/16, the address range BMS_Students gave both the laptop and the phone. With it, `/healthz` answered from the laptop and in the A56's browser (Wi-Fi, mobile data off), and the certificate's public key matched the app pin, so nothing on the path re-signs TLS. Round trips: laptop p50 3.3 ms on an open connection and 20 ms for a fresh one with TLS; phone connections p50 about 8.5 ms (50 of 50). Laptop to server upload: 9.2 MB/s.
+**Decision.** Option 1, the direct campus network. Phones on campus Wi-Fi call `https://10.127.10.230:8443`. The rule `BeliefNav-8443` opens TCP 8443 to 10.100.0.0/16 only (setup skill F6), and the default inbound action stays Block. The API keeps TLS with the pinned certificate and per-device keys (D-0088, D-0089). This supersedes the Tailscale part of D-0003. Option 3b stays the plan if mobile data or off-campus access is needed later.
+**Reasons.** It works, with round trips far below the 80 ms target (`docs/17` T5), no third party on the path and nothing in the college filter to work around. A quick tunnel adds 300 to 500 ms per request (E-05-06), and Zero Trust needs a payment card.
+**Consequences.**
+- The app reaches the server only on campus Wi-Fi. On mobile data or off campus it runs in the degraded offline mode (`docs/04`). Visitors without BMS_Students sign-in cannot reach the server: an open question for the product's visitor case (`PRODUCT.md`).
+- The address must stay 10.127.10.230. Whether the server gets it from DHCP is still to check (`ipconfig /all` on Windows).
+- `tools/server-health.sh` passes its inbound check only for this rule and scope.
+- Laptop to server files still go through Chrome Remote Desktop's file upload (D-0094); an upload route over the campus network is chosen when Step 6 brings the first scans.
+- Still open in S5.6: the T5 walk of stairwells, lift lobbies and other floors, with the Step 4 field tests (`tools/t5-logger.sh`). Queued-query recovery after a lift needs the app's server client and is measured in S9.6.
+- The documents that named Tailscale now describe this path.
+**Affects.** D-0003 (network part), `ARCHITECTURE.md`, `PROJECT.md`, `CLAUDE.md`, `STEPS.md` S9.6, `SERVER_REQUIREMENTS.md`, `docs/04`, `docs/05`, `docs/06`, `docs/08`, `docs/10`, `docs/11`, `docs/12` R5, `docs/16`, `docs/17` T5, the setup and health skills, `tools/server-health.sh`.
 
 ### D-0082: CUDA PyTorch for the server comes through a `gpu` dependency group that conflicts with `llm`
 | Field | Value |

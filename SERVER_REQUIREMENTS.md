@@ -41,7 +41,7 @@ This page says what the BeliefNav server machine needs, and why. It is written s
 | College workstation on the BMSCE campus | RTX PRO 4500 Blackwell 32 GB | 64 GB | C: NVMe SSD, 655 GB free (project cap 300 GB); D: hard disk, 1.79 TB free (backups) | Windows 11 Pro for Workstations, stack in WSL2 | **Confirmed** (D-0077) |
 | Remote workstation (owner outside the team) | RTX A5000 24 GB (Ampere) | 128 GB | about 160 GB (needs 300 GB) | Windows 11 Pro, stack in WSL2 (D-0015) | Fallback |
 
-The college workstation meets the preferred level for GPU memory, RAM and disk, and the minimum for CPU cores (12 cores, 24 threads). Its network filters traffic, so the phone's path is settled in Step 5 (D-0081).
+The college workstation meets the preferred level for GPU memory, RAM and disk, and the minimum for CPU cores (12 cores, 24 threads). Its network filters traffic; phones on campus Wi-Fi reach it directly on port 8443 (D-0081).
 
 ## 5. If no suitable machine is available
 - Rent a 24 to 48 GB cloud GPU for mapping runs and for test and study days (`docs/11 §7`). The setup is scripted, so moving takes about an hour plus data transfer.

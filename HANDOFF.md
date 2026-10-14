@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098)
+Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098; campus network path accepted, D-0081, E-05-09)
 
 ---
 
@@ -10,7 +10,7 @@ Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098)
 | Item | State |
 |---|---|
 | Current step | **Step 7 (offline mapping pipeline), started early on 2026-10-12** (D-0093 to D-0095): S7.0 to S7.8 on public, home and corridor data; S7.9, S7.10 and G3 wait for the Step 6 scans. Step 5 closed (D-0091); calibrator fixed (D-0092) |
-| Carried to the campus visit | The A56 field tests (D-0072) and the Step 5 network test S5.6 (D-0090); both must pass, or have a recorded fallback, before Step 6 |
+| Carried to the campus visit | The A56 field tests (D-0072), planned for 2026-10-15, and the last part of S5.6, the T5 walk (D-0090). The network path itself passed on 2026-10-14 (D-0081 Accepted, E-05-09). Both must be done before Step 6 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
@@ -23,17 +23,15 @@ Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098)
 - **Product (2026-10-13, D-0096, D-0097):** BeliefNav is built as a product (`PRODUCT.md`); the MVP is two floors of the PJ block, option A (one app, location codes); the floors are chosen at the start of Step 6. In Step 7 the map store and bundle serve many buildings chosen by `building_id` (`PRODUCT.md` §9).
 - **Progress (2026-10-12):** S7.0 validator (`f5fdecf`), S7.1 stage runner and CLI (`1fe176d`), LaMAR adapter (`17afdbd`; three CAB sessions converted into `~/bn-data/sessions/lamar/`, all PASS except the absent phone summary), S7.2 keyframes (`d17e7cd`; run `~/bn-data/mapping_runs/lamar_cab3`: 632 keyframes over 199 m). S7.3 features and gated pairs (`44a14e5`). S7.4 reconstruction (2026-10-14, D-0098): new `matches` and `reconstruct` stages and a video input; corridor run E-07-01 (all 206 keyframes, 1.03 px, corridor legs at 89.8 degrees), LaMAR run E-07-02 (alignment RMSE 6 cm, gravity 0.41 degrees; the third session fragments, a QA item), gate check E-07-03. Next: S7.5 QA report. The PJ corridor video arrived on 2026-10-12 (`~/bn-data/datasets/pj_corridor/corridor.mp4`, 68.5 s, 1920x1080 at 30 fps, sha256 837861c7...; Windows copy deleted; frames are taken from the video, so the 343 extracted frames are not needed). The A56 sessions upload is still pending.
 
-**At the next campus visit: S5.6, the network path (P0.4, D-0081 Proposed, carried by D-0090).** Run the direct campus Wi-Fi test from the 5th floor of the PJ block; the server is on the 7th floor. The plan to agree beforehand:
-1. **Inbound rule (team, administrator PowerShell on Windows).** Open TCP 8443 in the Hyper-V firewall for the WSL VM. The default inbound action is Block, so nothing outside the server reaches it today. S5.9 (per-device API keys) is done, so the rule is allowed for the test; agree its scope (the campus range, or any address) with the team. `tools/server-health.sh` reports the rule as WARN while it exists.
-2. **A device key (Claude).** `python -m beliefnav_api.keys issue --device galaxy-a56-team` (setup skill F5); hand it over privately. No device key exists yet, only a revoked self-test key.
-3. **The test (team, on the 5th floor).** A phone on campus Wi-Fi with mobile data off opens `https://10.127.10.230:8443/healthz`; the browser warns about the self-signed certificate, which is expected, and `/healthz` needs no key. Then the T5 connectivity map (`docs/17` T5: round-trip p50 at most 80 ms) and the laptop to server upload rate.
-4. **Record** the result as E-05-07, settle D-0081, update the documents that still name Tailscale (listed in D-0081), and supersede the Tailscale part of D-0003.
+**S5.6, the network path: passed on 2026-10-14 (D-0081 Accepted, E-05-09).** From the 5th floor of the PJ block, phones and laptops on BMS_Students Wi-Fi (10.100.0.0/16) reach `https://10.127.10.230:8443` directly. The team added the Hyper-V rule `BeliefNav-8443` (TCP 8443 from 10.100.0.0/16 only; setup skill F6). Laptop round trip p50 3.3 ms, phone about 8.5 ms, upload 9.2 MB/s; the certificate matches the app pin. The documents no longer name Tailscale.
+Still to do for S5.6:
+1. **T5 walk (with the field tests).** Before unplugging the phone: `tools/t5-logger.sh start` (3 h by default). Walk stairwells, a lift ride, lift lobbies and at least one other floor during T1 and T8. Afterwards `tools/t5-logger.sh stop`, `pull`, and `summary FILE`; record the dead zones and recovery times in E-05-09 or a new row. Queued-query recovery after a lift needs the app's server client (S9.6).
+2. **Server session:** run `tools/server-health.sh`. Its inbound check was rewritten on the laptop and has not run on the server yet; it should PASS for `BeliefNav-8443=10.100.0.0/...`. Also check `keys list`: the temporary upload-test key `2c5a660a` must show as revoked (the team was asked to revoke it on 2026-10-14).
+3. **Team:** on Windows, `ipconfig /all`: is DHCP enabled for the Ethernet adapter (is 10.127.10.230 fixed)? Optionally `Get-NetAdapter | Select-Object Name, LinkSpeed`: uploads stopped near 92 Mbit/s, so the server's port may run at 100 Mbit/s.
 
-If campus Wi-Fi cannot reach the server: option 2 (a rule from college IT) or the tunnel options in D-0081. The guide approved a VPN or tunnel from this PC on 2026-10-12. A Cloudflare quick tunnel works but adds 300 to 500 ms per request (E-05-06); Zero Trust (option 3b, our TLS end to end) is deferred until the team has a payment card. No workarounds of the college filter without permission.
+Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090).
 
-Step 6 starts only after this test and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090).
-
-**Independently, the A56 field tests (Step 4, D-0072)** at the next college visit, before Step 6. On the laptop first install a fresh benchmark build, because capture sessions now record each depth image's own time (`depth_t_ns`, D-0074): `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk` (with `-r` the app's sessions stay on the phone). In Developer options turn Wi-Fi scan throttling off; start each test with the phone cool and unplugged.
+**The A56 field tests (Step 4, D-0072)**, planned for 2026-10-15, before Step 6. Done on 2026-10-14: a fresh benchmark build (with `depth_t_ns`, D-0074) is installed on the phone, its 4 earlier sessions kept, and Wi-Fi scan throttling is off (`settings get global wifi_scan_throttle_enabled` prints 0). Rebuild only if the app code changes: `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`. Start the T5 logger first (above); start each test with the phone cool and unplugged.
 - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
 - T3: Developer, OCR test (T3), a door plate's text, Read here at 0.5, 1, 2, 3 and 4 m, then Save.
 - T7: Capture mode, Test session: walk, lower the phone 10 s, pocket 20 s and 30 s, raising it after each.
@@ -51,7 +49,7 @@ Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and
 | S5.3 Vision stack (P0.2) | done: pycolmap, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, docTR; all six checks pass on the GPU | D-0083, E-05-02 |
 | S5.4 Vision-language model (P0.3) | done: Qwen3-VL-8B-Instruct FP8 resident (team choice over the tie-break's AWQ); one VLM for language and vision (D-0016 holds) | D-0084 to D-0087, E-05-03, E-05-04 |
 | S5.5 API online | done except the inbound rule (S5.6): `beliefnav-vllm` and `beliefnav-api` systemd user services, TLS on 8443, linger on, Windows keep-alive task | D-0088, E-05-05 |
-| S5.6 Network (P0.4) | carried to the campus visit (D-0090) | D-0081 (Proposed), E-05-06 |
+| S5.6 Network (P0.4) | path passed on 2026-10-14: direct campus Wi-Fi, one Hyper-V rule for 8443; the T5 walk is left (D-0090) | D-0081 (Accepted), E-05-06, E-05-09 |
 | S5.7 Health check | done: `tools/server-health.sh` and the `server-health` skill (read-only) | |
 | S5.8 Versions | done | `versions.md` |
 | S5.9 API keys | done: `X-API-Key` on every route but `/healthz`, hashed store, issue and revoke tool | D-0089, `docs/06 §2.7` |
@@ -67,6 +65,7 @@ Open follow-ups:
 - **After a reboot or power cut:** someone signs in once over Chrome Remote Desktop; the Windows task "BeliefNav WSL keep-alive" starts WSL (a hidden PowerShell running `wsl.exe ... sleep infinity`), linger lets systemd start both services. Run the health check about 3 minutes later.
 - **Certificate:** self-signed, `~/.config/beliefnav/tls/` (key mode 600), valid until 2029-10-11; the app pins `sha256/biLf1SgH2N1Vd4ZfZ2lWrDMo3DTy5sDz7oP8DmwVwHM=`. A new certificate means a new app build.
 - **API keys:** `~/.config/beliefnav/api-keys.json` (hashes only, mode 600). Issue, list, revoke: `python -m beliefnav_api.keys ...` (setup skill F5).
+- **Inbound:** the Hyper-V rule `BeliefNav-8443` (created 2026-10-14) opens TCP 8443 to campus Wi-Fi, 10.100.0.0/16, only; the default stays Block (D-0081, setup skill F6). Remove it with `Remove-NetFirewallHyperVRule -Name BeliefNav-8443` in an administrator PowerShell.
 - **Environments:** the workspace in `server/.venv` with the `gpu` group (always `uv sync --group gpu`; a plain `uv sync` removes the CUDA torch); vLLM in its own project `server/vllm-env/`. GPU commands: `~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu ...` (Claude's shell does not read `~/.profile`). `.claude/settings.local.json` on the server allows `uv lock`, `uv sync` and `uv run`.
 - **vLLM on this machine** needs `~/.config/beliefnav/vllm.env` (`VLLM_USE_DEEP_GEMM=0`, `VLLM_USE_FLASHINFER_SAMPLER=0`: no CUDA toolkit), `--gpu-memory-utilization 0.45` and images capped at 1,003,520 pixels. It holds about 15.5 GB of the GPU.
 - **Downloads through the college network:** Hugging Face with `HF_HUB_DISABLE_XET=1` and `hf download --max-workers 1` (one stream, about 11 MB/s; parallel downloads drop to 0.2 MB/s). On Windows, `curl.exe` needs `--ssl-no-revoke`. `raw.githubusercontent.com` is blocked.
@@ -86,13 +85,14 @@ Open follow-ups:
 ## 6. Open questions for the team
 | Question | Why it matters | Needed by |
 |---|---|---|
-| Date of the campus Wi-Fi test from the 5th floor, and who runs it | S5.6 and the Step 5 close | Step 5 close |
-| Scope of the inbound rule for 8443 for that test (campus range or any address) | It exposes the API, now behind TLS and per-device keys | Before the test |
-| Date of the next college visit for the A56 field tests (D-0072) | Step 6 cannot start before they pass | Before Step 6 |
+| Is the server's address 10.127.10.230 fixed? (`ipconfig /all` on Windows: DHCP enabled or not) | The app calls this address; if DHCP changes it, phones lose the server | Before the app gets its server client |
+| Visitors without BMS_Students sign-in cannot reach the server (D-0081): accept for the MVP, or plan a path for them (a guest network rule, or option 3b) | The product's visitor case (`PRODUCT.md`) | Before the user study |
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | PJ block: the ground-floor label and rough corridor lengths (D-0061) | Step 6 needs them | Step 6 |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
+
+Answered on 2026-10-14: the network test ran on the 5th floor on 2026-10-14; the inbound rule is limited to campus Wi-Fi (10.100.0.0/16); the field tests and the T5 walk are planned for 2026-10-15.
 
 Answered on 2026-10-12: the server is the college workstation on the 7th floor of the PJ block; the team has admin rights; a 300 GB cap on C: for the project; Tailscale is blocked by the college network; the guide approved a VPN or tunnel from this PC; FP8 over AWQ (D-0086); per-device API keys before any inbound rule (D-0089); pushes after each sub-task during Step 5; the GitHub tokens expire on 2027-01-10.
 
@@ -117,6 +117,6 @@ Pause only at the start and close of each step (D-0029). Ask for anything that i
 ## 10. Notes from the laptop session (2026-10-13)
 - **Product brief:** `PRODUCT.md` (`096a3a3`, `95129f6`, and the improvement ideas in its section 12). The team still picks which ideas join the MVP; Claude suggested ideas 1 to 3 (destination QR codes, a map and pocket mode besides AR, coverage feedback for map makers), with idea 5 (a help-desk baseline at BMSCE) started on the campus visits.
 - **Project website:** a first version was built and deleted at the team's request. It is redone after the project, with real photos, app recordings and building results.
-- **Campus visit on 2026-10-14:** the night before or that morning, build and install the benchmark app on the A56 from the laptop (section 2; only the laptop can do it). Bring the laptop (Chrome Remote Desktop to the server, for the 8443 rule and the device key), the phone, its USB cable and a power bank. The test plan is in section 2.
+- **Campus visit on 2026-10-14:** the network test passed (section 2, D-0081, E-05-09); the benchmark app was rebuilt and installed on the A56. The capture tests move to 2026-10-15. The write-up (D-0081, the Tailscale documents, the health check and `tools/t5-logger.sh`) was done in the laptop session with the team's agreement, after a pull.
 - **Working with two sessions:** the laptop only adds new files or appends to the end of this file, then pulls with rebase before pushing, so the server session's work is never overwritten.
 

@@ -16,7 +16,7 @@ Step 5 of `STEPS.md` turns the setup of the GPU machine into a Claude Code skill
 | **GPU server ("edge")** | College workstation: **RTX PRO 4500 Blackwell 32 GB**, Intel Xeon 636 (12 cores / 24 threads), **64 GB RAM**, Windows 11 Pro for Workstations. The server stack runs in **Ubuntu 24.04 on WSL2** (D-0077, D-0080) | Confirmed. The WSL disk lives on the 954 GB NVMe drive, capped at 300 GB (§2.6) |
 | **Phone (user + scanner)** | Samsung Galaxy A56 5G: ARCore yes, Depth API yes, **barometer no**, Android 15+ | Have it. The design does **not** need a barometer |
 | **Dev laptop** | Coding, Android Studio (the phone connects here by USB), docs, Chrome Remote Desktop to the server | Have it. RAM upgrade to 32 GB recommended (§4) |
-| **Network** | Campus Wi-Fi to the server's campus address first; a VPN or tunnel only with the college's permission (§5, D-0081) | Being settled in Step 5 |
+| **Network** | Campus Wi-Fi (BMS_Students) straight to the server's campus address on port 8443 (§5, D-0081) | Works: 3 to 9 ms median round trip from the 5th floor of the PJ block (E-05-09) |
 | **Raw-scan archive** | 4 TB external HDD on the laptop side (§2.6) | To buy |
 | **Evaluation kit** | ~20 AprilTags printed on stiff board, laser distance meter, measuring tape, power bank | ~₹4-6k |
 | **Optional** | One more ARCore phone of another brand (ideally with a barometer, e.g., a used Pixel) for cross-device generalization and a with/without-barometer ablation | Nice to have |
@@ -36,7 +36,7 @@ No paid LLM API is needed: all language and vision models run locally on the ser
 | RAM | 64 GB | 32 GB minimum, 64 GB preferred | Give 48 GB to WSL2 (§2.4) |
 | Disk | C: Samsung NVMe SSD, 954 GB, 655 GB free; D: WD Blue SATA hard disk, 1.86 TB, 1.79 TB free | 300 GB free on an SSD | WSL disk on C:, capped at 300 GB; D: for backups only (§2.6) |
 | OS | Windows 11 Pro for Workstations, build 26200; WSL 2.7.14 | Linux toolchain | via WSL2 + Ubuntu 24.04 (D-0015, D-0077) |
-| Access | Chrome Remote Desktop; the team has admin rights and is the only user of the Windows account | Always on, reachable by phone and laptop | Remote work goes through Chrome Remote Desktop. The phone's path is open (§5) |
+| Access | Chrome Remote Desktop; the team has admin rights and is the only user of the Windows account | Always on, reachable by phone and laptop | Remote work goes through Chrome Remote Desktop. Phones on campus Wi-Fi reach the API directly (§5) |
 | Network | Wired campus LAN, filtered. Reachable on 2026-10-12: PyPI, the PyTorch index, Hugging Face (with its Xet storage), GitHub and its release downloads, astral.sh, the Ubuntu archive, api.anthropic.com. Blocked: Tailscale's control server and `raw.githubusercontent.com` | Package and model downloads; a path for the phone | Downloads work; files hosted only on the blocked site are fetched elsewhere and copied in |
 
 ### 2.2 How the three machines work together
@@ -80,7 +80,7 @@ All project software runs inside **Ubuntu 24.04 on WSL2**. Windows only supplies
 | `%UserProfile%\.wslconfig` | `memory=48GB`, `processors=20`, `swap=16GB`, `networkingMode=mirrored`, `dnsTunneling=true`, `firewall=true`; `[experimental] sparseVhd=true`, `autoMemoryReclaim=gradual` | Leaves 16 GB and 4 threads for Windows and the remote desktop. Mirrored networking lets a service in WSL answer on the Windows address. Docker Desktop shares this virtual machine and its limits |
 | Distro location and size | The WSL virtual disk (`ext4.vhdx`) lives on C: (NVMe), capped at 300 GB. Never on D:, which is a hard disk | The virtual disk grows with data and does not shrink by itself |
 | Data location | Repository and data **inside the Linux file system** (`~/beliefnav`, `~/bn-data`), never on `/mnt/c` | Access to Windows drives from WSL is many times slower |
-| Inbound ports | A Hyper-V firewall rule for the API port (8443) once the network path is chosen (§5) | Mirrored mode blocks inbound traffic by default |
+| Inbound ports | One Hyper-V firewall rule, `BeliefNav-8443`, opens the API port (8443) to campus Wi-Fi (10.100.0.0/16) only (§5, setup skill F6) | Mirrored mode blocks inbound traffic by default |
 | Keep-alive | A Task Scheduler task at log-on runs `wsl.exe -d Ubuntu-24.04 --exec sleep infinity` | WSL stops a distro when no Windows process holds it |
 | Power / updates | Never sleep on AC power; Windows Update active hours set and updates paused around scan and study days; leave Chrome Remote Desktop by closing the session, never by signing out | Services stay up between remote-desktop visits |
 
@@ -137,7 +137,7 @@ The workstation belongs to the college, and the team uses it until the project e
 3. **Use:** only the team signs in to the machine's Windows account.
 4. **Uptime:** always on; it stops only during power cuts.
 
-Still to check: whether the PC powers on by itself when power returns (a BIOS setting), and the network policy for the phone's path (§5, D-0081).
+Still to check: whether the PC powers on by itself when power returns (a BIOS setting), and whether the server's campus address is fixed (§5).
 
 After any reboot or power cut, someone signs in once through Chrome Remote Desktop so the keep-alive task starts WSL (§2.4).
 
@@ -171,15 +171,12 @@ After any reboot or power cut, someone signs in once through Chrome Remote Deskt
 
 ## 5. Network
 - **Need:** the phone reaches the server over HTTPS from every floor of the PJ block, with p50 round trip ≤ 80 ms (docs/17 T5).
-- **The college network filters traffic.** On 2026-10-12 it dropped connections to Tailscale's control server and to `raw.githubusercontent.com` by server name. The team does not work around the filter without permission.
-- **The path is chosen in Step 5 (D-0081),** only among options the college allows:
-  1. *Direct campus network:* the phone on campus Wi-Fi calls the server's campus address (10.127.10.230; ask for it to stay fixed). Test: a test page on port 8000, opened from a phone on campus Wi-Fi with mobile data off.
-  2. *A rule from college IT* for one server and one port, if campus Wi-Fi cannot reach the lab network.
-  3. *A tunnel (Cloudflare Tunnel) or Tailscale,* only with the college's permission. A tunnel decrypts traffic at the provider's edge, so `PRIVACY.md` must name it, and its public endpoint needs authentication.
-  4. *A rented GPU on live days* (§7).
-- In WSL, mirrored networking lets a service bound in WSL answer on the Windows address; a Hyper-V firewall rule opens the API port (§2.4).
-- **Measure early, in P0.4,** not only in P3.6: HTTP round trips from the phone on campus Wi-Fi inside the PJ block, and the laptop → server upload rate. Mobile data (5G) reaches the server only through options 3 or 4.
-- The server's FastAPI runs behind TLS (Uvicorn TLS or Caddy); a self-signed certificate is pinned in the app.
+- **The college network filters traffic.** On 2026-10-12 it dropped connections to Tailscale's control server and to `raw.githubusercontent.com` by server name. The team does not work around the filter.
+- **Path (D-0081): the direct campus network.** A phone on campus Wi-Fi (BMS_Students, addresses in 10.100.0.0/16) calls the server's campus address, `https://10.127.10.230:8443`. The college routes the student Wi-Fi to the lab network (10.127.0.0/16), and no third party sits on the path.
+- In WSL, mirrored networking lets the API bound in WSL answer on the Windows address. The Hyper-V firewall blocks inbound traffic by default; one rule, `BeliefNav-8443`, opens port 8443 to 10.100.0.0/16 only (§2.4, setup skill F6).
+- The API runs behind TLS (Uvicorn) with a self-signed certificate pinned in the app, and every route but `/healthz` needs a per-device key (D-0088, D-0089).
+- **Measured in P0.4** from the 5th floor of the PJ block on 2026-10-14 (E-05-09): connection round trip 3.3 ms median from the laptop and about 9 ms from the A56 (Wi-Fi, mobile data off); laptop to server upload about 9 MB/s. The T5 map of stairwells, lift lobbies and other floors is recorded with `tools/t5-logger.sh`.
+- **Limits.** Off campus and on mobile data the server is not reachable. If that is needed, a private tunnel (Cloudflare Zero Trust, D-0081 option 3b, which needs a payment card) or a rented GPU on live days (§7) are the options. Whether the server's campus address is fixed is still to check (`ipconfig /all`, DHCP).
 
 ---
 

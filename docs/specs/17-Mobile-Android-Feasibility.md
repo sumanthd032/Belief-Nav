@@ -100,7 +100,7 @@
 | **T2 Capture paths** | Enumerate camera configs. CPU image → JPEG timing. OES→FBO→PBO readback at ≥ 1080p; encode timing | Routine encode ≤ 20 ms. Readback ≤ 30 ms with no visible frame drop. Texture intrinsics logged |
 | **T3 OCR** | ML Kit on VGA and readback frames of real door plates at 0.5-4 m | Read-rate vs. distance curve. High-resolution reads plates across a corridor |
 | **T4 Clocks** | Log `elapsedRealtimeNanos` / `nanoTime` pairs and the ARCore timestamp. Cross-correlate gyro with ARCore rotation | Residual offset < 5 ms after conversion |
-| **T5 Connectivity map** | Walk all floors, stairwells and lift lobbies, pinging the server through Tailscale (and the dedicated router) | p50 RTT ≤ 80 ms in corridors. Dead zones listed. Queued-query recovery ≤ 2 s after exit |
+| **T5 Connectivity map** | Walk all floors, stairwells and lift lobbies, timing connections to the server over campus Wi-Fi (`tools/t5-logger.sh`) | p50 RTT ≤ 80 ms in corridors. Dead zones listed. Queued-query recovery ≤ 2 s after exit |
 | **T6 Second device** | Repeat T1-T3 on the backup phone | Same pass criteria; per-device offsets recorded |
 | **T7 Phone-down behaviour** | Lower the phone and pocket it for 10/20/30 s while walking, then raise it | Belief recovers (commit) ≤ 5 s after raise; no confident wrong arrows |
 | **T8 Transitions** | Lift rides and stair climbs with logs | Events detected; ARCore jumps detected; relocalization after exit |

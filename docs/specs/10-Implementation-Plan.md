@@ -56,7 +56,7 @@ Estimated total: **~30-36 weeks** of steady work. Claude Code shortens the codin
 | P3.3 Offline evaluation harness (recall at thresholds, wrong-floor rate, latency) | Report generated from one command |
 | P3.4 Model choice benchmark: MegaLoc vs SALAD vs BoQ; ALIKED vs SuperPoint; on S2 + a public benchmark subset (LaMAR or InLoc) | Choice documented in a decision record with numbers |
 | P3.5 Fix-correctness calibrator `π(φ)` + covariance inflation | ECE reported; NEES ≈ 4 on held-out |
-| P3.6 Network latency study (campus Wi-Fi, 5G, Tailscale) | p50/p95 RTT reported |
+| P3.6 Network latency study (campus Wi-Fi on every mapped floor, D-0081) | p50/p95 RTT reported |
 
 ### P4: Android runtime MVP, one floor (≈3 weeks)
 | Task | Acceptance |
@@ -127,4 +127,4 @@ Paper(s) per docs/13. Code + dataset + models released with a license; reproduci
 
 ## 3. Weekly rhythm (suggested)
 - **Mon:** plan the week's task IDs. **Tue-Thu:** build with Claude Code, tests first. **Fri:** device/field test, replay logs, write the phase report.
-- **One building visit per week** (scans or tests), with a checklist: charged phone, power bank, Tailscale up, app version, map version, consent forms (study weeks).
+- **One building visit per week** (scans or tests), with a checklist: charged phone, power bank, phone on campus Wi-Fi with mobile data off, app version, map version, consent forms (study weeks).

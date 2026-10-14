@@ -23,7 +23,7 @@ Diagrams are Mermaid and render on GitHub, GitLab and most Markdown viewers.
 ```mermaid
 flowchart LR
     U([Visitor / student\nwith Galaxy A56]) -- "need (text/voice), camera, motion" --> APP[BeliefNav Android app]
-    APP -- "relocalize, need, verify (HTTPS over Tailscale/Wi-Fi/5G)" --> SRV[BeliefNav edge server\nRTX PRO 4500]
+    APP -- "relocalize, need, verify (HTTPS over campus Wi-Fi)" --> SRV[BeliefNav edge server\nRTX PRO 4500]
     OP([Map operator]) -- "scan sessions + floor/lift taps" --> CAP[Capture mode of the app]
     CAP -- "session uploads" --> MAPP[Mapping pipeline on server]
     ADM([Building admin / dept office]) -- "hours, timetables, POI edits" --> WEB[Verification & knowledge web tool]
@@ -198,8 +198,8 @@ flowchart LR
     P1[Galaxy A56 #1..n]
   end
   subgraph Net["Network"]
-    WF[Campus Wi-Fi or 4G/5G]
-    TS[Tailscale overlay\nWireGuard mesh]
+    WF[Campus Wi-Fi\nBMS_Students]
+    FW[Hyper-V firewall\n8443 from 10.100.0.0/16 only]
   end
   subgraph Lab["College workstation (Windows 11 Pro for Workstations)"]
     GPU[Workstation\nRTX PRO 4500 Blackwell 32 GB\n64 GB RAM\nUbuntu 24.04 on WSL2]
@@ -210,11 +210,11 @@ flowchart LR
       J[Mapping jobs\nCLI / queue]
     end
   end
-  P1 --- WF --- TS --- GPU
+  P1 --- WF --- FW --- GPU
   GPU --- Svc
 ```
 
-- **Connectivity.** Tailscale avoids campus Wi-Fi client isolation and NAT. Expected round trip over campus Wi-Fi/5G to the workstation: tens of milliseconds when Tailscale connects directly. Measured in P0.4 (docs/17 T5) and P3.6.
+- **Connectivity.** The phone on campus Wi-Fi calls the workstation's campus address (`https://10.127.10.230:8443`) directly; the college routes the Wi-Fi to the lab network, and one Hyper-V firewall rule opens the API port to the Wi-Fi range only (D-0081). Round trip from the 5th floor of the PJ block: 3 to 9 ms median (E-05-09, P0.4). Every floor, stairwell and lift lobby is mapped in T5 (docs/17). Off campus and on mobile data the server is not reachable.
 - **Offline behaviour.**
   - Without the server, the app keeps ARCore tracking and the last committed alignment, and falls back to text/Wi-Fi/motion evidence, labelled as degraded.
   - Name search works offline (`poi_public.json`); need search requires the server.
@@ -233,7 +233,7 @@ flowchart LR
 | Language | vLLM serving one open VLM (Qwen-VL class, 7-8B, 4-bit or FP8) for language scoring (log-probs) and vision (D-0016); multilingual embedding model (bge-m3 class) | Local, free, exact log-probs for conformal scoring; fits the 32 GB GPU with the vision models |
 | Data | Parquet/Arrow, HDF5, JSON; SQLite for experiment metadata | Simple, reproducible |
 | Visualization | Rerun.io (3D maps, trajectories, beliefs), web verification tool (React + TypeScript + Three.js) | Fast debugging |
-| Ops | WSL2 (Ubuntu 24.04), Docker (optional), Tailscale, GitHub Actions (unit tests on fixtures) | Reproducibility |
+| Ops | WSL2 (Ubuntu 24.04), Docker (optional), systemd user services, Chrome Remote Desktop, GitHub Actions (unit tests on fixtures) | Reproducibility |
 
 Exact versions are pinned in `versions.md` during Phase P0 (platform notes in docs/11 §2.4-2.5).
 
