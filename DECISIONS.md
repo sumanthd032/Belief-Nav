@@ -166,6 +166,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0095 | The session validator (S6.1) moves into the early Step 7 work as S7.0 | Plan change | Minor | 7 | Accepted |
 | D-0096 | BeliefNav is built as a product; the capstone builds its MVP | Decision | Major | 7 | Accepted |
 | D-0097 | The MVP covers two floors of the PJ block, delivered as option A | Plan change | Major | 7 | Accepted |
+| D-0098 | Reconstruction: matching and VIO gate stage, priors after per-session alignment, and a pose-free video path | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2275,3 +2276,28 @@ Before the test, the team adds an inbound Hyper-V firewall rule for 8443 (its sc
 **Reasons.** Two look-alike floors carry the hardest case and the full service; scanning, map building and review time drop to a fraction, which leaves room for the product work of `PRODUCT.md` §9.
 **Consequences.** Step 6's look-alike floors and the MVP floors can be the same two, so the decisive experiment and the MVP share scans. S7.9 becomes "the two MVP floors"; the scan days and tape measurements shrink with it. The measured map-making time on two floors also sets the first price levels (`PRODUCT.md` §5).
 **Affects.** `STEPS.md` (Steps 6, 7, 9 to 14), `PRODUCT.md` §12 (the floors are an open decision until Step 6).
+
+### D-0098: Reconstruction: matching and VIO gate stage, priors after per-session alignment, and a pose-free video path
+| Field | Value |
+|---|---|
+| Date | 2026-10-14 |
+| Step | 7 (S7.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1); the corridor run was asked for by the team |
+
+**Context.** `docs/08 §4.4` names COLMAP's pose-prior mapper with ARCore positions as priors. Each capture session has its own ARCore frame, so priors from two sessions disagree by an unknown yaw and offset, and a map is always built from several sessions. The PJ corridor video (D-0093) has no poses, gravity or calibrated intrinsics at all.
+**Options considered.**
+1. Priors inside the mapper (`use_prior_position`) for every session. Correct only for a single session; with several, the mapper is pulled towards inconsistent frames.
+2. Map without priors, align each session to its ARCore trajectory with a robust Sim(3), move the model into the frame of the largest session, then a bundle adjustment with every session's ARCore centres carried into that frame as position priors.
+3. Fixed-pose triangulation from ARCore (the spec's fallback). Keeps ARCore drift in the map.
+For the video: convert it into a fake capture session (it would claim poses it does not have), or a video input whose keyframes carry no pose.
+**Decision.**
+- Option 2. Prior sigma 0.05 m plus 1.5% of the path walked since the session start (`ReconstructionConfig`). The Sim(3) is RANSAC plus Umeyama on camera centres; for a nearly straight walk (second to first spread of the centres below 0.05) the roll about the walking line is not fixed by the centres, so the rotation comes from the chordal mean of the camera orientations and RANSAC fits only scale and translation.
+- A separate `matches` stage: LightGlue on the ALIKED features of the S7.3 pairs, then the VIO-consistency gate on same-session prior and retrieval pairs. The relative pose from the matches must agree with ARCore within 3 sigma: rotation sigma 1 degree plus 0.1 degree per metre walked between the frames; direction sigma 10 degrees, compared only above a 0.5 m baseline. Pairs with fewer than 30 inliers are left to COLMAP's geometric verification. The doppelganger classifier stays out of scope (D-0093).
+- `beliefnav-map run VIDEO --floor N` runs a video pipeline: the sharpest frame of each 1/3 s window becomes a keyframe without a pose, the camera is RADIAL from a focal guess of 0.8 times the longer side and the bundle adjustment refines it, pairs are sequential and retrieval only, and the model stays in its own frame (no metric scale, no gravity).
+- The mapper may return several models; they are kept apart (`components/`) and joined only through staircase bridges later.
+**Reasons.** Option 2 uses every session's ARCore track for scale and gravity without trusting one session's frame for another; the alignment rotations then give the tilt check of `docs/08 §4.5`. The video path tests matching and mapping on real PJ images, which is what D-0093 asked of it, without pretending to have AR data.
+**Consequences.** The gravity check is reported per model as the median angle between the map's +y and ARCore's up seen from each camera, plus the mean tilt of the non-reference session alignments. The prior sigmas and the VIO gate are retuned from measured A56 drift in S6.4 (D-0093). The map origin and yaw (main entrance, main corridor along +x) are set when the Step 6 scans give an entrance annotation; until then M is the ARCore frame of the largest session.
+**Affects.** `docs/08 §4.4` and §4.5, `server/mapping` (`matching.py`, `reconstruct.py`, `video.py`), `beliefnav_core.config` (`VideoKeyframeConfig`, `MatchConfig`, `ReconstructionConfig`), `fixtures/config/defaults.json`.

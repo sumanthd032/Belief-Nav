@@ -13,6 +13,9 @@ Candidate pairs are the union of:
 Rule 3's floor gate is what keeps two identical-looking corridors on
 different floors from ever being matched. The stage counts the pairs that
 break it, which must be zero.
+
+Keyframes without a pose (a plain video, D-0098) get only rules 1 and 3,
+without the distance limit of rule 3.
 """
 
 from __future__ import annotations
@@ -30,7 +33,15 @@ SEQUENTIAL, PRIOR, RETRIEVAL = "sequential", "prior", "retrieval"
 
 
 def _centres_and_views(kfs: list[Keyframe]) -> tuple[np.ndarray, np.ndarray]:
-    t = np.array([np.asarray(k.T_A_Cgl).reshape(4, 4) for k in kfs])
+    """NaN rows for keyframes without a pose (a plain video)."""
+    t = np.array(
+        [
+            np.asarray(k.T_A_Cgl).reshape(4, 4)
+            if k.T_A_Cgl is not None
+            else np.full((4, 4), np.nan)
+            for k in kfs
+        ]
+    )
     # C_gl looks down its -z axis.
     return t[:, :3, 3], -t[:, :3, 2]
 
@@ -68,6 +79,7 @@ def select(
         for p, i in enumerate(idx):
             for j in idx[p + 1 : p + 1 + cfg.sequential_window]:
                 add(i, j, SEQUENTIAL)
+        idx = [i for i in idx if kfs[i].T_A_Cgl is not None]
         c, v = centres[idx], views[idx]
         dist = np.linalg.norm(c[:, None] - c[None], axis=-1)
         dy = np.abs(c[:, None, 1] - c[None, :, 1])
@@ -93,6 +105,7 @@ def select(
                 if not floor_ok(kfs[i], kfs[j], bridges):
                     rejected["floor"] += 1
                     continue
+                # NaN (no pose) compares false, so the gate passes.
                 if sessions[i] == sessions[j] and (
                     np.linalg.norm(centres[i] - centres[j])
                     >= cfg.retrieval_max_prior_distance_m

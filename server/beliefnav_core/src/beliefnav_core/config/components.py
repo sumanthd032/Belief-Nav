@@ -356,6 +356,65 @@ class PairConfig(Config):
     retrieval_max_prior_distance_m: float = 30.0
 
 
+class VideoKeyframeConfig(Config):
+    """Keyframes from a plain video without AR poses (S7.4, D-0098): the
+    sharpest frame of each window, so a walk at about 1.2 m/s gives one
+    keyframe every 0.4 m or so."""
+
+    keyframes_per_s: float = 3.0
+    sharpness_width_px: int = 640
+    # The floor the whole video was recorded on; the operator gives it.
+    floor: int | None = None
+    # First guess of the focal length as a multiple of the longer image side;
+    # the bundle adjustment refines it, since the phone's intrinsics are unknown.
+    focal_guess: float = 0.8
+
+
+class MatchConfig(Config):
+    """Local matching and the VIO-consistency gate (docs/08 §4.4, S7.4)."""
+
+    matcher: str = "aliked+lightglue"
+    # Same-session loop closures (prior and retrieval pairs) must agree with
+    # the ARCore relative pose within 3 sigma; sigma grows with the path
+    # walked between the two frames, like the position priors.
+    vio_gate_sigmas: float = 3.0
+    vio_rotation_sigma_deg: float = 1.0
+    vio_rotation_sigma_deg_per_m: float = 0.1
+    # The direction of travel is compared only above this ARCore baseline,
+    # because a short baseline makes the estimated direction noisy.
+    vio_direction_min_baseline_m: float = 0.5
+    vio_direction_sigma_deg: float = 10.0
+    vio_min_inliers: int = 30
+    ransac_max_error_px: float = 2.0
+
+
+class ReconstructionConfig(Config):
+    """Reconstruction, alignment to ARCore and the prior bundle adjustment
+    (docs/08 §4.4 and §4.5, S7.4)."""
+
+    mapper: str = "incremental"  # or "global" (GLOMAP)
+    min_model_size: int = 10
+    min_num_matches: int = 15
+    # Position prior sigma: a floor plus a share of the path walked since the
+    # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
+    prior_sigma_m: float = 0.05
+    prior_sigma_per_m: float = 0.015
+    prior_bundle_adjustment: bool = True
+    # RANSAC inlier threshold for the Sim(3) fit of SfM centres to ARCore.
+    align_max_error_m: float = 0.5
+    align_min_inlier_ratio: float = 0.5
+    align_ransac_iterations: int = 1000
+    align_seed: int = 0
+    align_min_images: int = 5
+    # A nearly straight walk leaves the roll about the walking line free in
+    # a fit to centres alone; below this ratio of the second to the first
+    # spread of the centres, the rotation comes from the camera orientations.
+    align_min_spread_ratio: float = 0.05
+    # docs/08 §4.5: mean tilt of the session alignments.
+    max_alignment_tilt_deg: float = 1.0
+    refine_intrinsics_known: bool = False
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -453,6 +512,9 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "keyframes": KeyframeConfig,
     "features": FeatureConfig,
     "pairs": PairConfig,
+    "video_keyframes": VideoKeyframeConfig,
+    "matches": MatchConfig,
+    "reconstruction": ReconstructionConfig,
     "localization": LocalizationConfig,
     "need": NeedConfig,
     "api": ApiConfig,

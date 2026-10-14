@@ -197,6 +197,38 @@
       "retrieval_top_k": 15,
       "retrieval_max_prior_distance_m": 30.0
     },
+    "video_keyframes": {
+      "keyframes_per_s": 3.0,
+      "sharpness_width_px": 640,
+      "floor": null,
+      "focal_guess": 0.8
+    },
+    "matches": {
+      "matcher": "aliked+lightglue",
+      "vio_gate_sigmas": 3.0,
+      "vio_rotation_sigma_deg": 1.0,
+      "vio_rotation_sigma_deg_per_m": 0.1,
+      "vio_direction_min_baseline_m": 0.5,
+      "vio_direction_sigma_deg": 10.0,
+      "vio_min_inliers": 30,
+      "ransac_max_error_px": 2.0
+    },
+    "reconstruction": {
+      "mapper": "incremental",
+      "min_model_size": 10,
+      "min_num_matches": 15,
+      "prior_sigma_m": 0.05,
+      "prior_sigma_per_m": 0.015,
+      "prior_bundle_adjustment": true,
+      "align_max_error_m": 0.5,
+      "align_min_inlier_ratio": 0.5,
+      "align_ransac_iterations": 1000,
+      "align_seed": 0,
+      "align_min_images": 5,
+      "align_min_spread_ratio": 0.05,
+      "max_alignment_tilt_deg": 1.0,
+      "refine_intrinsics_known": false
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -264,6 +296,9 @@
     "keyframes": "1565606d3ee68bfd861e549379dfa740847e9a1a336ad5a58729e249e0502c33",
     "features": "db8a5fe32e22a461a52b425bbbb34f4a4dbb7e7bb547050f31eb02f08c1134f1",
     "pairs": "16b754da7f38678875228c6cb02f394203c507bbcfb1ab6741fad5de36a5a563",
+    "video_keyframes": "fea72521a596e04a578e7760aa39ebd2ae04368acaf72f64b162c0db67728105",
+    "matches": "7683a902ed1959dd90688b07d1cf4fb8d56b54ccd79c85caa141dc4812d2f227",
+    "reconstruction": "d6f86b9a05285bfb1346273ee1b1b9d73b790097c4fa151de563a37d6c5df63c",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"

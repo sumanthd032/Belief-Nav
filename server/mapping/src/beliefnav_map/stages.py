@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -10,11 +11,23 @@ import numpy as np
 from beliefnav_core.config import (
     FeatureConfig,
     KeyframeConfig,
+    MatchConfig,
     PairConfig,
+    ReconstructionConfig,
     ValidatorConfig,
+    VideoKeyframeConfig,
 )
 from beliefnav_core.schemas import capture
-from beliefnav_map import features, keyframes, pairs, session, validate
+from beliefnav_map import (
+    features,
+    keyframes,
+    matching,
+    pairs,
+    reconstruct,
+    session,
+    validate,
+    video,
+)
 from beliefnav_map.pipeline import Context, Pipeline, Stage
 
 
@@ -69,10 +82,11 @@ def run_features(ctx: Context, cfg: FeatureConfig, out: Path) -> dict[str, Any]:
 def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     desc = np.load(ctx.stage_dir("features") / "global.npy")
+    loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
     bridges = {
-        session.load(d).meta.session_id
-        for d in ctx.sessions
-        if session.load(d).meta.kind == capture.SessionKind.STAIR_BRIDGE
+        s.meta.session_id
+        for s in loaded
+        if s.meta.kind == capture.SessionKind.STAIR_BRIDGE
     }
     found, stats = pairs.select(kfs, desc, bridges, cfg)
     _, names = features.image_names(kfs)
@@ -89,12 +103,106 @@ def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
     }
 
 
+def run_video_keyframes(
+    ctx: Context, cfg: VideoKeyframeConfig, out: Path
+) -> dict[str, Any]:
+    kept, stats = [], []
+    for v in ctx.sessions:
+        k, st = video.select(v, cfg, out)
+        kept += k
+        stats.append(st)
+    keyframes.write(kept, out / "keyframes.jsonl")
+    frames = sum(x["video_frames"] for x in stats)
+    return {
+        "sessions": stats,
+        "keyframes": len(kept),
+        "summary": f"{len(kept)} keyframes from {frames} video frames (no poses)",
+    }
+
+
+def _rules(ctx: Context) -> dict[tuple[int, int], str]:
+    rows = (ctx.stage_dir("pairs") / "pairs.jsonl").read_text().splitlines()
+    return {(r["i"], r["j"]): r["rule"] for r in map(json.loads, filter(None, rows))}
+
+
+def run_matches(ctx: Context, cfg: MatchConfig, out: Path) -> dict[str, Any]:
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    _, names = features.image_names(kfs)
+    local = ctx.stage_dir("features") / "local.h5"
+    m = matching.match(ctx.stage_dir("pairs") / "pairs.txt", local, cfg, out)
+    stats = matching.gate(kfs, names, _rules(ctx), local, m, cfg, out)
+    return {
+        **stats,
+        "summary": f"{stats['pairs_kept']} of {stats['pairs_in']} pairs kept; "
+        f"VIO gate rejected {stats['rejected']} of {stats['checked']} loop "
+        "closures",
+    }
+
+
+def run_reconstruct(
+    ctx: Context, cfg: ReconstructionConfig, out: Path
+) -> dict[str, Any]:
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    root, names = features.image_names(kfs)
+    r = reconstruct.reconstruct(
+        kfs,
+        root,
+        names,
+        ctx.stage_dir("features") / "local.h5",
+        ctx.stage_dir("matches") / "matches.h5",
+        ctx.stage_dir("matches") / "pairs_gated.txt",
+        cfg,
+        out,
+    )
+    comps = r["components"]
+    main = comps[0]
+    if main["alignment"]["aligned"]:
+        frame = (
+            f"aligned to ARCore, gravity error median "
+            f"{main['gravity_err_deg_median']:.2f} deg"
+        )
+    else:
+        frame = "not aligned (no poses)"
+    return {
+        "components": [{k: v for k, v in c.items() if k != "cameras"} for c in comps],
+        "summary": f"{len(comps)} model(s); largest {main['images']} of "
+        f"{len(kfs)} keyframes, {main['points']} points, reprojection median "
+        f"{main['reprojection_px_median']:.2f} px; {frame}",
+    }
+
+
 def default_stages() -> list[Stage]:
     return [
         Stage("validate", run_validate, ValidatorConfig()),
         Stage("keyframes", run_keyframes, KeyframeConfig(), deps=("validate",)),
+        *_shared_stages(),
+    ]
+
+
+def video_stages(cfg: VideoKeyframeConfig | None = None) -> list[Stage]:
+    """A plain video: keyframes by sharpness, then the same stages."""
+    return [
+        Stage("keyframes", run_video_keyframes, cfg or VideoKeyframeConfig()),
+        *_shared_stages(),
+    ]
+
+
+def _shared_stages() -> list[Stage]:
+    return [
         Stage("features", run_features, FeatureConfig(), deps=("keyframes",)),
         Stage("pairs", run_pairs, PairConfig(), deps=("keyframes", "features")),
+        Stage(
+            "matches",
+            run_matches,
+            MatchConfig(),
+            deps=("keyframes", "features", "pairs"),
+        ),
+        Stage(
+            "reconstruct",
+            run_reconstruct,
+            ReconstructionConfig(),
+            deps=("keyframes", "features", "matches"),
+        ),
     ]
 
 

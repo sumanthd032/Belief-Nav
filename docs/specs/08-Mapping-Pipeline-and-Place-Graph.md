@@ -80,17 +80,20 @@ Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 
 - Each bridge's own ARCore trajectory is continuous, and it constrains the floor-to-floor transform, including floor height.
 
 ### 4.4 Reconstruction
-- **Primary:** COLMAP 4.x **`pose_prior_mapper`**, using ARCore positions as Cartesian position priors with per-image covariance that grows with path length since the session start (σ = 0.05 m + 1-2% of distance walked, tuned from measured A56 drift), plus gravity priors. For speed, use COLMAP 4.x's **`global_mapper`** (GLOMAP-based). Let the **multi-component** global mapper return separate models instead of forcing merges. Components are joined only through verified staircase-bridge sessions.
+- **Matching:** LightGlue on the ALIKED features of the selected pairs (§4.3), then the VIO-consistency gate below; COLMAP verifies the surviving pairs geometrically.
+- **Mapping:** COLMAP 4.x incremental mapper (or the GLOMAP-based global mapper for speed), allowed to return **several models** instead of forcing merges. Models are kept apart and joined only through verified staircase-bridge sessions.
+- **Priors (D-0098):** each session has its own ARCore frame, so priors are applied after alignment. Each model is aligned to every session's ARCore trajectory by a robust Sim(3) (RANSAC + Umeyama on camera centres; for a nearly straight walk the rotation comes from the camera orientations), moved into the ARCore frame of its largest session, and then bundle-adjusted with every session's ARCore centres, carried into that frame, as Cartesian position priors. Prior sigma = 0.05 m + 1.5% of the path walked since the session start (retuned from measured A56 drift in S6.4). This fixes metric scale and gravity and removes scale drift along long corridors.
+- **Video without poses (D-0098):** a plain phone video is mapped through the same stages with keyframes chosen by sharpness, an unknown camera refined by the bundle adjustment, and no alignment; the model has no metric scale or gravity and serves only to test matching and mapping on real images.
 - **Loop-closure hygiene:**
   1. Run a **doppelganger classifier** (Doppelgangers, ICCV 2023, MIT) on every *cross-session* pair and drop pairs below a calibrated threshold. Report its precision/recall on our labelled cross-floor pairs: its indoor generalization is unproven, which makes this a publishable side result.
-  2. Gate same-session loop closures by **VIO consistency**: the matched relative pose must agree with the ARCore relative pose within 3σ.
-- **Prior use (alignment):** after reconstruction, compute a robust Sim(3) alignment (RANSAC + Umeyama on camera centres) to each session's ARCore trajectory. This fixes metric scale and gravity.
+  2. Gate same-session loop closures (prior and retrieval pairs) by **VIO consistency**: the matched relative pose must agree with the ARCore relative pose within 3 sigma, with rotation sigma 1 degree + 0.1 degree per metre walked between the frames, and direction sigma 10 degrees above a 0.5 m baseline.
 - **Fallback if SfM fragments:** triangulate with **fixed** ARCore poses (`hloc` triangulation from known poses), then bundle-adjust with prior terms. For low-texture segments, try GlueMap or line maps (LIMAP).
 
 ### 4.5 Gravity alignment and frame definition
 - After alignment, rotate so ARCore gravity becomes −y.
 - Set the origin to the main-entrance annotation, and set yaw so the main corridor of the ground floor runs along +x.
-- **Check:** the mean of the per-session Sim(3) alignment rotations has tilt < 1°.
+- **Check:** the mean tilt of the per-session Sim(3) alignments to the reference session is below 1 degree, and so is the median angle between the map's +y and ARCore's up seen from each registered camera.
+- Until the Step 6 scans give a main-entrance annotation, M is the ARCore frame of the model's largest session (D-0098).
 
 ### 4.6 Map QA (automatic report)
 - Registration rate per session (target ≥ 95%).

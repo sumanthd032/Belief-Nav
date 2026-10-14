@@ -65,8 +65,14 @@ class Outcome:
 
 def session_fingerprint(d: Path) -> str:
     """Content hash of a session's metadata and frame log, plus the names and
-    sizes of its other files (hashing every image would take too long)."""
+    sizes of its other files (hashing every image would take too long). A
+    plain video file is hashed whole."""
     h = hashlib.sha256()
+    if d.is_file():
+        with d.open("rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+        return h.hexdigest()
     for name in ("session.json", "frames.jsonl", "annotations.jsonl"):
         p = d / name
         h.update(name.encode())

@@ -32,7 +32,7 @@ class Keyframe:
     t_ns: int
     image: str  # absolute path
     floor: int | None
-    T_A_Cgl: list[float]  # row-major 4x4
+    T_A_Cgl: list[float] | None  # row-major 4x4; None for a plain video
     fx: float
     fy: float
     cx: float
@@ -40,6 +40,8 @@ class Keyframe:
     w: int
     h: int
     sharpness: float
+    # False when fx to cy are only a first guess for the bundle adjustment.
+    intrinsics_known: bool = True
 
 
 def rotation_deg(a: np.ndarray, b: np.ndarray) -> float:

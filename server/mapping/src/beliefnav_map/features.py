@@ -25,6 +25,13 @@ from beliefnav_core.config import FeatureConfig
 from beliefnav_map.keyframes import Keyframe
 
 
+def turns_for(kf: Keyframe, cfg: FeatureConfig) -> int:
+    """No turn without a gravity estimate (a plain video is taken upright)."""
+    if not cfg.upright or kf.T_A_Cgl is None:
+        return 0
+    return upright_turns(np.asarray(kf.T_A_Cgl))
+
+
 def upright_turns(t_a_cgl: np.ndarray) -> int:
     """Quarter turns ``k`` for ``np.rot90(image, k)`` (counter-clockwise) that
     bring world up closest to the image's up.
@@ -83,7 +90,7 @@ def extract_local(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> d
             with Image.open(kf.image) as im:
                 rgb = np.asarray(im.convert("RGB"))
             h, w = rgb.shape[:2]
-            k = upright_turns(np.asarray(kf.T_A_Cgl)) if cfg.upright else 0
+            k = turns_for(kf, cfg)
             turns[k] += 1
             img = np.array(np.rot90(rgb, k))  # a writable copy for torch
             th, tw = img.shape[:2]
@@ -148,7 +155,7 @@ def extract_global(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> 
             batch = []
             for kf in keyframes[i : i + cfg.batch]:
                 with Image.open(kf.image) as im:
-                    k = upright_turns(np.asarray(kf.T_A_Cgl)) if cfg.upright else 0
+                    k = turns_for(kf, cfg)
                     batch.append(tf(im.convert("RGB").rotate(90 * k, expand=True)))
             d = model(torch.stack(batch).to(device))
             rows.append(torch.nn.functional.normalize(d, dim=-1).cpu().numpy())
