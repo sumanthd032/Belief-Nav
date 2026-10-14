@@ -168,6 +168,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0097 | The MVP covers two floors of the PJ block, delivered as option A | Plan change | Major | 7 | Accepted |
 | D-0098 | Reconstruction: matching and VIO gate stage, priors after per-session alignment, and a pose-free video path | Decision | Minor | 7 | Accepted |
 | D-0099 | The Step 6 scans of floors 5 and 6 run on the campus day of 2026-10-15, with the field tests | Plan change | Major | 6 | Accepted |
+| D-0100 | Step 7 pauses after S7.4 and is tested and redone on the real floor 5 and 6 scans | Plan change | Minor | 7 | Accepted |
 
 ---
 
@@ -2331,3 +2332,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One trip instead of two. Checking the pilot on site keeps the protocol's learn-then-scan loop. S2 at a different time of day is within `docs/08 §2`.
 **Consequences.** If the field tests change the capture settings (G1), the affected scans are taken again on a later visit. A same-day S2 varies less in light and crowds than one on another day, so a later visit may add a second S2 if the localizability estimates (§8) need it. The day yields about 40 GB of sessions (about 230 MB per minute on the recording path, from the 2026-10-11 test session), copied to the laptop during the cool-down breaks. The laptop validator needs OpenCV for recording sessions; until `beliefnav-map` declares it, the laptop runs `uv run --with opencv-python==5.0.0.93 beliefnav-map validate ...` (the version in `server/uv.lock`).
 **Affects.** `STEPS.md` (Step 6 depends-on, overlap table, status board, people work), `PRODUCT.md` (§8, §13), `HANDOFF.md`.
+
+### D-0100: Step 7 pauses after S7.4 and is tested and redone on the real floor 5 and 6 scans
+| Field | Value |
+|---|---|
+| Date | 2026-10-14 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0093 started Step 7 early on public, home and corridor data. S7.0 to S7.4 are done (D-0098, E-07-01 to E-07-03). The floor 5 and 6 scans are taken on 2026-10-15 (D-0099).
+**Options considered.** Continue S7.5 to S7.8 on the stand-in data; pause and continue on the real scans.
+**Decision.** Step 7 pauses after S7.4. Once the scans exist, the stages built so far are tested on them and redone where needed, and S7.5 to S7.10 are built on the real data.
+**Reasons.** The scans arrive tomorrow; QA thresholds, text anchors and the navigation graph are better built against the real floors than tuned on stand-ins.
+**Consequences.** Known rework for the real scans: keyframes do not yet read sessions on the recording path (MP4, `keyframes.select` raises), and the scans use that path; the prior sigmas and VIO gate are retuned from measured A56 drift (S6.4); the LaMAR fragmentation (E-07-02) is checked again on A56 sessions.
+**Affects.** `HANDOFF.md`, `STEPS.md` status board.
