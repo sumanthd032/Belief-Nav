@@ -1,4 +1,89 @@
 \chapter{Survey Summary Table}
 \label{ch:summary}
 
-Placeholder.
+Table~\ref{tab:survey} summarises the papers reviewed in Chapter~\ref{ch:survey}: the problem each addresses, the authors' approach and the main reported result.
+
+\begin{spacing}{1.1}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{longtable}{|c|L{3.1cm}|L{3.0cm}|L{4.0cm}|L{3.8cm}|}
+\caption{Summary of the surveyed literature}\label{tab:survey}\\
+\hline
+\textbf{Sl. No.} & \textbf{Title of the Paper} & \textbf{Problem Addressed} & \textbf{Authors' Approach / Method} & \textbf{Results} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Sl. No.} & \textbf{Title of the Paper} & \textbf{Problem Addressed} & \textbf{Authors' Approach / Method} & \textbf{Results} \\
+\hline
+\endhead
+\hline
+\endfoot
+1 & From Coarse to Fine: Robust Hierarchical Localization at Large Scale~\cite{sarlin2019coarse} & Fast, robust 6-DoF localization against large maps & Global retrieval, covisibility clustering, local 2D-3D matching and PnP; HF-Net distils global and local features into one network & 36 to 73 ms per query on a desktop GPU; became the hloc toolbox \\
+\hline
+2 & Large-scale, real-time visual-inertial localization revisited~\cite{lynen2020large} & City-scale localization for phones in real time & On-device VIO fused with sparse server fixes against compressed descriptor maps & 2.5 million queries in four cities, latency around 200 ms \\
+\hline
+3 & InLoc: Indoor Visual Localization with Dense Matching and View Synthesis~\cite{taira2018inloc} & Indoor localization with textureless walls and distractor floors & NetVLAD retrieval, dense matching, pose verification by view synthesis; new five-floor dataset & 38.9, 56.5 and 69.9\% of queries within 0.25, 0.5 and 1 m \\
+\hline
+4 & LaMAR: Benchmarking Localization and Mapping for Augmented Reality~\cite{sarlin2022lamar} & Realistic benchmark for AR localization with phones and headsets & Over 100 h of AR sessions in three sites registered to laser scans, with radio data & Radio filtering keeps 2.5\% of the map and improves recall; sequences help further \\
+\hline
+5 & MegaLoc: One Retrieval to Place Them All~\cite{berton2025megaloc} & One retrieval model for place recognition and localization & DINOv2 backbone with SALAD-style aggregation trained on mixed datasets & Recall@1 87.7 on Baidu Mall; 47.0 and 60.4\% on LaMAR's multi-floor building \\
+\hline
+6 & LightGlue: Local Feature Matching at Light Speed~\cite{lindenberger2023lightglue} & Fast and accurate sparse feature matching & Transformer matcher with adaptive depth and point pruning & About twice as fast as SuperGlue at equal or better accuracy \\
+\hline
+7 & ALIKED: A Lighter Keypoint and Descriptor Extraction Network via Deformable Transformation~\cite{zhao2023aliked} & Light, permissively licensed local features & Sparse deformable descriptor heads on a small network & 77 frames per second at 640x480 on a mid-range GPU \\
+\hline
+8 & TextInPlace: Indoor Visual Place Recognition in Repetitive Structures with Scene Text Spotting and Verification~\cite{tao2025textinplace} & Place recognition across look-alike floors & Retrieval plus scene-text spotting that re-ranks candidates by discriminative text & Recall@1 rises from 58 to 66\% (pooled floors) to 85.4\% \\
+\hline
+9 & Doppelgangers: Learning to Disambiguate Images of Similar Structures~\cite{cai2023doppelgangers} & False merges of look-alike surfaces in SfM & Pairwise classifier on keypoint and match distributions; prunes the view graph & 95.2\% average precision; correct reconstructions of symmetric scenes \\
+\hline
+10 & On the Estimation of Image-matching Uncertainty in Visual Place Recognition~\cite{zaffar2024estimation} & Which uncertainty estimates work for place recognition & Benchmark of retrieval, learned and geometric estimates; new spatial-spread baseline & AUC-PR 0.28 to 0.54 for learned variances, 0.69 for distance, up to 0.93 for geometric checks \\
+\hline
+11 & GRAFICS: Graph Embedding-based Floor Identification Using Crowdsourced RF Signals~\cite{zhuo2022grafics} & Floor identification from Wi-Fi with few labels & Bipartite access-point graph, embedding and hierarchical clustering & Over 96\% F-score on 204 buildings \\
+\hline
+12 & No Need to War-Drive: Unsupervised Indoor Localization~\cite{wang2012unloc} & Indoor localization without a site survey & Dead reckoning recalibrated at sensor-detected landmarks (lifts, stairs, signal signatures) & Lifts 24 of 24, stairs 52 of 53; median error 1.69 m \\
+\hline
+13 & Elevator, Escalator, or Neither?~\cite{he2025eleson} & Barometer-free detection of lift and escalator rides & Inertial and magnetic sensing with causal decomposition and an evidential classifier & F1 score 0.92 with a confidence output \\
+\hline
+14 & ADVIO: An Authentic Dataset for Visual-Inertial Odometry~\cite{cortes2018advio} & How phone trackers behave in real buildings & 23 sequences recorded at once with ARKit, ARCore and Tango & ARCore jumps between similar areas; no tracker handles a closed lift \\
+\hline
+15 & An Empirical Evaluation of Four Off-the-Shelf Proprietary VIO Systems~\cite{kim2022empirical} & Drift of commercial trackers & Closed loops measured with four systems & ARCore 0.12 m on a 145 m corridor loop, 3.98 m on a 114 m stair loop \\
+\hline
+16 & TWC-SLAM~\cite{li2025twcslam} & Matching places in similar corridors with duplicated signs & OCR text and Wi-Fi agreement with fixed thresholds on LiDAR robots & Precision 52\% (text), 62\% (Wi-Fi), 95\% (both) \\
+\hline
+17 & SignLoc: Robust Localization using Navigation Signs and Public Maps~\cite{zimmerman2025signloc} & Robot localization from directional signs & Multi-floor navigation graph, sign parsing by a VLM, Monte Carlo filter & Converges after one or two signs in most sequences; sign parsing 43 to 69\% \\
+\hline
+18 & A Lightweight Approach to Localization for Blind and Visually Impaired Travelers~\cite{crabb2023lightweight} & Phone localization for blind travellers & ARKit tracking, sign detection and a floor plan in a particle filter & Time to correct position cut by 51 to 59\% over 37 trials \\
+\hline
+19 & TextPlace~\cite{hong2019textplace} & Place recognition under appearance change & Scene text matched to a map dictionary with spatio-temporal consistency & Beats appearance descriptors under day and night change \\
+\hline
+20 & ActLoc: Learning to Localize on the Move via Active Viewpoint Selection~\cite{li2025actloc} & Where a robot should look to localise & Attention model predicts localization success per view direction from the map & 92 to 97\% single-view selection success; 110 ms per waypoint \\
+\hline
+21 & The User as a Sensor (Navatar)~\cite{fallah2012navatar} & Indoor navigation for blind users without infrastructure & Dead reckoning with user-confirmed tactile landmarks in particle filters & 85\% of paths completed by six blind participants \\
+\hline
+22 & An Entropy-Based Model for Indoor Self-Localization Through Dialogue~\cite{amoozandeh2022entropy} & Localising a person from what they describe & Entropy-chosen questions about visible objects & Shorter dialogues than random choice, in simulation \\
+\hline
+23 & LangLoc: Tell Me What You See~\cite{panwar2026langloc} & Indoor position and heading from a description & Scene retrieval, visibility scoring on a floor grid, yes or no questions over a pose posterior & Median position error 0.95 m \\
+\hline
+24 & Handheld Augmented Reality Indoor Navigation with Activity-Based Instructions~\cite{mulloni2011handheld} & Guidance when localization is sparse & AR at marker info points, activity-based instructions in between & Info points improved task performance in a study with ten users \\
+\hline
+25 & NavCog3 in the Wild~\cite{sato2019navcog3} & Large-scale navigation for blind users & Bluetooth beacon fingerprinting with semantic turn-by-turn speech & About 1.5 m error; 93.8\% of 260 turns correct \\
+\hline
+26 & UNav~\cite{yang2022unav} & Infrastructure-free navigation for blind and low-vision users & Server retrieval and matching on a topometric map; user picks the floor & Mean error under 1 m in a hospital \\
+\hline
+27 & An Embodied AR Navigation Agent~\cite{yang2025embodied} & Free-form goals in AR navigation & Retrieval-augmented generation over a building model with a commercial VPS & 89.8\% task success, SUS 80.5 with 20 users \\
+\hline
+28 & Use of Augmented Reality in Human Wayfinding: A Systematic Review~\cite{qiu2023review} & What AR wayfinding studies measure & Review of 65 empirical studies & Time, errors and NASA-TLX dominate; many studies under ten users \\
+\hline
+29 & Find What You Want (DDN)~\cite{wang2023ddn} & Navigating to objects that satisfy a demand & Language-derived attribute prior for a learned policy in simulation & About 21\% success in seen scenes \\
+\hline
+30 & Hierarchical Open-Vocabulary 3D Scene Graphs (HOV-SG)~\cite{werby2024hovsg} & Language-grounded maps of multi-floor buildings & Floor, room and object graph built with vision foundation models & Better open-vocabulary accuracy; 75\% smaller than dense maps \\
+\hline
+31 & Robots That Ask For Help (KnowNo)~\cite{ren2023knowno} & Knowing when a language-model planner is unsure & Conformal prediction sets over candidate actions; ask a person when the set is ambiguous & Statistical guarantee on task success with less human help \\
+\hline
+32 & Seeing with Partial Certainty~\cite{xu2025partial} & Calibrated place recognition for assistive robots & Conformal prediction over VLM place predictions & Coverage guarantee with fewer requests for help \\
+\hline
+33 & Integrity of Visual Navigation~\cite{zhu2022integrity} & Integrity monitoring for camera navigation & Review transferring GNSS integrity concepts to vision & Framework of fault modes and integrity measures \\
+\hline
+\end{longtable}
+\end{spacing}
