@@ -2,21 +2,26 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098; campus network path accepted, D-0081, E-05-09)
+Last updated: 2026-10-15 (campus day: floors 5 and 6 scanned, D-0101, D-0102; E-04-06 to E-04-08, E-05-10, E-06-01)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 7 (offline mapping pipeline), started early on 2026-10-12** (D-0093 to D-0095): S7.0 to S7.8 on public, home and corridor data; S7.9, S7.10 and G3 wait for the Step 6 scans. Step 5 closed (D-0091); calibrator fixed (D-0092) |
-| Carried to the campus visit | The A56 field tests (D-0072), planned for 2026-10-15, and the last part of S5.6, the T5 walk (D-0090). The network path itself passed on 2026-10-14 (D-0081 Accepted, E-05-09). Both must be done before Step 6 |
+| Current step | **Step 7 (offline mapping pipeline), started early on 2026-10-12** (D-0093 to D-0095): S7.0 to S7.4 done, then paused (D-0100); it resumes on the floor 5 and 6 scans of 2026-10-15. Step 6 not started formally. Step 5 closed (D-0091); calibrator fixed (D-0092) |
+| Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
+1. Get the day's sessions to the server, `~/bn-data/sessions/` (D-0094): about 20 GB in `~/bn-data/sessions/session_20261015T*` on the laptop, without the four trial starts (`064636Z`, `064913Z`, `065016Z`, `065108Z`). The method is a question for the team (section 6). Keep the sessions on the phone until they are on the server.
+2. `/step-start 6` with the team. Ask whether Step 6 starts before T1, T7, T5 and the TalkBack walk-through, which keep G1 open (D-0102).
+3. Step 7 resumes on the scans (D-0100), starting with keyframes from recording-path (MP4) sessions. The top-right staircase link comes from the S1 taps and the plan (D-0101).
+
 **Step 7 is paused after S7.4 (D-0100).** It is tested and redone on the floor 5 and 6 scans of 2026-10-15; S7.5 to S7.10 are built on that data. First rework item: keyframes from recording-path (MP4) sessions, which the scans use.
 - Data (D-0094): the team uploads `a56_sessions.zip` and `pj_corridor.zip` from the laptop with Chrome Remote Desktop; Claude moves them into `~/bn-data/sessions/` and `~/bn-data/datasets/pj_corridor/` and deletes the copy in Windows Downloads. Three small LaMAR CAB iPhone sessions go to `~/bn-data/datasets/lamar_cab/`. The home sessions are deleted from the server when Step 7 closes.
 - What may need rework after the Step 6 scans is listed in D-0093.
@@ -25,21 +30,19 @@ Last updated: 2026-10-14 (S7.4 reconstruction done, D-0098; campus network path 
 
 **S5.6, the network path: passed on 2026-10-14 (D-0081 Accepted, E-05-09).** From the 5th floor of the PJ block, phones and laptops on BMS_Students Wi-Fi (10.100.0.0/16) reach `https://10.127.10.230:8443` directly. The team added the Hyper-V rule `BeliefNav-8443` (TCP 8443 from 10.100.0.0/16 only; setup skill F6). Laptop round trip p50 3.3 ms, phone about 8.5 ms, upload 9.2 MB/s; the certificate matches the app pin. The documents no longer name Tailscale.
 Still to do for S5.6:
-1. **T5 walk (with the field tests).** Before unplugging the phone: `tools/t5-logger.sh start` (3 h by default). Walk stairwells, a lift ride, lift lobbies and at least one other floor during T1 and T8. Afterwards `tools/t5-logger.sh stop`, `pull`, and `summary FILE`; record the dead zones and recovery times in E-05-09 or a new row. Queued-query recovery after a lift needs the app's server client (S9.6).
+1. **T5 walk (any college day, D-0102).** `tools/t5-logger.sh` stops when the USB cable comes out (E-05-10), so it needs another way to log first, for example inside the app or over wireless debugging. Then walk stairwells, a lift ride, lift lobbies and at least one other floor, and record the dead zones and recovery times in a new row. Queued-query recovery after a lift needs the app's server client (S9.6).
 2. **Server session:** run `tools/server-health.sh`. Its inbound check was rewritten on the laptop and has not run on the server yet; it should PASS for `BeliefNav-8443=10.100.0.0/...`.
 3. **Team, optional:** `Get-NetAdapter | Select-Object Name, LinkSpeed` on Windows. Uploads stopped near 92 Mbit/s although the adapter (Intel I226-LM) supports 2.5 Gbit/s, so the port or the campus switch may run at 100 Mbit/s.
 
-Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090).
+Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090); the open ones are listed in D-0102.
 
-**The A56 field tests (Step 4, D-0072)**, planned for 2026-10-15, before Step 6. Done on 2026-10-14: a fresh benchmark build (with `depth_t_ns`, D-0074) is installed on the phone, its 4 earlier sessions kept, and Wi-Fi scan throttling is off (`settings get global wifi_scan_throttle_enabled` prints 0). Rebuild only if the app code changes: `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`. Start the T5 logger first (above); start each test with the phone cool and unplugged.
+**The A56 field tests (Step 4, D-0072).** Done on 2026-10-15: T3 (E-04-06, pass), the 30-minute capture (E-04-08; 0.55% dropped, under the validator's 1%), T8 in part (E-04-07). Left, on any college day: T1, T7, the TalkBack walk-through and the T8 loop. Done on 2026-10-14: a fresh benchmark build (with `depth_t_ns`, D-0074) is installed on the phone, its 4 earlier sessions kept, and Wi-Fi scan throttling is off (`settings get global wifi_scan_throttle_enabled` prints 0). Rebuild only if the app code changes: `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`. Start each test with the phone cool and unplugged.
 - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
-- T3: Developer, OCR test (T3), a door plate's text, Read here at 0.5, 1, 2, 3 and 4 m, then Save.
 - T7: Capture mode, Test session: walk, lower the phone 10 s, pocket 20 s and 30 s, raising it after each.
-- T8: Capture mode, Stair bridge (Stairs start and end taps, Set floor on arrival) and Lift lobby (Lift door taps) sessions.
-- A 30-minute Mapping (S1) capture with no dropped frames; check `gl_work_ms_p95` in its summary if any drop.
+- T8 loop: Capture mode, Test session from a floor 5 mark by an odd lift (D-0101): Lift door, ride to 7, Set floor 7, ride back, Set floor 5, end on the mark, all in one session.
 - A TalkBack walk-through of the main flow.
 
-Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and T9 tools on the sessions, rows E-04-06 onward in `EXPERIMENTS.md`, and a G1 entry in `DECISIONS.md`.
+Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and T9 tools on the sessions, new rows in `EXPERIMENTS.md`, and the G1 entry in `DECISIONS.md`.
 
 ## 3. Step 5 result (D-0091)
 | Sub-task | State | Records |
@@ -73,7 +76,7 @@ Open follow-ups:
 - **GitHub tokens (D-0079):** two fine-grained tokens made 2026-10-12, both expire on **2027-01-10**. Before then the team makes new ones and replaces them in `~/.git-credentials` and `gh auth login`.
 
 ## 5. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0091), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-05-06), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-05.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0102), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-07-03), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-05.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`): pure JVM modules `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (D-0023); Android modules `app`, `ar` and `capture`.
 - Python (`server`, uv workspace): `beliefnav_core`, `beliefnav_sim`, `beliefnav_eval` (Step 2 to 5 evaluations, including `gpu_check`, `vision_check`, `step5_vlm`, `step5_calib`), `beliefnav_need` (the need engine, with the vLLM backend `vllm.py`), `beliefnav_api` (FastAPI app, `serve` entry point, `keys` tool). `server/vllm-env/` holds vLLM; `server/deploy/` the systemd units.
@@ -88,7 +91,10 @@ Open follow-ups:
 | Visitors without BMS_Students sign-in cannot reach the server (D-0081): accept for the MVP, or plan a path for them (a guest network rule, or option 3b) | The product's visitor case (`PRODUCT.md`) | Before the user study |
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
-| PJ block: the ground-floor label and rough corridor lengths (D-0061) | Step 6 needs them | Step 6 |
+| PJ block: the ground-floor label (the dimensions are measured, D-0101) | Floor numbering in the app | Step 8 |
+| How the day's 20 GB of sessions reach the server: Chrome Remote Desktop (D-0094, slow for this size), a USB drive at the server PC, or an upload route on the API over campus Wi-Fi (9.2 MB/s measured, about 40 min) | Step 7 resumes on these sessions | Next session |
+| Wheelchair mode: out of the MVP, or only off the campus day's list (the seated-height pass was dropped, D-0102)? | Routing, prompts and the user study plan | Step 6 start |
+| Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
 
 Answered on 2026-10-14: the network test ran on the 5th floor on 2026-10-14; the inbound rule is limited to campus Wi-Fi (10.100.0.0/16); the server's address 10.127.10.230 is static (DHCP off); the upload-test key `2c5a660a` is revoked (a request with it gets 401); the field tests and the T5 walk are planned for 2026-10-15.
@@ -97,12 +103,13 @@ Answered on 2026-10-12: the server is the college workstation on the 7th floor o
 
 Answered on 2026-10-11: Kotlin package root `org.beliefnav` (D-0034); pushes in Step 1 (D-0035); logo approved (D-0025); teammates' GitHub access not needed for now; phone is the 8 GB RAM, 256 GB storage variant; one Claude Code session at a time (D-0031); teaching notes per step (D-0032). Still open from Claude's suggestions: the early look-alike photo test.
 
-## 7. Building facts (from the team, D-0042 and D-0061)
-- Target building: **PJ block**, 7 floors. ISE department on the **5th floor**: classrooms CR 501 to CR 510, labs LAB 1 to LAB 5, lecturers' cabins with names in the middle. The GPU server is on the 7th floor.
-- Floors 4, 5 and 6 share one layout: three horizontal corridors joined by two vertical corridors, classrooms along the top and bottom, labs at the four outer corners, two central cabin blocks, four entry or exit points. The floor is close to symmetric under a half turn, so it has look-alikes within a floor as well as across floors.
+## 7. Building facts (from the team and the 2026-10-15 visit, D-0042, D-0061, D-0101)
+- Target building: **PJ block**, 7 floors. ISE department on the **5th floor**. From its fire escape route plan (D-0101): CR 501 to CR 508, LAB 501, LAB 502, Project Lab 503, PG Labs 10 and 11, a seminar hall, HOD, research scholars, two tutorial rooms, staff rooms and cabins. The GPU server is on the 7th floor.
+- Floors 4, 5 and 6 share one layout: three long corridors joined by two cross corridors, classrooms along the outer sides, two central blocks, six staircases. The floor is close to symmetric under a half turn, so it has look-alikes within a floor as well as across floors (matching the floor 5 S2 track to S1 by shape alone picked the mirror, E-06-01).
 - Room numbers carry the floor (CR 403, CR 503, CR 603); cabin names and wall infographics differ per floor. Plates read like "ISE - UG - CR 504".
-- Stairs and lifts: all four entries are staircases; two lifts, one on each side, near the ends of the long middle corridor on the cabin side. The simulation keeps a simpler arrangement (one lift at the north entry, stairs at the other three); Step 6 maps the real ones.
-- Not known yet: the ground-floor label and true dimensions (the simulation assumes a 60 m by 36 m floor).
+- Stairs and lifts (D-0101): six staircases, each joining floors 4, 5 and 6 (top left, top centre, top right, left middle, right middle, bottom centre on the plan; plan top is roughly north). Two lift lobbies at the ends of the middle corridor, each with an odd-floor lift and an even-floor lift, so no lift joins floors 5 and 6. In the lobby by the Ganesha idol (bottom of the plan), facing the doors, the left lift is even and the right one odd; the top lobby is the reverse; floor 6 is the same. The simulation keeps a simpler arrangement (one lift, four stair entries).
+- Dimensions (D-0101): floor 5 is about 64 m by 54 m along its corridors (outer corridors about 61 m apart, cross corridors about 21 m apart); floor-to-floor height about 3.57 m. The simulation assumes a 60 m by 36 m floor. Not known yet: the ground-floor label.
+- Floor 5 fire escape route plan: four photos in `~/bn-data/building/bmsce_pj/photos_20261015/` on the laptop.
 - Data on the laptop: layout sketch `~/Downloads/Your paragraph text.png`; floor 5 corridor video and frames in `~/Projects/capstone/offline_pipeline/data/` (outside the repository; the `slam_output` there is a stub).
 
 ## 8. Machine facts (verified)
@@ -164,3 +171,5 @@ The team chose floors 5 and 6, everything on one day, two people, scanning appro
 - **T8 redo not possible: the lifts were switched off at about 16:25.** Fallback for the drift across a ride: the car moves only vertically, so the horizontal shift ARCore reports while the height changes is close to the drift. It is 0.43 m on the ride up (7.6 s, +6.67 m, peak 1.23 m/s) and 1.39 m on the ride down (9.5 s, -6.46 m, peak 1.25 m/s), including any small step the operator took in the car. The proper loop test (one session from a floor 5 mark, up and back, ending on the mark) needs no map, so it can run on any normal college day while the lifts run.
 - **S2 floor 6 not done: the floor was locked by about 16:30.** The team accepts this: floor 5 is the main floor, and floor 6 is there to show the stair connection. Consequence for S6.4 and G2: the held-out queries come from floor 5 only, so the wrong-floor rate is measured one way (floor 5 queries against the joint floor 5 and 6 map). A 10-minute S2 walk on floor 6 on any later day (not a scan, no protocol beyond Set floor) would make it two-way; optional. Floor 6 tape spans are not possible either; floor 5 spans of features that repeat on floor 6 (the floors share one layout, D-0061) stand in for both. The lift door labels were noted on site and come from the team later.
 - **Floor 5 fire escape route plan:** four photos (16:32, the same plan, two at 8160x6120) in `~/bn-data/building/bmsce_pj/photos_20261015/`. The floor 5 S1 path, rotated onto its corridor axes (28.5 degrees), has the plan's layout: three corridors running top to bottom (left, middle, right) joined by two running across, an extent of about 64 m by 54 m, the outer corridors about 61 m apart and the cross corridors about 21 m apart. Two lift lobbies with two lifts each, at the top and bottom of the middle corridor, as the team described. Plan top is roughly north (the bridge headings agree). **The plan shows six staircases**: top left, top centre (by the top lifts), top right, left middle, right middle, and bottom centre (by the bottom lifts, next to LAB 502). Wi-Fi fingerprints against the S1 scans place the five bridges: 15:03 (10 N) top left, 15:06 (177 S) left middle, 15:08 (98 E) bottom centre, 15:11 (8 N) top centre, 15:14 (3 N) right middle. **The top right staircase (near CR 508 and drinking water 507) has no bridge**; S1 tapped Stairs start there. Its floor link can come from the plan and the two S1 scans if it serves floor 6; to ask the team.
+- **Lift door labels (team, after the visit):** in the lobby by the Ganesha idol, facing the doors, the left lift is even and the right one odd; the other lobby is the reverse; floor 6 is the same (D-0101).
+- **Write-up done (laptop, evening):** D-0101 (building facts), D-0102 (what the day captured, dropped and moved), E-04-06 to E-04-08, E-05-10 and E-06-01 with their folders in `~/bn-data/experiments/`; sections 1, 2, 6 and 7 above updated.
