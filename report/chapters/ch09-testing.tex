@@ -1,4 +1,398 @@
 \chapter{Testing}
 \label{ch:testing}
 
-Placeholder.
+Testing in BeliefNav works at several levels, from single functions to walks through the building. This chapter describes the strategy, lists representative test cases with their outcomes, and describes the device tests, the session validator, the server tests and the field evaluation protocol.
+
+\section{Testing Strategy}
+
+Table~\ref{tab:testlevels} lists the test levels. The rule is that a feature is finished only when its tests pass, and that the continuous integration runs never need the building, the phone or the GPU: everything they test runs on fixtures and simulated data.
+
+\begin{table}[H]
+ \centering
+ \caption{Test levels}
+ \label{tab:testlevels}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{2.4cm}|X|p{3.2cm}|}
+ \hline
+ \textbf{Level} & \textbf{What is tested} & \textbf{Where it runs} \\
+ \hline
+ Unit & Frame mathematics on golden fixtures in both languages, the EKF and its gates, mixture spawning, merging and pruning, information gain, line-graph A* against brute force, the common prefix, conformal coverage, the dynamic program against brute force, calibrators & Laptop and CI, every commit \\
+ \hline
+ Property & Randomised inputs for routing, planning and frame round trips (Hypothesis in Python) & Laptop and CI \\
+ \hline
+ Contract & Pydantic models against the JSON Schemas; Kotlin parsers against the same example payloads; configuration hashes equal in both languages & Laptop and CI \\
+ \hline
+ Integration & The need service and API with a stub model on the synthetic building; the engine session on simulated event logs & Laptop and CI \\
+ \hline
+ Replay & Recorded or simulated event logs through the replay runner, compared with stored expectations & Laptop and CI \\
+ \hline
+ Simulation acceptance & Integrity, coverage, walking and calibration targets on simulated sessions and needs & Laptop \\
+ \hline
+ Device & Tests T1 to T10 on the Galaxy A56 & Phone and laptop \\
+ \hline
+ Field & Scan validation, the decisive experiment, the field evaluation protocol & Building, phone, server \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\section{Unit and Contract Test Cases}
+
+Tables~\ref{tab:tc-phone} and~\ref{tab:tc-server} list representative test cases. The names are the names of the test functions in the repository, which are written as sentences that state the expected behaviour.
+
+\begin{spacing}{1.1}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{1.1cm}|p{2.0cm}|p{9.6cm}|p{1.3cm}|}
+\caption{Test cases of the phone-side engine}\label{tab:tc-phone}\\
+\hline
+\textbf{ID} & \textbf{Module} & \textbf{Test case (expected behaviour)} & \textbf{Result} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Module} & \textbf{Test case (expected behaviour)} & \textbf{Result} \\
+\hline
+\endhead
+\hline
+\endfoot
+TC-01 & core-frames & Golden cases: every fixture operation gives the stored answer & Pass \\
+\hline
+TC-02 & core-frames & The OpenGL to OpenCV flip is its own inverse & Pass \\
+\hline
+TC-03 & core-frames & Four-parameter transforms preserve gravity & Pass \\
+\hline
+TC-04 & core-frames & Alignment recovers a known four-parameter truth & Pass \\
+\hline
+TC-05 & core-frames & Drift between the clocks is followed; times outside the pairs are extrapolated & Pass \\
+\hline
+TC-06 & core-frames & The residual stays below the T4 target with realistic read jitter & Pass \\
+\hline
+TC-07 & belief & Tracks an alignment that drifts with distance & Pass \\
+\hline
+TC-08 & belief & Gates reject wrong-floor and tilted fixes but keep correct ones & Pass \\
+\hline
+TC-09 & belief & Process noise grows with distance, and more on stairs & Pass \\
+\hline
+TC-10 & belief & The render smoother limits speed and flags large corrections & Pass \\
+\hline
+TC-11 & belief & Starts with every returned floor and converges to the true one & Pass \\
+\hline
+TC-12 & belief & A lone confuser does not wipe out the true floor & Pass \\
+\hline
+TC-13 & belief & A room plate settles the floor and a repeated lab sign does not & Pass \\
+\hline
+TC-14 & belief & Wi-Fi and a floor answer favour the floor they point to & Pass \\
+\hline
+TC-15 & belief & After a lift ride every served floor gets a component & Pass \\
+\hline
+TC-16 & routing & Line-graph A* matches brute force on random small graphs & Pass \\
+\hline
+TC-17 & routing & Turn costs can make a slightly longer, straighter route win & Pass \\
+\hline
+TC-18 & routing & Step-free routes take the lift & Pass \\
+\hline
+TC-19 & routing & Off-route detection with hysteresis & Pass \\
+\hline
+TC-20 & routing & Common prefix of identical, diverging and opposite routes & Pass \\
+\hline
+TC-21 & routing & Look-alike floors share the walk to the same staircase & Pass \\
+\hline
+TC-22 & active & The prompt points at the room plate & Pass \\
+\hline
+TC-23 & active & No prompt where every floor looks and reads the same & Pass \\
+\hline
+TC-24 & active & Information gain is bounded by the entropy & Pass \\
+\hline
+TC-25 & active & Wheelchair users pay more for large turns & Pass \\
+\hline
+TC-26 & decision & An empty belief asks the user to look around & Pass \\
+\hline
+TC-27 & decision & An ambiguous belief gets a camera prompt & Pass \\
+\hline
+TC-28 & decision & Without prompts, a shared route start becomes robust guidance & Pass \\
+\hline
+TC-29 & decision & Committed guidance, then verify and arrive & Pass \\
+\hline
+TC-30 & decision & Failed requests mean degraded, and decisions keep their rate & Pass \\
+\hline
+TC-31 & core-map & Visible anchors agree with the view signatures written by Python & Pass \\
+\hline
+TC-32 & core-map & Look-alike views are the other floors and the half-turn twin & Pass \\
+\hline
+TC-33 & core-map & A tampered bundle is refused & Pass \\
+\hline
+TC-34 & core-contracts & Defaults, fields and hashes of the configurations match Python & Pass \\
+\hline
+TC-35 & core-contracts & Payloads and event logs round-trip; unknown fields are rejected & Pass \\
+\hline
+\end{longtable}
+\end{spacing}
+
+\begin{spacing}{1.1}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{1.1cm}|p{2.0cm}|p{9.6cm}|p{1.3cm}|}
+\caption{Test cases of the server}\label{tab:tc-server}\\
+\hline
+\textbf{ID} & \textbf{Package} & \textbf{Test case (expected behaviour)} & \textbf{Result} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Package} & \textbf{Test case (expected behaviour)} & \textbf{Result} \\
+\hline
+\endhead
+\hline
+\endfoot
+TS-01 & need & The nonconformity score uses the best satisfying candidate & Pass \\
+\hline
+TS-02 & need & Small need classes use the pooled threshold & Pass \\
+\hline
+TS-03 & need & Mondrian coverage holds on exchangeable needs & Pass \\
+\hline
+TS-04 & need & Cost-aware sets keep coverage; the fit picks the cheapest $\lambda$ & Pass \\
+\hline
+TS-05 & need & A clarifying question shrinks the set & Pass \\
+\hline
+TS-06 & need & The dynamic program equals brute force, also with non-metric costs & Pass \\
+\hline
+TS-07 & need & Greedy baselines are never better than the dynamic program & Pass \\
+\hline
+TS-08 & need & Exclusive outcomes use conditional chances & Pass \\
+\hline
+TS-09 & need & The verifier posterior is Bayes' rule; a perfect verifier finds the satisfying place & Pass \\
+\hline
+TS-10 & need & A noisy verifier false-accepts at its false-positive rate & Pass \\
+\hline
+TS-11 & need & An exhausted set ends at the help desk & Pass \\
+\hline
+TS-12 & need & Certified settings hold on fresh needs & Pass \\
+\hline
+TS-13 & api & Health needs no key; a missing, wrong or revoked key is refused & Pass \\
+\hline
+TS-14 & api & The key store keeps only hashes, readable only by its owner & Pass \\
+\hline
+TS-15 & api & A map version mismatch returns HTTP 409 & Pass \\
+\hline
+TS-16 & api & A large need set asks one question; a named place is a lookup & Pass \\
+\hline
+TS-17 & api & Verify refuses oversized and unsized uploads before reading them; images stay in memory & Pass \\
+\hline
+TS-18 & api & Verify reads ``closed'' signs and updates availability & Pass \\
+\hline
+TS-19 & api & The OpenAPI document and the committed schemas are current & Pass \\
+\hline
+TS-20 & core & Canonical configuration text is stable; the hash is sensitive to every value & Pass \\
+\hline
+TS-21 & core & Payloads and event logs match their schemas and round-trip & Pass \\
+\hline
+TS-22 & mapping & Keyframe spacing follows the distance walked; blurred and untracked images are not keyframes & Pass \\
+\hline
+TS-23 & mapping & Turning on the spot makes keyframes; keyframes carry floor labels & Pass \\
+\hline
+TS-24 & mapping & A converted pose looks where the camera looked; a converted session validates & Pass \\
+\hline
+\end{longtable}
+\end{spacing}
+
+\section{Test Execution Summary}
+\label{sec:testrun}
+
+Both automated suites were run on the development laptop on 16 October 2026 for this report (Table~\ref{tab:testrun}). The Kotlin suite includes parameterised golden cases, which is why the frame module accounts for most of its test runs.
+
+\begin{table}[H]
+ \centering
+ \caption{Results of the automated test suites}
+ \label{tab:testrun}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{3.0cm}|X|p{3.6cm}|}
+ \hline
+ \textbf{Suite} & \textbf{Scope} & \textbf{Result} \\
+ \hline
+ Kotlin (Gradle) & 11 modules: core-frames 306 runs, core-contracts 53, ar 20, app 17, belief 16, core-map 7, routing 7, capture 6, active 5, decision 5, replay 5 & 447 runs, 0 failures, 0 skipped \\
+ \hline
+ Python (pytest) & 6 packages: core, API, need, mapping, simulation, evaluation & 657 passed, 4 skipped, 1 failed \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+The skipped Python tests need optional dependencies that are installed only on the GPU server: OpenCV, pycolmap and a cached language model. They skip themselves elsewhere. The one failure has the same cause: a mapping test added for the single-session mapper imports pycolmap without the skip guard the other GPU tests use, so it fails on any machine without the GPU dependency group, including the continuous integration runner. The fix is to give it the same guard. Style checks (ktlint, ruff and the repository's text checker) pass on both code bases.
+
+\section{Simulation Acceptance Tests}
+
+The localization belief and the need engine were accepted on simulated data before any field data existed, against the criteria in Table~\ref{tab:sim-accept}. The detailed results are in Chapter~\ref{ch:results}.
+
+\begin{table}[H]
+ \centering
+ \caption{Simulation acceptance criteria and outcomes}
+ \label{tab:sim-accept}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|X|p{5.2cm}|p{1.6cm}|}
+ \hline
+ \textbf{Criterion} & \textbf{Outcome} & \textbf{Status} \\
+ \hline
+ The belief is misleading far less often than trusting the best fix and than a single-hypothesis tracker & 0.14\% against 26.0\% and 10.97\% (E-02-02) & Pass \\
+ \hline
+ Learn-then-Test certifies a commit threshold for a 1\% misleading target & $\tau = 0.99$ certified; 0.05\% on fresh sessions (E-02-04) & Pass \\
+ \hline
+ The fused floor probability is calibrated & ECE 0.020 (E-02-07) & Pass \\
+ \hline
+ Information-gain prompts shorten the time to a correct commit & No difference in simulation (E-02-05) & Not met \\
+ \hline
+ Need-set coverage in the band per class at $\alpha = 0.1$ & Three of four classes; one over-covers (E-03-01) & Partly \\
+ \hline
+ Median need-set size at most 3 at $\alpha = 0.1$ & 3.0 (E-03-02) & Pass \\
+ \hline
+ Cost-aware sets walk less at equal coverage & 15.7 to 17.4\% less in all splits (E-03-03) & Pass \\
+ \hline
+ Certified loop settings hold on fresh needs & All held under exchangeable splits (E-03-04) & Pass \\
+ \hline
+ Need scores are calibrated & ECE 0.021 and 0.010 (E-03-05) & Pass \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\section{Device Tests}
+\label{sec:devicetests}
+
+Ten device tests define what the Galaxy A56 must deliver (Table~\ref{tab:devicetests}). They run from the app's diagnostics screens in the benchmark build, which has release speed and a debug signature, and save JSON reports that a script copies to the laptop. The timing tests use the benchmark build because the debug build is too slow to measure: the routine image path took 40 ms at the 95th percentile in the debug build against 19.4 ms in the benchmark build (E-04-02).
+
+\begin{spacing}{1.1}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{|p{2.4cm}|p{6.6cm}|p{6.2cm}|}
+\caption{Device tests on the Galaxy A56}\label{tab:devicetests}\\
+\hline
+\textbf{Test} & \textbf{Procedure} & \textbf{Pass criterion} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Test} & \textbf{Procedure} & \textbf{Pass criterion} \\
+\hline
+\endhead
+\hline
+\endfoot
+T1 Thermal soak & 30 minutes of continuous guidance in a corridor; log frame rate, thermal status and battery temperature & Median at least 28 fps; no tracking-loss streak over 2 s; thermal status at most moderate \\
+\hline
+T2 Capture paths & List camera configurations; time the routine encode and the high-resolution readback & Routine encode at most 20 ms; readback at most 30 ms without dropped frames \\
+\hline
+T3 Text recognition & Read real door plates from routine and high-resolution frames at 0.5 to 4 m & Read rate against distance; the high-resolution path reads a plate across a corridor \\
+\hline
+T4 Clocks & Log clock pairs and ARCore timestamps; cross-correlate gyroscope and ARCore rotation & Residual offset under 5 ms \\
+\hline
+T5 Connectivity & Walk floors, stairwells and lift lobbies timing connections to the server & Median round trip at most 80 ms in corridors; dead zones listed \\
+\hline
+T6 Second device & Repeat T1 to T3 on a second phone & Same criteria \\
+\hline
+T7 Phone down & Lower the phone and pocket it for 10, 20 and 30 s while walking, then raise it & The belief recovers within 5 s; no confident wrong arrows \\
+\hline
+T8 Transitions & Lift rides and stair climbs with logs & Events detected; ARCore jumps detected \\
+\hline
+T9 Recording & Record 5 minutes with a custom pose track and inspect the file & Resolution known; custom track intact \\
+\hline
+T10 Profile & Profile CPU, memory and GPU during guidance & Memory under 1.5 GB; main-thread jank under 1\% of frames \\
+\hline
+\end{longtable}
+\end{spacing}
+
+Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were run. The 30-minute mapping capture, run as part of the floor 5 scan, also exercised the phone under a long camera load.
+
+\begin{table}[H]
+ \centering
+ \caption{Outcomes of the device tests that were run}
+ \label{tab:device-outcomes}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{2.6cm}|X|p{1.4cm}|}
+ \hline
+ \textbf{Test} & \textbf{Measured} & \textbf{Status} \\
+ \hline
+ T2 & Encode 19.4 ms, readback 14.0 ms at the 95th percentile; no dropped frames (E-04-02) & Pass \\
+ \hline
+ T3 & High resolution 10 of 10 up to 4 m; routine 10 of 10 up to 3 m (E-04-06) & Pass \\
+ \hline
+ T4 & Boot clock; residual 0.17 ms, correlation 0.996 (E-04-03) & Pass \\
+ \hline
+ T8 & Five stair climbs measured at 3.54 to 3.64 m; lift rides tracked, with a 3.4 s pause at one lift door (E-04-07) & Pass \\
+ \hline
+ T9 & 1920x1080 H.264 at 30 fps; all 9,365 custom samples intact (E-04-04) & Pass \\
+ \hline
+ T10 (in part) & Memory peak 457 MB; no janky main-thread frames under a guidance-like load (E-04-05) & Pass \\
+ \hline
+ 30-minute capture & 0.55\% of frame intervals late, under the validator's 1\% limit (E-04-08) & Pass \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\section{Session Validation}
+
+Every capture session passes through the session validator before it is used for mapping. The validator runs nine checks and reports PASS, WARN or FAIL for each (Table~\ref{tab:validator}); any FAIL stops the session from entering the pipeline.
+
+\begin{table}[H]
+ \centering
+ \caption{Checks of the session validator}
+ \label{tab:validator}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{3.0cm}|X|}
+ \hline
+ \textbf{Check} & \textbf{What it verifies} \\
+ \hline
+ Files & Every expected file of the session exists and parses \\
+ \hline
+ Timestamps & Frame timestamps always increase (FAIL otherwise) \\
+ \hline
+ Frame drops & The share of frame intervals longer than 1.5 times nominal stays under the limit \\
+ \hline
+ Tracking & Tracking-loss spans and their longest duration \\
+ \hline
+ Sharpness & Image sharpness across the session \\
+ \hline
+ Floor labels & The share of frames that carry a floor label \\
+ \hline
+ Depth lag & Depth images arrive close to their colour frames \\
+ \hline
+ IMU & Accelerometer, gyroscope and magnetometer rates \\
+ \hline
+ Clock & Enough clock-pair samples for time conversion \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+All sessions of the scan day passed without a failure. The validator also found a real defect: two sessions had depth timestamps that arrived seconds late, a capture bug recorded for repair (E-06-01).
+
+\section{Server and Network Tests}
+
+Beyond the automated API tests, the deployed server is checked by a read-only health script that reports PASS, WARN or FAIL for the GPU, disks, services, API, model, versions, certificate, network exposure and the keep-alive task in about five seconds. It is run after a reboot or power cut and before any heavy work. The network path from the building to the server was measured from the fifth floor with fresh and kept-alive requests, phone connections and uploads (E-05-09), and the certificate presented by the server was checked against the one pinned in the app.
+
+\section{Field Evaluation Protocol}
+
+The field evaluation answers six research questions (Table~\ref{tab:rq}). Ground truth is independent of the system under test: surveyed control points and AprilTag markers placed only for the evaluation, and a separate dense capture for the reference reconstruction.
+
+\begin{table}[H]
+ \centering
+ \caption{Research questions of the field evaluation}
+ \label{tab:rq}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{1.0cm}|X|X|}
+ \hline
+ \textbf{RQ} & \textbf{Question} & \textbf{Measures} \\
+ \hline
+ RQ1 & Is the localization pipeline strong? & Recall at standard thresholds with the correct floor, wrong-floor rate, latency \\
+ \hline
+ RQ2 & Does the belief cut confidently wrong floors at equal availability? & Integrity against availability, time to a correct commit, cue ablations \\
+ \hline
+ RQ3 & Do prompts and shared instructions resolve doubt faster? & Time to a correct commit against passive, random, verbal-question and coaching conditions \\
+ \hline
+ RQ4 & Do cost-aware sets keep coverage with less walking, and does the certified loop hold? & Coverage per class, set size, walking at equal coverage, bad-outcome rate \\
+ \hline
+ RQ5 & Is the whole system better for real people? & Success, time, distance, wrong-floor entries, NASA-TLX~\cite{hart1988tlx}, SUS~\cite{brooke1996sus}, trust \\
+ \hline
+ RQ6 & Does calibration transfer, and what does it cost? & Held-out floor tests, latency, bandwidth, battery, GPU load, failure taxonomy \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+The user evaluation follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is locked in study mode and hidden from the participant. Participants give informed consent; query images are not stored unless the participant consents to study logging, and released data has faces and screens blurred. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository.
