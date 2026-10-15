@@ -18,10 +18,11 @@ Last updated: 2026-10-15 evening (campus day written up, D-0101, D-0102; session
 
 ## 2. Next action
 **The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
-1. **Unpack the day's sessions on the server (D-0094).** The team chose a Chrome Remote Desktop upload from home on the evening of 2026-10-15, the fastest route that day: home upload about 27 MB/s, while the server's link tops out near 11 MB/s. On the laptop the 11 sessions (all but the four trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`; 18.8 GB) are one tar (sha256 e9dde1be...) split into 42 parts of 450 MiB, because Chrome Remote Desktop takes files up to 500 MB: `~/bn-data/upload/crd/pj_20261015_sessions.tar.part00` to `part41`, with `pj_20261015_sessions.SHA256SUMS`. The team uploads every part and the sums file; they land in the Windows Downloads folder. In the server session:
+1. **Unpack the day's sessions on the server (D-0094).** The team chose a Chrome Remote Desktop upload from home on the evening of 2026-10-15, the fastest route that day: home upload about 27 MB/s, while the server's link tops out near 11 MB/s. On the laptop the 11 sessions (all but the four trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`; 18.8 GB) are one tar (sha256 e9dde1be...) split into 42 parts of 450 MiB, because Chrome Remote Desktop takes files up to 500 MB: `~/bn-data/upload/crd/pj_20261015_sessions.tar.part00` to `part41`, with `pj_20261015_sessions.SHA256SUMS`. The team uploaded all 43 files one by one; they landed on the Windows Desktop (with OneDrive, under `OneDrive/Desktop`). In the server session:
    ```
    mkdir -p ~/bn-data/upload
-   mv /mnt/c/Users/*/Downloads/pj_20261015_sessions.* ~/bn-data/upload/
+   ls /mnt/c/Users/*/Desktop/pj_20261015_sessions.* /mnt/c/Users/*/OneDrive/Desktop/pj_20261015_sessions.* 2>/dev/null | wc -l    # expect 43
+   mv /mnt/c/Users/*/Desktop/pj_20261015_sessions.* ~/bn-data/upload/ 2>/dev/null; mv /mnt/c/Users/*/OneDrive/Desktop/pj_20261015_sessions.* ~/bn-data/upload/ 2>/dev/null
    cd ~/bn-data/upload && sha256sum -c pj_20261015_sessions.SHA256SUMS
    cat pj_20261015_sessions.tar.part* | tar -xf - -C ~/bn-data/sessions/
    ls -d ~/bn-data/sessions/session_20261015T* | wc -l    # expect 11
