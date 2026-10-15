@@ -454,6 +454,22 @@ class AliasingConfig(Config):
     seed: int = 0
 
 
+class FormativeConfig(Config):
+    """Analysis of the formative study (docs/15, S6.6)."""
+
+    # Q2 answers that count as newcomers in the comparisons.
+    newcomer_q2: tuple[str, ...] = (
+        "Never before today",
+        "Less than 1 month",
+        "1 to 6 months",
+    )
+    # docs/15: two coders on 25% of the phrasings for Cohen's kappa.
+    double_code_fraction: float = 0.25
+    min_phrasings: int = 300
+    confidence: float = 0.95
+    seed: int = 0
+
+
 class NeedConfig(Config):
     """Need grounding, conformal sets and search (docs/07 §5 and §6)."""
 
@@ -540,6 +556,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "reconstruction": ReconstructionConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
+    "formative": FormativeConfig,
     "need": NeedConfig,
     "api": ApiConfig,
 }

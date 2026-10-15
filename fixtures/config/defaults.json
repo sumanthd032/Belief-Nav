@@ -252,6 +252,17 @@
       "bootstrap_samples": 2000,
       "seed": 0
     },
+    "formative": {
+      "newcomer_q2": [
+        "Never before today",
+        "Less than 1 month",
+        "1 to 6 months"
+      ],
+      "double_code_fraction": 0.25,
+      "min_phrasings": 300,
+      "confidence": 0.95,
+      "seed": 0
+    },
     "need": {
       "recall_top_n": 40,
       "score_feature": "logodds",
@@ -311,6 +322,7 @@
     "reconstruction": "d6f86b9a05285bfb1346273ee1b1b9d73b790097c4fa151de563a37d6c5df63c",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "da06e4f735552ca0629e39890e556118d3506517b346a078c5fadcb5c6377b8d",
+    "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
   }
