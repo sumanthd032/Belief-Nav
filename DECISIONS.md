@@ -169,6 +169,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0098 | Reconstruction: matching and VIO gate stage, priors after per-session alignment, and a pose-free video path | Decision | Minor | 7 | Accepted |
 | D-0099 | The Step 6 scans of floors 5 and 6 run on the campus day of 2026-10-15, with the field tests | Plan change | Major | 6 | Accepted |
 | D-0100 | Step 7 pauses after S7.4 and is tested and redone on the real floor 5 and 6 scans | Plan change | Minor | 7 | Accepted |
+| D-0101 | Building facts of the PJ block from the 2026-10-15 visit: six staircases, odd and even lifts, 3.57 m floors | Decision | Minor | 6 | Accepted |
+| D-0102 | The 2026-10-15 campus day ends the scanning of the PJ block, with fallbacks for what it could not capture | Plan change | Major | 6 | Accepted |
 
 ---
 
@@ -2349,3 +2351,48 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The scans arrive tomorrow; QA thresholds, text anchors and the navigation graph are better built against the real floors than tuned on stand-ins.
 **Consequences.** Known rework for the real scans: keyframes do not yet read sessions on the recording path (MP4, `keyframes.select` raises), and the scans use that path; the prior sigmas and VIO gate are retuned from measured A56 drift (S6.4); the LaMAR fragmentation (E-07-02) is checked again on A56 sessions.
 **Affects.** `HANDOFF.md`, `STEPS.md` status board.
+
+### D-0101: Building facts of the PJ block from the 2026-10-15 visit: six staircases, odd and even lifts, 3.57 m floors
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (what they saw on site, the lift rule and the door labels); Claude (the measurements from the sessions and the floor 5 plan) |
+
+**Context.** D-0042 and D-0061 described floors 4 to 6 as having four staircases and two lifts, with unknown dimensions; the simulator and `HANDOFF.md` §7 use that description. The campus day of 2026-10-15 (D-0099) gave the real layout: the team's report on site, the posted floor 5 fire escape route plan (photos in `~/bn-data/building/bmsce_pj/photos_20261015/`) and the scan sessions (E-04-07, E-06-01).
+**Options considered.** Keep the earlier description and note the differences in the session log only; correct the building facts now, so the navigation graph of Step 7 and later simulation runs start from the real building.
+**Decision.** The building facts are now:
+- **Six staircases** on floor 5, each joining floors 4, 5 and 6: top left, top centre (by the top lift lobby), top right (near CR 508 and drinking water 507), left middle, right middle, and bottom centre (by the bottom lift lobby, next to LAB 502). "Top" is the top of the posted plan, roughly north. The top-right staircase was locked during the stair-bridge recordings.
+- **Two lift lobbies**, at the top and bottom ends of the middle corridor, each with **two lifts: one serves the odd floors, the other the even floors**. Two of a floor's four lifts stop there, so **no lift joins floors 5 and 6**. In the lobby by the Ganesha idol (the bottom lobby, by LAB 502), facing the doors, the left lift is even and the right lift is odd; in the top lobby it is the reverse. Floor 6 has the same arrangement.
+- **Floor-to-floor height about 3.57 m**: five stair climbs from floor 5 to floor 6 measure 3.54 to 3.64 m in ARCore height.
+- **Floor 5 is about 64 m by 54 m** along its corridor axes (the S1 path): three long corridors, the outer two about 61 m apart, joined by two cross corridors about 21 m apart. This is the grid of D-0061 ("three horizontal corridors joined by two vertical corridors") seen a quarter turn round.
+- **Rooms on floor 5** (from the plan): CR 501 to CR 508, LAB 501, LAB 502, Project Lab 503, PG Labs 10 and 11, a seminar hall (150 seats), HOD, research scholars, two tutorial rooms, staff rooms, cabins and toilets.
+**Reasons.** Each fact was seen on site or measured, and the plan agrees with the S1 path of floor 5.
+**Consequences.** The navigation graph has six stair links between floors 5 and 6: five from the bridge sessions and the top-right one from the S1 Stairs start taps of both floors and the plan (`docs/08 §7` item 4). Lift edges carry the floors each lift serves; on floors 5 and 6 a lift only leads off the MVP floors, and the app tells users that floors 5 and 6 are joined by stairs only. The simulator's building (one lift, four stair entries, 60 m by 36 m) differs from the real one; it is updated before the paper's simulation runs. The ground-floor label is still not known.
+**Affects.** `HANDOFF.md` §7.
+
+### D-0102: The 2026-10-15 campus day ends the scanning of the PJ block, with fallbacks for what it could not capture
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (no further scan visits, the dropped and moved items); Claude (the fallbacks, the corrections of session metadata, the coverage check) |
+
+**Context.** D-0099 planned the floor 5 and 6 scans and the field tests for 2026-10-15. On the day the lifts were switched off at about 16:25 and floor 6 was locked at about 16:30. The team will make no more scan visits.
+**Options considered.** A second visit for the missing items (S2 on floor 6, the lift lobbies, the T8 loop, the top-right stair bridge); accept what the day captured, with a recorded fallback for each missing item.
+**Decision.**
+- **Captured**, copied to the laptop and validated (no FAIL; E-06-01): floor 5 S1 (27.0 min), floor 6 S1 (22.9 min), five stair bridges from floor 5 to 6, two S2 sessions on floor 5 (4.8 and 8.9 min, together covering the whole S1 track), two lift-ride test sessions (E-04-07) and T3 (E-04-06).
+- **Dropped:** the four lift-lobby sessions (`docs/08 §2` item 3), because no lift joins floors 5 and 6 and both S1 sessions walked both lobbies with a Lift door tap at every door; the seated-height pass of S6.2 (team); T7 on the day.
+- **Not possible on the day:** S2 on floor 6 (floor locked), the top-right stair bridge (staircase locked) and the single-session T8 loop (lifts off).
+- **Moved to any later college day**, because none of them is a scan: T1, T7, the TalkBack walk-through, the T5 walk, the T8 loop (one test session from a floor 5 mark, up and back, ending on the mark), two tape-measured spans on floor 5 for the scale check (two door-frame edges already in the map), and, optionally, a 10-minute S2 walk on floor 6. The T5 logger needs another method first: a process started over adb stops when the USB cable comes out (E-05-10).
+- **Fallbacks.** The held-out queries for G2 and S6.4 come from floor 5 only, so the wrong-floor rate is measured one way, floor 5 walks against the joint floor 5 and 6 map. The drift across a lift ride is estimated from the horizontal shift ARCore reports while the car moves (E-04-07). The top-right staircase link comes from the S1 taps and the plan (D-0101). Until tape spans exist, G3 checks scale for consistency only: the corridor spacing of floors 5 and 6, which share one layout (D-0061), and the floor height from the bridges, all from ARCore. The absolute check waits for the tape.
+- **Session corrections** are made on the laptop copy only. The original file is kept beside it (`annotations.original.jsonl`, `session.original.json`) and `corrections.json` records each change and its reason: in floor 5 S1 one Stairs end tap became Stairs start (the operator stayed on floor 5); the bridge `094104Z` was started as Mapping and is a Stair bridge.
+**Reasons.** The team ends the scanning. Each missing item either has a fallback or needs no scanning, so it can run on a normal college day.
+**Consequences.** G1 stays open until T1, T7, T5 and the TalkBack walk-through have run; whether Step 6 starts formally before them is asked at its start. G2 is reported as one-way unless a floor 6 S2 is added. The day yields about 20 GB of sessions in `~/bn-data/sessions/`; they stay on the phone as a backup until they are uploaded to the server (D-0094).
+**Affects.** `HANDOFF.md`, `STEPS.md` (status board), `EXPERIMENTS.md` (E-04-06 to E-04-08, E-05-10, E-06-01).
