@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -122,7 +123,13 @@ def summarize(
     loc_ = np.array([x[0] for x in o])[keep]
     wrong = np.array([x[1] for x in o])[keep]
     inl = np.array([x[2] for x in o])[keep]
-    right_inl = inl[loc_ & ~wrong]
+    # The place check needs every query's ARCore pose.
+    labels = (
+        np.array(place_labels(results, loc, cfg, gate_deg))[keep]
+        if all(r.T_A_Cgl is not None for r in results)
+        else None
+    )
+    right_inl = inl[loc_ & ~wrong] if labels is None else inl[labels == "right"]
     tau = (
         float(np.quantile(right_inl, cfg.confident_quantile))
         if len(right_inl)
@@ -140,7 +147,21 @@ def summarize(
         return {"rate": c / d, "n": d, "count": c, "ci95": ci}
 
     allq = np.ones(len(loc_), bool)
+    places = {}
+    if labels is not None:
+        wrong_place = labels == "wrong_place"
+        misleading = wrong | wrong_place
+        places = {
+            "checked": rate(np.isin(labels, ["right", "wrong_place"]), loc_ & ~wrong),
+            "wrong_place": rate(wrong_place, loc_),
+            "misleading": rate(misleading, loc_),
+            "confidently_misleading": rate(misleading & (inl >= tau), loc_),
+            "inliers_wrong_place_p50": float(np.median(inl[wrong_place]))
+            if wrong_place.any()
+            else None,
+        }
     return {
+        **places,
         "queries": int(keep.sum()),
         "localized": rate(loc_, allq),
         "wrong_floor": rate(wrong, loc_),
@@ -339,6 +360,99 @@ def yaw_about_up(r: np.ndarray) -> np.ndarray:
     return fr.rot_y(math.atan2(r[0, 2] - r[2, 0], r[0, 0] + r[2, 2]))
 
 
+def _fix_positions(rs: list[QueryResult], loc, gate_deg):
+    """Per query of one session (in time order): path walked by ARCore, the
+    ARCore pose (world from camera, OpenCV), and the chosen fix."""
+    from beliefnav_core import frames as fr
+
+    a = [fr.cv_from_gl(np.asarray(r.T_A_Cgl).reshape(4, 4)) for r in rs]
+    steps = [0.0] + [
+        float(np.linalg.norm(a[k][:3, 3] - a[k - 1][:3, 3])) for k in range(1, len(a))
+    ]
+    fixes = [choose(r.fixes, loc.min_inliers, gate_deg) for r in rs]
+    return np.cumsum(steps), a, fixes
+
+
+def _map_pose(f: Fix) -> tuple[np.ndarray, np.ndarray]:
+    """Centre and world-from-camera rotation of a fix in the map."""
+    cw = np.asarray(f.cam_from_map)
+    r_m = cw[:3, :3].T
+    return -r_m @ cw[:3, 3], r_m
+
+
+def fit_heading(
+    pa: np.ndarray, pm: np.ndarray, tol: float, iters: int, rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """RANSAC heading (about +y) and offset taking ARCore centres ``pa`` to
+    map centres ``pm``; returns the rotation, offset and inlier mask."""
+    from beliefnav_core import frames as fr
+
+    best = (np.eye(3), np.zeros(3), np.zeros(len(pa), bool))
+    for _ in range(iters):
+        i, j = rng.choice(len(pa), 2, replace=False)
+        da, dm = pa[j] - pa[i], pm[j] - pm[i]
+        if np.hypot(da[0], da[2]) < tol:
+            continue
+        rot = fr.rot_y(math.atan2(dm[0], dm[2]) - math.atan2(da[0], da[2]))
+        off = pm[i] - rot @ pa[i]
+        ok = np.linalg.norm(pa @ rot.T + off - pm, axis=1) <= tol
+        if ok.sum() > best[2].sum():
+            best = (rot, off, ok)
+    return best
+
+
+def place_labels(
+    results: list[QueryResult],
+    loc: LocalizationConfig,
+    cfg: AliasingConfig,
+    gate_deg: float | None,
+) -> list[str]:
+    """Per query: "none" (no fix), "wrong_floor", "right" or "wrong_place"
+    (right floor, but not where ARCore and the nearby fixes put it), or
+    "unchecked" (too few right-floor fixes nearby to judge)."""
+    rng = np.random.default_rng(cfg.seed)
+    labels: dict[int, str] = {}
+    for sess in sorted({r.session for r in results}):
+        idx = sorted(
+            (i for i, r in enumerate(results) if r.session == sess),
+            key=lambda i: results[i].t_ns,
+        )
+        rs = [results[i] for i in idx]
+        path, a, fixes = _fix_positions(rs, loc, gate_deg)
+        same = [
+            k for k, f in enumerate(fixes) if f is not None and f.floor == rs[k].floor
+        ]
+        pm = {k: _map_pose(fixes[k])[0] for k in same}
+        for k, (r, f) in enumerate(zip(rs, fixes, strict=True)):
+            if f is None:
+                labels[idx[k]] = "none"
+                continue
+            if f.floor != r.floor:
+                labels[idx[k]] = "wrong_floor"
+                continue
+            near = [
+                j
+                for j in same
+                if j != k and abs(path[j] - path[k]) <= cfg.place_window_m
+            ]
+            if len(near) < cfg.place_min_support:
+                labels[idx[k]] = "unchecked"
+                continue
+            rot, off, ok = fit_heading(
+                np.array([a[j][:3, 3] for j in near]),
+                np.array([pm[j] for j in near]),
+                cfg.place_tolerance_m,
+                cfg.place_ransac_iterations,
+                rng,
+            )
+            if ok.sum() < cfg.place_min_support:
+                labels[idx[k]] = "unchecked"
+                continue
+            e = np.linalg.norm(rot @ a[k][:3, 3] + off - pm[k])
+            labels[idx[k]] = "right" if e <= cfg.place_tolerance_m else "wrong_place"
+    return [labels[i] for i in range(len(results))]
+
+
 def drift(
     results: list[QueryResult],
     loc: LocalizationConfig,
@@ -351,6 +465,8 @@ def drift(
     displacement. The maps never saw these sessions."""
     from beliefnav_core import frames as fr
 
+    labels = place_labels(results, loc, cfg, gate_deg)
+    right = {id(r) for r, lab in zip(results, labels, strict=True) if lab == "right"}
     per_len: dict[float, list[float]] = {x: [] for x in cfg.drift_lengths_m}
     for sess in sorted({r.session for r in results}):
         rs = sorted((r for r in results if r.session == sess), key=lambda r: r.t_ns)
@@ -363,7 +479,7 @@ def drift(
         good = []
         for k, r in enumerate(rs):
             f = choose(r.fixes, loc.min_inliers, gate_deg)
-            if f is None or f.floor != r.floor or f.cam_from_map is None:
+            if id(r) not in right or f.cam_from_map is None:
                 continue
             cw = np.asarray(f.cam_from_map)
             r_m = cw[:3, :3].T
@@ -411,28 +527,50 @@ def report(
     return table
 
 
+def read_results(path: Path) -> list[QueryResult]:
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        d = json.loads(line)
+        d["fixes"] = [Fix(**f) for f in d["fixes"]]
+        out.append(QueryResult(**d))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--map", action="append", required=True, help="FLOOR=RUN_DIR")
     ap.add_argument("--queries", nargs="+", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument(
+        "--report-only",
+        action="store_true",
+        help="recompute the metrics from OUT/results.jsonl",
+    )
     args = ap.parse_args(argv)
     cfg, loc = AliasingConfig(), LocalizationConfig()
     args.out.mkdir(parents=True, exist_ok=True)
-    maps = []
-    for spec in args.map:
-        floor, run = spec.split("=", 1)
-        maps.append(FloorMap.load(int(floor), Path(run).expanduser()))
-    queries = make_queries([p.expanduser() for p in args.queries], cfg, args.out)
-    results = localize(maps, queries, loc, args.out)
-    (args.out / "results.jsonl").write_text(
-        "".join(json.dumps(asdict(r)) + "\n" for r in results), encoding="utf-8"
-    )
+    if args.report_only:
+        results = read_results(args.out / "results.jsonl")
+        queries = []
+    else:
+        maps = []
+        for spec in args.map:
+            floor, run = spec.split("=", 1)
+            maps.append(FloorMap.load(int(floor), Path(run).expanduser()))
+        queries = make_queries([p.expanduser() for p in args.queries], cfg, args.out)
+        results = localize(maps, queries, loc, args.out)
+        (args.out / "results.jsonl").write_text(
+            "".join(json.dumps(asdict(r)) + "\n" for r in results), encoding="utf-8"
+        )
     doc = {
         "configs": {"aliasing": cfg.model_dump(), "localization": loc.model_dump()},
-        "maps": {m.floor: str(m.run_dir) for m in maps},
+        "maps": dict(spec.split("=", 1) for spec in args.map),
         "query_sessions": [str(p) for p in args.queries],
-        "query_floors": sorted({q.floor for q in queries if q.floor is not None}),
+        "query_floors": sorted({r.floor for r in results}),
+        "place_labels": {
+            v: dict(Counter(place_labels(results, loc, cfg, g)))
+            for v, g in (("plain", None), ("gravity", loc.gravity_gate_deg))
+        },
         "table": report(results, loc, cfg),
         "drift": drift(results, loc, cfg, loc.gravity_gate_deg),
     }

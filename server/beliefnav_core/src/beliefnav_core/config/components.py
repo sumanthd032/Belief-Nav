@@ -463,6 +463,14 @@ class AliasingConfig(Config):
     # tolerance as a fraction of the length.
     drift_lengths_m: tuple[float, ...] = (25.0, 50.0, 100.0)
     drift_length_tolerance: float = 0.1
+    # Right place on the right floor: the fix lies within place_tolerance_m of
+    # the ARCore position carried into the map by a heading and offset fitted
+    # to the right-floor fixes within place_window_m of path around it (the
+    # window keeps ARCore drift small). Needs place_min_support fixes.
+    place_window_m: float = 30.0
+    place_tolerance_m: float = 2.0
+    place_min_support: int = 5
+    place_ransac_iterations: int = 200
 
 
 class FormativeConfig(Config):

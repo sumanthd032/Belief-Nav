@@ -92,3 +92,31 @@ def test_drift_measures_arcore_against_the_map():
     assert d["100m"]["median_m"] == pytest.approx(2.0, rel=0.05)
     assert d["50m"]["median_percent"] == pytest.approx(2.0, rel=0.05)
     assert d["100m"]["n"] > 0
+
+
+def test_a_fix_in_a_look_alike_place_is_a_wrong_place():
+    from beliefnav_core import frames as fr
+    from beliefnav_map.aliasing import place_labels
+
+    loc, cfg = LocalizationConfig(), AliasingConfig()
+    results = []
+    for k in range(40):
+        truth = np.array([2.0 * k, 1.5, 0.0])
+        r_a = fr.rot_y(0.4)
+        t_gl = fr.cv_from_gl(fr.se3(r_a, r_a @ truth))
+        seen = truth + (np.array([0.0, 0.0, 20.0]) if k == 20 else 0.0)
+        fixes = [Fix(5, 300, 0.5, np.c_[np.eye(3), -seen].tolist())]
+        if k == 30:
+            fixes = [Fix(6, 300, 0.5, np.c_[np.eye(3), -truth].tolist())]
+        results.append(
+            QueryResult(
+                f"q{k}", "S2", k, 5, [5], fixes, T_A_Cgl=t_gl.reshape(-1).tolist()
+            )
+        )
+    labels = place_labels(results, loc, cfg, None)
+    assert labels[20] == "wrong_place"
+    assert labels[30] == "wrong_floor"
+    assert labels.count("right") == 38
+    s = summarize(results, loc, cfg, None)
+    assert s["wrong_place"]["count"] == 1
+    assert s["misleading"]["count"] == 2

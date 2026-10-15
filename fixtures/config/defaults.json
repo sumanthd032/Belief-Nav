@@ -257,7 +257,11 @@
         50.0,
         100.0
       ],
-      "drift_length_tolerance": 0.1
+      "drift_length_tolerance": 0.1,
+      "place_window_m": 30.0,
+      "place_tolerance_m": 2.0,
+      "place_min_support": 5,
+      "place_ransac_iterations": 200
     },
     "formative": {
       "newcomer_q2": [
@@ -328,7 +332,7 @@
     "matches": "2b26230c222db0d6293590526fe73d47dd3556894f8bcfff42274e6400ecdc30",
     "reconstruction": "4edc6a0739494ace0803928b43ddab7b24ad513bf62a16622975df1e790f6583",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
-    "aliasing": "00acbde7ac83bae44d7e442ae9ff333fcd7b74e772f74766a93be715e131a123",
+    "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
