@@ -11,7 +11,7 @@
 \IfFileExists{background.sty}{\usepackage{background}\newcommand{\hasbackground}{}}{\usepackage{eso-pic}}
 \usepackage{datetime}
 \usepackage{tikz}
-\usetikzlibrary{calc,positioning,arrows.meta,shapes.geometric,shapes.misc,fit,backgrounds}
+\usetikzlibrary{calc,positioning,arrows.meta,shapes.geometric,shapes.misc,shapes.multipart,fit,backgrounds}
 \usepackage{tabularx}
 \usepackage{xcolor}
 \usepackage{amsmath}
@@ -62,6 +62,8 @@
  \end{tikzpicture}}
 \fi
 \newcommand{\tab}{\hspace*{1em}}
+% Diagrams use single spacing; the 1.5 spacing of the text would stretch every box.
+\AtBeginEnvironment{tikzpicture}{\linespread{1}\selectfont}
 
 % Report details used on the cover, certificate and declaration.
 \newcommand{\projecttitle}{A Hybrid Vision-Based Indoor Localization and Intent-Aware Navigation Framework}

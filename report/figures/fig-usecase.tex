@@ -1,0 +1,47 @@
+% Use case diagram.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  uc/.style={draw, ellipse, align=center, minimum width=3.6cm, minimum height=0.85cm, fill=white, inner sep=1pt},
+  actor/.style={align=center, font=\footnotesize\bfseries},
+  link/.style={semithick},
+  inc/.style={-{Stealth[length=2mm]}, dashed, semithick},
+  lbl/.style={font=\scriptsize\itshape, fill=white, inner sep=1pt}
+]
+  % Stick figure
+  \newcommand{\stick}[2]{%
+    \begin{scope}[shift={#1}]
+      \draw[thick] (0,0.55) circle (0.17);
+      \draw[thick] (0,0.38) -- (0,-0.1);
+      \draw[thick] (-0.3,0.2) -- (0.3,0.2);
+      \draw[thick] (0,-0.1) -- (-0.22,-0.45);
+      \draw[thick] (0,-0.1) -- (0.22,-0.45);
+      \node[actor, below] at (0,-0.5) {#2};
+    \end{scope}}
+
+  \draw[thick, rounded corners] (-4.4,4.6) rectangle (4.4,-6.4);
+  \node[font=\small\bfseries] at (0,4.25) {BeliefNav};
+
+  \node[uc] (u1) at (0,3.4) {State a need};
+  \node[uc] (u2) at (0,2.3) {Search a named place};
+  \node[uc] (u3) at (0,1.2) {Follow guidance};
+  \node[uc] (u4) at (0,0.1) {Point the camera\\when prompted};
+  \node[uc] (u5) at (0,-1.0) {Confirm or reject\\a place on arrival};
+  \node[uc] (u6) at (0,-2.1) {Choose accessibility\\modes};
+  \node[uc] (u7) at (0,-3.2) {Record a mapping session};
+  \node[uc] (u8) at (0,-4.3) {Review and publish\\a map version};
+  \node[uc] (u9) at (0,-5.4) {Update hours\\and timetables};
+
+  \stick{(-6.4,2.0)}{Visitor or\\student};
+  \stick{(-6.4,-3.6)}{Map operator};
+  \stick{(6.4,-4.4)}{Reviewer or\\office staff};
+  \stick{(6.4,1.4)}{Experimenter};
+
+  \foreach \u in {u1,u2,u3,u4,u5,u6} \draw[link] (-6.1,2.2) -- (\u.west);
+  \draw[link] (-6.1,-3.4) -- (u7.west);
+  \draw[link] (6.1,-4.2) -- (u8.east);
+  \draw[link] (6.1,-4.2) -- (u9.east);
+  \draw[link] (6.1,1.6) -- (u3.east);
+
+  \node[uc, right=0.35cm of u1, minimum width=2.6cm, xshift=0.6cm, fill=gray!8] (ux) {Clarifying\\question};
+  \draw[inc] (u1.east) -- node[lbl, above] {extend} (ux.west);
+\end{tikzpicture}

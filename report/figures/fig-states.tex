@@ -1,0 +1,38 @@
+% Guidance state machine.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  st/.style={draw, rounded corners=8pt, thick, align=center, minimum width=2.4cm, minimum height=0.8cm, fill=#1},
+  st/.default=white,
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}
+]
+  \node[draw, circle, fill=black, minimum size=0.3cm] (init) at (0,0.2) {};
+  \node[st=gray!12] (loc) at (0,-1.4) {Locating};
+  \node[st=gray!12] (deg) at (-6.0,-1.4) {Degraded};
+  \node[st=orange!15] (amb) at (-3.6,-4.0) {Ambiguous};
+  \node[st=orange!15] (pro) at (-7.0,-6.6) {Prompting};
+  \node[st=orange!15] (rob) at (-2.6,-6.6) {Robust guide};
+  \node[st=teal!15] (com) at (3.6,-4.0) {Committed};
+  \node[st=teal!15] (rea) at (8.0,-4.0) {Re-aligning};
+  \node[st=teal!15] (ver) at (3.6,-6.9) {Verifying};
+  \node[st=teal!15] (arr) at (8.0,-6.9) {Arrived};
+  \node[draw, circle, double, double distance=1pt, fill=black, minimum size=0.28cm] (fin) at (8.0,-8.3) {};
+
+  \draw[arr] (init) -- (loc);
+  \draw[arr] (loc.west) to[bend right=12] node[lbl, above] {server unreachable} (deg.east);
+  \draw[arr] (deg.south east) to[bend right=12] node[lbl, below] {server back} (loc.south west);
+  \draw[arr] (loc) -- node[lbl, left, pos=0.55] {hypotheses on\\several floors} (amb);
+  \draw[arr] (loc) -- node[lbl, right, pos=0.45] {certified commit} (com);
+  \draw[arr] (com.north) |- node[lbl, pos=0.75, above] {tracking lost or lift ride} (loc.east);
+  \draw[arr] (amb) -- node[lbl, above] {certified commit} (com);
+  \draw[arr] (amb) -- node[lbl, above left] {prompt worth it} (pro);
+  \draw[arr] (pro.north) |- node[lbl, pos=0.75, above] {view captured} (amb.west);
+  \draw[arr] (amb.south) -- node[lbl, left] {prefix\\at least 4 m} (rob.north);
+  \draw[arr] (rob.east) -- ++(0.5,0) |- node[lbl, pos=0.25, right] {prefix walked} (amb.south east);
+  \draw[arr] (com.north east) to[bend left=18] node[lbl, above] {correction above\\1.5 m or 20 degrees} (rea.north west);
+  \draw[arr] (rea.south west) to[bend left=18] (com.south east);
+  \draw[arr] (com) -- node[lbl, left] {near the\\candidate} (ver);
+  \draw[arr] (ver.north east) to[bend right=20] node[lbl, right] {candidate failed,\\next planned} (com.south east);
+  \draw[arr] (ver) -- node[lbl, above] {confirmed} (arr);
+  \draw[arr] (arr) -- (fin);
+\end{tikzpicture}

@@ -1,0 +1,50 @@
+% Component architecture: phone modules, server packages, Map Studio, stores.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  mod/.style={draw, rounded corners=2pt, align=center, minimum height=0.75cm, text width=2.35cm, fill=white},
+  pure/.style={mod, fill=teal!10},
+  andr/.style={mod, fill=blue!8},
+  srv/.style={mod, fill=orange!10, text width=2.6cm},
+  grp/.style={draw, thick, rounded corners=4pt, inner sep=7pt},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}
+]
+  % Phone: Android modules
+  \node[andr] (app) {app\\UI, modes, speech};
+  \node[andr, right=0.25cm of app] (ar) {ar\\ARCore, ring buffer};
+  \node[andr, right=0.25cm of ar] (cap) {capture\\session recorder};
+  \node[andr, below=0.25cm of app] (net) {net\\API client, queue};
+  \node[andr, right=0.25cm of net] (needp) {need\\input, candidates};
+  \node[andr, right=0.25cm of needp] (log) {studylog\\event log};
+  % Phone: pure Kotlin engine
+  \node[pure, below=0.6cm of net] (dec) {decision\\rule table, states};
+  \node[pure, right=0.25cm of dec] (bel) {belief\\EKF, mixture, cues};
+  \node[pure, right=0.25cm of bel] (act) {active\\information gain};
+  \node[pure, below=0.25cm of dec] (rout) {routing\\A*, prefix, off-route};
+  \node[pure, right=0.25cm of rout] (map) {core-map\\bundle queries};
+  \node[pure, right=0.25cm of map] (frm) {core-frames\\SE(3), clocks};
+  \node[pure, below=0.25cm of map] (con) {core-contracts\\configs, schemas};
+  \node[pure, left=0.25cm of con] (rep) {replay\\JVM runner};
+
+  \node[grp, fit=(app)(cap)(log)(dec)(frm)(con)(rep), label={[font=\small\bfseries]above:Android phone}] (phone) {};
+
+  % Server
+  \node[srv, right=2.6cm of cap] (api) {api\\FastAPI, keys, TLS};
+  \node[srv, below=0.25cm of api] (loc) {localization\\retrieval, matching, PnP};
+  \node[srv, below=0.25cm of loc] (nd) {need\\expand, score, conformal, plan};
+  \node[srv, below=0.25cm of nd] (ver) {verify\\yes or no checks};
+  \node[srv, below=0.25cm of ver] (vlm) {vLLM\\Qwen3-VL-8B};
+  \node[srv, right=0.3cm of loc] (mp) {mapping\\beliefnav-map stages};
+  \node[srv, below=0.25cm of mp] (core) {beliefnav\_core\\frames, calibration};
+  \node[srv, below=0.25cm of core] (sim) {sim and eval\\worlds, metrics};
+  \node[draw, cylinder, shape border rotate=90, aspect=0.2, fill=gray!10, align=center, minimum height=1.1cm, text width=2.4cm, below=0.4cm of sim] (store) {Map store and data};
+  \node[grp, fit=(api)(vlm)(mp)(store), label={[font=\small\bfseries]above:GPU server}] (server) {};
+
+  % Map Studio
+  \node[mod, fill=yellow!12, above=0.9cm of mp, text width=2.6cm] (studio) {Map Studio\\browser};
+
+  \draw[arr, <->] (phone.east |- api) -- node[lbl, above] {HTTPS, campus Wi-Fi} (api.west);
+  \draw[arr] (api) -- (loc);
+  \draw[arr, <->] (studio) -- node[lbl, right] {Studio API} (mp.north);
+  \draw[arr] (vlm.east) -| (store.north);
+\end{tikzpicture}

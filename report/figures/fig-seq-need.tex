@@ -1,0 +1,38 @@
+% Sequence diagram: need, plan, verify.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  head/.style={draw, thick, fill=orange!10, rounded corners=2pt, minimum width=2.5cm, minimum height=0.7cm, align=center},
+  msg/.style={-{Stealth[length=2mm]}, semithick},
+  ret/.style={-{Stealth[length=2mm]}, semithick, dashed},
+  self/.style={font=\scriptsize, align=left, fill=white, inner sep=1pt},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}
+]
+  \def\xu{0} \def\xa{3.8} \def\xn{8.0} \def\xv{12.0}
+  \node[head] at (\xu,0) {User};
+  \node[head] at (\xa,0) {App};
+  \node[head] at (\xn,0) {Need service};
+  \node[head] at (\xv,0) {Vision-language model};
+  \foreach \x in {\xu,\xa,\xn,\xv} \draw[dashed, gray] (\x,-0.4) -- (\x,-13.0);
+
+  \draw[msg] (\xu,-1.0) -- node[lbl, above] {``I need to print my assignment''} (\xa,-1.0);
+  \draw[msg] (\xa,-1.7) -- node[lbl, above] {POST /v1/need: text, time, belief} (\xn,-1.7);
+  \draw[msg] (\xn,-2.4) -- node[lbl, above] {expand the need into affordances} (\xv,-2.4);
+  \node[self, left] at (\xn-0.1,-3.0) {retrieve the top 40 places};
+  \draw[msg] (\xn,-3.6) -- node[lbl, above] {batched yes or no scoring} (\xv,-3.6);
+  \draw[ret] (\xv,-4.2) -- node[lbl, above] {log-probabilities} (\xn,-4.2);
+  \node[self, left] at (\xn-0.1,-5.0) {calibrate; conformal set;\\availability; visiting order};
+
+  \draw[thick, gray!70, rounded corners] (-1.4,-5.6) rectangle (13.4,-7.6);
+  \node[font=\scriptsize\bfseries, fill=white, anchor=north west] at (-1.3,-5.65) {opt: set too large};
+  \draw[ret] (\xn,-6.2) -- node[lbl, above] {one clarifying question} (\xu,-6.2);
+  \draw[msg] (\xu,-7.0) -- node[lbl, above] {answer, then the refined request} (\xn,-7.0);
+
+  \draw[ret] (\xn,-8.2) -- node[lbl, above] {set, probabilities, order, expected walk} (\xa,-8.2);
+  \draw[ret] (\xa,-8.8) -- node[lbl, above] {options and the route} (\xu,-8.8);
+  \draw[msg] (\xu,-9.5) -- node[lbl, above] {arrives near candidate 1} (\xa,-9.5);
+  \draw[msg] (\xa,-10.2) -- node[lbl, above] {POST /v1/verify: frame, question} (\xn,-10.2);
+  \draw[msg] (\xn,-10.8) -- node[lbl, above] {``Is there a working printer?''} (\xv,-10.8);
+  \draw[ret] (\xv,-11.4) -- node[lbl, above] {$p_{\mathrm{yes}}$} (\xn,-11.4);
+  \draw[ret] (\xn,-12.0) -- node[lbl, above] {outcome; Bayes update in the app} (\xa,-12.0);
+  \draw[ret] (\xa,-12.7) -- node[lbl, above] {``You have arrived'' or the next candidate} (\xu,-12.7);
+\end{tikzpicture}

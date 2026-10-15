@@ -1,4 +1,312 @@
 \chapter{System Requirement Specification}
 \label{ch:srs}
 
-Placeholder.
+This chapter lists what the system must do and the qualities it must have. Requirements carry identifiers (for example FR-LOC-03) so that the design, the tests and the experiments can refer to them. ``Shall'' marks a mandatory requirement. Section~\ref{sec:stakeholders} lists the people the requirements serve.
+
+\section{Stakeholders}
+\label{sec:stakeholders}
+
+\begin{table}[H]
+ \centering
+ \caption{Stakeholders and their needs}
+ \label{tab:stakeholders}
+ \small
+ \begin{tabularx}{\textwidth}{|p{4.2cm}|X|}
+ \hline
+ \textbf{Stakeholder} & \textbf{Needs and concerns} \\
+ \hline
+ Visitors and new students, including people with reduced mobility or low vision & State a need rather than a room number; guidance that is never confidently wrong; step-free routes; large text and spoken guidance \\
+ \hline
+ Map operator (the project team, later department staff) & A scan routine that is quick and repeatable, and a short review of the result \\
+ \hline
+ Building administration and department offices & Keep opening hours, services and timetables current without touching code or re-scanning \\
+ \hline
+ Developers & Clear module contracts, test fixtures, reproducible builds, sessions that can be replayed \\
+ \hline
+ Examiners and reviewers & Measurable claims about integrity and coverage, ablations, an experiment record \\
+ \hline
+ Study participants & Informed consent, privacy (no images kept by default), safety while walking \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\section{Functional Requirements}
+
+The functional requirements are grouped by the part of the system they concern.
+
+\begin{spacing}{1.15}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{2.2cm}|p{13.4cm}|}
+\caption{Functional requirements}\label{tab:fr}\\
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+\endhead
+\hline
+\endfoot
+\multicolumn{2}{|l|}{\textbf{Capture (mapping sessions)}} \\
+\hline
+FR-CAP-01 & The app shall record ARCore camera poses, intrinsics, timestamps and tracking state for every frame, and camera images at 5 frames per second or more. \\
+\hline
+FR-CAP-02 & The app shall record the IMU at 100 Hz or more, Wi-Fi scans, and ARCore depth images when enabled, on the same time base as the frames. \\
+\hline
+FR-CAP-03 & The app shall let the operator tag the floor number, stairs start and end, lift doors, entrances and points of interest with one tap each. \\
+\hline
+FR-CAP-04 & The app shall list the phone's ARCore camera configurations and select the highest-resolution image stream that sustains tracking. \\
+\hline
+FR-CAP-05 & A session validator shall report dropped frames, tracking-loss spans, blur and the share of frames carrying a floor label. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Mapping pipeline}} \\
+\hline
+FR-MAP-01 & The pipeline shall reconstruct a metric, gravity-aligned structure-from-motion map from learned local features, using ARCore poses for pair selection and for gravity and scale alignment. \\
+\hline
+FR-MAP-02 & Pair selection shall prevent matches between floors except through staircase bridge sessions. \\
+\hline
+FR-MAP-03 & The pipeline shall report map quality (registration rate, reprojection error, floor consistency, cross-floor contamination, scale) and stop on a failed threshold. \\
+\hline
+FR-MAP-04 & The pipeline shall extract 3D scene-text anchors with normalised strings and legibility distances. \\
+\hline
+FR-MAP-05 & The pipeline shall build a place graph (floor, area or room, object or point of interest) annotated with names, captions, embeddings and suggested affordances. \\
+\hline
+FR-MAP-06 & The pipeline shall extract a navigation graph with stair and lift connectors, corridor widths and accessibility flags. \\
+\hline
+FR-MAP-07 & The pipeline shall compute view signatures and a localizability map from a held-out session. \\
+\hline
+FR-MAP-08 & A web tool shall let a reviewer accept or edit places, objects and graph edges, and attach opening hours, services and timetables. \\
+\hline
+FR-MAP-09 & The pipeline shall emit content-hashed server map stores and client bundles; versions shall be pinned end to end. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Localization}} \\
+\hline
+FR-LOC-01 & ARCore shall be the only on-device tracker. The app shall keep a ring buffer of at least 3 s of timestamped ARCore poses. \\
+\hline
+FR-LOC-02 & The server shall return up to five calibrated pose hypotheses from distinct places or floors per query, always including the best candidate of each floor in the retrieval shortlist. \\
+\hline
+FR-LOC-03 & Each solved pose shall be checked against the ARCore gravity direction and shall carry a covariance. \\
+\hline
+FR-LOC-04 & The app shall estimate the map-to-AR transform with a four-parameter filter using gravity and Mahalanobis gates. \\
+\hline
+FR-LOC-05 & The app shall keep a belief of at most six hypotheses with a floor variable, spawning, merging and pruning hypotheses as evidence arrives. \\
+\hline
+FR-LOC-06 & The belief shall fuse on-device text recognition against the map's text anchors. \\
+\hline
+FR-LOC-07 & The belief shall fuse Wi-Fi evidence whenever a scan is available. \\
+\hline
+FR-LOC-08 & The app shall detect stair climbs and lift rides without a barometer and update the floor hypotheses. \\
+\hline
+FR-LOC-09 & The app shall expose an integrity state and commit to a position only when the commitment condition holds. \\
+\hline
+FR-LOC-10 & When the server is unreachable, the app shall queue the latest relocalization request and send it on reconnection while local cues keep running. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Active disambiguation}} \\
+\hline
+FR-ACT-01 & When the belief is ambiguous, the app shall compute the camera direction with the highest information gain per unit effort and prompt the user visually and by vibration. \\
+\hline
+FR-ACT-02 & When the user aligns with the prompt, the app shall send a priority query, including the text read, from that view. \\
+\hline
+FR-ACT-03 & When no informative direction exists, the app shall fall back to common-prefix guidance. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Need understanding}} \\
+\hline
+FR-NEED-01 & The app shall accept needs by text and by speech. \\
+\hline
+FR-NEED-02 & The server shall return a conformal candidate set at the requested error level, with a satisfaction probability and an explanation for each candidate. \\
+\hline
+FR-NEED-03 & When the set is larger than a set limit, the server shall return one clarifying question with options. \\
+\hline
+FR-NEED-04 & Availability shall account for opening hours and room timetables at the time of the query. \\
+\hline
+FR-NEED-05 & The system shall support named-destination search (``Room 204'', ``ISE HOD office''), including offline search from the bundle. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Routing and guidance}} \\
+\hline
+FR-NAV-01 & Routing shall run turn-aware A* on the line graph with accessibility filters. \\
+\hline
+FR-NAV-02 & The server shall compute the visiting order with the least expected walking over the candidate set, by exact dynamic programming. \\
+\hline
+FR-NAV-03 & Off-route detection shall use cross-track and along-track criteria with hysteresis and trigger replanning. \\
+\hline
+FR-NAV-04 & Under an ambiguous belief, the app shall give common-prefix instructions when a prefix of sufficient length exists. \\
+\hline
+FR-NAV-05 & A reliability-aware routing term based on localizability shall be available and switchable. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Rendering}} \\
+\hline
+FR-AR-01 & The app shall render a world-locked route ribbon, the next turn arrow and the distance when committed. \\
+\hline
+FR-AR-02 & Map corrections shall be rate-limited, and a large correction shall be shown as an explicit re-aligning state. \\
+\hline
+FR-AR-03 & The ribbon shall reflect positional uncertainty; when not committed, user-anchored cues shall replace world-locked arrows. \\
+\hline
+FR-AR-04 & A minimap shall show the position of each hypothesis. \\
+\hline
+FR-AR-05 & Glance mode shall give spoken and vibration cues between decision points, so that the phone need not be held up all the time. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Verification}} \\
+\hline
+FR-VER-01 & Near a candidate, the app shall read text on the device and request a vision-language check from the server with a templated question. \\
+\hline
+FR-VER-02 & Verification outcomes shall update the candidate probabilities by Bayes' rule and trigger replanning on failure. \\
+\hline
+FR-VER-03 & The user shall be able to confirm or override a candidate with one tap. \\
+\hline
+\multicolumn{2}{|l|}{\textbf{Logging, replay and study}} \\
+\hline
+FR-STUDY-01 & Study mode shall log belief states, prompts, plans, user actions and timings, with participant codes and the study condition. \\
+\hline
+FR-STUDY-02 & Recorded sessions shall be replayable through the phone-side algorithms for deterministic evaluation. \\
+\hline
+FR-STUDY-03 & The server shall log requests and responses with request identifiers, without images unless consent was given. \\
+\hline
+\end{longtable}
+\end{spacing}
+
+\section{Non-functional Requirements}
+
+The non-functional requirements are design targets. Where physics or the literature makes a target uncertain, the requirement asks for the value to be reported rather than achieved.
+
+\begin{spacing}{1.15}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{2.6cm}|p{2.4cm}|p{10.4cm}|}
+\caption{Non-functional requirements}\label{tab:nfr}\\
+\hline
+\textbf{ID} & \textbf{Category} & \textbf{Requirement or target} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Category} & \textbf{Requirement or target} \\
+\hline
+\endhead
+\hline
+\endfoot
+NFR-ACC-01 & Accuracy & Single-query recall with the correct floor and an error under 0.5 m and 5 degrees on held-out queries in the building: reported, with a target of 70 percent overall \\
+\hline
+NFR-ACC-02 & Accuracy & AR registration error at checkpoints while committed: median at most 0.35 m, 90th percentile at most 0.8 m \\
+\hline
+NFR-INT-01 & Integrity & Committed on the wrong floor at most 1 percent of committed time; committed with an error above 2 m at most 2 percent \\
+\hline
+NFR-INT-02 & Availability & Committed during at least 85 percent of navigation time, excluding the first 20 s and lift rides \\
+\hline
+NFR-INT-03 & Time to floor & After a cold start or a lift ride, median time to the correct floor at most 10 s with prompts \\
+\hline
+NFR-COV-01 & Coverage & Empirical coverage of need sets within $[1-\alpha-0.02,\ 1-\alpha+0.05]$ for $\alpha \in \{0.05, 0.1, 0.2\}$, per need class \\
+\hline
+NFR-COV-02 & Efficiency & Median need-set size at most 3 at $\alpha = 0.1$ \\
+\hline
+NFR-NEED-01 & Outcome & End-to-end need satisfaction at least 90 percent; expected walking lower than the best greedy order \\
+\hline
+NFR-LAT-01 & Latency & Fix latency from phone to server and back: median at most 400 ms, 95th percentile at most 800 ms on campus Wi-Fi \\
+\hline
+NFR-LAT-02 & Latency & Need query: median at most 2.5 s, excluding clarification turns \\
+\hline
+NFR-PERF-01 & Rendering & At least 30 frames per second during guidance on the Galaxy A56 \\
+\hline
+NFR-BAT-01 & Battery & At most 20 percent drain per 30 minutes of guidance (reported) \\
+\hline
+NFR-THERM-01 & Thermal & 30 minutes of continuous guidance with a median of at least 28 frames per second and thermal status at most moderate \\
+\hline
+NFR-USE-01 & Usability & System Usability Scale score at least 75~\cite{brooke1996sus}; NASA-TLX workload~\cite{hart1988tlx} lower than the baselines \\
+\hline
+NFR-PRIV-01 & Privacy & Query images are not stored by default; released datasets have faces and screens blurred; study logging needs consent \\
+\hline
+NFR-SEC-01 & Security & No provider API keys on the device; TLS and a per-device API key; the server is reachable only from campus Wi-Fi through one firewall rule \\
+\hline
+NFR-REPRO-01 & Reproducibility & Every result traces to a map version, model hashes, calibrator versions and the prompt-template version \\
+\hline
+NFR-MAINT-01 & Maintainability & Re-scanning a changed floor and rebuilding takes at most one working day; hours and place edits need no rebuild of the visual map \\
+\hline
+NFR-CON-01 & Constraint & No building-installed hardware in the deployed system \\
+\hline
+NFR-CON-02 & Constraint & Works without a barometer \\
+\hline
+\end{longtable}
+\end{spacing}
+
+\section{Hardware Requirements}
+
+BeliefNav runs on three machines. Table~\ref{tab:hw} lists the minimum requirement for each role and the machine used in the project.
+
+\begin{table}[H]
+ \centering
+ \caption{Hardware requirements and the machines used}
+ \label{tab:hw}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|p{2.3cm}|X|X|}
+ \hline
+ \textbf{Role} & \textbf{Minimum requirement} & \textbf{Machine used} \\
+ \hline
+ User and capture phone & Android phone supported by ARCore with the Depth API; a rear camera image stream of 1920x1080 at 30 frames per second & Samsung Galaxy A56 5G (SM-A566E), Exynos 1580, 8 GB RAM, 256 GB storage, Android 16, ARCore 1.56, no barometer \\
+ \hline
+ GPU server & NVIDIA GPU with at least 24 GB memory, at least 8 CPU cores, at least 32 GB RAM, at least 300 GB free on an SSD, Linux & College workstation: NVIDIA RTX PRO 4500 Blackwell 32 GB, Intel Xeon (12 cores, 24 threads), 64 GB RAM, Ubuntu 24.04 in WSL2 with a 300 GB virtual disk \\
+ \hline
+ Development laptop & Android Studio with a USB connection to the phone; 12 GB RAM is workable and 32 GB is preferred & AMD Ryzen 7 7735HS (16 threads), 12 GB RAM, Fedora Linux 44 \\
+ \hline
+ Network & Phone to server round trip of at most 80 ms on campus Wi-Fi & Campus Wi-Fi (BMS\_Students) to the server's campus address on port 8443 \\
+ \hline
+ Mapping and evaluation kit & Masking tape for start marks, tape measure, power bank & As listed \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+The GPU memory budget determines which models can stay resident together. The vision-language model is capped at 45 percent of the 32 GB GPU through vLLM's memory setting, which leaves room for the retrieval, feature and matching models used by localization and mapping.
+
+\section{Software Requirements}
+
+Table~\ref{tab:sw} lists the software stack. Every version is pinned in the repository, and every model is recorded with its checkpoint revision and SHA-256 hash.
+
+\begin{spacing}{1.15}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{3.2cm}|p{5.6cm}|p{6.6cm}|}
+\caption{Software stack}\label{tab:sw}\\
+\hline
+\textbf{Layer} & \textbf{Component and version} & \textbf{Purpose} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Layer} & \textbf{Component and version} & \textbf{Purpose} \\
+\hline
+\endhead
+\hline
+\endfoot
+Android app & Kotlin 2.4.20, Jetpack Compose (BOM 2026.09.00), Material 3 & User interface, settings, accessibility modes \\
+\hline
+Android app & ARCore SDK 1.56.0 & Motion tracking, camera images, depth, recording \\
+\hline
+Android app & ML Kit text recognition 16.0.1 (Latin) & On-device reading of room plates and signs \\
+\hline
+Android app & AndroidX Navigation 2.10.2, DataStore 1.2.1, kotlinx-serialization 1.11.0 & Screen navigation, stored settings, data contracts \\
+\hline
+Phone engine & Pure Kotlin/JVM modules, JUnit 6.1.3, ktlint 1.8.0 & Belief filter, routing, active prompts, decisions, replay \\
+\hline
+Build & Gradle 9.8.0, Android Gradle Plugin 9.4.1, JDK 25 (bytecode level 17); compileSdk 37, minSdk 30 & Builds of the app and the engine modules \\
+\hline
+Server language & Python 3.12.14 with uv 0.12.21 & Server workspace \\
+\hline
+Server API & FastAPI 0.143.0, Uvicorn 0.54.0, Pydantic 2.14.0 & HTTPS API, schemas, request validation \\
+\hline
+Numerics & NumPy 2.5.4, SciPy 1.18.1, matplotlib 3.11.2 & Calibration, conformal sets, evaluation and plots \\
+\hline
+Deep learning & PyTorch 2.14.1 (CUDA 13.0 wheels) & GPU inference for vision models \\
+\hline
+Vision & hloc 1.5, LightGlue with ALIKED, MegaLoc, PoseLib 2.0.5, pycolmap 4.2.1, OpenCV 5.0 & Retrieval, matching, pose solving, reconstruction \\
+\hline
+Server text reading & docTR 1.1 & Reading door plates in mapping keyframes \\
+\hline
+Language and vision model & vLLM 0.31.0 serving Qwen3-VL-8B-Instruct FP8~\cite{kwon2023vllm} & Need expansion and scoring, arrival checks \\
+\hline
+Testing & pytest 9.1.1, hypothesis 6.168.5, ruff 0.17.0 & Unit, property and contract tests, linting \\
+\hline
+Operations & systemd user services, OpenSSL 3.0.13, GitHub Actions & Services, TLS certificate, continuous integration \\
+\hline
+\end{longtable}
+\end{spacing}
+
+No paid service or external model API is used. All models run on the project's own server, so the phone never holds a provider key.

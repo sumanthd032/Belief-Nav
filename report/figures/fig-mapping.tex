@@ -1,0 +1,27 @@
+% Mapping pipeline stages.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  stg/.style={draw, rounded corners=2pt, align=center, fill=blue!6, minimum height=0.95cm, text width=2.6cm},
+  prod/.style={draw, rounded corners=2pt, align=center, fill=teal!10, minimum height=0.95cm, text width=2.6cm},
+  arr/.style={-{Stealth[length=2mm]}, semithick}
+]
+  \node[stg] (val) {validate\\session checks};
+  \node[stg, right=0.45cm of val] (kf) {keyframes\\motion, sharpness};
+  \node[stg, right=0.45cm of kf] (ft) {features\\ALIKED, MegaLoc};
+  \node[stg, right=0.45cm of ft] (pr) {pairs\\sequence, pose, retrieval; floor gate};
+  \node[stg, below=0.7cm of pr] (mt) {matches\\LightGlue};
+  \node[stg, left=0.45cm of mt] (rc) {reconstruct\\COLMAP with priors};
+  \node[stg, left=0.45cm of rc] (al) {align\\gravity, scale};
+  \node[stg, left=0.45cm of al] (qa) {QA report\\fails loudly};
+  \node[stg, below=0.7cm of qa] (tx) {text anchors\\docTR, 3D lift};
+  \node[stg, right=0.45cm of tx] (sg) {place graph\\rooms, objects};
+  \node[stg, right=0.45cm of sg] (ng) {navigation graph\\stairs, lifts};
+  \node[stg, right=0.45cm of ng] (lz) {localizability\\view signatures};
+  \node[prod, below=0.7cm of lz] (bd) {client bundle\\.bnav};
+  \node[prod, left=0.45cm of bd] (ms) {server map store\\versioned};
+
+  \draw[arr] (val) -- (kf); \draw[arr] (kf) -- (ft); \draw[arr] (ft) -- (pr);
+  \draw[arr] (pr) -- (mt); \draw[arr] (mt) -- (rc); \draw[arr] (rc) -- (al); \draw[arr] (al) -- (qa);
+  \draw[arr] (qa) -- (tx); \draw[arr] (tx) -- (sg); \draw[arr] (sg) -- (ng); \draw[arr] (ng) -- (lz);
+  \draw[arr] (lz) -- (bd); \draw[arr] (lz.south west) -- (ms.north east);
+\end{tikzpicture}

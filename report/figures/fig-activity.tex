@@ -1,0 +1,50 @@
+% Activity diagram of one navigation session.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  act/.style={draw, rounded corners=6pt, align=center, fill=blue!5, minimum height=0.75cm, text width=4.0cm},
+  dec/.style={draw, diamond, aspect=2.4, align=center, fill=yellow!10, inner sep=0.5pt, text width=2.4cm},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+  \node[draw, circle, fill=black, minimum size=0.35cm] (start) at (0,0) {};
+  \node[act] (open) at (0,-1.0) {Open the app; ARCore starts tracking};
+  \node[act] (need) at (0,-2.2) {State a need or search a place};
+  \node[dec] (big) at (0,-3.6) {Set larger than six?};
+  \node[act, text width=3.2cm] (ask) at (4.6,-3.6) {Answer one clarifying question};
+  \node[act] (plan) at (0,-5.0) {Show candidates and the visiting order};
+  \node[act] (query) at (0,-6.3) {Send a localization query with the pose of the same frame};
+  \node[dec] (commit) at (0,-7.8) {Belief committed?};
+  \node[dec] (prefix) at (4.6,-7.8) {Common prefix of at least 4 m?};
+  \node[act, text width=3.0cm] (robust) at (9.0,-7.0) {Give the shared instruction};
+  \node[act, text width=3.0cm] (prompt) at (9.0,-8.6) {Ask for the most informative camera view};
+  \node[act] (guide) at (0,-9.4) {World-locked AR route to the current candidate};
+  \node[dec] (near) at (0,-10.9) {Within about 6 m of the candidate?};
+  \node[act] (verify) at (0,-12.4) {Check the place with the camera};
+  \node[dec] (ok) at (0,-13.8) {Place works?};
+  \node[act, text width=3.2cm] (replan) at (4.6,-13.8) {Drop it and solve the order again};
+  \node[act] (arrive) at (0,-15.2) {Arrived: confirm with one tap};
+  \node[draw, circle, double, double distance=1pt, fill=black, minimum size=0.3cm] (end) at (0,-16.3) {};
+
+  \draw[arr] (start) -- (open);
+  \draw[arr] (open) -- (need);
+  \draw[arr] (need) -- (big);
+  \draw[arr] (big) -- node[lbl, above] {yes} (ask);
+  \draw[arr] (ask) |- (need);
+  \draw[arr] (big) -- node[lbl, right] {no} (plan);
+  \draw[arr] (plan) -- (query);
+  \draw[arr] (query) -- (commit);
+  \draw[arr] (commit) -- node[lbl, above] {no} (prefix);
+  \draw[arr] (prefix.north) |- node[lbl, pos=0.25, left] {yes} (robust.west);
+  \draw[arr] (prefix.south) |- node[lbl, pos=0.25, left] {no} (prompt.west);
+  \draw[arr] (robust.east) -- ++(0.5,0) |- (query.east);
+  \draw[arr] (prompt.east) -- ++(0.5,0) |- (query.east);
+  \draw[arr] (commit) -- node[lbl, right] {yes} (guide);
+  \draw[arr] (guide) -- (near);
+  \draw[arr] (near.west) -- node[lbl, above] {no} ++(-0.8,0) |- (query.west);
+  \draw[arr] (near) -- node[lbl, right] {yes} (verify);
+  \draw[arr] (verify) -- (ok);
+  \draw[arr] (ok) -- node[lbl, above] {no} (replan);
+  \draw[arr] (replan.north) |- (guide.east);
+  \draw[arr] (ok) -- node[lbl, right] {yes} (arrive);
+  \draw[arr] (arrive) -- (end);
+\end{tikzpicture}

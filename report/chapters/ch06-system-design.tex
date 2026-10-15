@@ -1,4 +1,287 @@
 \chapter{System Design}
 \label{ch:design}
 
-Placeholder.
+This chapter describes how BeliefNav is put together: its architecture, its modules, the contracts between them, and the detailed design of the phone-side engine, shown with class, activity, use case, sequence and state diagrams.
+
+\section{System Design}
+
+\subsection{System Architecture}
+
+BeliefNav has an offline side, which runs once per building and on updates, and an online side, which runs every time someone navigates (Figure~\ref{fig:overview}). Both share one set of contracts: the map store on the server, the client bundle on the phone, and versioned JSON schemas for every message and log. Figure~\ref{fig:architecture} shows the components and where they run.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-architecture}}
+ \caption{Component architecture. Teal modules on the phone are pure Kotlin/JVM code shared by the app, the unit tests and the replay runner.}
+ \label{fig:architecture}
+\end{figure}
+
+The architecture follows nine principles.
+
+\begin{enumerate}
+ \item \textbf{One tracker on the phone.} ARCore is the only visual-inertial tracker. Everything else corrects ARCore; nothing competes with it for the camera, the CPU or the IMU.
+ \item \textbf{Heavy vision and language on the server.} Retrieval, feature matching, pose solving, model inference and mapping run on the GPU server. The phone does what must be real-time and local.
+ \item \textbf{Probabilities, not point estimates.} Location is a belief with a floor variable, and a need is a calibrated candidate set. The decision layer acts on both.
+ \item \textbf{Every probability is calibrated}, and its calibration is tested.
+ \item \textbf{Graceful degradation.} Every cue is optional at run time. The app states what condition it is in (``not sure which floor'', ``adjusting'', ``offline'') instead of drawing wrong arrows.
+ \item \textbf{One implementation per algorithm.} Phone-side algorithms are pure Kotlin/JVM modules with no Android dependency. The same code runs in the app, in unit tests and in the replay runner, and frame mathematics exists once per language, tested on the same golden fixtures in Kotlin and Python.
+ \item \textbf{Contracts first.} Schemas for the API, the bundle and the event logs are written and versioned before the code that uses them, and both sides test against the same example payloads.
+ \item \textbf{Reproducible by construction.} Every map, model, calibrator and prompt template is versioned and hashed, every session can be replayed, and every experiment records its full configuration.
+ \item \textbf{No building hardware.} No beacons or markers are installed for the deployed system.
+\end{enumerate}
+
+\paragraph{Deployment.} Figure~\ref{fig:deployment} shows how the system is deployed on campus. The GPU server is a college workstation running Ubuntu 24.04 in WSL2. The API runs as a systemd user service with TLS on port 8443, and the vision-language model runs in a separate vLLM process that listens only on the local machine. One Hyper-V firewall rule opens port 8443 to the campus Wi-Fi address range and nothing else. The phone pins the server's certificate and sends a per-device API key with every request.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{0.95\textwidth}{!}{\input{figures/fig-deployment}}
+ \caption{Deployment of BeliefNav on the BMSCE campus}
+ \label{fig:deployment}
+\end{figure}
+
+\paragraph{Frames and time.} Every position in BeliefNav is expressed in a named frame, and the conventions are fixed (Table~\ref{tab:frames}). The map frame $M$ and the ARCore world frame $A$ both have $+y$ pointing up, so the transform between them has only four free parameters. Camera poses come in two conventions, OpenGL for ARCore and OpenCV for pose solving, related by the flip $F = \mathrm{diag}(1, -1, -1)$. A transform $T_{X \leftarrow Y}$ maps points from frame $Y$ into frame $X$.
+
+\begin{table}[H]
+ \centering
+ \caption{Coordinate frames}
+ \label{tab:frames}
+ \small
+ \begin{tabularx}{\textwidth}{|p{3.6cm}|X|}
+ \hline
+ \textbf{Frame} & \textbf{Convention} \\
+ \hline
+ Map $M$ & Metres, right-handed, $+y$ up, gravity along $-y$, fixed for the building \\
+ \hline
+ ARCore world $A$ & $+y$ up, gravity-aligned; origin and heading arbitrary for each app session \\
+ \hline
+ ARCore camera $C_{gl}$ & OpenGL: $x$ right, $y$ up, the camera looks along $-z$ \\
+ \hline
+ OpenCV camera $C_{cv}$ & $x$ right, $y$ down, the camera looks along $+z$ \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+A localization query always pairs an image with the ARCore pose \emph{of the same frame timestamp}, read from a ring buffer, never with the current pose. On the Galaxy A56, ARCore frame timestamps use the boot clock, the same clock as the motion sensors, so sensor events need no conversion; the app still records clock pairs so that a phone with a different clock base can be converted.
+
+\paragraph{Online interface.} Table~\ref{tab:api} lists the online API between the phone and the server. Every request carries the map version; a request with an outdated version receives HTTP 409 with the current version, and the phone downloads the new bundle.
+
+\begin{table}[H]
+ \centering
+ \caption{Online API between the phone and the server}
+ \label{tab:api}
+ \small
+ \renewcommand{\arraystretch}{1.2}
+ \begin{tabularx}{\textwidth}{|p{3.4cm}|X|X|}
+ \hline
+ \textbf{Endpoint} & \textbf{Request} & \textbf{Response} \\
+ \hline
+ GET /healthz & none & Status, map versions, model and prompt-template hashes \\
+ \hline
+ GET /v1/bundle/\{building\} & Current version (optional) & The client bundle, or ``not modified'' \\
+ \hline
+ POST /v1/localize & JPEG, intrinsics, ARCore pose at the image time, gravity, text read, optional Wi-Fi, priority & Up to five hypotheses with pose, covariance, floor, place and $p_{\mathrm{correct}}$; timings \\
+ \hline
+ POST /v1/need & Need text, local time, belief summary, constraints, error level $\alpha$ & Status (OK, clarify, empty), candidates with probabilities and explanations, visiting order, expected walk \\
+ \hline
+ POST /v1/verify & JPEG, candidate, question template, text read & Probability of ``yes'', answer, evidence \\
+ \hline
+ POST /v1/studylog & Zipped event log of a consented session & Acknowledgement \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\subsection{Module Design}
+
+\paragraph{Phone modules.} The Android project is split into modules with one responsibility each (Table~\ref{tab:phone-modules}). Seven of them are pure Kotlin/JVM modules with no Android imports; they hold every algorithm that runs on the phone.
+
+\begin{table}[H]
+ \centering
+ \caption{Modules of the Android project}
+ \label{tab:phone-modules}
+ \small
+ \renewcommand{\arraystretch}{1.2}
+ \begin{tabularx}{\textwidth}{|p{2.6cm}|p{2.1cm}|X|}
+ \hline
+ \textbf{Module} & \textbf{Kind} & \textbf{Responsibility} \\
+ \hline
+ app & Android & Jetpack Compose screens, navigation, settings, onboarding, accessibility modes, speech and vibration \\
+ \hline
+ ar & Android & ARCore session and camera configuration, the frame ring buffer, high-resolution texture readback, rendering \\
+ \hline
+ capture & Android & Mapping-session recorder: ARCore recording with a custom pose track or JPEG frames, IMU, Wi-Fi, depth and operator taps \\
+ \hline
+ core-contracts & Pure JVM & Configuration objects with a hash shared with Python; serialisation models of the API, event log and bundle \\
+ \hline
+ core-frames & Pure JVM & SE(3) and four-parameter pose mathematics, axis conventions, sensor-to-ARCore clock conversion \\
+ \hline
+ core-map & Pure JVM & Loads a hash-checked client bundle and answers building questions: floor heights, nearest place, legible text anchors, look-alike views, Wi-Fi fingerprints \\
+ \hline
+ belief & Pure JVM & Four-parameter EKF, gates, Gaussian mixture belief, text, Wi-Fi and motion evidence, integrity state, render smoothing \\
+ \hline
+ active & Pure JVM & Information-gain selection of camera prompts and of informative route prefixes \\
+ \hline
+ routing & Pure JVM & Line-graph A*, accessibility and turn costs, common-prefix extraction, off-route detection, place search \\
+ \hline
+ decision & Pure JVM & The decision layer and the guidance state machine; an engine session that wires the modules together \\
+ \hline
+ replay & JVM command line & Feeds a recorded or simulated event log through the engine exactly as the app does and writes the belief and decision trace \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+The app runs work on separate threads. The rendering thread runs ARCore updates and rendering at 30 Hz and pushes poses into the ring buffer. A frame worker encodes JPEG images and runs text recognition about once a second. The network scope sends requests with at most one localization query in flight per priority. The belief loop predicts at 10 Hz and updates on events. Heavy work never runs on the rendering thread.
+
+\paragraph{Server packages.} The server is a Python 3.12 workspace managed with uv (Table~\ref{tab:server-packages}). One FastAPI process serves the online API, and vLLM runs as a separate process.
+
+\begin{table}[H]
+ \centering
+ \caption{Packages of the server workspace}
+ \label{tab:server-packages}
+ \small
+ \renewcommand{\arraystretch}{1.2}
+ \begin{tabularx}{\textwidth}{|p{3.0cm}|X|}
+ \hline
+ \textbf{Package} & \textbf{Responsibility} \\
+ \hline
+ beliefnav\_core & Frame mathematics (same golden fixtures as Kotlin), Pydantic schemas, configuration objects, the calibration toolkit: logistic, isotonic and temperature calibration, expected calibration error, reliability diagrams, Learn-then-Test, PAC conformal quantiles \\
+ \hline
+ beliefnav\_api & FastAPI application, per-device API keys stored as hashes, map-version checks, request size limits, the service entry point \\
+ \hline
+ localization & Retrieval that keeps the best place of every floor, LightGlue matching, gravity-checked PnP, covariance, the fix-correctness calibrator \\
+ \hline
+ beliefnav\_need & Need expansion, retrieval, log-probability scoring, calibration, Mondrian conformal sets with the PAC quantile, clarifying questions, availability, the visiting-order dynamic program, verification and certification \\
+ \hline
+ beliefnav\_map (mapping) & The \texttt{beliefnav-map} command line: one resumable stage per mapping step \\
+ \hline
+ beliefnav\_sim & Synthetic buildings with look-alike floors, scenario and event-log generators, synthetic need worlds \\
+ \hline
+ beliefnav\_eval & Benchmarks, metrics, ablations, plots, statistical tests and report generation \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\paragraph{Mapping pipeline.} The mapping pipeline turns capture sessions into a map version through the stages of Figure~\ref{fig:mapping}. Each stage writes its output into a run folder and can resume after an interruption. The pair stage enforces the most important rule of the map: a retrieval pair between two images is kept only if both carry the same floor label, or if one comes from a staircase bridge session. This prevents identical corridors on different floors from being fused into one. The QA stage stops the build when a threshold fails.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-mapping}}
+ \caption{Stages of the mapping pipeline}
+ \label{fig:mapping}
+\end{figure}
+
+The pipeline produces two products. The \emph{server map store} holds the 3D model, local and global features, the keyframe table, text anchors, the place graph and its embeddings, the navigation graph, localizability, Wi-Fi fingerprints and calibrators, with a manifest of hashes. The \emph{client bundle} (\texttt{.bnav}, at most 25 MB) holds what the phone needs: the navigation graph, floor rasters, text anchors, view signatures, public place names and client-side calibration. Both are content-hashed, so a map version is a fingerprint of its contents.
+
+\paragraph{Map Studio.} Map Studio is the web tool in which a person reviews a draft map and publishes it. A reviewer accepts or edits rooms, points of interest and objects proposed by the pipeline, corrects navigation graph edges (a locked door, a one-way gate), and attaches names, opening hours, services and class timetables. Publishing builds a new client bundle and a new version; a published version is never edited in place. Opening hours and timetables can change without rebuilding the visual map.
+
+\section{Detailed Design}
+
+\subsection{Class Diagram}
+
+Figure~\ref{fig:class} shows the main classes of the phone-side engine, taken from the Kotlin source. \texttt{EngineSession} owns a \texttt{BeliefEngine} and a \texttt{DecisionLayer} and turns each input event into the trace events it produces; the app and the replay runner both drive the engine through this one class.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-class}}
+ \caption{Class diagram of the phone-side engine}
+ \label{fig:class}
+\end{figure}
+
+\begin{itemize}
+ \item \textbf{BeliefEngine} holds the mixture of up to six \texttt{Component} objects. Each component carries a four-parameter Gaussian (\texttt{Gauss4}) over the map-to-AR alignment, a log weight, its source (server fix, look-alike twin, lift re-initialisation) and the camera view it implies. Server hypotheses arrive as events and become \texttt{FixMeasurement} objects; the \texttt{Ekf4} object performs prediction, gating and the Kalman update.
+ \item \textbf{BuildingMap} is built by \texttt{BundleLoader} from a hash-checked bundle. It answers the questions every cue needs: which floor a camera height belongs to, which text anchors are legible from a view, which views elsewhere look alike, and which Wi-Fi fingerprint belongs to a place.
+ \item \textbf{DecisionLayer} reads the belief about twice a second and chooses an action. It owns a \texttt{Router} for turn-aware routes, a \texttt{CommonPrefix} for instructions shared by all hypotheses, an \texttt{ActiveSelector} for information-gain prompts and a \texttt{RenderSmoother} that rate-limits AR corrections.
+\end{itemize}
+
+Every threshold used by these classes lives in a configuration object (\texttt{BeliefConfig}, \texttt{RoutingConfig}, \texttt{ActiveConfig}, \texttt{DecisionConfig}, \texttt{RenderConfig}). The configuration objects are defined once in Python and mirrored in Kotlin, and each has a SHA-256 hash of a canonical text form that both languages produce byte for byte, so a run can prove which configuration it used.
+
+\subsection{Activity Diagram}
+
+Figure~\ref{fig:activity} shows the activity of one navigation session from opening the app to arrival. The loop on the right is where the system resolves floor uncertainty: while the belief is not committed, the app either gives the shared instruction or asks for a camera view, then sends another query. The loop at the bottom is the closed loop of need satisfaction: a candidate that fails its check is dropped and the visiting order is solved again from the current position.
+
+\begin{figure}[H]
+ \centering
+ \adjustbox{max width=\textwidth, max height=0.8\textheight}{\input{figures/fig-activity}}
+ \caption{Activity diagram of a navigation session}
+ \label{fig:activity}
+\end{figure}
+
+\subsection{Use Case Diagram}
+
+Figure~\ref{fig:usecase} shows the actors and their use cases. The visitor or student is the main user. The map operator records the building, the reviewer and office staff maintain the map and its knowledge layer, and the experimenter runs study sessions.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{0.92\textwidth}{!}{\input{figures/fig-usecase}}
+ \caption{Use case diagram}
+ \label{fig:usecase}
+\end{figure}
+
+\subsection{Scenarios}
+
+The following scenarios describe the main use cases step by step.
+
+\paragraph{Scenario 1: cold start in a look-alike corridor.} The user opens the app on floor 5. ARCore starts tracking. The first query returns hypotheses on floors 5 and 4 with similar probabilities, so the belief holds two components and the status chip reads ``Floor 5 or 4?''. The routes to the target agree on the first stretch, so the app says ``Walk straight about 15 m'', which is correct on either floor. The active selector finds that turning left brings a room plate into view that reads differently on the two floors, and the app shows ``Point the camera at the room number on your left''. Text recognition reads ``502'', the floor-5 component reaches the certified threshold, and the app commits and draws the world-locked route. Figure~\ref{fig:seqloc} shows the messages exchanged.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-seq-localize}}
+ \caption{Sequence diagram of a cold start until commitment}
+ \label{fig:seqloc}
+\end{figure}
+
+\paragraph{Scenario 2: a need with a clarifying question.} The user types ``I need to print my assignment''. The candidate set is larger than the set limit, so the app asks ``Which floor would suit you?'' with one button per floor. After the answer, the set shrinks to three laboratories, each marked ``Likely'', with the plan ``try 1, then the others in order if needed'' and the expected walking distance. Figure~\ref{fig:seqneed} shows the messages, including the arrival check.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-seq-need}}
+ \caption{Sequence diagram of a need, its plan and the arrival check}
+ \label{fig:seqneed}
+\end{figure}
+
+\paragraph{Scenario 3: a candidate is unavailable.} Near the first candidate, text recognition reads ``CLOSED'' and the vision-language check gives a low probability of ``yes''. Bayes' rule with the verifier's measured sensitivity and specificity pushes the candidate's probability below 0.2, so it is marked failed, the dynamic program is solved again over the remaining candidates, and guidance moves to the next one with a short explanation.
+
+\paragraph{Scenario 4: a floor change by lift.} The route uses a lift. The motion detector sees the ride from the tracking pause and the vertical acceleration pattern. On exit, the belief is rebuilt with one component on every floor that the lift serves, which in the PJ block means the odd floors or the even floors. The app may ask ``Which floor did you get off at?'' with one tap; the answer is treated as evidence with a measured reliability, not as truth. Text in the lift lobby and the next server fix then settle the floor.
+
+\paragraph{Scenario 5: a named destination.} The user types ``CR 502''. Place search matches the name in the bundle, which works without the server, and routing starts directly.
+
+\paragraph{Scenario 6: scanning and publishing a map.} The operator walks each floor in capture mode, both ways along every corridor, with a slow turn at each junction, tapping the floor number, stairs, lift doors and points of interest. The validator checks each session for dropped frames, tracking losses and floor-label coverage. The pipeline builds a draft map version and a QA report; a reviewer completes it in Map Studio and publishes it.
+
+\paragraph{Guidance states.} The decision layer drives the state machine of Figure~\ref{fig:states}. Each state has a fixed presentation (Table~\ref{tab:states}): a status chip, an instruction, the AR content allowed in that state, a sound, a vibration pattern and a screen-reader announcement. Amber means ``not sure yet'', never ``error''.
+
+\begin{figure}[H]
+ \centering
+ \resizebox{\textwidth}{!}{\input{figures/fig-states}}
+ \caption{Guidance state machine}
+ \label{fig:states}
+\end{figure}
+
+\begin{table}[H]
+ \centering
+ \caption{Presentation of each guidance state}
+ \label{tab:states}
+ \small
+ \renewcommand{\arraystretch}{1.2}
+ \begin{tabularx}{\textwidth}{|p{2.2cm}|p{3.0cm}|X|p{3.2cm}|}
+ \hline
+ \textbf{State} & \textbf{Status chip} & \textbf{Main instruction} & \textbf{AR content} \\
+ \hline
+ Locating & Grey, ``Finding where you are'' & ``Hold the phone up and look along the corridor'' & None \\
+ \hline
+ Ambiguous & Amber, ``Floor 5 or 4?'' & The shared prefix or the prompt & None \\
+ \hline
+ Prompting & Amber & ``Point the camera at the room number on your left'' & Edge arrow and alignment ring \\
+ \hline
+ Robust guide & Amber & ``Walk straight about 15 m'' & Chevrons anchored to the user \\
+ \hline
+ Committed & Teal, ``Floor 5'' & Next turn and distance & Route ribbon, turn arrow \\
+ \hline
+ Re-aligning & Teal outline, ``Adjusting'' & The last instruction & Ribbon fades and returns \\
+ \hline
+ Verifying & Teal & ``Checking LAB 1'' & Target highlight \\
+ \hline
+ Arrived & Teal & ``You have arrived'' with Works and Does not work buttons & None \\
+ \hline
+ Degraded & Grey, ``Offline'' & The last instruction, marked limited & Ribbon only if committed before \\
+ \hline
+ \end{tabularx}
+\end{table}

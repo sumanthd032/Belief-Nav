@@ -1,0 +1,51 @@
+% Class diagram of the phone-side engine (pure Kotlin/JVM modules).
+\begin{tikzpicture}[
+  font=\scriptsize,
+  cls/.style={draw, rectangle split, rectangle split parts=3, rectangle split part fill={blue!10,white,white}, text width=4.1cm, align=left, inner sep=3pt, rounded corners=1pt},
+  obj/.style={cls, rectangle split part fill={teal!12,white,white}},
+  assoc/.style={-{Stealth[length=2mm]}, semithick},
+  comp/.style={{Diamond[length=2.6mm, fill=black]}-, semithick},
+  use/.style={-{Stealth[length=2mm]}, semithick, dashed},
+  mult/.style={font=\scriptsize, fill=white, inner sep=0.5pt}
+]
+  \node[cls] (es) at (0,0) {\centering\textbf{EngineSession}\nodepart{two}- map: BuildingMap\\- configs: EngineConfigs\\- stepFree: Boolean\nodepart{three}+ feed(e: Event): List$<$Event$>$\\+ replay(events): List$<$Event$>$};
+
+  \node[cls] (dl) at (0,-3.5) {\centering\textbf{DecisionLayer}\nodepart{two}- cfg: DecisionConfig\\+ router: Router\\+ destination: String?\nodepart{three}+ onEvent(e: Event)\\+ maybeTick(tNs): DecisionEvent?\\+ decide(tNs): DecisionEvent\\+ robustPrefix(...): List$<$Step$>$};
+
+  \node[cls] (be) at (6.2,-3.5) {\centering\textbf{BeliefEngine}\nodepart{two}+ map: BuildingMap\\+ cfg: BeliefConfig\\+ components: List$<$Component$>$\\+ anchor: Anchor?\nodepart{three}+ onEvent(e: Event)\\+ cameraView(...): CameraView\\+ weights(): DoubleArray};
+
+  \node[cls] (co) at (12.2,-3.5) {\centering\textbf{Component}\nodepart{two}+ id: Int\\+ g: Gauss4\\+ logW: Double\\+ source: HypothesisSource\\+ view: CameraView?\nodepart{three}};
+
+  \node[cls] (ga) at (12.2,-7.4) {\centering\textbf{Gauss4}\nodepart{two}+ mean: DoubleArray\\+ cov: Mat\nodepart{three}+ pose: Pose4};
+
+  \node[obj] (ek) at (6.2,-7.4) {\centering\textbf{$\langle\langle$object$\rangle\rangle$ Ekf4}\nodepart{two}\nodepart{three}+ predict(...)\\+ inflateForReset(...)\\+ jacobian(...)\\+ innovation(...)\\+ evaluate(...): Update};
+
+  \node[cls] (fm) at (6.2,-11.0) {\centering\textbf{FixMeasurement}\nodepart{two}+ z, r, pA, yawA\\+ tilt, floor, placeNode\\+ pCorrect: Double\nodepart{three}+ from(h, arFromCamGl, anchor, cfg)};
+
+  \node[cls] (bm) at (12.2,-11.0) {\centering\textbf{BuildingMap}\nodepart{two}+ nav: NavGraph\\+ anchors: TextAnchorSet\\+ signatures: ViewSignatureSet?\\+ wifi: WifiFingerprintSet?\\+ floors: List$<$Int$>$\nodepart{three}+ floorOfCamera(y): Int\\+ nearestPlace(...)\\+ visibleAnchors(...)\\+ lookAlikes(...)\\+ fingerprint(placeNode)};
+
+  \node[cls] (rt) at (-0.5,-7.4) {\centering\textbf{Router}\nodepart{two}+ nav: NavGraph\\- cfg: RoutingConfig\nodepart{three}+ route(start, goal, constraints,\\\hspace*{1.2em}startHeading): Route?\\+ turnCost(angleRad): Double\\+ transitionCost(prev, next, startHeading)};
+
+  \node[cls] (cp) at (-0.5,-11.0) {\centering\textbf{CommonPrefix}\nodepart{two}- cfg: RoutingConfig\nodepart{three}+ steps(...): List$<$Step$>$\\+ longest(routes): List$<$Step$>$\\+ usable(steps): Boolean};
+
+  \node[cls] (as) at (2.9,-14.2) {\centering\textbf{ActiveSelector}\nodepart{two}- map: BuildingMap\\- cfg: ActiveConfig\nodepart{three}+ infoGain(hyps, offsetRad, defaultLoc)\\+ cost(offsetRad, effort): Double\\+ best(hyps, effort, defaultLoc): Prompt?\\+ choosePrefix(...)};
+
+  \node[cls] (rs) at (-3.6,-14.2) {\centering\textbf{RenderSmoother}\nodepart{two}+ current: Pose4?\nodepart{three}+ update(...): Output};
+
+  \node[obj] (bl) at (12.2,-14.2) {\centering\textbf{$\langle\langle$object$\rangle\rangle$ BundleLoader}\nodepart{two}\nodepart{three}+ load(dir: File): BuildingMap\\+ sha256(bytes): String};
+
+  \draw[comp] (es.south) -- node[mult, right] {1} (dl.north);
+  \draw[comp] (es.east) -| node[mult, pos=0.9, right] {1} (be.north);
+  \draw[assoc] (dl.east) -- node[mult, above] {reads} (be.west);
+  \draw[comp] (be.east) -- node[mult, above, pos=0.8] {1..6} (co.west);
+  \draw[comp] (co.south) -- node[mult, right] {1} (ga.north);
+  \draw[use] (be.south) -- node[mult, right] {uses} (ek.north);
+  \draw[use] (ek.south) -- node[mult, right] {updates with} (fm.north);
+  \draw[assoc] (be.south east) -- (bm.north west);
+  \draw[comp] (dl.south west) -- (rt.north);
+  \draw[comp] (dl.south) -- ++(0,-0.6) -| (cp.north east);
+  \draw[comp] (dl.south east) -- (as.north);
+  \draw[comp] (dl.west) -| (rs.north);
+  \draw[use] (bl.north) -- node[mult, right] {creates} (bm.south);
+  \draw[assoc] (as.east) -- (bm.south west);
+\end{tikzpicture}
