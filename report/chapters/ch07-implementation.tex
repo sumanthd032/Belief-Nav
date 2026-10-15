@@ -17,7 +17,7 @@ The project lives in one private Git repository with three code areas: \texttt{a
 
 \section{Frame Mathematics and Time}
 
-All frame mathematics lives in one Kotlin module (\texttt{core-frames}) and one Python module (\texttt{beliefnav\_core.frames}). Both implement the same operations (composition and inversion of rigid transforms, the OpenGL to OpenCV flip, yaw extraction, the four-parameter alignment) and both are tested against the same golden fixtures: a set of synthetic poses with known answers stored as JSON. A bug in either language fails the same test.
+All frame mathematics lives in one Kotlin module (\texttt{core-frames}) and one Python module (\texttt{beliefnav\_\allowbreak core.\allowbreak frames}). Both implement the same operations (composition and inversion of rigid transforms, the OpenGL to OpenCV flip, yaw extraction, the four-parameter alignment) and both are tested against the same golden fixtures: a set of synthetic poses with known answers stored as JSON. A bug in either language fails the same test.
 
 A localization measurement combines the server's camera pose with ARCore's camera pose at the same instant:
 \begin{equation}
@@ -396,4 +396,4 @@ The single-session mapper was introduced after the floor 5 scan showed that the 
 
 \section{Simulation and Replay}
 
-The research features were built and evaluated in simulation before the building was scanned. \texttt{beliefnav\_sim} generates synthetic buildings with look-alike floors, including a model of the PJ block with its double-loop corridors, and writes event logs of simulated walks: ARCore poses with drift, server fixes drawn from a correct-or-confuser model, text readings with measured confusion rates, Wi-Fi scans, stair and lift events. The same event-log format is written by the app in study mode, so every simulated experiment exercises exactly the code that runs on the phone, through the replay runner. A synthetic need world with places, affordances, opening hours and need phrasings in several templates drives the need-engine experiments.
+The research features were built and evaluated in simulation before the building was scanned. \texttt{beliefnav\_\allowbreak sim} generates synthetic buildings with look-alike floors, including a model of the PJ block with its double-loop corridors, and writes event logs of simulated walks: ARCore poses with drift, server fixes drawn from a correct-or-confuser model, text readings with measured confusion rates, Wi-Fi scans, stair and lift events. The same event-log format is written by the app in study mode, so every simulated experiment exercises exactly the code that runs on the phone, through the replay runner. A synthetic need world with places, affordances, opening hours and need phrasings in several templates drives the need-engine experiments.
