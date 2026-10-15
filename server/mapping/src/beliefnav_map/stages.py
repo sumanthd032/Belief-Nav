@@ -53,7 +53,7 @@ def run_validate(ctx: Context, cfg: ValidatorConfig, out: Path) -> dict[str, Any
 def run_keyframes(ctx: Context, cfg: KeyframeConfig, out: Path) -> dict[str, Any]:
     kept, stats = [], []
     for d in ctx.sessions:
-        k, st = keyframes.select(session.load(d), cfg)
+        k, st = keyframes.select(session.load(d), cfg, out)
         kept += k
         stats.append(st)
     keyframes.write(kept, out / "keyframes.jsonl")

@@ -74,6 +74,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | transformers (optional `gpu` group) | 5.19.0, as in `llm` | PyPI | Step 5 |
 | torchvision (`gpu` group) | 0.29.1+cu130 | download.pytorch.org/whl/cu130 | Step 5 |
 | pycolmap (`gpu` group, CPU build: the pipeline uses learned features, so COLMAP's CUDA SIFT and MVS are not needed yet) | 4.2.1 | PyPI | Step 5 |
+| PyAV (`gpu` group; reads the recording-path MP4: video frames and the custom pose track) | 19.0.1 | PyPI | Step 6 |
 | PoseLib (`gpu` group) | 2.0.5 | PyPI | Step 5 |
 | kornia (`gpu` group) | 0.8.3 (kornia-rs 0.2.0) | PyPI | Step 5 |
 | hloc (`gpu` group) | 1.5, git commit `c13273bd0ecc2917a35910fd843712a1c6243193` | github.com/cvg/Hierarchical-Localization | Step 5 |

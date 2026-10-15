@@ -54,6 +54,7 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | Triton | 3.8.0 | github.com/triton-lang/triton | MIT | server runtime (dependency of the CUDA torch wheel) | Step 5 | GPU kernel compiler used by PyTorch |
 | torchvision | 0.29.1+cu130 | pytorch.org | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Image transforms for the vision models |
 | pycolmap (COLMAP 4.2) | 4.2.1 | github.com/colmap/colmap | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Incremental and global SfM, bundle adjustment |
+| PyAV | 19.0.1 | github.com/PyAV-Org/PyAV | BSD-3-Clause; the wheel bundles FFmpeg (LGPL-3.0-or-later) and codec libraries including x264 and x265 (GPL-2.0-or-later) | server runtime (`gpu` group), not distributed | Step 6 | Decodes the recording-path MP4 and reads its custom pose track |
 | PoseLib | 2.0.5 | github.com/PoseLib/PoseLib | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | RANSAC PnP and two-view geometry |
 | kornia | 0.8.3 | github.com/kornia/kornia | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Image operations used by hloc |
 | hloc (Hierarchical-Localization) | commit c13273b | github.com/cvg/Hierarchical-Localization | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Feature extraction, matching and reconstruction pipeline |

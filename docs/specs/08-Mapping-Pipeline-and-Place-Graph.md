@@ -62,6 +62,8 @@ The file formats are the `capture` contracts (`schemas/capture/v1/`, with the fo
 ### 4.1 Keyframe selection
 From each session, keep a frame if the camera moved ≥ 0.30 m or rotated ≥ 10° since the last kept frame, its blur score is above the 20th percentile of the session, and ARCore tracking was `TRACKING`. Expected count: about 1,500-3,000 keyframes per floor.
 
+On the recording path every tracked video frame is a candidate. A video frame gets its pose from the custom-track sample with the same container time (pts); the pts do not advance in step with `t_ns`, so no fixed time offset is used. The kept frames are written as JPEG files into the keyframe stage folder.
+
 ### 4.2 Features
 - **Global descriptor:** **MegaLoc** (DINOv2-B + SALAD head, 8,448-D, **MIT licence**; best published indoor numbers, e.g., Baidu Mall R@1 87.7) on every keyframe. It is used for retrieval pairs, loop closures and online retrieval. Ablations: BoQ-DINOv2, AnyLoc, EigenPlaces (docs/09 §3.2). Note: SALAD's own code is GPL-3.0, so do not ship it inside the deployable stack.
 - **Local features:** **ALIKED** (BSD-3, ≤ 2,048 keypoints, images uprighted with ARCore gravity because ALIKED has limited rotation invariance) + **LightGlue** (Apache-2.0). SuperPoint + LightGlue is a baseline only, because SuperPoint/SuperGlue pretrained weights are non-commercial.
