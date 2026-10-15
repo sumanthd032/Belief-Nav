@@ -75,7 +75,7 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |
 | multilingual-e5-small (weights) | revision 614241f | huggingface.co/intfloat | MIT | tooling (development model, not shipped) | Step 3 | Retrieval embeddings on CPU |
 | BMSCE report LaTeX format (preamble adapted) | 2026-2027 | Department of ISE, BMSCE (`Capstone-Project/report/report format samples/Latex report template.pdf`) | department format, for the project report | report | 2026-10-16 | `report/main.tex`: page border, title and header styles; front matter worded as in the department samples |
-| BMSCE logo | as in the department cover sample | Department of ISE, BMSCE (extracted from the cover sample PDF) | college mark, for the project report only | report | 2026-10-16 | `report/figures/bmsce-logo.png` |
+| BMSCE logo | 500x495, supplied by the team (`BMSCE-Logo.webp`) | B.M.S. College of Engineering | college mark, for the project report only | report | 2026-10-16 | `report/figures/bmsce-logo.png`, converted from WebP to PNG |
 
 ## Known licence notes from the design phase
 These are recorded so the Step 15 review is quick (from `D-0013` and the research archive's findings):
