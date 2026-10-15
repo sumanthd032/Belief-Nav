@@ -70,9 +70,44 @@ def errors(
     return np.array(et), np.array(er)
 
 
-def run_scene(dataset: Path, scene: str, out: Path, num_covis: int) -> dict:
-    import importlib
+def reference_model(gt_dir: Path, out: Path, test_list: Path) -> None:
+    """The ground-truth model without the test images and without points.
+    hloc's ``create_reference_sfm`` keeps tracks that pycolmap 4 rejects on
+    load; the triangulation needs only the training poses. The SfM pairs come
+    from the full model's covisibility instead, so an image may get a few
+    fewer than ``num_covis`` training pairs."""
+    import pycolmap
 
+    test = set(test_list.read_text().split())
+    gt = pycolmap.Reconstruction(str(gt_dir))
+    ref = pycolmap.Reconstruction()
+    for cam in gt.cameras.values():
+        ref.add_camera(cam)
+    for rig in gt.rigs.values():
+        ref.add_rig(rig)
+    for img in gt.images.values():
+        if img.name in test:
+            continue
+        src = gt.frames[img.frame_id]
+        frame = pycolmap.Frame()
+        frame.frame_id = src.frame_id
+        frame.rig_id = src.rig_id
+        frame.add_data_id(img.data_id)
+        frame.rig_from_world = src.rig_from_world
+        ref.add_frame(frame)
+        ref.add_image(
+            pycolmap.Image(
+                name=img.name,
+                camera_id=img.camera_id,
+                image_id=img.image_id,
+                frame_id=img.frame_id,
+            )
+        )
+    out.mkdir(parents=True, exist_ok=True)
+    ref.write(str(out))
+
+
+def run_scene(dataset: Path, scene: str, out: Path, num_covis: int) -> dict:
     from hloc import (
         extract_features,
         localize_sfm,
@@ -82,8 +117,6 @@ def run_scene(dataset: Path, scene: str, out: Path, num_covis: int) -> dict:
     )
     from hloc.pipelines.Cambridge.utils import create_query_list_with_intrinsics
 
-    # The package name starts with a digit, so it cannot be imported directly.
-    utils = importlib.import_module("hloc.pipelines.7Scenes.utils")
     fcfg, mcfg = FeatureConfig(), MatchConfig()
     images = dataset / scene
     gt_dir = dataset / "7scenes_sfm_triangulated" / scene / "triangulated"
@@ -111,15 +144,37 @@ def run_scene(dataset: Path, scene: str, out: Path, num_covis: int) -> dict:
     }
     matcher_conf = match_features.confs[mcfg.matcher]
     if not results.exists():
-        utils.create_reference_sfm(gt_dir, ref_sift, test_list)
+        reference_model(gt_dir, ref_sift, test_list)
         create_query_list_with_intrinsics(gt_dir, query_list, test_list)
         features = extract_features.main(feature_conf, images, outputs, as_half=True)
         sfm_pairs = outputs / f"pairs-db-covis{num_covis}.txt"
-        pairs_from_covisibility.main(ref_sift, sfm_pairs, num_matched=num_covis)
+        # Covisibility from the full model (the reference has no points),
+        # without any pair that touches a test image.
+        all_pairs = outputs / f"pairs-all-covis{num_covis}.txt"
+        pairs_from_covisibility.main(gt_dir, all_pairs, num_matched=num_covis)
+        test = set(test_list.read_text().split())
+        sfm_pairs.write_text(
+            "".join(
+                line + "\n"
+                for line in all_pairs.read_text().splitlines()
+                if line.strip() and not set(line.split()) & test
+            )
+        )
         sfm_matches = match_features.main(
             matcher_conf, sfm_pairs, feature_conf["output"], outputs
         )
-        triangulation.main(ref_sfm, ref_sift, images, sfm_pairs, features, sfm_matches)
+        # pycolmap's own verification: hloc's pose-based one writes two-view
+        # geometries without a configuration, which COLMAP 4's triangulator
+        # skips (no points at all).
+        triangulation.main(
+            ref_sfm,
+            ref_sift,
+            images,
+            sfm_pairs,
+            features,
+            sfm_matches,
+            estimate_two_view_geometries=True,
+        )
         loc_matches = match_features.main(
             matcher_conf, retrieval, feature_conf["output"], outputs
         )
