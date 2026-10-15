@@ -174,6 +174,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0103 | Step 6 starts before the open G1 field tests, with an InLoc check of the server stack | Plan change | Minor | 6 | Accepted |
 | D-0104 | The formative study has G4 approval and runs on Google Forms | Decision | Minor | 6 | Accepted |
 | D-0105 | The server stack is checked on 7-Scenes instead of InLoc | Plan change | Minor | 6 | Accepted |
+| D-0106 | S6.4 localizes plainly against floor maps built with the full mapping pipeline | Decision | Minor | 6 | Accepted |
 
 ---
 
@@ -2450,3 +2451,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** It fits the disk, has public ground truth and published numbers, and needs no upload.
 **Consequences.** The check is indoor but single-room, so it says nothing about multi-floor aliasing; that stays with the PJ scans and, for the G2 fallback, LaMAR. 7-Scenes is for research use under Microsoft's licence and is never shipped.
 **Affects.** `THIRD_PARTY.md`, `EXPERIMENTS.md`.
+
+### D-0106: S6.4 localizes plainly against floor maps built with the full mapping pipeline
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, reported to the team) |
+
+**Context.** `docs/10` P1.4 builds per-floor maps "with plain hloc" and localizes queries of one floor against the joint map of both. The plain floor 5 map collapses (E-06-03): the mapper merges the two directions of each corridor and the parallel corridors, so the map is wrong before any second floor is added.
+**Options considered.** Plain maps as written (a wrong-floor rate measured against a broken map mixes two failures); maps built with the full pipeline of `docs/08 §4` (ARCore position priors, prior pairs, VIO gate), one per floor, with a plain localizer (MegaLoc retrieval over both maps, LightGlue, PnP; no floor label, Wi-Fi or ARCore height); both.
+**Decision.** Each floor map is built with the full pipeline from its S1 session, separately, so no cross-floor pair can exist in mapping. The localizer is plain (`beliefnav_map.aliasing`), with the gravity check of `docs/06 §3.2` as the second variant. The plain floor 5 map is kept as E-06-03.
+**Reasons.** G2 asks how often a standard localizer picks the look-alike floor. With sound maps the rate measures exactly that; the plain map's collapse is a separate finding and is reported as one.
+**Consequences.** The S6.4 table states that the maps use ARCore during mapping and the localizer does not. Map soundness is checked per floor (alignment, gravity error) before the queries run.
+**Affects.** `EXPERIMENTS.md`.
