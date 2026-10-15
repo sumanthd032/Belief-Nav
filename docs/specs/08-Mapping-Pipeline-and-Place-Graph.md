@@ -18,14 +18,21 @@ This is everything that runs **once per building** (plus incremental updates). I
 
 **Device setup (once).** Install the capture app. Enable *Developer options → Wi-Fi scan throttling OFF* on the **scanning phone only**, so the mapping session logs dense Wi-Fi fingerprints. Users' phones keep throttling, and the online system is designed for that. Lock auto-rotation and set the brightness high.
 
-**Sessions per floor** (a 4-6 floor block: about 1-1.5 days of scanning, done by two people):
-1. **Mapping session S1.** Walk every corridor in **both directions** at about 0.8 m/s, phone upright at chest height, camera facing forward with a slight downward tilt (~10°).
+**Before each session.** The phone is cool, unplugged and on the recording path (check the path setting: one bridge on 2026-10-15 was recorded on the JPEG path by mistake). Rest 15 to 20 min after any session over 15 min; if the phone overheats, split S1 into halves of about 15 min. Tape a start mark in each floor's main corridor.
+
+**Sessions per floor** (two floors of a block take one long day for two people: one scans, one keeps the log sheet and the path clear):
+1. **Mapping session S1.** Start and end on the floor's tape mark, so the closure error shows the drift. Walk every corridor in **both directions** at about 0.8 m/s, phone upright at chest height, camera facing forward with a slight downward tilt (~10°).
    - At every junction, room door and POI: stop and do a slow 360° turn (~6 s).
    - Enter public rooms (canteen, library, office counters, labs where permitted) and walk one loop.
-2. **Staircase bridges.** One continuous session per stair core per floor pair: start 15 m into floor k's corridor, climb, and walk 15 m into floor k+1. Do **not** stop tracking.
-3. **Lift lobbies.** Scan each lift lobby on every floor. In the app, tap **"Lift door"** at the lift doors. Do not scan inside the car.
-4. **Second session S2** at a different time of day, ideally a different day: the same route, faster, with less care. It is used **only** for held-out localization evaluation and the localizability estimates (§8). It is never put into the map.
-5. **Floor labels.** At the start of each session and after every stair climb, the operator taps the current floor number in the app. These labels become a hard constraint for pair gating (§4.3).
+   - Walk each lift lobby with a **"Lift door"** tap at every door and a POI note saying which floors that lift serves (for example "odd lift").
+2. **Staircase bridges.** One continuous session per staircase per floor pair: start 15 m into floor k's corridor, tap Stairs start, climb, tap Stairs end, set floor k+1, and walk 15 m in. Do **not** stop tracking. Climb steadily and turn slowly at landings: a fast turn blurs every frame there and leaves a gap in the keyframes (E-06-02). Note the start heading and time on the log sheet, so each bridge can be matched to its staircase; walk back down without recording. A locked staircase gets its link from the S1 Stairs start taps and the posted plan (D-0101).
+3. **Lift lobby sessions** only where one lift serves two mapped floors: scan the lobby on each of those floors with Lift door taps; do not scan inside the car. Where no lift joins the mapped floors, the S1 lobby walks are enough.
+4. **Second session S2** at a different time of day, ideally a different day: the same route, faster, with less care. It is used **only** for held-out localization evaluation and the localizability estimates (§8). It is never put into the map. Check its coverage against S1 on site; the S2 sessions of a floor together should pass within about 4 m of the whole S1 track.
+5. **Floor labels.** Tap the current floor number in the first seconds of each session (a late tap leaves the start unlabelled) and after every stair climb. These labels become a hard constraint for pair gating (§4.3).
+6. **Validate on site.** Run the session validator (S7.0) on the first S1 before the other scans; any FAIL stops the scanning until its cause is fixed.
+7. **For the scale check (§4.6).** Two tape-measured spans per floor between features visible in the map, such as door-frame edges, and photos of the posted floor plans.
+
+**Corrections after the scan.** A wrong tap or session kind is corrected on a copy: the original file is kept beside it (`annotations.original.jsonl`, `session.original.json`) and `corrections.json` records each change and its reason.
 
 **Operator annotations during the scan (one tap each):** floor number, "Lift door", "Stairs start/end", "Entrance", "POI here" (optionally with a voice note such as "canteen counter"). Each is stored with its timestamp and ARCore pose. This cuts later annotation work sharply.
 
