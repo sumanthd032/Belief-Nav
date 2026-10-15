@@ -59,7 +59,7 @@ Two observations motivate treating the problem in this way rather than improving
 
 First, a better place-recognition model does not remove aliasing. If two corridors are physically identical, no descriptor can tell them apart from their appearance alone. What separates them is other evidence: the floor digit on a room plate, the set of Wi-Fi access points in range, the number of floors climbed since the last known position. A system that combines this evidence with calibrated weights can resolve what no single cue can. A system that also knows \emph{which} piece of evidence would help most can ask the user for it.
 
-Second, an exact-destination interface pushes the hardest part of the task onto the user. Knowing that the library has a printer, that the copy counter closes at five, and that the department office may help with printing is knowledge about the building, and it can be stored in the map. A system that stores it and reasons over it with honest probabilities can plan a short walk with a fallback, which is what a helpful person on the spot would do.
+Second, an exact-destination interface pushes the hardest part of the task onto the user. Knowing that the library has a printer, that the copy counter closes at five, and that the department office may help with printing is knowledge about the building, and it can be stored in the map. A system that stores it and reasons over it with calibrated probabilities can plan a short walk with a fallback, which is what a helpful person on the spot would do.
 
 Both observations lead to the same design principle: represent uncertainty explicitly, calibrate it against measured data, and let it decide the next action.
 
