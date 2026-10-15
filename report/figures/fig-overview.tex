@@ -1,0 +1,28 @@
+% Three stages of BeliefNav: capture, build, use.
+\begin{tikzpicture}[
+  font=\small,
+  stage/.style={draw, rounded corners=3pt, thick, align=center, minimum width=3.6cm, minimum height=1.5cm, fill=#1},
+  stage/.default=white,
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.2, align=center, minimum width=2.6cm, minimum height=1.4cm, fill=gray!10, thick},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  lbl/.style={font=\footnotesize, align=center, fill=white, inner sep=1.5pt}
+]
+  \node[stage=blue!6] (cap) {\textbf{1. Capture}\\Android app, capture mode\\operator walks each floor};
+  \node[stage=blue!6, right=2.0cm of cap] (pipe) {\textbf{2a. Build}\\mapping pipeline\\GPU server, batch};
+  \node[stage=blue!6, right=2.0cm of pipe] (studio) {\textbf{2b. Review}\\Map Studio\\web browser};
+  \node[store, below=1.6cm of pipe] (store) {Map store\\(versioned)};
+  \node[stage=teal!8, below=2.2cm of store, xshift=-4.2cm] (app) {\textbf{3. Use}\\Android app, user mode\\ARCore, OCR, belief, AR};
+  \node[stage=teal!8, below=2.2cm of store, xshift=4.2cm] (srv) {\textbf{Online services}\\GPU server\\localize, need, verify};
+
+  \draw[arr] (cap) -- node[lbl, above=2pt] {session folders} (pipe);
+  \draw[arr] (pipe) -- node[lbl, right=3pt] {draft map and QA report} (store);
+  \draw[arr, <->] (studio) |- node[lbl, pos=0.3, right=3pt] {review, publish} (store);
+  \draw[arr] (store.west) -| node[lbl, pos=0.3, above=2pt] {client bundle} (app.north);
+  \draw[arr] (store.east) -| node[lbl, pos=0.3, above=2pt] {published version} (srv.north);
+  \draw[arr, <->] (app) -- node[lbl, above=2pt] {HTTPS over campus Wi-Fi} (srv);
+
+  \begin{scope}[on background layer]
+    \node[draw, dashed, rounded corners, fit=(cap)(pipe)(studio)(store), inner sep=10pt, label={[font=\footnotesize\bfseries]above:Offline: once per building}] {};
+    \node[draw, dashed, rounded corners, fit=(app)(srv), inner sep=10pt, label={[font=\footnotesize\bfseries]below:Online: every navigation}] {};
+  \end{scope}
+\end{tikzpicture}

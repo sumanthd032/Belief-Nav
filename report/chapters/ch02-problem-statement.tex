@@ -1,0 +1,102 @@
+\chapter{Problem Statement}
+\label{ch:problem}
+
+\section{Problem Statement}
+
+\textit{To design and implement a smartphone indoor navigation system that, without building-installed hardware and without a barometer, (i) keeps a calibrated belief over the user's floor and place in a building whose floors look alike and commits to a position only when it can be trusted, and (ii) turns a need stated in plain language into a small set of places that can meet it, visits them in the order of least expected walking, and checks each one on arrival.}
+
+The statement has two halves, one for each kind of uncertainty in indoor navigation. Table~\ref{tab:uncertainty} sets them side by side.
+
+\begin{table}[H]
+ \centering
+ \caption{The two uncertainties addressed by the project}
+ \label{tab:uncertainty}
+ \small
+ \begin{tabularx}{\textwidth}{|p{2.6cm}|X|X|X|}
+ \hline
+ \textbf{Uncertainty} & \textbf{Source} & \textbf{Usual treatment} & \textbf{What goes wrong} \\
+ \hline
+ Where am I? (pose) & Look-alike floors and corridors, blank walls, tracking drift on stairs and in lifts & Trust the single best camera match & The user is placed on the wrong floor with high confidence and the arrows point the wrong way \\
+ \hline
+ Where should I go? (destination) & A need can be met by several places, each possibly closed, busy or broken & Assume one exact destination, or pick the top guess & Wasted walking, dead ends, no fallback plan \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\subsection{Localization under perceptual aliasing}
+
+Let $M$ be the map frame of the building and $A$ the world frame that ARCore creates for each app session. Both frames are aligned with gravity, so the transform $T_{M \leftarrow A}$ between them has four unknowns: a translation $(t_x, t_y, t_z)$ and a rotation $\psi$ about the vertical axis. The phone reports its own pose $T_{A \leftarrow C}(t)$ at every frame time $t$. A visual relocalization of an image taken at time $t$ gives the camera pose in the map, and therefore one measurement of $T_{M \leftarrow A}$.
+
+In a building with look-alike floors, a single image is consistent with several places. The localization problem is therefore not to estimate one transform but to maintain a belief
+\begin{equation}
+ b(x) = \sum_{j=1}^{J} w_j \, \mathcal{N}(x;\, \mu_j, P_j), \qquad \sum_j w_j = 1,
+\end{equation}
+over the four-parameter alignment $x$, where each component $j$ also carries a floor $f_j$ and a place $\rho_j$ on the navigation graph. The system must update this belief from server fixes, scene text, Wi-Fi and motion events, and decide when one component is strong enough to commit to. The requirement on that decision is an \emph{integrity} requirement: the fraction of committed time during which the committed floor is wrong must stay below a target $\varepsilon$ (the design target is $\varepsilon = 1$ percent), while the system stays committed for as much of the walk as possible.
+
+\subsection{Need-driven destination selection}
+
+Let $G$ be the building's place graph, with rooms, points of interest and objects, each annotated with names, affordances, opening hours and timetables. A user states a need $q$, such as ``I need to print my assignment'', at a context $\kappa$ (time of day, accessibility constraints, current belief). Let $Y(q,\kappa) \subseteq G$ be the set of places that would actually satisfy the need at that time; it is unknown to the system. The system must return a set $C(q)$ such that
+\begin{equation}
+ P\big(C(q) \cap Y(q,\kappa) \neq \emptyset\big) \geq 1 - \alpha,
+\end{equation}
+for a chosen error level $\alpha$, keep the set small, and choose an order of visiting its members that minimises the expected walking until the need is met. Because the outcome at each candidate is uncertain, the system must check candidates on arrival and update the plan when one fails.
+
+\subsection{Constraints}
+
+The problem is constrained in ways that rule out common shortcuts.
+
+\begin{itemize}
+ \item \textbf{No barometer.} The Galaxy A56 has no pressure sensor, so floor changes must be inferred from the camera, text, radio and motion.
+ \item \textbf{No building hardware.} No beacons, markers or tags are installed for the deployed system. Fiducial markers may be used only to measure ground truth during evaluation.
+ \item \textbf{Throttled Wi-Fi.} Android allows a foreground application four Wi-Fi scans every two minutes, so radio evidence is sparse and optional.
+ \item \textbf{Limited phone resources.} Rendering, tracking, text recognition and the belief filter share one mid-range phone that heats up in long camera sessions.
+ \item \textbf{Local models only.} Every language and vision model runs on the project's own GPU server. No provider API keys exist anywhere in the system.
+\end{itemize}
+
+\section{Motivation}
+
+Two observations motivate treating the problem in this way rather than improving a single component.
+
+First, a better place-recognition model does not remove aliasing. If two corridors are physically identical, no descriptor can tell them apart from their appearance alone. What separates them is other evidence: the floor digit on a room plate, the set of Wi-Fi access points in range, the number of floors climbed since the last known position. A system that combines this evidence with calibrated weights can resolve what no single cue can. A system that also knows \emph{which} piece of evidence would help most can ask the user for it.
+
+Second, an exact-destination interface pushes the hardest part of the task onto the user. Knowing that the library has a printer, that the copy counter closes at five, and that the department office may help with printing is knowledge about the building, and it can be stored in the map. A system that stores it and reasons over it with honest probabilities can plan a short walk with a fallback, which is what a helpful person on the spot would do.
+
+Both observations lead to the same design principle: represent uncertainty explicitly, calibrate it against measured data, and let it decide the next action.
+
+\section{Objectives}
+
+The objectives of Section~1.3 translate into the following measurable targets for the system. They are design targets, taken from the requirement specification in Chapter~\ref{ch:srs}; each is checked by a test or an experiment described in Chapters~\ref{ch:results} and~\ref{ch:testing}.
+
+\begin{table}[H]
+ \centering
+ \caption{Design targets of the system}
+ \label{tab:targets}
+ \small
+ \begin{tabularx}{\textwidth}{|X|p{6.2cm}|}
+ \hline
+ \textbf{Target} & \textbf{Value} \\
+ \hline
+ Committed on the wrong floor & at most 1 percent of committed time \\
+ \hline
+ Time to the correct floor after a cold start or lift ride, with prompts & median at most 10 s \\
+ \hline
+ AR arrow placement error at checkpoints & median at most 0.35 m, 90th percentile at most 0.8 m \\
+ \hline
+ Need sets contain a satisfying place & at least 90 percent at $\alpha = 0.1$, median set size at most 3 \\
+ \hline
+ End-to-end need satisfaction & at least 90 percent, with less walking than greedy orders \\
+ \hline
+ Fix latency, phone to server to phone & median at most 400 ms \\
+ \hline
+ Need query latency & median at most 2.5 s \\
+ \hline
+ Rendering on the Galaxy A56 & at least 30 frames per second \\
+ \hline
+ Battery & at most 20 percent per 30 minutes of guidance \\
+ \hline
+ Usability & System Usability Scale score at least 75 \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+In addition to these numbers, the project sets three engineering objectives. Every probability in the system must be calibrated on held-out data and its calibration reported. Every experiment must be reproducible from a recorded configuration, map version and set of model hashes. And every phone-side algorithm must exist in exactly one implementation, shared by the app, the unit tests and an offline replay tool, so that what is tested is what runs.
