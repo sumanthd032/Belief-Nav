@@ -173,6 +173,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0102 | The 2026-10-15 campus day ends the scanning of the PJ block, with fallbacks for what it could not capture | Plan change | Major | 6 | Accepted |
 | D-0103 | Step 6 starts before the open G1 field tests, with an InLoc check of the server stack | Plan change | Minor | 6 | Accepted |
 | D-0104 | The formative study has G4 approval and runs on Google Forms | Decision | Minor | 6 | Accepted |
+| D-0105 | The server stack is checked on 7-Scenes instead of InLoc | Plan change | Minor | 6 | Accepted |
 
 ---
 
@@ -2432,3 +2433,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's answers.
 **Consequences.** G4 is passed for P1.5. The responses stay on the restricted college account (`docs/15`); only the exported CSV, without contact details, reaches `$BELIEFNAV_DATA`.
 **Affects.** `HANDOFF.md`.
+
+### D-0105: The server stack is checked on 7-Scenes instead of InLoc
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0103 chose to download InLoc for the S6.4 check of the server stack against published numbers (`docs/10` P1.4). Checked on 2026-10-15: hloc's InLoc localization needs the depth cutouts, which come as one 366 GB archive (`cutouts.tar.gz` on data.ciirc.cvut.cz; the scans are another 160 GB), while the server has 212 GB free under the 300 GB cap. Only the images without depth are small (8.2 GB). The 329 query poses are not public: results are scored by uploading them to the visuallocalization.net benchmark.
+**Options considered.** Microsoft 7-Scenes (indoor, public ground truth, published hloc numbers, 21.6 GB of zips, reachable from campus; hloc's reference SfM models and retrieval pairs on Google Drive, also reachable); the LaMAR CAB sessions already on the server (no download, no published hloc comparison); InLoc images plus the depth files of the retrieved images, scored through the benchmark (an account and published results).
+**Decision.** 7-Scenes, in `~/bn-data/datasets/7scenes/`, run with the server's features and matcher (ALIKED+LightGlue) through hloc's 7-Scenes pipeline and compared with the published hloc numbers. This replaces the InLoc part of D-0103.
+**Reasons.** It fits the disk, has public ground truth and published numbers, and needs no upload.
+**Consequences.** The check is indoor but single-room, so it says nothing about multi-floor aliasing; that stays with the PJ scans and, for the G2 fallback, LaMAR. 7-Scenes is for research use under Microsoft's licence and is never shipped.
+**Affects.** `THIRD_PARTY.md`, `EXPERIMENTS.md`.

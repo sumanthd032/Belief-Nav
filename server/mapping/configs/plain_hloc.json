@@ -1,0 +1,5 @@
+{
+  "pairs": {"prior_max_distance_m": 0.0, "retrieval_max_prior_distance_m": 1000000000.0},
+  "matches": {"vio_gate": false},
+  "reconstruct": {"prior_bundle_adjustment": false}
+}
