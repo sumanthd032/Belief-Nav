@@ -216,6 +216,7 @@
     },
     "reconstruction": {
       "mapper": "incremental",
+      "retriangulation_rounds": 1,
       "min_model_size": 10,
       "min_num_matches": 15,
       "prior_sigma_m": 0.05,
@@ -325,7 +326,7 @@
     "pairs": "16b754da7f38678875228c6cb02f394203c507bbcfb1ab6741fad5de36a5a563",
     "video_keyframes": "fea72521a596e04a578e7760aa39ebd2ae04368acaf72f64b162c0db67728105",
     "matches": "2b26230c222db0d6293590526fe73d47dd3556894f8bcfff42274e6400ecdc30",
-    "reconstruction": "d6f86b9a05285bfb1346273ee1b1b9d73b790097c4fa151de563a37d6c5df63c",
+    "reconstruction": "4edc6a0739494ace0803928b43ddab7b24ad513bf62a16622975df1e790f6583",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "00acbde7ac83bae44d7e442ae9ff333fcd7b74e772f74766a93be715e131a123",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",

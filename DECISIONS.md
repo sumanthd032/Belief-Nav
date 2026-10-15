@@ -175,6 +175,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0104 | The formative study has G4 approval and runs on Google Forms | Decision | Minor | 6 | Accepted |
 | D-0105 | The server stack is checked on 7-Scenes instead of InLoc | Plan change | Minor | 6 | Accepted |
 | D-0106 | S6.4 localizes plainly against floor maps built with the full mapping pipeline | Decision | Minor | 6 | Accepted |
+| D-0107 | Single-session floor maps are triangulated from ARCore poses | Decision | Minor | 6 | Accepted |
 
 ---
 
@@ -2468,3 +2469,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** G2 asks how often a standard localizer picks the look-alike floor. With sound maps the rate measures exactly that; the plain map's collapse is a separate finding and is reported as one.
 **Consequences.** The S6.4 table states that the maps use ARCore during mapping and the localizer does not. Map soundness is checked per floor (alignment, gravity error) before the queries run.
 **Affects.** `EXPERIMENTS.md`.
+
+### D-0107: Single-session floor maps are triangulated from ARCore poses
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, reported to the team) |
+
+**Context.** D-0106 builds each S6.4 floor map with the full pipeline of `docs/08 §4.4`. On floor 5 S1 (1,629 keyframes, 468 m) the incremental mapper still folds the floor: with the VIO gate and post-hoc priors it returns 5 models and the largest (1,121 keyframes) cannot be aligned to ARCore; with ARCore centres also given to the mapper as position priors it returns 7 models and the largest (1,082) still cannot be aligned. The model is right locally (consecutive keyframes agree with ARCore's relative rotation to 0.13 to 0.20 degrees median, with the pairing by pts checked at every shift), but 72 links between consecutive keyframes are off by 90 to 178 degrees, clustered between 500 and 1,060 s: frames of the 360 degree turns at junctions are registered at a look-alike junction. The VIO gate's tolerance grows with the path walked, and pairs with fewer than 30 inliers pass it unjudged.
+**Options considered.** Tighten the VIO gate; mapper position priors (tried, no effect, because registration happens before the priors act); triangulation from fixed ARCore poses, the fallback `docs/08 §4.4` already names, followed by the prior bundle adjustment.
+**Decision.** A new mapper choice, `ReconstructionConfig.mapper = "arcore"`: for a single-session run, COLMAP triangulates the points from the session's ARCore poses, the prior bundle adjustment (sigma 0.05 m + 1.5% of the path) lets the poses move, and `retriangulation_rounds` (1) more triangulations merge tracks split by drift. The S6.4 floor maps use it (`server/mapping/configs/floor_map.json`). Multi-session models keep the incremental mapper.
+**Reasons.** ARCore's relative motion is accurate locally, which is exactly where the mapper fails. On floor 5 the result has all 1,629 keyframes in one model, 123,452 points, reprojection median 1.54 px, alignment RMSE 0.18 m to ARCore with 99% inliers, and gravity error 0.44 degrees (E-06-04), in 7 minutes instead of 22 to 35.
+**Consequences.** Map geometry inherits ARCore drift where the loop-closure tracks cannot pull it back, so the S6.4 drift measurement against these maps reads the S2 drift relative to the S1 drift; E-06-04 states this. Step 7 rework (D-0100) revisits mapping for multi-session floors, where this choice does not apply.
+**Affects.** `docs/08 §4.4`.

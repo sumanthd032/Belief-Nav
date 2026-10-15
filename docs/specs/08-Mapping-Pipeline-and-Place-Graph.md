@@ -96,7 +96,8 @@ Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 
 - **Loop-closure hygiene:**
   1. Run a **doppelganger classifier** (Doppelgangers, ICCV 2023, MIT) on every *cross-session* pair and drop pairs below a calibrated threshold. Report its precision/recall on our labelled cross-floor pairs: its indoor generalization is unproven, which makes this a publishable side result.
   2. Gate same-session loop closures (prior and retrieval pairs) by **VIO consistency**: the matched relative pose must agree with the ARCore relative pose within 3 sigma, with rotation sigma 1 degree + 0.1 degree per metre walked between the frames, and direction sigma 10 degrees above a 0.5 m baseline.
-- **Fallback if SfM fragments:** triangulate with **fixed** ARCore poses (`hloc` triangulation from known poses), then bundle-adjust with prior terms. For low-texture segments, try GlueMap or line maps (LIMAP).
+- **Single-session floor maps (D-0107):** a floor walked in one session is mapped from its ARCore poses: COLMAP triangulates the points with the poses fixed, the prior bundle adjustment then lets the poses move within the prior sigma, and one more triangulation lets tracks split by drift merge. The incremental mapper folds look-alike junctions and corridors of the PJ floors (E-06-03, E-06-04), so it is kept for multi-session models, where ARCore frames differ.
+- **Fallback if SfM fragments:** the same triangulation from fixed ARCore poses, per session, then bundle adjustment with prior terms. For low-texture segments, try GlueMap or line maps (LIMAP).
 
 ### 4.5 Gravity alignment and frame definition
 - After alignment, rotate so ARCore gravity becomes −y.

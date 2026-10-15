@@ -205,3 +205,13 @@ def test_a_video_file_is_fingerprinted_by_content(tmp_path):
     first = session_fingerprint(a)
     a.write_bytes(b"two")
     assert session_fingerprint(a) != first
+
+
+def test_the_arcore_mapper_needs_one_posed_session(tmp_path):
+    p = fr.se3(np.eye(3), [0, 0, 0])
+    with pytest.raises(ValueError, match="one posed session"):
+        reconstruct.arcore_reference(
+            tmp_path / "db", [kf(0, p, session="S"), kf(1, p, session="T")], ["a", "b"]
+        )
+    with pytest.raises(ValueError, match="one posed session"):
+        reconstruct.arcore_reference(tmp_path / "db", [kf(0, None)], ["a"])

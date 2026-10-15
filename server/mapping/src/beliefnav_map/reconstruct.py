@@ -225,14 +225,60 @@ def build_database(
     return db_path, image_ids
 
 
+def arcore_reference(db_path: Path, kfs: list[Keyframe], names: list[str]):
+    """A model holding the database's cameras, rigs, frames and images, with
+    every frame posed by ARCore (one session only: sessions have unrelated
+    ARCore frames)."""
+    import pycolmap
+
+    sessions = {k.session for k in kfs}
+    if len(sessions) != 1 or any(k.T_A_Cgl is None for k in kfs):
+        raise ValueError(f"the arcore mapper needs one posed session, got {sessions}")
+    by_name = dict(zip(names, kfs, strict=True))
+    rec = pycolmap.Reconstruction()
+    with pycolmap.Database.open(db_path) as db:
+        for c in db.read_all_cameras():
+            rec.add_camera(c)
+        for r in db.read_all_rigs():
+            rec.add_rig(r)
+        images = {img.frame_id: img for img in db.read_all_images()}
+        for f in db.read_all_frames():
+            k = by_name[images[f.frame_id].name]
+            w = fr.cv_from_gl(np.asarray(k.T_A_Cgl).reshape(4, 4))
+            cw = fr.se3_inverse(w)
+            f.rig_from_world = pycolmap.Rigid3d(
+                pycolmap.Rotation3d(cw[:3, :3]), cw[:3, 3]
+            )
+            rec.add_frame(f)
+        for img in images.values():
+            rec.add_image(img)
+    return rec
+
+
+def triangulate(rec, db_path: Path, root: Path, out: Path):
+    import pycolmap
+
+    out.mkdir(parents=True, exist_ok=True)
+    return pycolmap.triangulate_points(rec, db_path, root, out, clear_points=True)
+
+
 def run_mapper(
-    db_path: Path, root: Path, out: Path, known: bool, cfg: ReconstructionConfig
+    db_path: Path,
+    root: Path,
+    out: Path,
+    known: bool,
+    cfg: ReconstructionConfig,
+    kfs: list[Keyframe],
+    names: list[str],
 ):
     import pycolmap
 
     models = out / "models"
     models.mkdir(parents=True, exist_ok=True)
     threads = min(multiprocessing.cpu_count(), 16)
+    if cfg.mapper == "arcore":
+        ref = arcore_reference(db_path, kfs, names)
+        return {0: triangulate(ref, db_path, root, models / "0")}
     if cfg.mapper == "global":
         opts = pycolmap.GlobalPipelineOptions(
             min_num_matches=cfg.min_num_matches,
@@ -414,7 +460,7 @@ def reconstruct(
 ) -> dict:
     db_path, _ = build_database(kfs, root, names, local_h5, matches_h5, pairs_txt, out)
     known = all(k.intrinsics_known for k in kfs)
-    models = run_mapper(db_path, root, out, known, cfg)
+    models = run_mapper(db_path, root, out, known, cfg, kfs, names)
     if not models:
         raise RuntimeError("the mapper reconstructed no model")
     by_name = dict(zip(names, kfs, strict=True))
@@ -429,6 +475,10 @@ def reconstruct(
         priors = 0
         if alignment["aligned"] and cfg.prior_bundle_adjustment:
             priors = prior_bundle_adjust(rec, kfs, by_name, alignment, known, cfg)
+            rounds = cfg.retriangulation_rounds if cfg.mapper == "arcore" else 0
+            for r in range(rounds):
+                rec = triangulate(rec, db_path, root, out / "retriangulated" / str(r))
+                priors = prior_bundle_adjust(rec, kfs, by_name, alignment, known, cfg)
             # The adjusted model moved a little; align again for the report.
             alignment = align_model(rec, by_name, cfg)
         grav = gravity_errors(rec, by_name, alignment) if alignment["aligned"] else []

@@ -394,7 +394,13 @@ class ReconstructionConfig(Config):
     """Reconstruction, alignment to ARCore and the prior bundle adjustment
     (docs/08 §4.4 and §4.5, S7.4)."""
 
-    mapper: str = "incremental"  # or "global" (GLOMAP)
+    # "incremental", "global" (GLOMAP), or "arcore": no pose search; points
+    # are triangulated from the ARCore poses of one session, then the prior
+    # bundle adjustment moves the poses (D-0107).
+    mapper: str = "incremental"
+    # "arcore" only: triangulate again after each prior bundle adjustment,
+    # so tracks split by drift can merge.
+    retriangulation_rounds: int = 1
     min_model_size: int = 10
     min_num_matches: int = 15
     # Position prior sigma: a floor plus a share of the path walked since the
