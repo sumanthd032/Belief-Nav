@@ -452,6 +452,11 @@ class AliasingConfig(Config):
     bootstrap_block: int = 10
     bootstrap_samples: int = 2000
     seed: int = 0
+    # ARCore drift of the held-out sessions against their right-floor fixes,
+    # over stretches of these lengths (path walked), each within the
+    # tolerance as a fraction of the length.
+    drift_lengths_m: tuple[float, ...] = (25.0, 50.0, 100.0)
+    drift_length_tolerance: float = 0.1
 
 
 class FormativeConfig(Config):

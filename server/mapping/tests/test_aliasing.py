@@ -62,3 +62,33 @@ def test_ratio_interval_covers_the_rate():
     lo, hi = ratio_ci(num, den, 10, 2000, np.random.default_rng(1))
     assert lo < num.mean() < hi
     assert hi - lo < 0.1
+
+
+def test_drift_measures_arcore_against_the_map():
+    from beliefnav_core import frames as fr
+    from beliefnav_map.aliasing import drift
+
+    loc, cfg = LocalizationConfig(), AliasingConfig()
+    theta = 0.7  # ARCore's frame is turned against the map's
+    results = []
+    for k in range(80):
+        truth = np.array([2.0 * k, 1.5, 0.0])
+        r_a = fr.rot_y(-theta)
+        t_cv = fr.se3(r_a, r_a @ (1.02 * truth))  # ARCore over-reads by 2%
+        t_gl = fr.cv_from_gl(t_cv)  # F is its own inverse
+        cam_from_map = np.c_[np.eye(3), -truth].tolist()
+        results.append(
+            QueryResult(
+                f"q{k}",
+                "S2",
+                k,
+                5,
+                [5],
+                [Fix(5, 100, 0.5, cam_from_map)],
+                T_A_Cgl=t_gl.reshape(-1).tolist(),
+            )
+        )
+    d = drift(results, loc, cfg, loc.gravity_gate_deg)
+    assert d["100m"]["median_m"] == pytest.approx(2.0, rel=0.05)
+    assert d["50m"]["median_percent"] == pytest.approx(2.0, rel=0.05)
+    assert d["100m"]["n"] > 0

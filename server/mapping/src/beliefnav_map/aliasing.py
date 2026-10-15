@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -45,6 +46,8 @@ class Fix:
     floor: int
     inliers: int
     gravity_err_deg: float
+    # Camera from map as a 3x4 [R|t] (for the drift measurement).
+    cam_from_map: list[list[float]] | None = None
 
 
 @dataclass
@@ -56,6 +59,7 @@ class QueryResult:
     # Retrieval: floors of the top-k keyframes, best first.
     retrieved_floors: list[int]
     fixes: list[Fix] = field(default_factory=list)
+    T_A_Cgl: list[float] | None = None  # the query's ARCore pose, row-major
 
 
 def choose(fixes: list[Fix], min_inliers: int, gate_deg: float | None) -> Fix | None:
@@ -282,6 +286,7 @@ def localize(
             t_ns=q.t_ns,
             floor=q.floor,
             retrieved_floors=[maps[owner[j]].floor for j in top[qi]],
+            T_A_Cgl=q.T_A_Cgl,
         )
         cam = pycolmap.Camera(
             model="PINHOLE", width=q.w, height=q.h, params=[q.fx, q.fy, q.cx, q.cy]
@@ -320,10 +325,68 @@ def localize(
                     gravity_err_deg=gravity_err_deg(
                         ret["cam_from_world"].rotation.matrix(), a[:3, :3].T
                     ),
+                    cam_from_map=ret["cam_from_world"].matrix().tolist(),
                 )
             )
         results.append(r)
     return results
+
+
+def yaw_about_up(r: np.ndarray) -> np.ndarray:
+    """The rotation about +y closest to ``r``."""
+    from beliefnav_core import frames as fr
+
+    return fr.rot_y(math.atan2(r[0, 2] - r[2, 0], r[0, 0] + r[2, 2]))
+
+
+def drift(
+    results: list[QueryResult],
+    loc: LocalizationConfig,
+    cfg: AliasingConfig,
+    gate_deg: float | None,
+) -> dict:
+    """ARCore drift of the query sessions, measured against their right-floor
+    fixes: over each stretch of a set length, ARCore's displacement, turned
+    by the heading offset at the stretch's start, against the map's
+    displacement. The maps never saw these sessions."""
+    from beliefnav_core import frames as fr
+
+    per_len: dict[float, list[float]] = {x: [] for x in cfg.drift_lengths_m}
+    for sess in sorted({r.session for r in results}):
+        rs = sorted((r for r in results if r.session == sess), key=lambda r: r.t_ns)
+        a = [fr.cv_from_gl(np.asarray(r.T_A_Cgl).reshape(4, 4)) for r in rs]
+        steps = [0.0] + [
+            float(np.linalg.norm(a[k][:3, 3] - a[k - 1][:3, 3]))
+            for k in range(1, len(a))
+        ]
+        path = np.cumsum(steps)
+        good = []
+        for k, r in enumerate(rs):
+            f = choose(r.fixes, loc.min_inliers, gate_deg)
+            if f is None or f.floor != r.floor or f.cam_from_map is None:
+                continue
+            cw = np.asarray(f.cam_from_map)
+            r_m = cw[:3, :3].T
+            good.append((path[k], a[k][:3, 3], a[k][:3, :3], -r_m @ cw[:3, 3], r_m))
+        for i, (s_i, pa_i, ra_i, pm_i, rm_i) in enumerate(good):
+            turn = yaw_about_up(rm_i @ ra_i.T)
+            for length in cfg.drift_lengths_m:
+                tol = cfg.drift_length_tolerance * length
+                far = [g for g in good[i + 1 :] if abs(g[0] - s_i - length) <= tol]
+                if not far:
+                    continue
+                _, pa_j, _, pm_j, _ = min(far, key=lambda g: abs(g[0] - s_i - length))
+                e = turn @ (pa_j - pa_i) - (pm_j - pm_i)
+                per_len[length].append(float(np.linalg.norm(e)))
+    return {
+        f"{length:g}m": {
+            "n": len(v),
+            "median_m": float(np.median(v)) if v else None,
+            "p90_m": float(np.percentile(v, 90)) if v else None,
+            "median_percent": float(100 * np.median(v) / length) if v else None,
+        }
+        for length, v in per_len.items()
+    }
 
 
 def report(
@@ -371,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
         "query_sessions": [str(p) for p in args.queries],
         "query_floors": sorted({q.floor for q in queries if q.floor is not None}),
         "table": report(results, loc, cfg),
+        "drift": drift(results, loc, cfg, loc.gravity_gate_deg),
     }
     (args.out / "metrics.json").write_text(
         json.dumps(doc, indent=2) + "\n", encoding="utf-8"
