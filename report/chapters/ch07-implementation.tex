@@ -1,4 +1,399 @@
 \chapter{Implementation}
 \label{ch:impl}
 
-Placeholder.
+This chapter describes how the design of Chapter~\ref{ch:design} was implemented: the development setup, the phone-side engine, the Android application, the server with its need pipeline, and the mapping pipeline. Code listings are taken from the project repository.
+
+\section{Development Environment and Practices}
+
+The project lives in one private Git repository with three code areas: \texttt{apps/android} for the Android project and the pure Kotlin engine, \texttt{server} for the Python workspace, and \texttt{schemas} and \texttt{fixtures} for the shared contracts. Specifications, decisions and the experiment registry are kept in the same repository, so a change to the design and the code that implements it land in the same commit.
+
+\begin{itemize}
+ \item \textbf{Languages and builds.} Kotlin 2.4 with Gradle 9.8 and the JDK bundled with Android Studio; Python 3.12 with uv, which resolves and locks the whole dependency tree. The GPU dependencies sit in an optional dependency group so that the laptop and continuous integration never need CUDA.
+ \item \textbf{Style.} Kotlin follows the official conventions, checked with ktlint; Python follows PEP 8, checked and formatted with ruff. A pre-commit hook rejects forbidden characters, large files and anything that looks like a secret, and a commit-message hook enforces the Conventional Commits format.
+ \item \textbf{Continuous integration.} Every push runs the style check, the Python tests and the Kotlin JVM tests on GitHub Actions. CI uses only fixtures and simulated data; it never needs the building, the phone or the GPU.
+ \item \textbf{Configuration.} No threshold appears as a literal in the code. Each component reads a configuration object, and each configuration object has a stable hash shared by Python and Kotlin. Every experiment records the hashes of the configurations it used.
+ \item \textbf{Experiments.} Every experiment receives an identifier (for example E-02-02) and a row in an experiment registry with its question, data, command, result and the decision it led to. Raw outputs stay on the machine that produced them, outside Git.
+\end{itemize}
+
+\section{Frame Mathematics and Time}
+
+All frame mathematics lives in one Kotlin module (\texttt{core-frames}) and one Python module (\texttt{beliefnav\_core.frames}). Both implement the same operations (composition and inversion of rigid transforms, the OpenGL to OpenCV flip, yaw extraction, the four-parameter alignment) and both are tested against the same golden fixtures: a set of synthetic poses with known answers stored as JSON. A bug in either language fails the same test.
+
+A localization measurement combines the server's camera pose with ARCore's camera pose at the same instant:
+\begin{equation}
+ T_{M \leftarrow A} = T_{M \leftarrow C_{cv}} \cdot F \cdot T_{A \leftarrow C_{gl}}(t)^{-1}, \qquad F = \mathrm{diag}(1,-1,-1,1).
+\end{equation}
+The ARCore pose $T_{A \leftarrow C_{gl}}(t)$ is read from a ring buffer of at least three seconds of poses, indexed by frame timestamp. A device test (Section~\ref{sec:devicetests}) established that ARCore on the Galaxy A56 timestamps frames with the boot clock, the clock of the motion sensors, and that the residual offset between the gyroscope and ARCore's rotation is 0.17 ms. The \texttt{ClockMap} class still records pairs of clock readings so that a phone with a different base can be converted.
+
+\section{The Four-Parameter Alignment Filter}
+
+The state of each hypothesis is $x = (t_x, t_y, t_z, \psi)$, the translation and yaw of the map-to-AR transform. A fix gives the camera position $p^M$ and yaw $\psi^M$ in the map, and ARCore gives the same camera's position $p^A$ and yaw $\psi^A$. The measurement model is
+\begin{equation}
+ h(x) = \begin{bmatrix} R_y(\psi)\, p^A + t \\ \mathrm{wrap}(\psi + \psi^A) \end{bmatrix}, \qquad z = \begin{bmatrix} p^M \\ \psi^M \end{bmatrix},
+\end{equation}
+which is linear in $t$ and nonlinear in $\psi$; the lever arm $p^A$ turns a yaw error into a position error, which the extended Kalman filter accounts for through the Jacobian. The process noise grows with the distance walked since the last update, and it is inflated when ARCore reports a tracking reset. Listing~\ref{lst:ekf} shows the update step: the innovation, its covariance, the squared Mahalanobis distance used by the gate, the log-likelihood used by the mixture weights, and the posterior.
+
+\begin{lstlisting}[language=Kotlin, caption={EKF evaluation and update of one hypothesis (\texttt{Ekf4.kt})}, label={lst:ekf}]
+fun evaluate(
+    g: Gauss4,
+    m: FixMeasurement,
+): Update {
+    val h = predictMeasurement(g.mean, m.pA, m.yawA)
+    val hJ = jacobian(g.mean, m.pA)
+    val s = (hJ * g.cov * hJ.transpose() + m.r).symmetrized()
+    val sInv = s.inverse()
+    val nu = innovation(m.z, h)
+    val sNu = sInv * nu
+    val d2 = nu.indices.sumOf { i -> nu[i] * sNu[i] }
+    val logLik = -0.5 * (d2 + ln(s.determinant()) + 4.0 * ln(2.0 * PI))
+    val k = g.cov * hJ.transpose() * sInv
+    val dx = k * nu
+    val mean = DoubleArray(4) { g.mean[it] + dx[it] }.also { it[3] = wrapAngle(it[3]) }
+    val cov = ((Mat.identity(4) - k * hJ) * g.cov).symmetrized()
+    return Update(Gauss4(mean, cov), nu, s, d2, logLik)
+}
+\end{lstlisting}
+
+Two gates protect the filter. The \emph{gravity gate} rejects a fix whose implied transform between the two gravity-aligned frames is tilted by more than 4 degrees; a correct fix has almost no tilt, while a wrong match usually does. The \emph{Mahalanobis gate} rejects a fix whose innovation is inconsistent with the hypothesis at the 99.9 percent level of the chi-square distribution with four degrees of freedom.
+
+AR content is drawn with a rate-limited copy of the estimate (\texttt{RenderSmoother}): it moves toward the filter mean at no more than 0.25 m/s and 8 degrees per second, and a correction larger than 1.5 m or 20 degrees switches the interface to the explicit re-aligning state instead of moving the arrows silently.
+
+\section{The Multi-Hypothesis Belief}
+
+\texttt{BeliefEngine} keeps up to six components. Each server response with several hypotheses updates the mixture as described in Algorithm~\ref{alg:belief}.
+
+\begin{algorithm}[H]
+\caption{Mixture update with one server response}
+\label{alg:belief}
+\begin{algorithmic}[1]
+\REQUIRE components $\{(w_j, \mu_j, P_j)\}$, fixes $\{(z_i, R_i, \pi_i)\}$, the ARCore pose at the image time
+\FORALL{components $j$}
+ \STATE predict the camera view of $j$; read its detection probability $p_D(j)$ from the localizability map
+ \STATE find the look-alike views of $j$ (same place on other floors, the half-turn twin within the floor)
+ \FORALL{fixes $i$ that pass the gravity gate}
+  \IF{$i$ lies at the view predicted by $j$ (soft gate)}
+   \STATE mark $i$ as an \emph{own} candidate with odds $o_i = \frac{\pi_i}{1-\pi_i} \cdot \frac{1-\pi_0}{\pi_0}$
+  \ELSIF{$i$ lies at a look-alike view of $j$}
+   \STATE mark $i$ as an \emph{alias} with likelihood $c_a$
+  \ELSE
+   \STATE mark $i$ as \emph{unexplained} with likelihood $c_u$
+  \ENDIF
+ \ENDFOR
+ \STATE $\ell_j \leftarrow \log(p_D(j)\, o_{\mathrm{own}})$ for the best own fix, or $\log(1-p_D(j))$ if none
+ \STATE add the log-likelihoods of the alias and unexplained fixes to $\ell_j$
+ \STATE $\log w_j \leftarrow \log w_j + \beta_{\mathrm{visual}}\, \ell_j$; EKF-update $(\mu_j, P_j)$ with the best fix inside the strict gate
+\ENDFOR
+\STATE normalise the weights
+\FORALL{fixes $i$ that updated no component and have $\pi_i \geq 0.5$}
+ \STATE spawn a new component together with its look-alike twins
+\ENDFOR
+\STATE prune components below weight 0.01; merge components on the same floor within 1 m and 5 degrees
+\end{algorithmic}
+\end{algorithm}
+
+The key element is that the weight of a component depends on the evidence a fix carries, its calibrated probability of being correct, and not on the raw Gaussian density, which would let volume effects decide floors. A component that predicts a view where localization usually works, but receives no supporting fix, loses weight through the factor $1 - p_D$.
+
+\paragraph{Scene-text evidence.} The phone reads text with ML Kit~\cite{mlkit} about once a second. For each component, the map predicts which text anchors are legible from that component's camera: inside the camera's field of view, facing the camera within 70 degrees, and within the anchor's legibility distance, which is shorter for the routine low-resolution frame than for a high-resolution prompt frame. A string that matches a predicted anchor supports the component; a string that matches an anchor in the map that should \emph{not} be visible from there counts strongly against it. Listing~\ref{lst:ocr} shows the update.
+
+\begin{lstlisting}[language=Kotlin, caption={Scene-text evidence (\texttt{BeliefEngine.kt})}, label={lst:ocr}]
+private fun onOcr(e: OcrResult) {
+    if (comps.isEmpty()) return
+    val pose = poseAt(e.frameTNs) ?: return
+    val matches = e.strings.mapNotNull { bestMatches(it.text) }
+    if (matches.isEmpty()) return
+    val epsRead = map.calibration.ocrEpsRead
+    val epsMis = map.calibration.ocrEpsMis
+    val scale = if (e.highRes) 1.0 else cfg.text.routineRangeScale
+    for (c in comps) {
+        val v = cameraView(c, pose)
+        val visible = map.visibleAnchors(v.eye, v.heading, v.floor, scale, halfFov, maxFacing).map { it.id }.toSet()
+        var ll = 0.0
+        for (m in matches) ll += ln(if (m.any { it in visible }) 1.0 - epsRead else epsMis)
+        c.logW += cfg.fusion.betaText * ll
+    }
+    tidy()
+}
+\end{lstlisting}
+
+Strings that appear on every floor, such as exit signs, match anchors in every component's view and therefore carry little information without any special rule. The error rates $\varepsilon_{\mathrm{read}}$ and $\varepsilon_{\mathrm{mis}}$ are stored with the map's client calibration, so they are measured rather than assumed.
+
+\paragraph{Wi-Fi evidence.} When a scan arrives, it is compared with the fingerprints recorded during mapping near each component's place, using a Gaussian kernel on signal strength over the union of access points, with missing access points set to $-100$ dBm.
+
+\paragraph{Motion evidence.} A stair climb shifts every component's floor by the rounded ratio of ARCore's height change to the floor height. A lift ride, recognised from the tracking pause and the vertical acceleration pattern, rebuilds the belief with one component on every floor the lift serves. A component whose propagated position leaves the walkable area by more than 1.5 m loses weight.
+
+\paragraph{Fusion and commitment.} The cues are correlated, because a room plate and a visual fix often come from the same image. Multiplying their likelihoods would overstate the evidence, so the cues are combined log-linearly with a weight $\beta_k \in [0,1]$ per cue, and the fused floor probability is recalibrated:
+\begin{equation}
+ \log w_j \propto \log w_j^{\mathrm{prior}} + \sum_k \beta_k \log L_j^{(k)}.
+\end{equation}
+The belief commits when the heaviest component's weight reaches $\tau_{\mathrm{commit}}$ and its 95 percent horizontal error ellipse is under 1.5 m. The threshold $\tau_{\mathrm{commit}}$ is not chosen by hand. The Learn-then-Test procedure~\cite{angelopoulos2021ltt} tests candidate thresholds in order, from the most conservative down, on held-out calibration sessions, and keeps the smallest threshold whose upper confidence bound on the misleading rate meets the target.
+
+\section{Active Prompts}
+
+When the belief is ambiguous, \texttt{ActiveSelector} evaluates turning the phone by $0$, $\pm 45$, $\pm 90$, $\pm 135$ or $180$ degrees. For each turn and each component it predicts the view: its localizability, its global descriptor and its legible text. The probability that a query from that view supports component $k$ when component $j$ is true is the localizability times a softmax over view distances, where two views that would read different room plates are far apart. The expected information gain of a turn is
+\begin{equation}
+ IG(a) = H(w) - \sum_o P(o \mid a)\, H(w \mid o, a),
+\end{equation}
+and the selector chooses the turn with the highest gain per second of effort (Listing~\ref{lst:ig}). The effort uses a slower rotation speed in wheelchair mode, since turning a chair costs more than turning a phone. If even the best turn is worth less than 0.1 bit, no prompt is shown and the user keeps walking the common prefix.
+
+\begin{lstlisting}[language=Kotlin, caption={Choosing the camera prompt (\texttt{ActiveSelector.kt})}, label={lst:ig}]
+fun best(
+    hyps: List<WeightedView>,
+    effort: Effort = Effort.WALKING,
+    defaultLoc: Double,
+): Prompt? {
+    if (hyps.size < 2) return null
+    var best: Prompt? = null
+    var bestScore = Double.NEGATIVE_INFINITY
+    for (deg in cfg.yawActionsDeg) {
+        val a = Math.toRadians(deg)
+        val ig = infoGain(hyps, a, defaultLoc)
+        val c = cost(a, effort)
+        val score = ig / (c + cfg.baseCostS)
+        if (score > bestScore) {
+            bestScore = score
+            best = Prompt(a, ig, c, label(hyps, a, defaultLoc))
+        }
+    }
+    return best?.takeIf { it.igBits >= cfg.minInfoGainBits }
+}
+\end{lstlisting}
+
+The prompt names its target from the heaviest hypothesis' predicted view: ``the room number'' when a room plate is in view, ``the name sign'' for a name plate, and ``the sign'' otherwise. The prompt is drawn as an arrow at the screen edge with a vibration tick when the phone points the right way; after 300 ms of alignment the app captures a high-resolution frame through texture readback, reads it and sends a priority query.
+
+\section{Routing and Instructions Valid on Every Floor}
+
+\paragraph{Turn-aware routing.} Plain shortest paths on the navigation graph cannot charge for turns, because a turn depends on two consecutive edges. \texttt{Router} therefore runs A*~\cite{hart1968astar} over directed edges (the line graph). Entering an edge costs its length plus a turn cost that rises from zero for straight ahead to one for a right angle and more for a U-turn, plus a floor-change weight, plus an optional reliability term based on localizability. Step-free mode removes edges that are not accessible, such as stairs. Listing~\ref{lst:router} shows the cost of a transition.
+
+\begin{lstlisting}[language=Kotlin, caption={Cost of entering an edge (\texttt{Router.kt})}, label={lst:router}]
+fun transitionCost(
+    prev: Arc?,
+    next: Arc,
+    startHeading: Double? = null,
+): Double {
+    val e = next.edge
+    var c = e.lengthM
+    val hNext = heading(next)
+    val hPrev = if (prev != null) heading(prev) else startHeading
+    if (hNext != null && hPrev != null) c += cfg.turnWeightM * turnCost(hNext - hPrev)
+    if (e.floorChange != 0) c += cfg.floorChangeWeightM
+    c += cfg.reliabilityWeightM * (1.0 - e.localizabilityMean)
+    return c
+}
+\end{lstlisting}
+
+\paragraph{Common prefix.} While the belief is not committed, \texttt{DecisionLayer} routes from the place of every component with weight at least 0.1 to the target and expresses each route egocentrically, as a sequence of (turn, distance) steps from that component's own heading. \texttt{CommonPrefix} then walks the routes step by step while every turn agrees within 30 degrees and every distance within 25 percent or 3 m (Listing~\ref{lst:prefix}). If the shared part is at least 4 m long it is given as guidance and drawn anchored to the ARCore frame, so it is correct whichever hypothesis is true. Among valid prefixes the selector prefers the one whose predicted views carry the most information per metre, so that walking itself resolves the doubt.
+
+\begin{lstlisting}[language=Kotlin, caption={Longest prefix shared by all routes (\texttt{CommonPrefix.kt})}, label={lst:prefix}]
+fun longest(routes: List<List<Step>>): List<Step> {
+    if (routes.isEmpty()) return emptyList()
+    val turnTol = Math.toRadians(cfg.prefixTurnToleranceDeg)
+    val out = ArrayList<Step>()
+    var k = 0
+    while (routes.all { it.size > k }) {
+        val ref = routes[0][k]
+        if (routes.any { abs(wrapAngle(it[k].turnRad - ref.turnRad)) > turnTol }) break
+        val dMin = routes.minOf { it[k].distanceM }
+        val tol = max(cfg.prefixDistanceToleranceFrac * ref.distanceM, cfg.prefixDistanceToleranceM)
+        out += Step(ref.turnRad, dMin)
+        if (routes.any { abs(it[k].distanceM - ref.distanceM) > tol }) break
+        k++
+    }
+    return out
+}
+\end{lstlisting}
+
+\paragraph{Off-route detection.} \texttt{OffRouteDetector} projects the camera onto the active route. The user is off route when the cross-track distance exceeds 3 m for more than 3 s, or when the progress along the route falls back by 5 m; hysteresis stops the state from flickering, and an off-route event triggers a new route from the belief.
+
+\section{The Decision Layer}
+
+\texttt{DecisionLayer} reads the belief about twice a second and applies the ordered rule table of Table~\ref{tab:rules}. The table is deliberately simple, so that its behaviour is transparent and every rule can be tested on its own.
+
+\begin{table}[H]
+ \centering
+ \caption{Rules of the decision layer, checked in order}
+ \label{tab:rules}
+ \small
+ \renewcommand{\arraystretch}{1.25}
+ \begin{tabularx}{\textwidth}{|X|p{6.2cm}|}
+ \hline
+ \textbf{Condition} & \textbf{Action} \\
+ \hline
+ Never localized & Initialize: ask the user to pan slowly; send priority queries \\
+ \hline
+ Entropy above 0.5 bit and a prompt is worth its effort & Disambiguate: camera prompt \\
+ \hline
+ Not committed and a common prefix of at least 4 m exists & Robust guide: prefix instruction \\
+ \hline
+ Committed & Guide: world-locked ribbon, turn arrows, distance \\
+ \hline
+ Near the current candidate & Verify: check, replan on failure \\
+ \hline
+ Candidate set too large before departure & Ask: one clarifying question \\
+ \hline
+ \end{tabularx}
+\end{table}
+
+\texttt{EngineSession} wires the belief engine and the decision layer together behind a single method that takes one input event and returns the trace events it produced. The Android app calls it for live events; the \texttt{replay} command-line tool calls it for every line of a recorded or simulated event log. In its interactive mode the replay tool reads one event per input line and answers with the resulting events, which lets the Python simulator close the loop: it simulates what the user does after a prompt and feeds the result back.
+
+\section{The Android Application}
+
+The app is written in Kotlin with Jetpack Compose and Material 3. Figure~\ref{fig:screens-home} in Chapter~\ref{ch:results} shows its main screens.
+
+\begin{itemize}
+ \item \textbf{Home.} A need field with a microphone button, suggestion chips, and a separate field for named places. Names are searched in the bundle, so they work offline; needs use the server.
+ \item \textbf{Results.} The candidate places with their likelihood in words (``Likely'', ``Possible''), the plan, and the expected walk. A clarifying question replaces the list when the set is too large.
+ \item \textbf{Guidance.} The camera view fills the screen, with a status chip, a minimap and a bottom sheet holding the instruction and the Pause, Steps and End buttons. Each guidance state has a fixed presentation (Table~\ref{tab:states}).
+ \item \textbf{Settings.} Mobility (walking, avoid stairs, wheelchair), vision (larger text and spoken guidance, high contrast), voice and vibration, appearance and privacy. Settings are stored on the phone only.
+ \item \textbf{Capture mode.} For map operators: session type (mapping, held out, stair bridge, lift lobby, test), the starting floor, what to record (JPEG frames or ARCore's MP4 recording, depth images), large one-tap buttons for floor changes, lift doors, stairs, entrances and points of interest, and a live strip with tracking state and counts. At the end it shows a summary of the session.
+ \item \textbf{Study mode.} For experimenters: a participant code, a condition that is locked and hidden from the participant, task start and stop, and export of consented logs.
+ \item \textbf{Diagnostics.} Device capability report and the device tests described in Chapter~\ref{ch:testing}.
+\end{itemize}
+
+\paragraph{Camera and capture.} The \texttt{ar} module configures ARCore with the back camera at 30 frames per second, a 1920x1080 texture and a CPU image of up to 1920x1080, and keeps the pose ring buffer. Routine localization queries use a box-downscaled 640x360 image; prompts and arrival checks use a 1600x900 frame read back from the camera texture. For mapping, the \texttt{capture} module uses ARCore's recording interface, which writes an H.264 video of the full camera stream together with ARCore's own tracks, and adds a custom data track with the app's pose for every frame, so that the mapping pipeline can pair each video frame with its exact pose.
+
+\paragraph{Accessibility.} Every control has a content description and a logical focus order for TalkBack; text scales without breaking layouts; the high-contrast theme uses near-black backgrounds with light text; and every instruction, prompt and status change can be spoken. Status changes are announced (``Not sure yet. Floor 5 or 4''), and turns and arrival have distinct sounds and vibration patterns. Instrumented device tests run Google's Accessibility Test Framework over the app's screens.
+
+\section{The Server}
+
+\subsection{API Service}
+
+The API is a FastAPI application served by Uvicorn with TLS on port 8443, run as a systemd user service with lingering enabled, so that it and the model service start whenever the Linux environment on the workstation starts. Every route except the health check requires an \texttt{X-API-Key} header. A key has the form \texttt{bn\_<id>\_<secret>}: the identifier finds the entry and the secret proves possession. The server stores only the SHA-256 of each secret, in a file outside Git readable only by its owner, and reloads the file when it changes, so a revoked key stops working at the next request. Requests larger than a set size are refused before their body is read, and query images are held in memory only.
+
+Each request carries the map version. A request with a different version receives HTTP 409 with the current version. The health endpoint reports the service status, the map versions, and the hashes of the model and of each prompt template, so a client or an experiment can check exactly what it is talking to.
+
+\subsection{Need Pipeline}
+
+The need service answers \texttt{POST /v1/need} with the steps of Algorithm~\ref{alg:need}.
+
+\begin{algorithm}[H]
+\caption{Need to plan}
+\label{alg:need}
+\begin{algorithmic}[1]
+\REQUIRE need text $q$, local time, belief summary, constraints, error level $\alpha$
+\STATE expand $q$ into the affordances that could serve it (vision-language model)
+\STATE retrieve the 40 most relevant places by embedding similarity, plus places whose names match a name in $q$
+\STATE score each place: log-odds of ``Yes'' to ``Could this place satisfy the need when it is open and working?''
+\STATE calibrate the scores; multiply by availability from opening hours and timetables
+\STATE form the conformal set with the threshold of the need's class
+\IF{the set has more than six members}
+ \RETURN one clarifying question that minimises the expected set size after the answer
+\ENDIF
+\IF{the set is empty}
+ \RETURN a route to the help desk
+\ENDIF
+\STATE order the set by the exact dynamic program over subsets
+\RETURN candidates, probabilities, explanations, order and expected walking
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Scoring with log-probabilities.} The model is Qwen3-VL-8B-Instruct in FP8 precision, served by vLLM~\cite{kwon2023vllm}. Because the model runs locally, the service can read token log-probabilities directly. Listing~\ref{lst:logodds} computes the log-odds of ``Yes'' against ``No'' from the top log-probabilities of the first answer token. Token variants of one answer are summed in log space, so a probability close to one is never formed and confident answers keep their order. Each place is scored with a single-token completion at temperature zero, and the 40 requests run concurrently.
+
+\begin{lstlisting}[language=Python, caption={Log-odds of a yes or no answer (\texttt{vllm.py})}, label={lst:logodds}]
+def logodds(top: Sequence[dict]) -> float:
+    groups: dict[str, list[float]] = {"yes": [], "no": []}
+    for t in top:
+        word = t["token"].strip().lower()
+        if word in groups:
+            groups[word].append(float(t["logprob"]))
+    if not top:
+        return 0.0
+    floor = min(float(t["logprob"]) for t in top)
+
+    def lse(xs: list[float]) -> float:
+        if not xs:
+            return floor
+        m = max(xs)
+        return m + math.log(sum(math.exp(x - m) for x in xs))
+
+    return lse(groups["yes"]) - lse(groups["no"])
+\end{lstlisting}
+
+\paragraph{Calibration.} A logistic calibrator combines the model's log-odds with the retrieval similarity, the affordance overlap and a name share. Places found by name and places found by meaning are calibrated separately, and each group keeps the combined model only where it beats a log-odds-only model on held-out training needs. The calibrator is fitted on a training split that is disjoint from the conformal calibration split.
+
+\paragraph{Conformal sets.} For each calibration need $m$ with its set of satisfying places $Y_m$, the nonconformity score is one minus the probability of its best satisfying place:
+\begin{equation}
+ r_m = 1 - \max_{c \in Y_m} p(q_m, c), \qquad C(q) = \{\, c : 1 - p(q, c) \leq \hat{q} \,\}.
+\end{equation}
+With exchangeable needs this guarantees $P(C(q) \cap Y(q) \neq \emptyset) \geq 1-\alpha$~\cite{vovk2005algorithmic,ren2023knowno}. Two refinements make the guarantee fit a deployment. The threshold uses a binomial \emph{PAC} quantile, so that coverage holds with probability at least $1-\delta$ for the particular calibration set rather than only on average. And thresholds are fitted separately per need class (basic needs, academic and administrative, medical and safety, comfort, named place), so no class can be under-covered; a class with too few calibration needs uses the pooled threshold. Listing~\ref{lst:conformal} shows the implementation.
+
+\begin{lstlisting}[language=Python, caption={Any-of nonconformity and Mondrian PAC thresholds (\texttt{conformal.py})}, label={lst:conformal}]
+def nonconformity(scores: ArrayLike, satisfies: ArrayLike) -> float:
+    """``1 - max`` score over satisfying candidates; infinite when none."""
+    s = np.asarray(scores, dtype=np.float64)
+    mask = np.asarray(satisfies, dtype=bool)
+    if not mask.any():
+        return math.inf
+    return float(1.0 - s[mask].max())
+
+
+def fit_mondrian(r, classes, alpha, delta, min_per_class) -> MondrianThresholds:
+    scores = np.asarray(r, dtype=np.float64)
+    labels = np.asarray(classes)
+    pooled = pac_conformal_quantile(scores, alpha, delta)
+    qhat: dict[str, float] = {}
+    n: dict[str, int] = {}
+    small = []
+    for c in sorted(set(labels.tolist())):
+        sc = scores[labels == c]
+        n[c] = len(sc)
+        if len(sc) >= min_per_class:
+            qhat[c] = pac_conformal_quantile(sc, alpha, delta)
+        else:
+            small.append(c)
+    return MondrianThresholds(alpha, delta, qhat, n, pooled, tuple(small))
+\end{lstlisting}
+
+\paragraph{Cost-aware sets.} Standard conformal procedures make sets small; a navigation system should make the \emph{walk} short. The service therefore scores candidates by $s_\lambda = p - \lambda\, \bar{d} / d_{\mathrm{ref}}$, where $\bar{d}$ is the walking distance from the user's position averaged over the belief. For every fixed $\lambda$ the coverage guarantee holds; $\lambda$ is chosen on a second calibration split by the expected walking of the searches its sets induce.
+
+\paragraph{Visiting order.} Given the members' satisfaction probabilities $p_i$ and the walking distances between them, the order that minimises the expected walking until the need is met is found exactly by dynamic programming over subsets:
+\begin{equation}
+ J(S, l) = \min\Big( C_{\mathrm{fail}}(l),\ \min_{c \notin S} \big[ d(l, c) + (1 - p_c)\, J(S \cup \{c\}, c) \big] \Big).
+\end{equation}
+The recursion is exact because the probability of reaching a state depends only on the set already visited. Its cost is $O(n^2 2^n)$; the implementation processes all subsets of one size as a single array operation (Listing~\ref{lst:dp}), and sets are cut to their 12 most probable members. For a named place that exists in several rooms, the outcomes are mutually exclusive and the same program runs with conditional failure probabilities.
+
+\begin{lstlisting}[language=Python, caption={Exact visiting order by dynamic programming over subsets (\texttt{planner.py}, excerpt)}, label={lst:dp}]
+    j = np.empty((size, n))
+    choice = np.full((size, n), -1, dtype=np.int64)
+    j[size - 1] = fv
+    for k in range(n - 1, -1, -1):
+        ms = masks[level == k]
+        nxt_mask = ms[:, None] | (1 << bits)[None, :]
+        nxt = q[ms] * j[nxt_mask, bits[None, :]]
+        nxt[member[ms]] = np.inf
+        vals = dm[None, :, :] + nxt[:, None, :]
+        best = np.argmin(vals, axis=2)
+        go = np.take_along_axis(vals, best[:, :, None], axis=2)[:, :, 0]
+        stop = fv[None, :] <= go
+        j[ms] = np.where(stop, fv[None, :], go)
+        choice[ms] = np.where(stop, -1, best)
+    start_vals = d0v + q[0] * j[1 << bits, bits]
+\end{lstlisting}
+
+\paragraph{Verification and the certified loop.} On arrival, the app reads the frame for words such as ``CLOSED'' and sends it to \texttt{POST /v1/verify}, where the model answers a templated question. The probability of the candidate is updated by Bayes' rule with the verifier's measured sensitivity and specificity; below 0.2 the candidate fails and the order is solved again. The whole loop has a certified outcome: the conformal parameters and the verifier's acceptance threshold are treated as one parameter, the probability of a bad outcome (ending at a place that does not work, or exhausting the set) is estimated by replaying calibration needs through the full procedure, and Learn-then-Test keeps the settings whose bad-outcome rate stays below a target with high probability. Among those, the service uses the one with the least expected walking.
+
+\section{The Mapping Pipeline}
+
+The pipeline is a command-line program, \texttt{beliefnav-map}, with one resumable stage per step of Figure~\ref{fig:mapping}. Each stage writes its output into the run folder, so an interrupted run resumes from the last finished stage, and a configuration file can override the settings of any stage for one run.
+
+\begin{itemize}
+ \item \textbf{validate} checks a session before anything else: frame intervals and dropped frames, tracking-loss spans, image sharpness, depth timing, the share of frames carrying a floor label, and the consistency of the operator's taps. It writes a JSON and an HTML report with a PASS, WARN or FAIL per check.
+ \item \textbf{keyframes} selects frames by motion and sharpness. For recording-path sessions it decodes the H.264 video and pairs each frame with its ARCore pose by presentation timestamp.
+ \item \textbf{features} extracts ALIKED local features and MegaLoc global descriptors on the GPU.
+ \item \textbf{pairs} selects image pairs from three sources: neighbours in the sequence, neighbours in ARCore's pose, and retrieval neighbours. Listing~\ref{lst:floorgate} shows the floor gate applied to retrieval pairs.
+ \item \textbf{matches} matches the pairs with LightGlue and verifies them geometrically; a visual-inertial gate rejects loop closures whose relative rotation disagrees with ARCore's.
+ \item \textbf{reconstruct} builds the model with COLMAP~\cite{schoenberger2016sfm}. For a single session, the points are triangulated from the session's ARCore poses and a bundle adjustment with position priors lets the poses move; multi-session models use the incremental mapper.
+ \item \textbf{align} brings the model into the gravity-aligned, metric map frame and checks the gravity error.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption={The floor gate for retrieval pairs (\texttt{pairs.py})}, label={lst:floorgate}]
+def floor_ok(a: Keyframe, b: Keyframe, bridges: set[str]) -> bool:
+    if a.session in bridges or b.session in bridges:
+        return True
+    return a.floor is not None and a.floor == b.floor
+\end{lstlisting}
+
+The single-session mapper was introduced after the floor 5 scan showed that the incremental mapper folds the PJ floor onto itself. Consecutive keyframes agreed with ARCore's relative rotation to a fraction of a degree, but frames of the 360-degree turns at junctions were registered at a look-alike junction elsewhere on the same floor. Triangulating from ARCore's poses removes that failure, while the bundle adjustment still corrects ARCore's drift.
+
+\section{Simulation and Replay}
+
+The research features were built and evaluated in simulation before the building was scanned. \texttt{beliefnav\_sim} generates synthetic buildings with look-alike floors, including a model of the PJ block with its double-loop corridors, and writes event logs of simulated walks: ARCore poses with drift, server fixes drawn from a correct-or-confuser model, text readings with measured confusion rates, Wi-Fi scans, stair and lift events. The same event-log format is written by the app in study mode, so every simulated experiment exercises exactly the code that runs on the phone, through the replay runner. A synthetic need world with places, affordances, opening hours and need phrasings in several templates drives the need-engine experiments.

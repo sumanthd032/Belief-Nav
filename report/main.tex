@@ -31,6 +31,7 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{caption}
+\usepackage{subcaption}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
@@ -79,7 +80,7 @@
  keywordstyle=\color{codeblue}\bfseries,
  numberstyle=\tiny\color{codegray},
  stringstyle=\color{codegray},
- basicstyle=\ttfamily\footnotesize,
+ basicstyle=\linespread{1}\ttfamily\footnotesize,
  breaklines=true,
  captionpos=b,
  keepspaces=true,
@@ -92,6 +93,7 @@
  columns=fullflexible,
  aboveskip=8pt,
  belowskip=8pt,
+ literate={§}{{\S}}1,
 }
 \lstdefinelanguage{Kotlin}{
  morekeywords={package,import,class,data,object,fun,val,var,if,else,when,for,while,return,private,internal,
