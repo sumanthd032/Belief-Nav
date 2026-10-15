@@ -18,17 +18,7 @@ Last updated: 2026-10-15 evening (campus day written up, D-0101, D-0102; session
 
 ## 2. Next action
 **The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
-1. **Unpack the day's sessions on the server (D-0094).** The team chose a Chrome Remote Desktop upload from home on the evening of 2026-10-15, the fastest route that day: home upload about 27 MB/s, while the server's link tops out near 11 MB/s. On the laptop the 11 sessions (all but the four trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`; 18.8 GB) are one tar (sha256 e9dde1be...) split into 42 parts of 450 MiB, because Chrome Remote Desktop takes files up to 500 MB: `~/bn-data/upload/crd/pj_20261015_sessions.tar.part00` to `part41`, with `pj_20261015_sessions.SHA256SUMS`. The team uploaded all 43 files one by one; they landed on the Windows Desktop (with OneDrive, under `OneDrive/Desktop`). In the server session:
-   ```
-   mkdir -p ~/bn-data/upload
-   ls /mnt/c/Users/*/Desktop/pj_20261015_sessions.* /mnt/c/Users/*/OneDrive/Desktop/pj_20261015_sessions.* 2>/dev/null | wc -l    # expect 43
-   mv /mnt/c/Users/*/Desktop/pj_20261015_sessions.* ~/bn-data/upload/ 2>/dev/null; mv /mnt/c/Users/*/OneDrive/Desktop/pj_20261015_sessions.* ~/bn-data/upload/ 2>/dev/null
-   cd ~/bn-data/upload && sha256sum -c pj_20261015_sessions.SHA256SUMS
-   cat pj_20261015_sessions.tar.part* | tar -xf - -C ~/bn-data/sessions/
-   ls -d ~/bn-data/sessions/session_20261015T* | wc -l    # expect 11
-   rm pj_20261015_sessions.*
-   ```
-   A part that fails the check is uploaded again. The laptop parts and the phone copies are deleted only after the server check passes.
+1. **Done 2026-10-15: the day's sessions are on the server (D-0094).** The 43 files uploaded by Chrome Remote Desktop to the Windows Desktop passed `sha256sum -c` (42 parts), and the joined tar matches sha256 e9dde1be.... The 11 sessions (all but the trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`) are in `~/bn-data/sessions/session_20261015T*` (18.8 GB). The parts were deleted from WSL and the Windows Desktop. **Team:** the laptop parts (`~/bn-data/upload/crd/`) and the phone copies may now be deleted.
 2. `/step-start 6` with the team. Ask whether Step 6 starts before T1, T7, T5 and the TalkBack walk-through, which keep G1 open (D-0102).
 3. Step 7 resumes on the scans (D-0100), starting with keyframes from recording-path (MP4) sessions. The top-right staircase link comes from the S1 taps and the plan (D-0101).
 
