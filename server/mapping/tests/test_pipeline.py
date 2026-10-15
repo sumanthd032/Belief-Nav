@@ -108,3 +108,22 @@ def test_cli_run_writes_manifest_report_and_validation(tmp_path, sess, capsys):
     assert cli.main(args) == 0
     assert "cached" in capsys.readouterr().out
     assert cli.main(["status", str(run_dir)]) == 0
+
+
+def test_config_overrides_are_validated():
+    import pydantic
+
+    from beliefnav_map.stages import default_stages, override
+
+    stages = override(
+        default_stages(),
+        {"pairs": {"prior_max_distance_m": 0.0}, "matches": {"vio_gate": False}},
+    )
+    by = {s.name: s.config for s in stages}
+    assert by["pairs"].prior_max_distance_m == 0.0
+    assert by["pairs"].retrieval_top_k == 15  # untouched fields keep defaults
+    assert by["matches"].vio_gate is False
+    with pytest.raises(ValueError, match="unknown stages"):
+        override(default_stages(), {"pair": {}})
+    with pytest.raises(pydantic.ValidationError):
+        override(default_stages(), {"pairs": {"no_such_field": 1}})

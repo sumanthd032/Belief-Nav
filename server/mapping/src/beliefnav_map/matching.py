@@ -144,7 +144,7 @@ def gate(
     ):
         for (i, j), rule in sorted(rules.items()):
             a, b = kfs[i], kfs[j]
-            if not needs_gate(a, b, rule):
+            if not cfg.vio_gate or not needs_gate(a, b, rule):
                 counts["not_gated"] += 1
                 kept.append((i, j))
                 continue

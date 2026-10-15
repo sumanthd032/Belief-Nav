@@ -374,6 +374,8 @@ class MatchConfig(Config):
     """Local matching and the VIO-consistency gate (docs/08 §4.4, S7.4)."""
 
     matcher: str = "aliked+lightglue"
+    # Off only for plain baselines (S6.4), which use no ARCore information.
+    vio_gate: bool = True
     # Same-session loop closures (prior and retrieval pairs) must agree with
     # the ARCore relative pose within 3 sigma; sigma grows with the path
     # walked between the two frames, like the position priors.

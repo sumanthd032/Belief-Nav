@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from beliefnav_core.config import ValidatorConfig
@@ -31,18 +32,21 @@ def cmd_validate(args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     from beliefnav_core.config import VideoKeyframeConfig
     from beliefnav_map.pipeline import Pipeline, default_run_dir
-    from beliefnav_map.stages import pipeline, video_stages
+    from beliefnav_map.stages import default_stages, override, video_stages
 
     run_dir = Path(args.out) if args.out else default_run_dir(args.name)
     videos = [p.is_file() for p in args.sessions]
     if any(videos) and not all(videos):
         raise SystemExit("give either session folders or video files, not both")
     if all(videos):
-        p = Pipeline(video_stages(VideoKeyframeConfig(floor=args.floor)))
+        stages = video_stages(VideoKeyframeConfig(floor=args.floor))
     else:
         if args.floor is not None:
             raise SystemExit("--floor is for videos; sessions carry their floors")
-        p = pipeline()
+        stages = default_stages()
+    if args.config:
+        stages = override(stages, json.loads(Path(args.config).read_text()))
+    p = Pipeline(stages)
     outcomes = p.run(
         run_dir, args.sessions, until=args.until, force=tuple(args.force or ())
     )
@@ -81,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         "--name", default="dev", help="run name under $BELIEFNAV_DATA/mapping_runs"
     )
     r.add_argument("--out", help="run folder (overrides --name)")
+    r.add_argument(
+        "--config",
+        help='JSON file of config changes per stage, {"pairs": {"field": value}}',
+    )
     r.add_argument("--until", help="stop after this stage")
     r.add_argument("--force", action="append", help="rerun this stage even if cached")
     r.set_defaults(func=cmd_run)

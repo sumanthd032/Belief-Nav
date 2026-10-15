@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -203,6 +204,26 @@ def _shared_stages() -> list[Stage]:
             ReconstructionConfig(),
             deps=("keyframes", "features", "matches"),
         ),
+    ]
+
+
+def override(stages: list[Stage], changes: dict[str, dict[str, Any]]) -> list[Stage]:
+    """Stages with some config fields changed, as ``{stage: {field: value}}``.
+    Each changed config is validated, so an unknown stage or field fails."""
+    names = {s.name for s in stages}
+    unknown = set(changes) - names
+    if unknown:
+        raise ValueError(f"unknown stages {sorted(unknown)}; known {sorted(names)}")
+    return [
+        replace(
+            s,
+            config=type(s.config).model_validate(
+                {**s.config.model_dump(), **changes[s.name]}
+            ),
+        )
+        if s.name in changes
+        else s
+        for s in stages
     ]
 
 
