@@ -1,0 +1,383 @@
+"""S6.4, the decisive experiment (docs/10 P1.4; gate G2, docs/16 §5).
+
+How often does a plain localizer put a query on the wrong one of two
+look-alike floors? The maps are one reconstruction per floor (mapping runs,
+each aligned to its own ARCore frame, so +y is up in both). The queries are
+frames of held-out sessions (S2), one about every ``query_spacing_m``, sent at
+the routine query size. Per query:
+
+1. MegaLoc top-k over the keyframes of all maps together;
+2. LightGlue between the query and each retrieved keyframe;
+3. per map, PnP with refinement (hloc's ``pose_from_cluster``) on that map's
+   retrieved keyframes;
+4. the fix is the map with the most inliers, if it has at least
+   ``min_inliers``.
+
+The gravity variant drops, before step 4, any map's fix whose up direction
+disagrees with the query's ARCore gravity by more than ``gravity_gate_deg``
+(docs/06 §3.2). No floor label, Wi-Fi or ARCore height is used.
+
+Run from ``server/`` with the GPU environment:
+    uv run --group gpu python -m beliefnav_map.aliasing \\
+        --map 5=RUN_DIR --map 6=RUN_DIR --queries SESSION... --out DIR
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from beliefnav_core.config import (
+    AliasingConfig,
+    FeatureConfig,
+    KeyframeConfig,
+    LocalizationConfig,
+    MatchConfig,
+)
+
+
+@dataclass
+class Fix:
+    floor: int
+    inliers: int
+    gravity_err_deg: float
+
+
+@dataclass
+class QueryResult:
+    query: str
+    session: str
+    t_ns: int
+    floor: int
+    # Retrieval: floors of the top-k keyframes, best first.
+    retrieved_floors: list[int]
+    fixes: list[Fix] = field(default_factory=list)
+
+
+def choose(fixes: list[Fix], min_inliers: int, gate_deg: float | None) -> Fix | None:
+    """The returned fix: most inliers among the fixes that pass the gates."""
+    ok = [
+        f
+        for f in fixes
+        if f.inliers >= min_inliers
+        and (gate_deg is None or f.gravity_err_deg <= gate_deg)
+    ]
+    return max(ok, key=lambda f: f.inliers) if ok else None
+
+
+def outcomes(
+    results: list[QueryResult], min_inliers: int, gate_deg: float | None
+) -> list[tuple[bool, bool, int]]:
+    """Per query: (localized, wrong floor, inliers of the returned fix)."""
+    out = []
+    for r in results:
+        f = choose(r.fixes, min_inliers, gate_deg)
+        out.append(
+            (f is not None, f is not None and f.floor != r.floor, f.inliers if f else 0)
+        )
+    return out
+
+
+def ratio_ci(
+    num: np.ndarray,
+    den: np.ndarray,
+    block: int,
+    samples: int,
+    rng: np.random.Generator,
+) -> list[float]:
+    """95% interval of sum(num) / sum(den) by a block bootstrap over
+    consecutive queries, which are not independent."""
+    pairs = np.stack([num & den, den], 1).astype(float)
+    blocks = np.array(
+        [pairs[s : s + block].sum(0) for s in range(0, len(pairs), block)]
+    )
+    boots = np.empty(samples)
+    for i in range(samples):
+        n, d = blocks[rng.integers(0, len(blocks), len(blocks))].sum(0)
+        boots[i] = n / d if d else np.nan
+    lo, hi = np.nanpercentile(boots, [2.5, 97.5])
+    return [float(lo), float(hi)]
+
+
+def summarize(
+    results: list[QueryResult],
+    loc: LocalizationConfig,
+    cfg: AliasingConfig,
+    gate_deg: float | None,
+    subset: np.ndarray | None = None,
+) -> dict:
+    """Rates over the queries (or a subset), with 95% block bootstrap
+    intervals. ``wrong_floor_rate`` is over localized queries, as in
+    docs/09 §3 ("returned top fixes on the wrong floor")."""
+    o = outcomes(results, loc.min_inliers, gate_deg)
+    keep = np.ones(len(o), bool) if subset is None else subset
+    loc_ = np.array([x[0] for x in o])[keep]
+    wrong = np.array([x[1] for x in o])[keep]
+    inl = np.array([x[2] for x in o])[keep]
+    right_inl = inl[loc_ & ~wrong]
+    tau = (
+        float(np.quantile(right_inl, cfg.confident_quantile))
+        if len(right_inl)
+        else float("inf")
+    )
+    conf_wrong = wrong & (inl >= tau)
+    rng = np.random.default_rng(cfg.seed)
+
+    def rate(num: np.ndarray, den: np.ndarray) -> dict:
+        d = int(den.sum())
+        if d == 0:
+            return {"rate": None, "n": 0, "count": 0, "ci95": None}
+        c = int((num & den).sum())
+        ci = ratio_ci(num, den, cfg.bootstrap_block, cfg.bootstrap_samples, rng)
+        return {"rate": c / d, "n": d, "count": c, "ci95": ci}
+
+    allq = np.ones(len(loc_), bool)
+    return {
+        "queries": int(keep.sum()),
+        "localized": rate(loc_, allq),
+        "wrong_floor": rate(wrong, loc_),
+        "wrong_floor_of_all_queries": rate(wrong, allq),
+        "confident_inliers": tau,
+        "confidently_wrong": rate(conf_wrong, loc_),
+        "inliers_right_p50": float(np.median(right_inl)) if len(right_inl) else None,
+        "inliers_wrong_p50": float(np.median(inl[wrong])) if wrong.any() else None,
+    }
+
+
+@dataclass
+class FloorMap:
+    floor: int
+    run_dir: Path
+    keyframes: list
+    names: list[str]
+    local_h5: Path
+    desc: np.ndarray
+    rec: object  # pycolmap.Reconstruction, aligned so +y is up
+    image_ids: dict[str, int]
+
+    @classmethod
+    def load(cls, floor: int, run_dir: Path) -> FloorMap:
+        import pycolmap
+
+        from beliefnav_map import features, keyframes
+
+        st = run_dir / "stages"
+        kfs = keyframes.read(st / "keyframes" / "keyframes.jsonl")
+        _, names = features.image_names(kfs)
+        ids = json.loads((st / "features" / "global_ids.json").read_text())
+        if ids != [k.id for k in kfs]:
+            raise ValueError(f"{run_dir}: global descriptors out of keyframe order")
+        rec = pycolmap.Reconstruction(str(st / "reconstruct" / "model"))
+        summary = json.loads((st / "reconstruct" / "reconstruction.json").read_text())
+        if not summary[0]["alignment"]["aligned"]:
+            raise ValueError(f"{run_dir}: the map is not aligned to gravity")
+        desc = np.load(st / "features" / "global.npy").astype(np.float32)
+        ids_by_name = {img.name: iid for iid, img in rec.images.items()}
+        return cls(
+            floor,
+            run_dir,
+            kfs,
+            names,
+            st / "features" / "local.h5",
+            desc,
+            rec,
+            ids_by_name,
+        )
+
+
+def make_queries(sessions: list[Path], cfg: AliasingConfig, out: Path) -> list:
+    """Query keyframes at the routine query size, with scaled intrinsics."""
+    from dataclasses import replace
+
+    from PIL import Image
+
+    from beliefnav_map import keyframes, session
+
+    rule = KeyframeConfig(min_move_m=cfg.query_spacing_m, min_rotation_deg=360.0)
+    full = out / "full"
+    small = out / "images"
+    queries = []
+    for d in sessions:
+        s = session.load(d)
+        kept, _ = keyframes.select(s, rule, full)
+        folder = small / s.meta.session_id
+        folder.mkdir(parents=True, exist_ok=True)
+        for k in kept:
+            scale = cfg.query_width_px / k.w
+            h = round(k.h * scale)
+            path = folder / Path(k.image).name
+            with Image.open(k.image) as im:
+                im.resize((cfg.query_width_px, h), Image.BOX).save(
+                    path, quality=cfg.query_jpeg_quality
+                )
+            queries.append(
+                replace(
+                    k,
+                    image=str(path),
+                    fx=k.fx * scale,
+                    fy=k.fy * scale,
+                    cx=k.cx * scale,
+                    cy=k.cy * scale,
+                    w=cfg.query_width_px,
+                    h=h,
+                )
+            )
+    return queries
+
+
+def localize(
+    maps: list[FloorMap],
+    queries: list,
+    loc: LocalizationConfig,
+    out: Path,
+) -> list[QueryResult]:
+    import pycolmap
+    from hloc import match_features
+    from hloc.localize_sfm import QueryLocalizer, pose_from_cluster
+
+    from beliefnav_core import frames as fr
+    from beliefnav_map import features
+    from beliefnav_map.reconstruct import gravity_err_deg
+
+    fcfg = FeatureConfig()
+    features.extract_local(queries, fcfg, out)
+    features.extract_global(queries, fcfg, out)
+    q_local = out / "local.h5"
+    q_desc = np.load(out / "global.npy").astype(np.float32)
+    _, q_names = features.image_names(queries)
+
+    db = np.concatenate([m.desc for m in maps])
+    owner = np.concatenate([np.full(len(m.names), i) for i, m in enumerate(maps)])
+    offset = np.cumsum([0] + [len(m.names) for m in maps])
+    sim = q_desc @ db.T
+    k = min(loc.retrieval_top_k, db.shape[0])
+    top = np.argsort(-sim, axis=1)[:, :k]
+
+    conf = match_features.confs[MatchConfig().matcher]
+    matches = []
+    for i, m in enumerate(maps):
+        pairs = out / f"pairs_floor{m.floor}.txt"
+        pairs.write_text(
+            "".join(
+                f"{q_names[qi]} {m.names[j - offset[i]]}\n"
+                for qi in range(len(queries))
+                for j in top[qi]
+                if owner[j] == i
+            ),
+            encoding="utf-8",
+        )
+        path = out / f"matches_floor{m.floor}.h5"
+        match_features.match_from_paths(conf, pairs, path, q_local, m.local_h5)
+        matches.append(path)
+
+    results = []
+    for qi, q in enumerate(queries):
+        r = QueryResult(
+            query=q_names[qi],
+            session=q.session,
+            t_ns=q.t_ns,
+            floor=q.floor,
+            retrieved_floors=[maps[owner[j]].floor for j in top[qi]],
+        )
+        cam = pycolmap.Camera(
+            model="PINHOLE", width=q.w, height=q.h, params=[q.fx, q.fy, q.cx, q.cy]
+        )
+        px = loc.reprojection_px_at_640 * q.w / 640.0
+        a = fr.cv_from_gl(np.asarray(q.T_A_Cgl).reshape(4, 4))
+        for i, m in enumerate(maps):
+            # Keyframes the mapper did not register have no 3D points.
+            ids = [
+                m.image_ids[m.names[j - offset[i]]]
+                for j in top[qi]
+                if owner[j] == i and m.names[j - offset[i]] in m.image_ids
+            ]
+            if not ids:
+                continue
+            localizer = QueryLocalizer(
+                m.rec,
+                {
+                    "estimation": {
+                        "ransac": {
+                            "max_error": px,
+                            "max_num_trials": loc.ransac_max_iterations,
+                        }
+                    }
+                },
+            )
+            ret, _ = pose_from_cluster(
+                localizer, q_names[qi], cam, ids, q_local, matches[i]
+            )
+            if ret is None:
+                continue
+            r.fixes.append(
+                Fix(
+                    floor=m.floor,
+                    inliers=int(ret["num_inliers"]),
+                    gravity_err_deg=gravity_err_deg(
+                        ret["cam_from_world"].rotation.matrix(), a[:3, :3].T
+                    ),
+                )
+            )
+        results.append(r)
+    return results
+
+
+def report(
+    results: list[QueryResult], loc: LocalizationConfig, cfg: AliasingConfig
+) -> dict:
+    """The G2 table: plain and gravity-checked, over all queries and over
+    the aliased ones (the other floor appears in the retrieval top-k, or is
+    the top-1)."""
+    other_in_top = np.array(
+        [any(f != r.floor for f in r.retrieved_floors) for r in results]
+    )
+    other_top1 = np.array(
+        [bool(r.retrieved_floors) and r.retrieved_floors[0] != r.floor for r in results]
+    )
+    table = {}
+    for variant, gate in (("plain", None), ("gravity", loc.gravity_gate_deg)):
+        table[variant] = {
+            "all": summarize(results, loc, cfg, gate),
+            "other_floor_in_top_k": summarize(results, loc, cfg, gate, other_in_top),
+            "other_floor_top_1": summarize(results, loc, cfg, gate, other_top1),
+        }
+    return table
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--map", action="append", required=True, help="FLOOR=RUN_DIR")
+    ap.add_argument("--queries", nargs="+", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    cfg, loc = AliasingConfig(), LocalizationConfig()
+    args.out.mkdir(parents=True, exist_ok=True)
+    maps = []
+    for spec in args.map:
+        floor, run = spec.split("=", 1)
+        maps.append(FloorMap.load(int(floor), Path(run).expanduser()))
+    queries = make_queries([p.expanduser() for p in args.queries], cfg, args.out)
+    results = localize(maps, queries, loc, args.out)
+    (args.out / "results.jsonl").write_text(
+        "".join(json.dumps(asdict(r)) + "\n" for r in results), encoding="utf-8"
+    )
+    doc = {
+        "configs": {"aliasing": cfg.model_dump(), "localization": loc.model_dump()},
+        "maps": {m.floor: str(m.run_dir) for m in maps},
+        "query_sessions": [str(p) for p in args.queries],
+        "query_floors": sorted({q.floor for q in queries if q.floor is not None}),
+        "table": report(results, loc, cfg),
+    }
+    (args.out / "metrics.json").write_text(
+        json.dumps(doc, indent=2) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(doc["table"], indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

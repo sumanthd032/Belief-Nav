@@ -433,6 +433,27 @@ class LocalizationConfig(Config):
     low_texture_keyframes: int = 3
 
 
+class AliasingConfig(Config):
+    """The S6.4 wrong-floor experiment (docs/10 P1.4, gate G2): held-out
+    queries of one floor localized by a plain localizer against the maps of
+    two look-alike floors. Localization thresholds come from
+    ``LocalizationConfig``."""
+
+    # One query per this distance walked (the keyframe rule, no turn rule).
+    query_spacing_m: float = 2.0
+    # The routine query size the phone sends (docs/06 §6.2, T2).
+    query_width_px: int = 640
+    query_jpeg_quality: int = 90
+    # A wrong fix counts as confident when its inlier count reaches this
+    # quantile of the inlier counts of right-floor fixes: it looks as sure as
+    # a typical right answer.
+    confident_quantile: float = 0.5
+    # Block bootstrap over consecutive queries, which are not independent.
+    bootstrap_block: int = 10
+    bootstrap_samples: int = 2000
+    seed: int = 0
+
+
 class NeedConfig(Config):
     """Need grounding, conformal sets and search (docs/07 §5 and §6)."""
 
@@ -518,6 +539,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "matches": MatchConfig,
     "reconstruction": ReconstructionConfig,
     "localization": LocalizationConfig,
+    "aliasing": AliasingConfig,
     "need": NeedConfig,
     "api": ApiConfig,
 }

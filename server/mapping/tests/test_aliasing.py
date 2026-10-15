@@ -1,0 +1,64 @@
+"""The S6.4 wrong-floor metrics; retrieval, matching and PnP need the GPU and
+the scans, so only the decision and the counting are tested here."""
+
+import numpy as np
+import pytest
+
+from beliefnav_core.config import AliasingConfig, LocalizationConfig
+from beliefnav_map.aliasing import Fix, QueryResult, choose, ratio_ci, summarize
+
+
+def q(fixes, floor=5, retrieved=(5,)):
+    return QueryResult("q", "S", 0, floor, list(retrieved), fixes)
+
+
+def test_the_fix_with_most_inliers_wins_unless_a_gate_drops_it():
+    right = Fix(5, 80, 1.0)
+    wrong = Fix(6, 120, 9.0)  # more inliers, but tilted against gravity
+    assert choose([right, wrong], 15, None) is wrong
+    assert choose([right, wrong], 15, 4.0) is right
+    assert choose([Fix(5, 10, 0.0)], 15, None) is None  # too few inliers
+
+
+def test_rates_count_returned_fixes_only():
+    loc = LocalizationConfig()
+    cfg = AliasingConfig(bootstrap_samples=200)
+    results = (
+        [q([Fix(5, 100, 1.0)])] * 6  # right
+        + [q([Fix(6, 100, 8.0), Fix(5, 50, 1.0)], retrieved=(6, 5))] * 2  # wrong
+        + [q([Fix(6, 20, 1.0)], retrieved=(6,))]  # wrong, few inliers
+        + [q([])]  # not localized
+    )
+    plain = summarize(results, loc, cfg, None)
+    assert plain["queries"] == 10
+    assert plain["localized"]["rate"] == pytest.approx(0.9)
+    assert plain["wrong_floor"]["count"] == 3
+    assert plain["wrong_floor"]["rate"] == pytest.approx(3 / 9)
+    assert plain["wrong_floor_of_all_queries"]["rate"] == pytest.approx(0.3)
+    # Confident: at least the median inliers of right fixes (100).
+    assert plain["confident_inliers"] == 100
+    assert plain["confidently_wrong"]["count"] == 2
+    lo, hi = plain["wrong_floor"]["ci95"]
+    assert lo <= 3 / 9 <= hi
+    # The gravity gate turns the two tilted wrong fixes into right ones.
+    grav = summarize(results, loc, cfg, loc.gravity_gate_deg)
+    assert grav["wrong_floor"]["count"] == 1
+    assert grav["confidently_wrong"]["count"] == 0
+
+
+def test_a_subset_restricts_every_rate():
+    loc, cfg = LocalizationConfig(), AliasingConfig(bootstrap_samples=50)
+    results = [q([Fix(5, 100, 0.0)])] * 3 + [q([Fix(6, 100, 0.0)], retrieved=(6,))]
+    aliased = np.array([False, False, False, True])
+    s = summarize(results, loc, cfg, None, aliased)
+    assert s["queries"] == 1
+    assert s["wrong_floor"]["rate"] == 1.0
+
+
+def test_ratio_interval_covers_the_rate():
+    rng = np.random.default_rng(0)
+    num = rng.random(400) < 0.1
+    den = np.ones(400, bool)
+    lo, hi = ratio_ci(num, den, 10, 2000, np.random.default_rng(1))
+    assert lo < num.mean() < hi
+    assert hi - lo < 0.1

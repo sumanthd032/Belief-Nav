@@ -243,6 +243,15 @@
       "low_texture_inliers": 30,
       "low_texture_keyframes": 3
     },
+    "aliasing": {
+      "query_spacing_m": 2.0,
+      "query_width_px": 640,
+      "query_jpeg_quality": 90,
+      "confident_quantile": 0.5,
+      "bootstrap_block": 10,
+      "bootstrap_samples": 2000,
+      "seed": 0
+    },
     "need": {
       "recall_top_n": 40,
       "score_feature": "logodds",
@@ -301,6 +310,7 @@
     "matches": "2b26230c222db0d6293590526fe73d47dd3556894f8bcfff42274e6400ecdc30",
     "reconstruction": "d6f86b9a05285bfb1346273ee1b1b9d73b790097c4fa151de563a37d6c5df63c",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
+    "aliasing": "da06e4f735552ca0629e39890e556118d3506517b346a078c5fadcb5c6377b8d",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
   }
