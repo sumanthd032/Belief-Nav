@@ -2,14 +2,14 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-15 evening (campus day written up, D-0101, D-0102; sessions packed for the Chrome Remote Desktop upload)
+Last updated: 2026-10-15 night (Step 6 started, D-0103, D-0104; sessions unpacked on the server)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 7 (offline mapping pipeline), started early on 2026-10-12** (D-0093 to D-0095): S7.0 to S7.4 done, then paused (D-0100); it resumes on the floor 5 and 6 scans of 2026-10-15. Step 6 not started formally. Step 5 closed (D-0091); calibrator fixed (D-0092) |
+| Current step | **Step 6 (first scans, decisive experiment, formative study), started 2026-10-15** (D-0103): scans done (D-0102), G1 field tests still open, G4 approved (D-0104). Step 7 paused after S7.4 (D-0100); its first rework item (MP4 sessions) is built in Step 6. Step 5 closed (D-0091) |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -18,9 +18,9 @@ Last updated: 2026-10-15 evening (campus day written up, D-0101, D-0102; session
 
 ## 2. Next action
 **The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
-1. **Done 2026-10-15: the day's sessions are on the server (D-0094).** The 43 files uploaded by Chrome Remote Desktop to the Windows Desktop passed `sha256sum -c` (42 parts), and the joined tar matches sha256 e9dde1be.... The 11 sessions (all but the trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`) are in `~/bn-data/sessions/session_20261015T*` (18.8 GB). The parts were deleted from WSL and the Windows Desktop. **Team:** the laptop parts (`~/bn-data/upload/crd/`) and the phone copies may now be deleted.
-2. `/step-start 6` with the team. Ask whether Step 6 starts before T1, T7, T5 and the TalkBack walk-through, which keep G1 open (D-0102).
-3. Step 7 resumes on the scans (D-0100), starting with keyframes from recording-path (MP4) sessions. The top-right staircase link comes from the S1 taps and the plan (D-0101).
+1. **Done 2026-10-15:** the day's sessions are on the server (D-0094): 43 files checked, joined tar sha256 e9dde1be..., 11 sessions in `~/bn-data/sessions/session_20261015T*` (18.8 GB), upload copies deleted. **Team:** the laptop parts (`~/bn-data/upload/crd/`) and the phone copies may now be deleted.
+2. **Step 6 in progress (D-0103).** Next sub-tasks, in order: S6.1 validate the 11 server copies; read recording-path (MP4) sessions into keyframes (also Step 7 rework item 1, D-0100); protocol update for S6.2 and S6.3 in `docs/08 §2`; S6.4 plain hloc maps of floors 5 and 6, floor 5 S2 queries against the joint map (one way), drift per 100 m; InLoc check (check size and reachability first, then `~/bn-data/datasets/inloc/`); S6.5 gate G2; S6.6 materials for Google Forms (D-0104).
+3. **Team:** for D-0104, who approved the formative study and where the letter is kept. T1, T7, the T5 walk and TalkBack on any college day (G1).
 
 **Step 7 is paused after S7.4 (D-0100).** It is tested and redone on the floor 5 and 6 scans of 2026-10-15; S7.5 to S7.10 are built on that data. First rework item: keyframes from recording-path (MP4) sessions, which the scans use.
 - Data (D-0094): the team uploads `a56_sessions.zip` and `pj_corridor.zip` from the laptop with Chrome Remote Desktop; Claude moves them into `~/bn-data/sessions/` and `~/bn-data/datasets/pj_corridor/` and deletes the copy in Windows Downloads. Three small LaMAR CAB iPhone sessions go to `~/bn-data/datasets/lamar_cab/`. The home sessions are deleted from the server when Step 7 closes.

@@ -171,6 +171,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0100 | Step 7 pauses after S7.4 and is tested and redone on the real floor 5 and 6 scans | Plan change | Minor | 7 | Accepted |
 | D-0101 | Building facts of the PJ block from the 2026-10-15 visit: six staircases, odd and even lifts, 3.57 m floors | Decision | Minor | 6 | Accepted |
 | D-0102 | The 2026-10-15 campus day ends the scanning of the PJ block, with fallbacks for what it could not capture | Plan change | Major | 6 | Accepted |
+| D-0103 | Step 6 starts before the open G1 field tests, with an InLoc check of the server stack | Plan change | Minor | 6 | Accepted |
+| D-0104 | The formative study has G4 approval and runs on Google Forms | Decision | Minor | 6 | Accepted |
 
 ---
 
@@ -2396,3 +2398,37 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team ends the scanning. Each missing item either has a fallback or needs no scanning, so it can run on a normal college day.
 **Consequences.** G1 stays open until T1, T7, T5 and the TalkBack walk-through have run; whether Step 6 starts formally before them is asked at its start. G2 is reported as one-way unless a floor 6 S2 is added. The day yields about 20 GB of sessions in `~/bn-data/sessions/`; they stay on the phone as a backup until they are uploaded to the server (D-0094).
 **Affects.** `HANDOFF.md`, `STEPS.md` (status board), `EXPERIMENTS.md` (E-04-06 to E-04-08, E-05-10, E-06-01).
+
+### D-0103: Step 6 starts before the open G1 field tests, with an InLoc check of the server stack
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (start now, download InLoc); Claude (sub-task order) |
+
+**Context.** Step 6 depends on the Step 4 field tests (D-0072) and the Step 5 network test (D-0090). After the campus day (D-0102), T1, T7, the T5 walk and the TalkBack walk-through are still open, so G1 is not closed. The scans are on the server (`~/bn-data/sessions/session_20261015T*`). S6.4 also asks for a check of the server stack on InLoc against published numbers, a download of probably tens of GB.
+**Options considered.** Start Step 6 now and run the open tests on a later college day; wait for the tests. For InLoc: download it; use the LaMAR CAB data already on the server; leave the check to Step 9.
+**Decision.** Step 6 starts on 2026-10-15. The open tests run on any college day while it continues, and G1 stays open until they pass or have a recorded fallback. InLoc is downloaded into `~/bn-data/datasets/inloc/` after its size and the reachability of its host from the college network are checked. Order: S6.1 on the server copies; reading recording-path (MP4) sessions into keyframes, which is also the first Step 7 rework item (D-0100); the protocol update for S6.2 and S6.3; S6.4 with plain hloc maps of floors 5 and 6, floor 5 S2 queries against the joint map (one way, D-0102), drift per 100 m; the InLoc check; S6.5; the S6.6 materials.
+**Reasons.** T1, T7, T5 and TalkBack test the app on the phone; the scans and the wrong-floor experiment do not depend on them. InLoc gives the published comparison and the public multi-floor data that the G2 fallback names.
+**Consequences.** Step 6 may close only after G1 is closed or its open items have recorded fallbacks. InLoc takes disk space on the server; its size is recorded in `EXPERIMENTS.md` when it lands.
+**Affects.** `STEPS.md` (status board), `HANDOFF.md`.
+
+### D-0104: The formative study has G4 approval and runs on Google Forms
+| Field | Value |
+|---|---|
+| Date | 2026-10-15 |
+| Step | 6 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0028 left approvals to the team and asked Claude to raise them at the start of Step 6. Gate G4 needs guide and HOD approval (and the ethics committee's, if the college has one) before the survey of S6.6 (`docs/15`, Ethics and data protection). The survey also needs a form tool.
+**Options considered.** For approval: already approved; ask now while the materials are prepared; leave the study out of Step 6. For the tool: Google Forms, Microsoft Forms, plain text for any tool.
+**Decision.** The team reports that the formative study is approved. Who approved it and where the letter is kept are added here when the team gives them. The survey is written for Google Forms on a college Google account; the answers are exported to CSV for the analysis scripts.
+**Reasons.** The team's answers.
+**Consequences.** G4 is passed for P1.5. The responses stay on the restricted college account (`docs/15`); only the exported CSV, without contact details, reaches `$BELIEFNAV_DATA`.
+**Affects.** `HANDOFF.md`.
