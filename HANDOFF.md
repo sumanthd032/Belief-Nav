@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-15 (campus day: floors 5 and 6 scanned, D-0101, D-0102; E-04-06 to E-04-08, E-05-10, E-06-01)
+Last updated: 2026-10-15 evening (campus day written up, D-0101, D-0102; sessions packed for the Chrome Remote Desktop upload)
 
 ---
 
@@ -18,7 +18,16 @@ Last updated: 2026-10-15 (campus day: floors 5 and 6 scanned, D-0101, D-0102; E-
 
 ## 2. Next action
 **The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
-1. Get the day's sessions to the server, `~/bn-data/sessions/` (D-0094): about 20 GB in `~/bn-data/sessions/session_20261015T*` on the laptop, without the four trial starts (`064636Z`, `064913Z`, `065016Z`, `065108Z`). The method is a question for the team (section 6). Keep the sessions on the phone until they are on the server.
+1. **Unpack the day's sessions on the server (D-0094).** The team chose a Chrome Remote Desktop upload from home on the evening of 2026-10-15, the fastest route that day: home upload about 27 MB/s, while the server's link tops out near 11 MB/s. On the laptop the 11 sessions (all but the four trial starts `064636Z`, `064913Z`, `065016Z`, `065108Z`; 18.8 GB) are one tar split into 2000 MiB parts, `~/bn-data/upload/pj_20261015_sessions.tar.part00` onward, with `pj_20261015_sessions.SHA256SUMS`. The team uploads every part and the sums file; they land in the Windows Downloads folder. In the server session:
+   ```
+   mkdir -p ~/bn-data/upload
+   mv /mnt/c/Users/*/Downloads/pj_20261015_sessions.* ~/bn-data/upload/
+   cd ~/bn-data/upload && sha256sum -c pj_20261015_sessions.SHA256SUMS
+   cat pj_20261015_sessions.tar.part* | tar -xf - -C ~/bn-data/sessions/
+   ls -d ~/bn-data/sessions/session_20261015T* | wc -l    # expect 11
+   rm pj_20261015_sessions.*
+   ```
+   A part that fails the check is uploaded again. The laptop parts and the phone copies are deleted only after the server check passes.
 2. `/step-start 6` with the team. Ask whether Step 6 starts before T1, T7, T5 and the TalkBack walk-through, which keep G1 open (D-0102).
 3. Step 7 resumes on the scans (D-0100), starting with keyframes from recording-path (MP4) sessions. The top-right staircase link comes from the S1 taps and the plan (D-0101).
 
@@ -92,10 +101,11 @@ Open follow-ups:
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | PJ block: the ground-floor label (the dimensions are measured, D-0101) | Floor numbering in the app | Step 8 |
-| How the day's 20 GB of sessions reach the server: Chrome Remote Desktop (D-0094, slow for this size), a USB drive at the server PC, or an upload route on the API over campus Wi-Fi (9.2 MB/s measured, about 40 min) | Step 7 resumes on these sessions | Next session |
 | Wheelchair mode: out of the MVP, or only off the campus day's list (the seated-height pass was dropped, D-0102)? | Routing, prompts and the user study plan | Step 6 start |
 | Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
+
+Answered on 2026-10-15: the day's sessions reach the server the same evening by Chrome Remote Desktop upload from home (the faster route that can run the same day; no cloud copy, D-0094).
 
 Answered on 2026-10-14: the network test ran on the 5th floor on 2026-10-14; the inbound rule is limited to campus Wi-Fi (10.100.0.0/16); the server's address 10.127.10.230 is static (DHCP off); the upload-test key `2c5a660a` is revoked (a request with it gets 401); the field tests and the T5 walk are planned for 2026-10-15.
 
