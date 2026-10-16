@@ -93,6 +93,39 @@
         "title": "BuildingInfo",
         "type": "object"
       },
+      "BuildingSummary": {
+        "properties": {
+          "building_id": {
+            "title": "Building Id",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionInfo"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "building_id",
+          "current",
+          "versions"
+        ],
+        "title": "BuildingSummary",
+        "type": "object"
+      },
       "ConformalInfo": {
         "additionalProperties": false,
         "properties": {
@@ -126,6 +159,103 @@
           "need_class"
         ],
         "title": "ConformalInfo",
+        "type": "object"
+      },
+      "CurrentRequest": {
+        "properties": {
+          "map_version": {
+            "title": "Map Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "map_version"
+        ],
+        "title": "CurrentRequest",
+        "type": "object"
+      },
+      "Decision": {
+        "properties": {
+          "decision": {
+            "pattern": "^(accept|reject)$",
+            "title": "Decision",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
+      "DraftInfo": {
+        "properties": {
+          "base_version": {
+            "title": "Base Version",
+            "type": "string"
+          },
+          "building_id": {
+            "title": "Building Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "edits": {
+            "default": 0,
+            "title": "Edits",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "published_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "base_version",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "status"
+        ],
+        "title": "DraftInfo",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -187,6 +317,51 @@
         "title": "HealthStatus",
         "type": "string"
       },
+      "LoginRequest": {
+        "properties": {
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "LoginResponse": {
+        "properties": {
+          "must_change": {
+            "title": "Must Change",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "user",
+          "role",
+          "must_change"
+        ],
+        "title": "LoginResponse",
+        "type": "object"
+      },
       "MapVersionConflict": {
         "additionalProperties": false,
         "description": "Body of an HTTP 409: the phone must download the current bundle.",
@@ -209,6 +384,36 @@
           "current_map_version"
         ],
         "title": "MapVersionConflict",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "can": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Can",
+            "type": "array"
+          },
+          "must_change": {
+            "title": "Must Change",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "role",
+          "must_change",
+          "can"
+        ],
+        "title": "Me",
         "type": "object"
       },
       "NeedCandidate": {
@@ -471,6 +676,51 @@
         "title": "NeedStatus",
         "type": "string"
       },
+      "NewDraft": {
+        "properties": {
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "default: the current version",
+            "title": "Base Version"
+          }
+        },
+        "title": "NewDraft",
+        "type": "object"
+      },
+      "PasswordRequest": {
+        "properties": {
+          "new": {
+            "title": "New",
+            "type": "string"
+          },
+          "old": {
+            "title": "Old",
+            "type": "string"
+          }
+        },
+        "required": [
+          "old",
+          "new"
+        ],
+        "title": "PasswordRequest",
+        "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "admin",
+          "mapmaker",
+          "reviewer"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -550,6 +800,37 @@
         ],
         "title": "VerifyResponse",
         "type": "object"
+      },
+      "VersionInfo": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "floors": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
+          "map_version": {
+            "title": "Map Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "map_version",
+          "created_at",
+          "floors",
+          "current"
+        ],
+        "title": "VersionInfo",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -557,6 +838,10 @@
         "in": "header",
         "name": "X-API-Key",
         "type": "apiKey"
+      },
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -761,6 +1046,985 @@
           }
         ],
         "summary": "Need"
+      }
+    },
+    "/v1/studio/buildings": {
+      "get": {
+        "operationId": "buildings_v1_studio_buildings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuildingSummary"
+                  },
+                  "title": "Response Buildings V1 Studio Buildings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Buildings",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/buildings/{building_id}/current": {
+      "post": {
+        "description": "Roll back (or forward) to a published version.",
+        "operationId": "set_current_v1_studio_buildings__building_id__current_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Current",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/buildings/{building_id}/drafts": {
+      "post": {
+        "operationId": "new_draft_v1_studio_buildings__building_id__drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "New Draft",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/buildings/{building_id}/versions/{version}/qa": {
+      "get": {
+        "operationId": "version_qa_v1_studio_buildings__building_id__versions__version__qa_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Version Qa",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts": {
+      "get": {
+        "operationId": "drafts_v1_studio_drafts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "building_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Building Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftInfo"
+                  },
+                  "title": "Response Drafts V1 Studio Drafts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Drafts",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}": {
+      "get": {
+        "operationId": "draft_v1_studio_drafts__draft_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Draft",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/diff/summary": {
+      "get": {
+        "operationId": "diff_v1_studio_drafts__draft_id__diff_summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diff",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/edits": {
+      "get": {
+        "operationId": "draft_edits_v1_studio_drafts__draft_id__edits_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Draft Edits",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/floors/{floor}.png": {
+      "get": {
+        "operationId": "floor_png_v1_studio_drafts__draft_id__floors__floor__png_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "floor",
+            "required": true,
+            "schema": {
+              "title": "Floor",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Floor Png",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/points/{floor}": {
+      "get": {
+        "description": "The base version's 3D points of one floor in M, thinned, as float32\nx, y, z then uint8 r, g, b per point (little endian).",
+        "operationId": "points_v1_studio_drafts__draft_id__points__floor__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "floor",
+            "required": true,
+            "schema": {
+              "title": "Floor",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Points",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/proposals/list": {
+      "get": {
+        "operationId": "proposals_v1_studio_drafts__draft_id__proposals_list_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Proposals",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/proposals/{proposal_id}": {
+      "post": {
+        "operationId": "decide_v1_studio_drafts__draft_id__proposals__proposal_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/proposals/{proposal_id}/crop.jpg": {
+      "get": {
+        "description": "The proposal's best view, cropped around its box.",
+        "operationId": "crop_v1_studio_drafts__draft_id__proposals__proposal_id__crop_jpg_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crop",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/publish": {
+      "post": {
+        "operationId": "publish_v1_studio_drafts__draft_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publish",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/qa/checks": {
+      "get": {
+        "description": "Checks on the draft graph: connected pieces per floor, places on\ngraph nodes, stairs per floor pair.",
+        "operationId": "draft_qa_v1_studio_drafts__draft_id__qa_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Draft Qa",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/{product}": {
+      "get": {
+        "operationId": "get_product_v1_studio_drafts__draft_id___product__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "title": "Product",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Product",
+        "tags": [
+          "studio"
+        ]
+      },
+      "put": {
+        "operationId": "put_product_v1_studio_drafts__draft_id___product__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "title": "Product",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Doc",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Product",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/login": {
+      "post": {
+        "operationId": "login_v1_studio_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/logout": {
+      "post": {
+        "operationId": "logout_v1_studio_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Logout",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/me": {
+      "get": {
+        "operationId": "me_v1_studio_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/password": {
+      "post": {
+        "operationId": "password_v1_studio_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Password",
+        "tags": [
+          "studio"
+        ]
       }
     },
     "/v1/verify": {

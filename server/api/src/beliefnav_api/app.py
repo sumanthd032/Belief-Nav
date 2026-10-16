@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from starlette.formparsers import MultiPartParser
 
 from beliefnav_api.keys import HEADER, KeyStore
+from beliefnav_api.studio.routes import router as studio_router
 from beliefnav_core.config import ApiConfig
 from beliefnav_core.mapstore import MapStore
 from beliefnav_core.schemas import SCHEMA_VERSION, api
@@ -40,6 +41,8 @@ VERIFY_PATH = "/v1/verify"
 # Reachable without a key, so a client can check the server and the map version
 # before it has one (docs/06 §2.7).
 OPEN_PATHS = frozenset({"/healthz"})
+# Map Studio has its own sign-in (accounts and roles, D-0133) and its web app.
+STUDIO_PREFIXES = ("/v1/studio", "/studio")
 UNAUTHORIZED = {401: {"description": "No valid X-API-Key header"}}
 # Documents the header in OpenAPI; the middleware enforces it before the body
 # of a request is read.
@@ -86,7 +89,8 @@ def create_app(
     async def guard(request: Request, call_next):
         # Every route but /healthz needs a live per-device key (D-0089). The
         # same answer for a missing, wrong or revoked key tells a caller nothing.
-        if request.url.path not in OPEN_PATHS:
+        studio = request.url.path.startswith(STUDIO_PREFIXES)
+        if request.url.path not in OPEN_PATHS and not studio:
             if keys is None:
                 return _error(503, "API keys are not configured")
             if keys.check(request.headers.get(HEADER)) is None:
@@ -214,4 +218,5 @@ def create_app(
             filename=f"{building_id}_{current}.bnav",
         )
 
+    app.include_router(studio_router)
     return app

@@ -62,7 +62,7 @@ def place_graph(
     by_norm: dict[str, list[str]] = {}
     for a in anchors:
         by_norm.setdefault(a.text_norm, []).append(a.id)
-    scene, places = [], []
+    scene = []
     for f in nav.floors:
         ys = [n.xyz[1] for n in nav.nodes if n.floor == f]
         first = next(n for n in nav.nodes if n.floor == f)
@@ -107,22 +107,9 @@ def place_graph(
                 updated_at=when,
             )
         )
-        places.append(
-            m.PublicPlace(
-                scene_node=sid,
-                name=label,
-                aliases=aliases,
-                kind=kind,
-                categories=[n.kind.value.lower()],
-                floor=n.floor,
-                nav_node=n.id,
-            )
-        )
     head = {"schema_version": SCHEMA_VERSION, "building_id": building_id}
-    return (
-        m.SceneGraph(**head, map_version=version, nodes=scene),
-        m.PublicPlaceSet(**head, map_version=version, places=places),
-    )
+    graph = m.SceneGraph(**head, map_version=version, nodes=scene)
+    return graph, mapstore.public_places(graph)
 
 
 def raster(

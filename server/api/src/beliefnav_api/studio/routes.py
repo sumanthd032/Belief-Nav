@@ -1,0 +1,461 @@
+"""Map Studio API under ``/v1/studio`` (S8.1; ``ARCHITECTURE.md §4.3``).
+
+Studio routes use Studio sign-in (``Authorization: Bearer <token>``), not
+the device keys of the phone routes. An account still on its one-time
+password may only change it.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Any
+
+import numpy as np
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+
+from beliefnav_api.studio.accounts import CAN, AccountStore, Role, Session
+from beliefnav_api.studio.drafts import PRODUCT_MODELS, DraftStore
+from beliefnav_core.mapstore import MapStore
+
+PREFIX = "/v1/studio"
+BEARER = HTTPBearer(auto_error=False)
+MAX_POINTS_PER_FLOOR = 150_000
+
+
+@dataclass
+class Studio:
+    accounts: AccountStore
+    drafts: DraftStore
+    maps: MapStore
+
+
+class LoginRequest(BaseModel):
+    user: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    token: str
+    user: str
+    role: Role
+    must_change: bool
+
+
+class PasswordRequest(BaseModel):
+    old: str
+    new: str
+
+
+class Me(BaseModel):
+    user: str
+    role: Role
+    must_change: bool
+    can: list[str]
+
+
+class VersionInfo(BaseModel):
+    map_version: str
+    created_at: str
+    floors: list[int]
+    current: bool
+
+
+class BuildingSummary(BaseModel):
+    building_id: str
+    current: str | None
+    versions: list[VersionInfo]
+
+
+class DraftInfo(BaseModel):
+    id: str
+    building_id: str
+    base_version: str
+    created_by: str
+    created_at: str
+    updated_at: str
+    status: str
+    edits: int = 0
+    published_version: str | None = None
+
+
+class NewDraft(BaseModel):
+    base_version: str | None = Field(None, description="default: the current version")
+
+
+class Decision(BaseModel):
+    decision: str = Field(pattern="^(accept|reject)$")
+    name: str | None = None
+
+
+class CurrentRequest(BaseModel):
+    map_version: str
+
+
+def studio_of(request: Request) -> Studio:
+    st = getattr(request.app.state, "studio", None)
+    if st is None:
+        raise HTTPException(503, "Map Studio is not configured")
+    return st
+
+
+def signed_in(
+    request: Request,
+    cred: Annotated[HTTPAuthorizationCredentials | None, Depends(BEARER)],
+) -> Session:
+    s = studio_of(request).accounts.session(cred.credentials if cred else None)
+    if s is None:
+        raise HTTPException(401, "sign in first")
+    return s
+
+
+def active(request: Request, s: Annotated[Session, Depends(signed_in)]) -> Session:
+    if studio_of(request).accounts.must_change(s.user):
+        raise HTTPException(403, "change your one-time password first")
+    return s
+
+
+def allowed(s: Session, what: str) -> None:
+    if s.role not in CAN[what]:
+        raise HTTPException(
+            403, f"the {s.role.value} role may not {what.replace('_', ' ')}"
+        )
+
+
+def _draft_info(meta: dict) -> DraftInfo:
+    return DraftInfo(**{k: v for k, v in meta.items() if k in DraftInfo.model_fields})
+
+
+def _draft(st: Studio, draft_id: str) -> dict:
+    try:
+        return st.drafts.meta(draft_id)
+    except KeyError:
+        raise HTTPException(404, f"no draft {draft_id}") from None
+
+
+router = APIRouter(prefix=PREFIX, tags=["studio"])
+Active = Annotated[Session, Depends(active)]
+
+
+@router.post("/login", response_model=LoginResponse)
+def login(req: LoginRequest, request: Request):
+    st = studio_of(request)
+    got = st.accounts.sign_in(req.user, req.password)
+    if got is None:
+        raise HTTPException(401, "wrong user name or password")
+    token, s = got
+    return LoginResponse(
+        token=token,
+        user=s.user,
+        role=s.role,
+        must_change=st.accounts.must_change(s.user),
+    )
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    request: Request,
+    cred: Annotated[HTTPAuthorizationCredentials | None, Depends(BEARER)],
+):
+    if cred:
+        studio_of(request).accounts.sign_out(cred.credentials)
+    return Response(status_code=204)
+
+
+@router.post("/password", status_code=204)
+def password(
+    req: PasswordRequest, request: Request, s: Annotated[Session, Depends(signed_in)]
+):
+    try:
+        studio_of(request).accounts.change_password(s.user, req.old, req.new)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    return Response(status_code=204)
+
+
+@router.get("/me", response_model=Me)
+def me(request: Request, s: Annotated[Session, Depends(signed_in)]):
+    st = studio_of(request)
+    return Me(
+        user=s.user,
+        role=s.role,
+        must_change=st.accounts.must_change(s.user),
+        can=sorted(k for k, roles in CAN.items() if s.role in roles),
+    )
+
+
+@router.get("/buildings", response_model=list[BuildingSummary])
+def buildings(request: Request, s: Active):
+    st = studio_of(request)
+    out = []
+    for b in st.maps.buildings():
+        cur = st.maps.current(b)
+        vs = []
+        for v in st.maps.versions(b):
+            man = st.maps.manifest(b, v)
+            vs.append(
+                VersionInfo(
+                    map_version=v,
+                    created_at=man.created_at.isoformat(),
+                    floors=man.floors,
+                    current=v == cur,
+                )
+            )
+        out.append(BuildingSummary(building_id=b, current=cur, versions=vs))
+    return out
+
+
+@router.post("/buildings/{building_id}/current", status_code=204)
+def set_current(building_id: str, req: CurrentRequest, request: Request, s: Active):
+    """Roll back (or forward) to a published version."""
+    allowed(s, "publish")
+    try:
+        studio_of(request).maps.set_current(building_id, req.map_version)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from None
+    return Response(status_code=204)
+
+
+@router.get("/buildings/{building_id}/versions/{version}/qa")
+def version_qa(building_id: str, version: str, request: Request, s: Active):
+    st = studio_of(request)
+    if version not in st.maps.versions(building_id):
+        raise HTTPException(404, f"no version {version}")
+    p = st.maps.version_dir(building_id, version) / "qa.json"
+    return JSONResponse(json.loads(p.read_text()) if p.exists() else {})
+
+
+@router.get("/drafts", response_model=list[DraftInfo])
+def drafts(request: Request, s: Active, building_id: str | None = None):
+    return [_draft_info(d) for d in studio_of(request).drafts.list(building_id)]
+
+
+@router.post(
+    "/buildings/{building_id}/drafts", response_model=DraftInfo, status_code=201
+)
+def new_draft(building_id: str, req: NewDraft, request: Request, s: Active):
+    allowed(s, "create_draft")
+    try:
+        meta = studio_of(request).drafts.create(building_id, req.base_version, s.user)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from None
+    return _draft_info(meta)
+
+
+@router.get("/drafts/{draft_id}", response_model=DraftInfo)
+def draft(draft_id: str, request: Request, s: Active):
+    return _draft_info(_draft(studio_of(request), draft_id))
+
+
+@router.get("/drafts/{draft_id}/edits")
+def draft_edits(draft_id: str, request: Request, s: Active):
+    st = studio_of(request)
+    _draft(st, draft_id)
+    return JSONResponse(st.drafts.edits(draft_id))
+
+
+@router.get("/drafts/{draft_id}/{product}")
+def get_product(draft_id: str, product: str, request: Request, s: Active):
+    st = studio_of(request)
+    _draft(st, draft_id)
+    if product not in PRODUCT_MODELS:
+        raise HTTPException(404, f"no product {product}")
+    return JSONResponse(st.drafts.product(draft_id, product).to_json_dict())
+
+
+@router.put("/drafts/{draft_id}/{product}", status_code=204)
+def put_product(
+    draft_id: str, product: str, doc: dict[str, Any], request: Request, s: Active
+):
+    allowed(s, "edit_graph" if product == "nav_graph" else "edit_places")
+    st = studio_of(request)
+    _draft(st, draft_id)
+    if product not in PRODUCT_MODELS:
+        raise HTTPException(404, f"no product {product}")
+    if product == "scene_graph" and s.role == Role.REVIEWER:
+        _reviewer_may(st.drafts.product(draft_id, "scene_graph"), doc)
+    try:
+        st.drafts.put_product(draft_id, product, doc, s.user)
+    except PermissionError as e:
+        raise HTTPException(409, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)[:2000]) from None
+    return Response(status_code=204)
+
+
+def _reviewer_may(before, doc: dict) -> None:
+    """A reviewer edits names, aliases, knowledge and visibility, not
+    positions, kinds or graph attachments, and adds or removes nothing."""
+    keep = ("id", "kind", "floor", "xyz", "nav_node", "parent")
+    old = {n.id: n.model_dump(mode="json") for n in before.nodes}
+    new = {n["id"]: n for n in doc.get("nodes", [])}
+    if set(old) != set(new):
+        raise HTTPException(403, "a reviewer may not add or remove places")
+    for k, n in new.items():
+        if any(n.get(f) != old[k].get(f) for f in keep):
+            raise HTTPException(403, f"a reviewer may not move or re-attach {k}")
+
+
+@router.get("/drafts/{draft_id}/proposals/list")
+def proposals(draft_id: str, request: Request, s: Active):
+    st = studio_of(request)
+    _draft(st, draft_id)
+    return JSONResponse(st.drafts.proposals(draft_id))
+
+
+@router.post("/drafts/{draft_id}/proposals/{proposal_id}")
+def decide(draft_id: str, proposal_id: str, req: Decision, request: Request, s: Active):
+    allowed(s, "edit_places")
+    st = studio_of(request)
+    _draft(st, draft_id)
+    try:
+        return JSONResponse(
+            st.drafts.decide(draft_id, proposal_id, req.decision, s.user, req.name)
+        )
+    except KeyError:
+        raise HTTPException(404, f"no proposal {proposal_id}") from None
+    except PermissionError as e:
+        raise HTTPException(409, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@router.get(
+    "/drafts/{draft_id}/proposals/{proposal_id}/crop.jpg",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+def crop(draft_id: str, proposal_id: str, request: Request, s: Active):
+    """The proposal's best view, cropped around its box."""
+    from PIL import Image
+
+    st = studio_of(request)
+    meta = _draft(st, draft_id)
+    p = next((x for x in st.drafts.proposals(draft_id) if x["id"] == proposal_id), None)
+    if p is None:
+        raise HTTPException(404, f"no proposal {proposal_id}")
+    img = Path(p["best_view"]["image"])
+    run = meta.get("run_dir")
+    # Only keyframe images of the draft's own mapping run are served.
+    if not run or Path(run).resolve() not in img.resolve().parents:
+        raise HTTPException(404, "the image is not part of the draft's run")
+    x0, y0, x1, y1 = p["best_view"]["box"]
+    pad = 0.25 * max(x1 - x0, y1 - y0)
+    with Image.open(img) as im:
+        c = im.crop((max(0, x0 - pad), max(0, y0 - pad), x1 + pad, y1 + pad))
+        c.thumbnail((480, 480))
+        buf = io.BytesIO()
+        c.convert("RGB").save(buf, format="JPEG", quality=85)
+    return Response(buf.getvalue(), media_type="image/jpeg")
+
+
+@router.get("/drafts/{draft_id}/diff/summary")
+def diff(draft_id: str, request: Request, s: Active):
+    st = studio_of(request)
+    _draft(st, draft_id)
+    return JSONResponse(st.drafts.diff(draft_id))
+
+
+@router.get("/drafts/{draft_id}/qa/checks")
+def draft_qa(draft_id: str, request: Request, s: Active):
+    """Checks on the draft graph: connected pieces per floor, places on
+    graph nodes, stairs per floor pair."""
+    import networkx as nx
+
+    st = studio_of(request)
+    _draft(st, draft_id)
+    nav = st.drafts.product(draft_id, "nav_graph")
+    floors = {}
+    for f in nav.floors:
+        g = nx.Graph()
+        ids = [n.id for n in nav.nodes if n.floor == f]
+        g.add_nodes_from(ids)
+        g.add_edges_from(
+            (e.u, e.v)
+            for e in nav.edges
+            if e.floor_change == 0 and e.u in g and e.v in g
+        )
+        parts = sorted((len(c) for c in nx.connected_components(g)), reverse=True)
+        floors[str(f)] = {"nodes": len(ids), "pieces": parts}
+    stairs = sum(1 for e in nav.edges if e.kind.value == "STAIRS")
+    return JSONResponse({"floors": floors, "stairs_edges": stairs})
+
+
+@router.get("/drafts/{draft_id}/floors/{floor}.png", response_class=Response)
+def floor_png(draft_id: str, floor: int, request: Request, s: Active):
+    st = studio_of(request)
+    meta = _draft(st, draft_id)
+    from beliefnav_core.mapstore import unzip_bundle
+
+    files = unzip_bundle(
+        st.maps.bundle_path(meta["building_id"], meta["base_version"]).read_bytes()
+    )
+    key = f"floors/{floor}.png"
+    if key not in files:
+        raise HTTPException(404, f"no raster of floor {floor}")
+    raster = json.loads(files[f"floors/{floor}.json"])
+    return Response(
+        files[key],
+        media_type="image/png",
+        headers={"X-Floor-Raster": json.dumps(raster)},
+    )
+
+
+_POINTS: dict[tuple[str, str, int], bytes] = {}
+
+
+@router.get("/drafts/{draft_id}/points/{floor}", response_class=Response)
+def points(draft_id: str, floor: int, request: Request, s: Active):
+    """The base version's 3D points of one floor in M, thinned, as float32
+    x, y, z then uint8 r, g, b per point (little endian)."""
+    st = studio_of(request)
+    meta = _draft(st, draft_id)
+    key = (meta["building_id"], meta["base_version"], floor)
+    if key not in _POINTS:
+        try:
+            import pycolmap
+        except ImportError:
+            raise HTTPException(
+                503, "the 3D view needs pycolmap on the server"
+            ) from None
+        vdir = st.maps.version_dir(meta["building_id"], meta["base_version"])
+        levels = json.loads((vdir / "frame.json").read_text()).get("floor_y_m", {})
+        if str(floor) not in levels:
+            raise HTTPException(404, f"no floor {floor}")
+        rec = pycolmap.Reconstruction(str(vdir / "sfm"))
+        xyz = np.array([p.xyz for p in rec.points3D.values()], dtype=np.float32)
+        rgb = np.array([p.color for p in rec.points3D.values()], dtype=np.uint8)
+        y0 = levels[str(floor)]
+        keep = (xyz[:, 1] > y0 - 0.5) & (xyz[:, 1] < y0 + 3.0)
+        xyz, rgb = xyz[keep], rgb[keep]
+        if len(xyz) > MAX_POINTS_PER_FLOOR:
+            idx = np.random.default_rng(0).choice(
+                len(xyz), MAX_POINTS_PER_FLOOR, replace=False
+            )
+            xyz, rgb = xyz[idx], rgb[idx]
+        _POINTS[key] = xyz.astype("<f4").tobytes() + rgb.tobytes()
+    data = _POINTS[key]
+    return Response(
+        data,
+        media_type="application/octet-stream",
+        headers={"X-Points": str(len(data) // 15)},
+    )
+
+
+@router.post("/drafts/{draft_id}/publish", response_model=DraftInfo)
+def publish(draft_id: str, request: Request, s: Active):
+    allowed(s, "publish")
+    st = studio_of(request)
+    _draft(st, draft_id)
+    try:
+        st.drafts.publish(draft_id, s.user)
+    except PermissionError as e:
+        raise HTTPException(409, str(e)) from None
+    return _draft_info(st.drafts.meta(draft_id))

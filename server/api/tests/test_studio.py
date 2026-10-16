@@ -1,0 +1,281 @@
+import json
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+from beliefnav_api.app import create_app
+from beliefnav_api.studio.accounts import AccountStore, Role
+from beliefnav_api.studio.drafts import DraftStore
+from beliefnav_api.studio.routes import Studio
+from beliefnav_core import mapstore
+from beliefnav_core.schemas import SCHEMA_VERSION
+from beliefnav_core.schemas import maps as m
+
+WHEN = datetime(2026, 10, 16, tzinfo=UTC)
+V1 = "b_v1-00000000"
+
+
+def head(**kw):
+    return {"schema_version": SCHEMA_VERSION, "map_version": V1, **kw}
+
+
+def products():
+    nav = m.NavGraph(
+        **head(building_id="b"),
+        floors=[5],
+        nodes=[
+            m.NavNode(id="n0", floor=5, xyz=[0, 0, 0], kind="CORRIDOR"),
+            m.NavNode(id="n1", floor=5, xyz=[4, 0, 0], kind="DOOR"),
+        ],
+        edges=[
+            m.NavEdge(
+                id="e0",
+                u="n0",
+                v="n1",
+                length_m=4,
+                accessible=True,
+                width_m=1.5,
+                floor_change=0,
+                kind="WALK",
+                L_mean=0.5,
+            )
+        ],
+    )
+    scene = m.SceneGraph(
+        **head(building_id="b"),
+        nodes=[
+            m.SceneNode(
+                id="s_n1",
+                kind="ROOM",
+                floor=5,
+                xyz=[4, 0, 0],
+                nav_node="n1",
+                label="CR 501",
+                updated_at=WHEN,
+            )
+        ],
+    )
+    anchors = m.TextAnchorSet(**head(building_id="b"), anchors=[])
+    return nav, scene, anchors
+
+
+@pytest.fixture
+def studio(tmp_path):
+    data = tmp_path / "data"
+    run = data / "mapping_runs" / "r1"
+    (run / "stages" / "pois").mkdir(parents=True)
+    img = run / "stages" / "keyframes" / "k.jpg"
+    img.parent.mkdir(parents=True)
+    from PIL import Image
+
+    Image.new("RGB", (64, 48), (200, 50, 50)).save(img)
+    proposal = {
+        "id": "poi_f5_0",
+        "label": "fire extinguisher",
+        "floor": 5,
+        "xyz": [3.6, 1.0, 0.4],
+        "n_views": 3,
+        "score_max": 0.5,
+        "score_mean": 0.4,
+        "best_view": {"keyframe": "k", "image": str(img), "box": [10, 10, 30, 30]},
+        "status": "proposed",
+    }
+    (run / "stages" / "pois" / "pois.json").write_text(
+        json.dumps({"proposals": [proposal]})
+    )
+    nav, scene, anchors = products()
+    files = {
+        "nav_graph.json": mapstore.dump(nav),
+        "scene_graph.json": mapstore.dump(scene),
+        "text_anchors.json": mapstore.dump(anchors),
+        "calibration_client.json": mapstore.dump(
+            m.ClientCalibration(
+                **head(),
+                calibrator_version="prior-v0",
+                ocr_eps_read=0.05,
+                ocr_eps_mis=0.01,
+            )
+        ),
+        "poi_public.json": mapstore.dump(mapstore.public_places(scene)),
+    }
+    bundle = mapstore.render_bundle(files, "b", V1, [5], WHEN)
+    server = {k: files[k] for k in mapstore.PRODUCTS}
+    server["run.json"] = json.dumps(
+        {"command": "beliefnav-map run S --name r1"}
+    ).encode()
+    man = m.MapManifest(
+        **head(building_id="b"),
+        created_at=WHEN,
+        floors=[5],
+        files={k: mapstore.sha256(v) for k, v in server.items()},
+        models={},
+        calibrators={},
+    )
+    maps = mapstore.MapStore(data / "maps")
+    maps.write("b", V1, bundle, server, man)
+    accounts = AccountStore(tmp_path / "accounts.json")
+    pw = {
+        "ada": accounts.create("ada", Role.ADMIN),
+        "rev": accounts.create("rev", Role.REVIEWER),
+    }
+    app = create_app()
+    app.state.maps = maps
+    app.state.studio = Studio(
+        accounts, DraftStore(data / "studio" / "drafts", maps, data), maps
+    )
+    return TestClient(app), pw, maps
+
+
+def sign_in(client, user, password, new="a-long-new-password"):
+    r = client.post("/v1/studio/login", json={"user": user, "password": password})
+    assert r.status_code == 200
+    tok = {"Authorization": f"Bearer {r.json()['token']}"}
+    if r.json()["must_change"]:
+        r2 = client.post(
+            "/v1/studio/password", json={"old": password, "new": new}, headers=tok
+        )
+        assert r2.status_code == 204
+    return tok
+
+
+def test_sign_in_and_one_time_password(studio):
+    client, pw, _ = studio
+    assert (
+        client.post(
+            "/v1/studio/login", json={"user": "ada", "password": "x"}
+        ).status_code
+        == 401
+    )
+    r = client.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    tok = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert r.json()["must_change"] is True
+    assert client.get("/v1/studio/buildings", headers=tok).status_code == 403
+    short = client.post(
+        "/v1/studio/password", json={"old": pw["ada"], "new": "short"}, headers=tok
+    )
+    assert short.status_code == 422
+    sign_in(client, "ada", pw["ada"])
+    assert client.get("/v1/studio/buildings", headers=tok).status_code == 200
+    assert client.get("/v1/studio/buildings").status_code == 401
+
+
+def test_draft_edit_accept_diff_publish_and_roll_back(studio):
+    client, pw, maps = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    b = client.get("/v1/studio/buildings", headers=tok).json()
+    assert b[0]["current"] == V1
+    d = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok)
+    assert d.status_code == 201
+    did = d.json()["id"]
+    scene = client.get(f"/v1/studio/drafts/{did}/scene_graph", headers=tok).json()
+    scene["nodes"][0]["label"] = "CR 501 Classroom"
+    scene["nodes"][0]["knowledge"] = {
+        "hours": [{"days": [1, 2, 3, 4, 5], "open": "08:30", "close": "16:30"}]
+    }
+    assert (
+        client.put(
+            f"/v1/studio/drafts/{did}/scene_graph", json=scene, headers=tok
+        ).status_code
+        == 204
+    )
+    props = client.get(f"/v1/studio/drafts/{did}/proposals/list", headers=tok).json()
+    assert [p["status"] for p in props] == ["proposed"]
+    crop = client.get(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0/crop.jpg", headers=tok
+    )
+    assert crop.status_code == 200 and crop.headers["content-type"] == "image/jpeg"
+    acc = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0",
+        json={"decision": "accept"},
+        headers=tok,
+    )
+    assert acc.json()["status"] == "accepted"
+    again = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0",
+        json={"decision": "reject"},
+        headers=tok,
+    )
+    assert again.status_code == 422
+    diff = client.get(f"/v1/studio/drafts/{did}/diff/summary", headers=tok).json()
+    assert diff["scene_graph"]["places"]["changed"] == ["s_n1"]
+    assert diff["scene_graph"]["places"]["added"] == ["s_poi_f5_0"]
+    pub = client.post(f"/v1/studio/drafts/{did}/publish", headers=tok)
+    assert pub.status_code == 200
+    v2 = pub.json()["published_version"]
+    assert maps.current("b") == v2
+    files = mapstore.unzip_bundle(maps.bundle_path("b", v2).read_bytes())
+    assert mapstore.validate_bundle(files) == []
+    names = [p["name"] for p in json.loads(files["poi_public.json"])["places"]]
+    assert names == ["CR 501 Classroom", "Fire extinguisher"]
+    edit = client.put(f"/v1/studio/drafts/{did}/scene_graph", json=scene, headers=tok)
+    assert edit.status_code == 409  # a published draft is closed
+    roll = client.post(
+        "/v1/studio/buildings/b/current", json={"map_version": V1}, headers=tok
+    )
+    assert roll.status_code == 204 and maps.current("b") == V1
+    log = client.get(f"/v1/studio/drafts/{did}/edits", headers=tok).json()
+    assert [e["kind"] for e in log] == [
+        "put_scene_graph",
+        "accept_proposal",
+        "publish",
+    ]
+
+
+def test_reviewer_limits(studio):
+    client, pw, _ = studio
+    admin = sign_in(client, "ada", pw["ada"])
+    rev = sign_in(client, "rev", pw["rev"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=admin).json()[
+        "id"
+    ]
+    assert (
+        client.post("/v1/studio/buildings/b/drafts", json={}, headers=rev).status_code
+        == 403
+    )
+    nav = client.get(f"/v1/studio/drafts/{did}/nav_graph", headers=rev).json()
+    assert (
+        client.put(
+            f"/v1/studio/drafts/{did}/nav_graph", json=nav, headers=rev
+        ).status_code
+        == 403
+    )
+    scene = client.get(f"/v1/studio/drafts/{did}/scene_graph", headers=rev).json()
+    scene["nodes"][0]["knowledge"] = {"access": "RESTRICTED"}
+    assert (
+        client.put(
+            f"/v1/studio/drafts/{did}/scene_graph", json=scene, headers=rev
+        ).status_code
+        == 204
+    )
+    scene["nodes"][0]["xyz"] = [9, 0, 0]
+    assert (
+        client.put(
+            f"/v1/studio/drafts/{did}/scene_graph", json=scene, headers=rev
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(f"/v1/studio/drafts/{did}/publish", headers=rev).status_code == 403
+    )
+
+
+def test_graph_edits_are_checked(studio):
+    client, pw, _ = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    nav = client.get(f"/v1/studio/drafts/{did}/nav_graph", headers=tok).json()
+    broken = {**nav, "nodes": [n for n in nav["nodes"] if n["id"] != "n1"]}
+    r = client.put(f"/v1/studio/drafts/{did}/nav_graph", json=broken, headers=tok)
+    assert r.status_code == 422  # an edge and a place would lose their node
+    qa = client.get(f"/v1/studio/drafts/{did}/qa/checks", headers=tok).json()
+    assert qa["floors"]["5"]["pieces"] == [2]
+
+
+def test_studio_routes_do_not_take_device_keys(studio):
+    client, _, _ = studio
+    r = client.get("/v1/studio/buildings", headers={"X-API-Key": "bn_x_y"})
+    assert r.status_code == 401
+    assert client.get("/v1/buildings/b").status_code in (401, 503)

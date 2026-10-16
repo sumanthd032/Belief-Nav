@@ -102,3 +102,64 @@ def test_map_version_names_the_content():
     assert a.startswith("b_v1-") and len(a) == len("b_v1-") + 8
     assert a == mapstore.map_version("b", "v1", {"x": b"1"})
     assert a != mapstore.map_version("b", "v1", {"x": b"2"})
+
+
+def published(tmp_path):
+    store = mapstore.MapStore(tmp_path / "maps")
+    v = "b_v1-00000000"
+    man = m.MapManifest(
+        schema_version=SCHEMA_VERSION, building_id="b", map_version=v,
+        created_at=WHEN, floors=[5], files={"big.bin": mapstore.sha256(b"x" * 100)},
+        models={}, calibrators={},
+    )  # fmt: skip
+    scene = m.SceneGraph(
+        schema_version=SCHEMA_VERSION, building_id="b", map_version=v,
+        nodes=[m.SceneNode(id="r1", kind="ROOM", floor=5, xyz=[3, 0, 0], nav_node="b",
+                           label="CR 501", updated_at=WHEN)],
+    )  # fmt: skip
+    f = files(v)
+    f["scene_graph.json"] = mapstore.dump(scene)
+    bundle = mapstore.render_bundle(f, "b", v, [5], WHEN)
+    big = tmp_path / "big.bin"
+    big.write_bytes(b"x" * 100)
+    store.write("b", v, bundle, {"big.bin": big}, man)
+    return store, v, scene
+
+
+def test_public_places_hide_restricted_rooms():
+    scene = m.SceneGraph(
+        schema_version=SCHEMA_VERSION, building_id="b", map_version="v",
+        nodes=[
+            m.SceneNode(id="r1", kind="ROOM", floor=5, xyz=[0, 0, 0], nav_node="a",
+                        label="CR 501", updated_at=WHEN),
+            m.SceneNode(id="r2", kind="ROOM", floor=5, xyz=[0, 0, 0], nav_node="a",
+                        label="Server room", updated_at=WHEN,
+                        knowledge=m.Knowledge(access="RESTRICTED")),
+            m.SceneNode(id="f5", kind="FLOOR", floor=5, xyz=[0, 0, 0], nav_node="a",
+                        label="Floor 5", updated_at=WHEN),
+        ],
+    )  # fmt: skip
+    assert [p.name for p in mapstore.public_places(scene).places] == ["CR 501"]
+
+
+def test_republish_replaces_products_and_links_the_rest(tmp_path):
+    store, v1, scene = published(tmp_path)
+    edited = scene.model_copy(deep=True)
+    edited.nodes[0].label = "CR 501 Classroom"
+    v2, d = mapstore.republish(
+        store, "b", v1, {"scene_graph.json": mapstore.dump(edited)}, "v2", WHEN
+    )
+    assert v2.startswith("b_v2-") and v2 != v1
+    assert store.current("b") == v1  # not current until set
+    files = mapstore.unzip_bundle(store.bundle_path("b", v2).read_bytes())
+    assert mapstore.validate_bundle(files) == []
+    places = m.PublicPlaceSet.model_validate_json(files["poi_public.json"])
+    assert [p.name for p in places.places] == ["CR 501 Classroom"]
+    big1 = store.version_dir("b", v1) / "big.bin"
+    assert (d / "big.bin").stat().st_ino == big1.stat().st_ino  # hard link
+    assert store.manifest("b", v2).files["big.bin"] == mapstore.sha256(b"x" * 100)
+    store.set_current("b", v2)
+    assert store.current("b") == v2
+    assert store.versions("b") == [v1, v2]
+    with pytest.raises(FileNotFoundError):
+        store.set_current("b", "b_v9-deadbeef")

@@ -26,6 +26,9 @@ from pathlib import Path
 
 from beliefnav_api.app import create_app
 from beliefnav_api.keys import DEFAULT_PATH, KeyStore
+from beliefnav_api.studio.accounts import AccountStore
+from beliefnav_api.studio.drafts import DraftStore
+from beliefnav_api.studio.routes import Studio
 from beliefnav_core.config import NeedConfig
 from beliefnav_core.config.base import Config, canonical_hash
 from beliefnav_core.mapstore import MapStore
@@ -170,6 +173,13 @@ def main() -> None:
     app = create_app(keys=KeyStore(cfg.api_keys))
     app.state.need, app.state.verifier = build(cfg)
     app.state.maps = MapStore(data_root() / "maps")
+    app.state.studio = Studio(
+        accounts=AccountStore(Path.home() / ".config/beliefnav/studio-accounts.json"),
+        drafts=DraftStore(
+            data_root() / "studio" / "drafts", app.state.maps, data_root()
+        ),
+        maps=app.state.maps,
+    )
     uvicorn.run(
         app,
         host=cfg.host,

@@ -17,7 +17,9 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
+import shutil
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -182,16 +184,37 @@ class MapStore:
             bundle_sha256=sha256(data),
         )
 
+    def versions(self, building_id: str) -> list[str]:
+        """Versions of a building, oldest first."""
+        if not _NAME.match(building_id):
+            return []
+        d = self.root / building_id
+        if not d.is_dir():
+            return []
+        found = [p for p in d.iterdir() if (p / "manifest.json").is_file()]
+        found.sort(
+            key=lambda p: (self.manifest(building_id, p.name).created_at, p.name)
+        )
+        return [p.name for p in found]
+
+    def set_current(self, building_id: str, version: str) -> None:
+        """Serve ``version`` from now on (publish or roll back)."""
+        if version not in self.versions(building_id):
+            raise FileNotFoundError(f"no version {version} of {building_id}")
+        (self.root / building_id / "current").write_text(version + "\n")
+
     def write(
         self,
         building_id: str,
         version: str,
         bundle: dict[str, bytes],
-        server_files: dict[str, bytes],
+        server_files: dict[str, bytes | Path],
         manifest: m.MapManifest,
         make_current: bool = True,
     ) -> Path:
-        """Write a version; refuses to overwrite an existing one."""
+        """Write a version; refuses to overwrite an existing one. A server
+        file given as a path is hard-linked (copied across file systems),
+        so unchanged large files cost no space."""
         if not _NAME.match(building_id) or not _VERSION.match(version):
             raise ValueError(f"bad building id or version: {building_id}, {version}")
         problems = validate_bundle(bundle)
@@ -207,7 +230,13 @@ class MapStore:
         for name, data in server_files.items():
             p = d / name
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(data)
+            if isinstance(data, Path):
+                try:
+                    os.link(data, p)
+                except OSError:
+                    shutil.copy2(data, p)
+            else:
+                p.write_bytes(data)
         self.bundle_path(building_id, version).write_bytes(zip_bundle(bundle))
         (d / "manifest.json").write_bytes(dump(manifest))
         if make_current:
@@ -227,3 +256,99 @@ def map_version(building_id: str, label: str, content: dict[str, bytes]) -> str:
 
 def json_bytes(obj) -> bytes:
     return (json.dumps(obj, indent=1) + "\n").encode("utf-8")
+
+
+def public_places(scene: m.SceneGraph) -> m.PublicPlaceSet:
+    """The places a visitor may search: rooms and points of interest whose
+    access is not restricted (a reviewer hides a place by restricting it)."""
+    places = [
+        m.PublicPlace(
+            scene_node=n.id,
+            name=n.label,
+            aliases=n.aliases,
+            kind=n.kind,
+            categories=[n.kind.value.lower()],
+            floor=n.floor,
+            nav_node=n.nav_node,
+        )
+        for n in scene.nodes
+        if n.kind in (m.SceneKind.ROOM, m.SceneKind.POI)
+        and n.knowledge.access != m.Access.RESTRICTED
+    ]
+    return m.PublicPlaceSet(
+        schema_version=SCHEMA_VERSION,
+        building_id=scene.building_id,
+        map_version=scene.map_version,
+        places=places,
+    )
+
+
+def restamp(files: dict[str, bytes], version: str) -> dict[str, bytes]:
+    """The JSON files with their top-level ``map_version`` set to ``version``."""
+    out = {}
+    for name, data in files.items():
+        if name.endswith(".json"):
+            doc = json.loads(data)
+            if isinstance(doc, dict) and "map_version" in doc:
+                doc["map_version"] = version
+                data = (json.dumps(doc, indent=1) + "\n").encode("utf-8")
+        out[name] = data
+    return out
+
+
+PRODUCTS = ("nav_graph.json", "scene_graph.json", "text_anchors.json")
+
+
+def republish(
+    store: MapStore,
+    building_id: str,
+    base_version: str,
+    replace: dict[str, bytes],
+    label: str,
+    created_at: datetime,
+    extra_server_files: dict[str, bytes] | None = None,
+) -> tuple[str, Path]:
+    """A new version from a published one with some product files replaced
+    (Map Studio, S8.7). The public places are rebuilt from the place graph;
+    every bundle file is stamped with the new version; unchanged server
+    files are hard-linked from the base version. Not made current."""
+    base = store.version_dir(building_id, base_version)
+    files = unzip_bundle(store.bundle_path(building_id, base_version).read_bytes())
+    files.pop("manifest.json", None)
+    files.update(replace)
+    if "scene_graph.json" in replace:
+        scene = m.SceneGraph.model_validate_json(files["scene_graph.json"])
+        files["poi_public.json"] = dump(public_places(scene))
+    version = map_version(building_id, label, restamp(files, "draft"))
+    files = restamp(files, version)
+    base_man = store.manifest(building_id, base_version)
+    bundle = render_bundle(files, building_id, version, base_man.floors, created_at)
+    server: dict[str, bytes | Path] = {}
+    for p in sorted(base.rglob("*")):
+        rel = p.relative_to(base).as_posix()
+        skip = rel.startswith("bundle/") or rel.endswith(".bnav")
+        if p.is_file() and not skip and rel != "manifest.json":
+            server[rel] = p
+    for name in PRODUCTS:
+        if name in files:
+            server[name] = files[name]
+    server.update(extra_server_files or {})
+    hashes = {}
+    for name, data in sorted(server.items()):
+        if isinstance(data, Path) and name in base_man.files:
+            hashes[name] = base_man.files[name]
+        else:
+            raw = data.read_bytes() if isinstance(data, Path) else data
+            hashes[name] = sha256(raw)
+    manifest = m.MapManifest(
+        schema_version=SCHEMA_VERSION,
+        building_id=building_id,
+        map_version=version,
+        created_at=created_at,
+        floors=base_man.floors,
+        files=hashes,
+        models=base_man.models,
+        calibrators=base_man.calibrators,
+    )
+    d = store.write(building_id, version, bundle, server, manifest, make_current=False)
+    return version, d

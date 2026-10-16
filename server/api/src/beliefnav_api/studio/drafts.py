@@ -1,0 +1,301 @@
+"""Map Studio drafts (S8.1, S8.4 to S8.7).
+
+A draft is a working copy of a published map version's editable files:
+the navigation graph, the place graph (with its knowledge) and the text
+anchors, plus the mapping run's POI proposals (S7.11) with their review
+status, and a log of every edit. Publishing turns a draft into a new map
+version through ``mapstore.republish``; a published version is never
+edited in place (``ARCHITECTURE.md §4.3``).
+
+Layout: ``<root>/<draft_id>/{meta.json, nav_graph.json, scene_graph.json,
+text_anchors.json, proposals.json, edits.jsonl}``.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import secrets
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from beliefnav_core import mapstore
+from beliefnav_core.schemas import maps as m
+
+PRODUCT_MODELS = {
+    "nav_graph": m.NavGraph,
+    "scene_graph": m.SceneGraph,
+    "text_anchors": m.TextAnchorSet,
+}
+OPEN, PUBLISHED, DISCARDED = "open", "published", "discarded"
+_ID = re.compile(r"^d[0-9a-f]{12}$")
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def run_dir_of(version_dir: Path, data_root: Path) -> Path | None:
+    """The mapping run a version was published from: its ``--name`` (or
+    ``--out``) in the recorded command."""
+    rj = version_dir / "run.json"
+    if not rj.exists():
+        return None
+    cmd = json.loads(rj.read_text()).get("command", "").split()
+    for flag, base in (("--out", None), ("--name", data_root / "mapping_runs")):
+        if flag in cmd and cmd.index(flag) + 1 < len(cmd):
+            v = cmd[cmd.index(flag) + 1]
+            return Path(v) if base is None else base / v
+    return None
+
+
+class DraftStore:
+    def __init__(self, root: Path | str, maps: mapstore.MapStore, data_root: Path):
+        self.root = Path(root)
+        self.maps = maps
+        self.data_root = data_root
+
+    # Reading.
+
+    def dir(self, draft_id: str) -> Path:
+        if not _ID.match(draft_id):
+            raise KeyError(draft_id)
+        d = self.root / draft_id
+        if not (d / "meta.json").exists():
+            raise KeyError(draft_id)
+        return d
+
+    def meta(self, draft_id: str) -> dict:
+        return json.loads((self.dir(draft_id) / "meta.json").read_text())
+
+    def list(self, building_id: str | None = None) -> list[dict]:
+        if not self.root.is_dir():
+            return []
+        out = []
+        for d in sorted(self.root.iterdir()):
+            if (d / "meta.json").exists():
+                meta = json.loads((d / "meta.json").read_text())
+                if building_id is None or meta["building_id"] == building_id:
+                    out.append(meta)
+        return out
+
+    def product(self, draft_id: str, name: str):
+        model = PRODUCT_MODELS[name]
+        return model.model_validate_json(
+            (self.dir(draft_id) / f"{name}.json").read_bytes()
+        )
+
+    def proposals(self, draft_id: str) -> list[dict]:
+        p = self.dir(draft_id) / "proposals.json"
+        return json.loads(p.read_text())["proposals"] if p.exists() else []
+
+    def edits(self, draft_id: str) -> list[dict]:
+        p = self.dir(draft_id) / "edits.jsonl"
+        if not p.exists():
+            return []
+        return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+
+    # Writing.
+
+    def _meta_write(self, draft_id: str, meta: dict) -> None:
+        (self.dir(draft_id) / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+
+    def _log(self, draft_id: str, user: str, kind: str, detail: dict) -> None:
+        with (self.dir(draft_id) / "edits.jsonl").open("a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {"t": now().isoformat(), "user": user, "kind": kind, **detail}
+                )
+                + "\n"
+            )
+        meta = self.meta(draft_id)
+        meta["updated_at"] = now().isoformat()
+        meta["edits"] = meta.get("edits", 0) + 1
+        self._meta_write(draft_id, meta)
+
+    def _require_open(self, draft_id: str) -> dict:
+        meta = self.meta(draft_id)
+        if meta["status"] != OPEN:
+            raise PermissionError(f"draft {draft_id} is {meta['status']}")
+        return meta
+
+    def create(self, building_id: str, base_version: str | None, user: str) -> dict:
+        base_version = base_version or self.maps.current(building_id)
+        if base_version is None or base_version not in self.maps.versions(building_id):
+            raise FileNotFoundError(f"no version {base_version} of {building_id}")
+        vdir = self.maps.version_dir(building_id, base_version)
+        draft_id = "d" + secrets.token_hex(6)
+        d = self.root / draft_id
+        d.mkdir(parents=True)
+        for name in PRODUCT_MODELS:
+            (d / f"{name}.json").write_bytes((vdir / f"{name}.json").read_bytes())
+        run = run_dir_of(vdir, self.data_root)
+        pois = run / "stages" / "pois" / "pois.json" if run else None
+        if pois is not None and pois.exists():
+            props = json.loads(pois.read_text())["proposals"]
+            (d / "proposals.json").write_text(
+                json.dumps({"proposals": props}, indent=1) + "\n"
+            )
+        meta = {
+            "id": draft_id,
+            "building_id": building_id,
+            "base_version": base_version,
+            "run_dir": str(run) if run else None,
+            "created_by": user,
+            "created_at": now().isoformat(),
+            "updated_at": now().isoformat(),
+            "status": OPEN,
+            "edits": 0,
+        }
+        (d / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+        return meta
+
+    def put_product(self, draft_id: str, name: str, doc: dict, user: str) -> None:
+        """Replace a product file after checking it against its contract and
+        the draft's building and base version."""
+        meta = self._require_open(draft_id)
+        model = PRODUCT_MODELS[name].model_validate(doc)
+        if model.building_id != meta["building_id"]:
+            raise ValueError("the building does not match the draft")
+        if name == "scene_graph":
+            nav = self.product(draft_id, "nav_graph")
+            nodes = {n.id for n in nav.nodes}
+            bad = [n.id for n in model.nodes if n.nav_node not in nodes]
+            if bad:
+                raise ValueError(f"places on missing graph nodes: {bad[:5]}")
+        if name == "nav_graph":
+            scene = self.product(draft_id, "scene_graph")
+            nodes = {n.id for n in model.nodes}
+            bad = [n.id for n in scene.nodes if n.nav_node not in nodes]
+            if bad:
+                raise ValueError(f"the graph drops nodes that places use: {bad[:5]}")
+        before = self.product(draft_id, name)
+        (self.dir(draft_id) / f"{name}.json").write_bytes(mapstore.dump(model))
+        self._log(draft_id, user, f"put_{name}", summary_diff(name, before, model))
+
+    def decide(
+        self,
+        draft_id: str,
+        proposal_id: str,
+        decision: str,
+        user: str,
+        name: str | None = None,
+    ) -> dict:
+        """Accept (a new point of interest in the place graph at the nearest
+        graph node of its floor) or reject a POI proposal."""
+        self._require_open(draft_id)
+        props = self.proposals(draft_id)
+        p = next((x for x in props if x["id"] == proposal_id), None)
+        if p is None:
+            raise KeyError(proposal_id)
+        if p["status"] != "proposed":
+            raise ValueError(f"proposal {proposal_id} is already {p['status']}")
+        if decision == "reject":
+            p["status"] = "rejected"
+        elif decision == "accept":
+            nav = self.product(draft_id, "nav_graph")
+            scene = self.product(draft_id, "scene_graph")
+            on_floor = [n for n in nav.nodes if n.floor == p["floor"]]
+            if not on_floor:
+                raise ValueError(f"no graph on floor {p['floor']}")
+            xyz = np.asarray(p["xyz"])
+            near = min(
+                on_floor, key=lambda n: float(np.linalg.norm(np.asarray(n.xyz) - xyz))
+            )
+            sid = f"s_{proposal_id}"
+            label = name or p["label"][:1].upper() + p["label"][1:]
+            scene.nodes.append(
+                m.SceneNode(
+                    id=sid,
+                    kind=m.SceneKind.POI,
+                    parent=f"floor_{p['floor']}",
+                    floor=p["floor"],
+                    xyz=p["xyz"],
+                    nav_node=near.id,
+                    label=label,
+                    class_hist={p["label"]: p["n_views"]},
+                    n_obs=p["n_views"],
+                    verified=True,
+                    verified_by=user,
+                    updated_at=now(),
+                )
+            )
+            (self.dir(draft_id) / "scene_graph.json").write_bytes(mapstore.dump(scene))
+            p["status"] = "accepted"
+            p["scene_node"] = sid
+        else:
+            raise ValueError("decision must be accept or reject")
+        p["decided_by"] = user
+        (self.dir(draft_id) / "proposals.json").write_text(
+            json.dumps({"proposals": props}, indent=1) + "\n"
+        )
+        self._log(draft_id, user, f"{decision}_proposal", {"proposal": proposal_id})
+        return p
+
+    def diff(self, draft_id: str) -> dict:
+        meta = self.meta(draft_id)
+        vdir = self.maps.version_dir(meta["building_id"], meta["base_version"])
+        out = {}
+        for name, model in PRODUCT_MODELS.items():
+            base = model.model_validate_json((vdir / f"{name}.json").read_bytes())
+            out[name] = summary_diff(name, base, self.product(draft_id, name))
+        return out
+
+    def publish(self, draft_id: str, user: str) -> str:
+        meta = self._require_open(draft_id)
+        b = meta["building_id"]
+        label = f"v{len(self.maps.versions(b)) + 1}"
+        replace = {
+            f"{name}.json": (self.dir(draft_id) / f"{name}.json").read_bytes()
+            for name in PRODUCT_MODELS
+        }
+        studio = {
+            "draft": draft_id,
+            "base_version": meta["base_version"],
+            "published_by": user,
+            "edits": self.edits(draft_id),
+        }
+        version, _ = mapstore.republish(
+            self.maps,
+            b,
+            meta["base_version"],
+            replace,
+            label,
+            now(),
+            {"studio.json": mapstore.json_bytes(studio)},
+        )
+        self.maps.set_current(b, version)
+        meta.update(
+            {"status": PUBLISHED, "published_version": version, "published_by": user}
+        )
+        self._meta_write(draft_id, meta)
+        self._log(draft_id, user, "publish", {"version": version})
+        return version
+
+
+def _by_id(items) -> dict:
+    return {x.id: x.model_dump(mode="json") for x in items}
+
+
+def summary_diff(name: str, before, after) -> dict:
+    """Added, removed and changed item ids of a product."""
+    if name == "nav_graph":
+        parts = {
+            "nodes": (before.nodes, after.nodes),
+            "edges": (before.edges, after.edges),
+        }
+    elif name == "scene_graph":
+        parts = {"places": (before.nodes, after.nodes)}
+    else:
+        parts = {"anchors": (before.anchors, after.anchors)}
+    out = {}
+    for key, (a, b) in parts.items():
+        da, db = _by_id(a), _by_id(b)
+        out[key] = {
+            "added": sorted(set(db) - set(da)),
+            "removed": sorted(set(da) - set(db)),
+            "changed": sorted(k for k in set(da) & set(db) if da[k] != db[k]),
+        }
+    return out

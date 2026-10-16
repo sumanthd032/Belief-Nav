@@ -1,0 +1,182 @@
+"""Map Studio accounts and sign-in (S8.1, D-0133).
+
+Accounts live in one JSON file (mode 600, outside git): user name, role,
+a salted scrypt hash of the password, and whether the password must be
+changed at the next sign-in. Sign-in returns a random bearer token; the
+server keeps only its SHA-256, with an expiry, in memory, so a restart
+signs everyone out.
+
+Roles (``ARCHITECTURE.md §4.3``, ``PRODUCT.md``):
+- admin: everything, including publishing and rolling back;
+- mapmaker: edits drafts (graph, places, knowledge), no publishing;
+- reviewer: a customer's reviewer, edits names, knowledge and visibility
+  of places, no graph edits, no publishing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+
+class Role(StrEnum):
+    ADMIN = "admin"
+    MAPMAKER = "mapmaker"
+    REVIEWER = "reviewer"
+
+
+# What each role may do.
+CAN = {
+    "publish": {Role.ADMIN},
+    "edit_graph": {Role.ADMIN, Role.MAPMAKER},
+    "edit_places": {Role.ADMIN, Role.MAPMAKER, Role.REVIEWER},
+    "create_draft": {Role.ADMIN, Role.MAPMAKER},
+    "manage_accounts": {Role.ADMIN},
+}
+
+SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
+MIN_PASSWORD = 10
+TOKEN_TTL_S = 12 * 3600
+
+
+def hash_password(password: str, salt: bytes | None = None) -> tuple[str, str]:
+    salt = salt or os.urandom(16)
+    h = hashlib.scrypt(password.encode("utf-8"), salt=salt, **SCRYPT)
+    return salt.hex(), h.hex()
+
+
+def check_password(password: str, salt_hex: str, hash_hex: str) -> bool:
+    _, h = hash_password(password, bytes.fromhex(salt_hex))
+    return hmac.compare_digest(h, hash_hex)
+
+
+@dataclass
+class Session:
+    user: str
+    role: Role
+    expires: float
+
+
+class AccountStore:
+    def __init__(self, path: Path | str, ttl_s: float = TOKEN_TTL_S):
+        self.path = Path(path)
+        self.ttl_s = ttl_s
+        self._sessions: dict[str, Session] = {}
+
+    def _load(self) -> dict:
+        if not self.path.exists():
+            return {"users": {}}
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def _save(self, data: dict) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(self.path)
+
+    def users(self) -> dict[str, dict]:
+        return {
+            u: {"role": d["role"], "must_change": d["must_change"]}
+            for u, d in self._load()["users"].items()
+        }
+
+    def create(self, user: str, role: Role, password: str | None = None) -> str:
+        """Add an account; returns its one-time password."""
+        data = self._load()
+        if user in data["users"]:
+            raise ValueError(f"account {user} exists")
+        password = password or secrets.token_urlsafe(12)
+        salt, h = hash_password(password)
+        data["users"][user] = {
+            "role": Role(role).value,
+            "salt": salt,
+            "hash": h,
+            "must_change": True,
+            "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+        self._save(data)
+        return password
+
+    def sign_in(self, user: str, password: str) -> tuple[str, Session] | None:
+        d = self._load()["users"].get(user)
+        if d is None or not check_password(password, d["salt"], d["hash"]):
+            return None
+        token = secrets.token_urlsafe(32)
+        s = Session(user, Role(d["role"]), time.time() + self.ttl_s)
+        self._sessions[hashlib.sha256(token.encode()).hexdigest()] = s
+        return token, s
+
+    def session(self, token: str | None) -> Session | None:
+        if not token:
+            return None
+        key = hashlib.sha256(token.encode()).hexdigest()
+        s = self._sessions.get(key)
+        if s is None or s.expires < time.time():
+            self._sessions.pop(key, None)
+            return None
+        return s
+
+    def sign_out(self, token: str) -> None:
+        self._sessions.pop(hashlib.sha256(token.encode()).hexdigest(), None)
+
+    def must_change(self, user: str) -> bool:
+        return bool(self._load()["users"].get(user, {}).get("must_change", False))
+
+    def change_password(self, user: str, old: str, new: str) -> None:
+        data = self._load()
+        d = data["users"].get(user)
+        if d is None or not check_password(old, d["salt"], d["hash"]):
+            raise PermissionError("the old password is wrong")
+        if len(new) < MIN_PASSWORD or new == old:
+            raise ValueError(f"a new password needs {MIN_PASSWORD} characters or more")
+        d["salt"], d["hash"] = hash_password(new)
+        d["must_change"] = False
+        self._save(data)
+
+
+DEFAULT_PATH = Path.home() / ".config/beliefnav/studio-accounts.json"
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m beliefnav_api.studio.accounts create USER ROLE`` prints
+    nothing secret: the one-time password is appended to a mode-600 file."""
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Map Studio accounts")
+    ap.add_argument("--file", type=Path, default=DEFAULT_PATH)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("create", help="create an account with a one-time password")
+    c.add_argument("user")
+    c.add_argument("role", choices=[r.value for r in Role])
+    c.add_argument(
+        "--passwords",
+        type=Path,
+        default=Path.home() / ".config/beliefnav/studio-initial-passwords.txt",
+        help="file the one-time password is appended to (mode 600)",
+    )
+    sub.add_parser("list", help="list accounts (never passwords)")
+    args = ap.parse_args(argv)
+    store = AccountStore(args.file)
+    if args.cmd == "list":
+        for u, d in store.users().items():
+            print(f"{u:12} {d['role']:9} must_change={d['must_change']}")
+        return 0
+    pw = store.create(args.user, Role(args.role))
+    args.passwords.parent.mkdir(parents=True, exist_ok=True)
+    with args.passwords.open("a", encoding="utf-8") as f:
+        f.write(f"{args.user}\t{args.role}\t{pw}\n")
+    os.chmod(args.passwords, 0o600)
+    print(f"created {args.user} ({args.role}); one-time password in {args.passwords}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

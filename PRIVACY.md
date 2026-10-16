@@ -32,7 +32,7 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 - BSSIDs are hashed with a per-building salt before they leave the phone in user mode.
 - Logs never contain raw images, names, phone numbers or email addresses. Participant IDs are random codes; the code-to-person sheet is paper only.
 - Secrets (API keys, tokens, certificates) live in `.env` files or the system keyring on the machine that needs them, never in git. The pre-commit hook blocks common key patterns.
-- The phone authenticates with a per-device API key; Map Studio users with personal accounts.
+- The phone authenticates with a per-device API key; Map Studio users with personal accounts. Studio passwords are kept only as salted scrypt hashes in `~/.config/beliefnav/studio-accounts.json` (mode 600); one-time passwords are written once to a mode-600 file on the server and changed at first sign-in; sign-in tokens are held in memory only (D-0133).
 
 ## 4. Scanning days
 - Scan with the college's permission, in public and common areas.
