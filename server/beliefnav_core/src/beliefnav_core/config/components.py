@@ -512,11 +512,11 @@ class TextAnchorConfig(Config):
     legibility_percentile: float = 90.0
     # Classification (docs/08 §5 step 5).
     room_code_pattern: str = r"[A-Z]{1,6}\d{3}[A-Z]?$"
-    generic_words: list[str] = [
+    generic_words: tuple[str, ...] = (
         "EXIT", "EMERGENCY", "PUSH", "PULL", "FIRE", "EXTINGUISHER", "DANGER",
         "NOSMOKING", "CAUTION", "TOILET", "GENTS", "LADIES", "LIFT", "UP",
         "DOWN", "IN", "OUT", "STAIRS", "STAIRCASE", "CCTV", "HYDRANT",
-    ]  # fmt: skip
+    )  # fmt: skip
 
 
 class NavGraphConfig(Config):
