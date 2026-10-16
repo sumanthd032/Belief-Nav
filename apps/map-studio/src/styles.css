@@ -10,7 +10,8 @@
 body {
   margin: 0;
 }
-button {
+button,
+label.button {
   font: inherit;
   min-height: 32px;
   padding: 0 12px;
@@ -157,4 +158,20 @@ dt {
 }
 dd {
   margin: 0;
+}
+label.button {
+  display: inline-flex;
+  align-items: center;
+}
+label.button input[type="file"] {
+  width: 0;
+  opacity: 0;
+}
+label.button:focus-within {
+  outline: 2px solid var(--md-primary);
+}
+fieldset {
+  border: 1px solid var(--md-outlineVariant, var(--md-outline));
+  border-radius: 8px;
+  margin: 12px 0;
 }

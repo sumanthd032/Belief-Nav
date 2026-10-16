@@ -108,6 +108,11 @@ export const api = {
     }),
   cropUrl: (id: string, pid: string) =>
     `${BASE}/drafts/${id}/proposals/${pid}/crop.jpg`,
+  importTimetables: (id: string, csv: string) =>
+    json<{ rooms: number; slots: number; unmatched: string[] }>(
+      `/drafts/${id}/timetables/import`,
+      { method: "POST", body: body({ csv }) },
+    ),
   diff: (id: string) => json<DraftDiff>(`/drafts/${id}/diff/summary`),
   qa: (id: string) =>
     json<{

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { NavNode, Proposal, SceneNode } from "../api/types";
-import { splitAliases } from "../edit/places";
+import type { Knowledge, NavNode, Proposal, SceneNode } from "../api/types";
+import { formatHours, parseHours, splitAliases } from "../edit/places";
 
 export function ProposalPanel({
   proposal,
@@ -112,6 +112,7 @@ export function PlacePanel({
   canRemove,
   onSave,
   onHidden,
+  onKnowledge,
   onRemove,
 }: {
   place: SceneNode;
@@ -119,6 +120,7 @@ export function PlacePanel({
   canRemove: boolean;
   onSave: (label: string, aliases: string[]) => void;
   onHidden: (hidden: boolean) => void;
+  onKnowledge: (k: Partial<Knowledge>) => void;
   onRemove: () => void;
 }) {
   const [label, setLabel] = useState(place.label);
@@ -170,6 +172,11 @@ export function PlacePanel({
           Hidden from visitors
         </label>
       </div>
+      <KnowledgeEditor
+        knowledge={place.knowledge ?? {}}
+        canEdit={canEdit}
+        onKnowledge={onKnowledge}
+      />
       {canRemove && (
         <div className="row">
           <button onClick={onRemove}>Remove place</button>
@@ -226,5 +233,107 @@ export function RoomAdder({
         </button>
       </div>
     </div>
+  );
+}
+
+/** What the need service knows about a place (docs/08 section 6): hours,
+ * services, who may enter, and how often it is free when no timetable says
+ * otherwise. */
+function KnowledgeEditor({
+  knowledge: k,
+  canEdit,
+  onKnowledge,
+}: {
+  knowledge: Knowledge;
+  canEdit: boolean;
+  onKnowledge: (k: Partial<Knowledge>) => void;
+}) {
+  const [hours, setHours] = useState(formatHours(k.hours));
+  const [services, setServices] = useState((k.services ?? []).join(", "));
+  const [prior, setPrior] = useState(
+    k.availability_prior == null ? "" : String(k.availability_prior),
+  );
+  const [problem, setProblem] = useState("");
+
+  function apply() {
+    try {
+      const p = prior.trim() === "" ? null : Number(prior);
+      if (p !== null && !(p >= 0 && p <= 1))
+        throw new Error("Free most of the time should be from 0 to 1");
+      const h = parseHours(hours);
+      onKnowledge({
+        hours: h.length ? h : null,
+        services: splitAliases(services),
+        availability_prior: p,
+      });
+      setProblem("");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  return (
+    <fieldset>
+      <legend>What visitors are told</legend>
+      <label>
+        Opening hours, one rule per line (Mon-Fri 09:00-17:00)
+        <br />
+        <textarea
+          rows={3}
+          value={hours}
+          disabled={!canEdit}
+          onChange={(e) => setHours(e.target.value)}
+        />
+      </label>
+      <br />
+      <label>
+        Services (comma separated)
+        <br />
+        <input
+          value={services}
+          disabled={!canEdit}
+          onChange={(e) => setServices(e.target.value)}
+        />
+      </label>
+      <br />
+      <label>
+        Who may enter{" "}
+        <select
+          value={k.access ?? "PUBLIC"}
+          disabled={!canEdit}
+          onChange={(e) =>
+            onKnowledge({ access: e.target.value as Knowledge["access"] })
+          }
+        >
+          <option value="PUBLIC">everyone</option>
+          <option value="STAFF">staff only</option>
+          <option value="RESTRICTED">hidden from visitors</option>
+        </select>
+      </label>
+      <br />
+      <label>
+        Share of time free, 0 to 1 (blank if unknown){" "}
+        <input
+          inputMode="decimal"
+          value={prior}
+          disabled={!canEdit}
+          onChange={(e) => setPrior(e.target.value)}
+          style={{ width: 64 }}
+        />
+      </label>
+      <p className="muted">
+        {k.timetable_id
+          ? `Timetable ${k.timetable_id} sets when it is busy.`
+          : "No timetable."}
+      </p>
+      {problem && (
+        <p className="error" role="alert">
+          {problem}
+        </p>
+      )}
+      <button disabled={!canEdit} onClick={apply}>
+        Apply details
+      </button>
+    </fieldset>
   );
 }

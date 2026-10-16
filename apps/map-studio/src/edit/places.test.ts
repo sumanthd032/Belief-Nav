@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { NavNode, SceneGraph } from "../api/types";
 import {
   addRoom,
+  formatHours,
+  parseHours,
   removePlace,
   rename,
   setHidden,
@@ -49,5 +51,23 @@ describe("place edits", () => {
     g = setHidden(g, id, true);
     expect(g.nodes[0].knowledge?.access).toBe("RESTRICTED");
     expect(removePlace(g, id).nodes).toHaveLength(0);
+  });
+});
+
+describe("opening hours", () => {
+  it("reads day ranges and lists and writes them back", () => {
+    const h = parseHours("Mon-Fri 9:00-17:30\nsat,Sun 10.00 - 13:00");
+    expect(h).toEqual([
+      { days: [1, 2, 3, 4, 5], open: "09:00", close: "17:30" },
+      { days: [6, 7], open: "10:00", close: "13:00" },
+    ]);
+    expect(formatHours(h)).toBe("Mon-Fri 09:00-17:30\nSat,Sun 10:00-13:00");
+    expect(parseHours(formatHours(h))).toEqual(h);
+  });
+
+  it("rejects bad lines with a message", () => {
+    expect(() => parseHours("Funday 09:00-10:00")).toThrow(/not a day/);
+    expect(() => parseHours("Mon 10:00-09:00")).toThrow(/closes before/);
+    expect(() => parseHours("Mon 25:00-26:00")).toThrow(/not a time/);
   });
 });

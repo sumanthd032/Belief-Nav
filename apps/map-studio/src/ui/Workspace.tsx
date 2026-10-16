@@ -84,6 +84,7 @@ export function Workspace(p: WorkspaceProps) {
   const [from, setFrom] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
     let off = false;
@@ -103,7 +104,7 @@ export function Workspace(p: WorkspaceProps) {
     return () => {
       off = true;
     };
-  }, [draft.id]);
+  }, [draft.id, loads]);
 
   useEffect(() => {
     let off = false;
@@ -256,6 +257,22 @@ export function Workspace(p: WorkspaceProps) {
     }
   }
 
+  async function importTimetable(file: File) {
+    setError("");
+    try {
+      const r = await api.importTimetables(draft.id, await file.text());
+      setLoads((n) => n + 1);
+      setNote(
+        `Timetable: ${r.slots} slots for ${r.rooms} rooms` +
+          (r.unmatched.length
+            ? `; no room named ${r.unmatched.join(", ")}`
+            : ""),
+      );
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+
   const onFloor = useMemo(() => {
     if (!saved || !work) return null;
     const nodes = work.nav.nodes.filter((n) => n.floor === floor);
@@ -350,6 +367,9 @@ export function Workspace(p: WorkspaceProps) {
             change({ scene: places.rename(scene, s.id, label, aliases) })
           }
           onHidden={(h) => change({ scene: places.setHidden(scene, s.id, h) })}
+          onKnowledge={(k) =>
+            change({ scene: places.setKnowledge(scene, s.id, k) })
+          }
           onRemove={() => {
             change({ scene: places.removePlace(scene, s.id) });
             setSelection(null);
@@ -447,6 +467,28 @@ export function Workspace(p: WorkspaceProps) {
       >
         Save to draft
       </button>
+      {canPlaces && (
+        <label
+          className="button"
+          title={
+            dirtyScene
+              ? "Save or undo the place edits first"
+              : "CSV columns: room, day, start, end, label"
+          }
+        >
+          Import timetable CSV{" "}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            disabled={dirtyScene}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void importTimetable(f);
+            }}
+          />
+        </label>
+      )}
       <span className="muted" aria-live="polite">
         {error ? (
           <span className="error">{error}</span>

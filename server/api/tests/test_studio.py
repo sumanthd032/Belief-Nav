@@ -301,3 +301,38 @@ def test_merge_a_duplicate_proposal(studio):
     assert ok.json()["status"] == "merged" and ok.json()["merged_into"] == "s_n1"
     scene = client.get(f"/v1/studio/drafts/{did}/scene_graph", headers=tok).json()
     assert [n["id"] for n in scene["nodes"]] == ["s_n1"]
+
+
+def test_timetable_import_matches_rooms_and_reports_the_rest(studio):
+    client, pw, maps = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    csv_text = (
+        "room,day,start,end,label\n"
+        "CR 501,Mon,9:00,10:00,Data structures\n"
+        "cr501,2,10.00,11:00,Networks\n"
+        "LAB 999,3,09:00,10:00,Unknown lab\n"
+    )
+    r = client.post(
+        f"/v1/studio/drafts/{did}/timetables/import",
+        json={"csv": csv_text},
+        headers=tok,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"rooms": 1, "slots": 2, "unmatched": ["LAB 999"]}
+    tts = client.get(f"/v1/studio/drafts/{did}/timetables/list", headers=tok).json()
+    assert [s["start"] for s in tts[0]["slots"]] == ["09:00", "10:00"]
+    scene = client.get(f"/v1/studio/drafts/{did}/scene_graph", headers=tok).json()
+    assert scene["nodes"][0]["knowledge"]["timetable_id"] == "tt_s_n1"
+    bad = client.post(
+        f"/v1/studio/drafts/{did}/timetables/import",
+        json={"csv": "room,day,start,end,label\nCR 501,Funday,9:00,10:00,x\n"},
+        headers=tok,
+    )
+    assert bad.status_code == 422 and "line 2" in bad.json()["detail"]
+    v2 = client.post(f"/v1/studio/drafts/{did}/publish", headers=tok).json()[
+        "published_version"
+    ]
+    assert (maps.version_dir("b", v2) / "timetables.json").exists()

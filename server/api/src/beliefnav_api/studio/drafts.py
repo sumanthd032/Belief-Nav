@@ -13,6 +13,8 @@ text_anchors.json, proposals.json, edits.jsonl}``.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 import secrets
@@ -23,6 +25,8 @@ import numpy as np
 
 from beliefnav_core import mapstore
 from beliefnav_core.schemas import maps as m
+from beliefnav_core.text import normalise_text
+from beliefnav_need.availability import Slot, Timetable
 
 PRODUCT_MODELS = {
     "nav_graph": m.NavGraph,
@@ -242,6 +246,91 @@ class DraftStore:
         self._log(draft_id, user, f"{decision}_proposal", {"proposal": proposal_id})
         return p
 
+    def timetables(self, draft_id: str) -> list[Timetable]:
+        p = self.dir(draft_id) / "timetables.json"
+        if not p.exists():
+            return []
+        return [
+            Timetable.model_validate(t) for t in json.loads(p.read_text())["timetables"]
+        ]
+
+    def import_timetables(self, draft_id: str, text: str, user: str) -> dict:
+        """Class timetables from CSV with the columns room, day, start, end
+        and label (``docs/08 §6``). A room is matched by its name or an
+        alias; its timetable replaces the earlier one and its knowledge
+        points to it. Unmatched rooms are reported, not guessed."""
+        self._require_open(draft_id)
+        scene = self.product(draft_id, "scene_graph")
+        names: dict[str, str] = {}
+        for n in scene.nodes:
+            if n.kind == m.SceneKind.ROOM:
+                for t in (n.label, *n.aliases):
+                    names.setdefault(normalise_text(t), n.id)
+        slots: dict[str, list[Slot]] = {}
+        unmatched, bad = set(), []
+        rows = csv.DictReader(io.StringIO(text))
+        need = {"room", "day", "start", "end", "label"}
+        if not rows.fieldnames or not need <= {
+            f.strip().lower() for f in rows.fieldnames
+        }:
+            raise ValueError("the CSV needs the columns room, day, start, end, label")
+        for i, raw in enumerate(rows, start=2):
+            r = {k.strip().lower(): (v or "").strip() for k, v in raw.items() if k}
+            sid = names.get(normalise_text(r["room"]))
+            if sid is None:
+                unmatched.add(r["room"])
+                continue
+            try:
+                slot = Slot(
+                    day=_day(r["day"]),
+                    start=_hhmm(r["start"]),
+                    end=_hhmm(r["end"]),
+                    activity=r["label"],
+                )
+            except ValueError as e:
+                bad.append(f"line {i}: {e}")
+                continue
+            if slot.start >= slot.end:
+                bad.append(f"line {i}: the end is not after the start")
+                continue
+            slots.setdefault(sid, []).append(slot)
+        if bad:
+            raise ValueError("; ".join(bad[:10]))
+        tts = {t.id: t for t in self.timetables(draft_id)}
+        nodes = []
+        for n in scene.nodes:
+            if n.id in slots:
+                tid = f"tt_{n.id}"
+                tts[tid] = Timetable(
+                    id=tid, slots=sorted(slots[n.id], key=lambda x: (x.day, x.start))
+                )
+                n = n.model_copy(
+                    update={
+                        "knowledge": n.knowledge.model_copy(
+                            update={"timetable_id": tid}
+                        ),
+                        "updated_at": now(),
+                    }
+                )
+            nodes.append(n)
+        (self.dir(draft_id) / "scene_graph.json").write_bytes(
+            mapstore.dump(scene.model_copy(update={"nodes": nodes}))
+        )
+        (self.dir(draft_id) / "timetables.json").write_text(
+            json.dumps(
+                {"timetables": [t.model_dump(mode="json") for t in tts.values()]},
+                indent=1,
+            )
+            + "\n"
+        )
+        report = {
+            "rooms": len(slots),
+            "slots": sum(len(v) for v in slots.values()),
+            "unmatched": sorted(unmatched),
+        }
+        self._log(draft_id, user, "import_timetables", report)
+        return report
+
     def diff(self, draft_id: str) -> dict:
         meta = self.meta(draft_id)
         vdir = self.maps.version_dir(meta["building_id"], meta["base_version"])
@@ -259,6 +348,10 @@ class DraftStore:
             f"{name}.json": (self.dir(draft_id) / f"{name}.json").read_bytes()
             for name in PRODUCT_MODELS
         }
+        extra = {}
+        tt = self.dir(draft_id) / "timetables.json"
+        if tt.exists():
+            extra["timetables.json"] = tt.read_bytes()
         studio = {
             "draft": draft_id,
             "base_version": meta["base_version"],
@@ -272,7 +365,7 @@ class DraftStore:
             replace,
             label,
             now(),
-            {"studio.json": mapstore.json_bytes(studio)},
+            {**extra, "studio.json": mapstore.json_bytes(studio)},
         )
         self.maps.set_current(b, version)
         meta.update(
@@ -307,3 +400,23 @@ def summary_diff(name: str, before, after) -> dict:
             "changed": sorted(k for k in set(da) & set(db) if da[k] != db[k]),
         }
     return out
+
+
+_DAYS = {"mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 7}
+
+
+def _day(text: str) -> int:
+    t = text.strip().lower()
+    if t.isdigit() and 1 <= int(t) <= 7:
+        return int(t)
+    if t[:3] in _DAYS:
+        return _DAYS[t[:3]]
+    raise ValueError(f"day {text!r} is not 1 to 7 or a day name")
+
+
+def _hhmm(text: str) -> str:
+    t = text.strip().replace(".", ":")
+    mt = re.fullmatch(r"(\d{1,2}):(\d{2})", t)
+    if not mt or int(mt.group(1)) > 23 or int(mt.group(2)) > 59:
+        raise ValueError(f"time {text!r} is not HH:MM")
+    return f"{int(mt.group(1)):02d}:{mt.group(2)}"

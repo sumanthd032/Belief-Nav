@@ -361,6 +361,32 @@ def crop(draft_id: str, proposal_id: str, request: Request, s: Active):
     return Response(buf.getvalue(), media_type="image/jpeg")
 
 
+class TimetableCsv(BaseModel):
+    csv: str = Field(description="columns room, day, start, end, label")
+
+
+@router.get("/drafts/{draft_id}/timetables/list")
+def timetables(draft_id: str, request: Request, s: Active):
+    st = studio_of(request)
+    _draft(st, draft_id)
+    return JSONResponse(
+        [t.model_dump(mode="json") for t in st.drafts.timetables(draft_id)]
+    )
+
+
+@router.post("/drafts/{draft_id}/timetables/import")
+def import_timetables(draft_id: str, req: TimetableCsv, request: Request, s: Active):
+    allowed(s, "edit_places")
+    st = studio_of(request)
+    _draft(st, draft_id)
+    try:
+        return JSONResponse(st.drafts.import_timetables(draft_id, req.csv, s.user))
+    except PermissionError as e:
+        raise HTTPException(409, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
 @router.get("/drafts/{draft_id}/diff/summary")
 def diff(draft_id: str, request: Request, s: Active):
     st = studio_of(request)

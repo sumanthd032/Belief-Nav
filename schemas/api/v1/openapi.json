@@ -733,6 +733,20 @@
         "title": "Role",
         "type": "string"
       },
+      "TimetableCsv": {
+        "properties": {
+          "csv": {
+            "description": "columns room, day, start, end, label",
+            "title": "Csv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv"
+        ],
+        "title": "TimetableCsv",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1796,6 +1810,106 @@
           }
         ],
         "summary": "Draft Qa",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/timetables/import": {
+      "post": {
+        "operationId": "import_timetables_v1_studio_drafts__draft_id__timetables_import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimetableCsv"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Timetables",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/drafts/{draft_id}/timetables/list": {
+      "get": {
+        "operationId": "timetables_v1_studio_drafts__draft_id__timetables_list_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Timetables",
         "tags": [
           "studio"
         ]
