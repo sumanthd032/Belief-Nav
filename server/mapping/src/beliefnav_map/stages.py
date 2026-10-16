@@ -11,6 +11,7 @@ import numpy as np
 
 from beliefnav_core.config import (
     FeatureConfig,
+    FrameConfig,
     KeyframeConfig,
     MatchConfig,
     PairConfig,
@@ -22,6 +23,7 @@ from beliefnav_core.config import (
 from beliefnav_core.schemas import capture
 from beliefnav_map import (
     features,
+    frame,
     keyframes,
     matching,
     pairs,
@@ -131,6 +133,26 @@ def run_qa(ctx: Context, cfg: QAConfig, out: Path) -> dict[str, Any]:
     }
 
 
+def run_frame(ctx: Context, cfg: FrameConfig, out: Path) -> dict[str, Any]:
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    rdir = ctx.stage_dir("reconstruct")
+    main = json.loads((rdir / "reconstruction.json").read_text())
+    floors = json.loads((ctx.stage_dir("qa") / "qa.json").read_text())["floors"]
+    heights = {int(f): v["camera_height_median_m"] for f, v in floors.items()}
+    loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
+    r = frame.define(loaded, kfs, main[0]["alignment"], heights, cfg)
+    (out / "frame.json").write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
+    a = r["anchor"]
+    where = (
+        f"origin at the lift doors after the {a['poi_note']!r} tap on floor "
+        f"{a['floor']}, +x towards {a['axis_taps']} taps "
+        f"{a['axis_length_m']:.1f} m away"
+        if a
+        else "model frame kept (no anchor)"
+    )
+    return {**r, "summary": where}
+
+
 def run_video_keyframes(
     ctx: Context, cfg: VideoKeyframeConfig, out: Path
 ) -> dict[str, Any]:
@@ -205,6 +227,9 @@ def default_stages() -> list[Stage]:
         Stage("keyframes", run_keyframes, KeyframeConfig(), deps=("validate",)),
         *_shared_stages(),
         Stage("qa", run_qa, QAConfig(), deps=("keyframes", "reconstruct")),
+        Stage(
+            "frame", run_frame, FrameConfig(), deps=("keyframes", "reconstruct", "qa")
+        ),
     ]
 
 

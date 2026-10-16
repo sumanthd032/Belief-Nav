@@ -477,6 +477,21 @@ class QAConfig(Config):
     max_extent_error: float = 0.05
 
 
+class FrameConfig(Config):
+    """The building's map frame M (docs/08 §4.5, D-0117): origin on the floor
+    at the lift-door taps that follow a named POI tap, +x towards the other
+    lift-door taps of that session. Without ``origin_poi_note`` the model
+    keeps the ARCore frame of its largest session (D-0098)."""
+
+    origin_poi_note: str | None = None
+    # Lift-door taps up to this long after the POI tap mark the origin lobby.
+    origin_window_s: float = 60.0
+    # Other lift-door taps farther than this from the origin set +x.
+    min_axis_m: float = 10.0
+    # Camera height above the walking surface while scanning (docs/08 §2).
+    camera_height_m: float = 1.35
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -628,6 +643,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "matches": MatchConfig,
     "reconstruction": ReconstructionConfig,
     "qa": QAConfig,
+    "frame": FrameConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,
