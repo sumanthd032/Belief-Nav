@@ -3,7 +3,7 @@ name = "beliefnav-eval"
 version = "0.1.0"
 description = "Evaluation of BeliefNav: metrics, experiment drivers and reports"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core", "beliefnav-sim"]
+dependencies = ["beliefnav-core", "beliefnav-sim", "beliefnav-map"]
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }

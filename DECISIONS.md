@@ -176,6 +176,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0105 | The server stack is checked on 7-Scenes instead of InLoc | Plan change | Minor | 6 | Accepted |
 | D-0106 | S6.4 localizes plainly against floor maps built with the full mapping pipeline | Decision | Minor | 6 | Accepted |
 | D-0107 | Single-session floor maps are triangulated from ARCore poses | Decision | Minor | 6 | Accepted |
+| D-0108 | The S6.4 belief replay runs on a minimal PJ bundle | Decision | Minor | 6 | Accepted |
 
 ---
 
@@ -2486,3 +2487,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** ARCore's relative motion is accurate locally, which is exactly where the mapper fails. On floor 5 the result has all 1,629 keyframes in one model, 123,452 points, reprojection median 1.54 px, alignment RMSE 0.18 m to ARCore with 99% inliers, and gravity error 0.44 degrees (E-06-04), in 7 minutes instead of 22 to 35.
 **Consequences.** Map geometry inherits ARCore drift where the loop-closure tracks cannot pull it back, so the S6.4 drift measurement against these maps reads the S2 drift relative to the S1 drift; E-06-04 states this. Step 7 rework (D-0100) revisits mapping for multi-session floors, where this choice does not apply.
 **Affects.** `docs/08 §4.4`.
+
+### D-0108: The S6.4 belief replay runs on a minimal PJ bundle
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 6 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (scope), Claude (technical details) |
+
+**Context.** E-06-04 measures the localizer alone. G2 is about what the user sees, which is the belief engine's output, but the engine needs a client bundle and a calibrated `p_correct` for every fix, and the PJ floors have neither before Step 7 (S7.8).
+**Options considered.** A minimal bundle (nav graph from each map's camera path, no text anchors, no view signatures) with a logistic `p_correct` fitted on one query session and tested on the other; a full bundle with view signatures and look-alike pairs (2 to 3 days, most of S7.8); waiting for Step 7 and deciding G2 on the localizer alone.
+**Decision.** The minimal bundle (the team's choice). `beliefnav_eval.belief_replay` builds it, writes app-format event logs from the floor 5 S2 sessions with E-06-04's fixes of both maps as the server responses, and runs the Kotlin engine through the replay runner. `p_correct` is logistic on log inliers and gravity error; the reported fix covariance is the RMS residual of the training fold's right fixes. Floor 6 is raised so its cameras sit one storey (3.6 m) above floor 5's. To run the engine on the GPU server, Temurin JDK 25.0.4.1 (the CI JDK) is installed user-local in `~/.local/opt` and named in `server.env` as `BELIEFNAV_JAVA_HOME`.
+**Reasons.** It measures the engine's motion model, gating and multi-hypothesis handling on real fixes now, at a day's cost, and leaves the look-alike twins (which need signatures) to Step 7, where they belong.
+**Consequences.** Without signatures every place has the default detection rate and no twins, so the result understates what the full engine does with known look-alikes. Ground truth comes from the same right-place fixes the engine sees (E-06-04's reference). Results are per engine tick, not per fix.
+**Affects.** None (an evaluation tool).
+
