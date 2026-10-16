@@ -635,6 +635,7 @@ def default_stages() -> list[Stage]:
             run_anchors,
             TextAnchorConfig(),
             deps=("keyframes", "reconstruct", "frame"),
+            version=2,  # far and giant anchors dropped
         ),
         Stage(
             "navgraph",

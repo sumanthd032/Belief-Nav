@@ -118,3 +118,13 @@ def test_upright_box_maps_back_to_the_stored_image(k):
     ys, xs = np.nonzero(turned)
     box = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]
     assert anchors.upright_box(box, k, w, h) == pytest.approx([10, 5, 20, 9])
+
+
+def test_anchors_read_from_far_away_or_with_giant_letters_are_dropped():
+    near = [obs([0, 1.4, d], [0, 1.8, 0]) for d in (2.0, 3.0)]
+    # A lifting failure: one view puts the text 116 m away and 35 m up.
+    far = [obs([0, 1.4, 2.0], [32, 35, -116], text="ISE-UG-CR 502")]
+    out = anchors.build(near + far, CFG)
+    assert [a.text_norm for a in out] == ["ISEUGCR504"]
+    tall = TextAnchorConfig(max_char_height_m=0.05)
+    assert anchors.build(near, tall) == []

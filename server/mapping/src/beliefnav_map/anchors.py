@@ -9,7 +9,8 @@
 4. Cluster by text and position (single linkage, 1 m) into anchors with a
    floor, a position, a normal pointing back to the readers, the number of
    views, a legibility range (90th percentile of reading distances), the
-   character height and the mean OCR confidence.
+   character height and the mean OCR confidence. Anchors read only from
+   far away, or with letters taller than a sign's, are dropped.
 5. Classify: room code, name or generic sign.
 
 Positions are in the model frame; ``to_map`` carries them into M.
@@ -231,6 +232,8 @@ def build(obs: list[Obs], cfg: TextAnchorConfig) -> list[m.TextAnchor]:
             normal /= max(float(np.linalg.norm(normal)), 1e-9)
             box_m = [o.box_h_px * d / o.fy for o, d in zip(mem, dist, strict=True)]
             char_h = float(np.median(box_m))
+            if dist.min() > cfg.max_reader_distance_m or char_h > cfg.max_char_height_m:
+                continue
             floor = floors.most_common(1)[0][0]
             anchors.append(
                 m.TextAnchor(

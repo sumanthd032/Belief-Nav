@@ -552,6 +552,11 @@ class TextAnchorConfig(Config):
     max_ray_residual_m: float = 0.5
     cluster_eps_m: float = 1.0
     legibility_percentile: float = 90.0
+    # An anchor whose nearest reader is farther than this, or whose letters
+    # come out taller than this, is a lifting failure (a plate is read from
+    # a few metres; v1 had one at 116 m with 5.3 m letters), not a sign.
+    max_reader_distance_m: float = 30.0
+    max_char_height_m: float = 1.0
     # Classification (docs/08 §5 step 5).
     room_code_pattern: str = r"[A-Z]{1,6}\d{3}[A-Z]?$"
     generic_words: tuple[str, ...] = (
