@@ -33,6 +33,7 @@ The machine-specific rows record what was installed on each machine when a step 
 | Server JDK (GPU server) | Eclipse Temurin 25.0.4.1+1 LTS, tarball sha256 `dbb698396d478e7fa2b1e50f4103324b2a99b90569ee27c33f2261f9215cf41e` | installed 2026-10-16 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, no sudo) to build and run the replay runner on the server (D-0108); Gradle 9.8.0 and the build's libraries in `~/.gradle` (690 MB) |
 | Android SDK | platform android-37.0, build-tools 36.0.0, platform-tools 37.0.1 (adb 1.0.41) | installed by the team through the Android Studio first-run wizard in `~/Android/Sdk` (4.2 GB) |
 | TeX Live | 2026 (pdfTeX 1.40.29), Fedora packages texlive-scheme-medium svn54074-2.fc44 and latexmk 4.88-1.fc44 | the project report in `report/` (installed 2026-10-16, about 3 GiB); the `background` package is not in the medium scheme, so `report/main.tex` draws the same border with eso-pic |
+| IEEEtran class and style | 1.8b (CTAN); Fedora package texlive-ieeetran, to be installed by the team | the paper in `paper/` |
 
 ## GPU server (college workstation, D-0077)
 

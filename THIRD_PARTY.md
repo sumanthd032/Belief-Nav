@@ -77,6 +77,7 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |
 | multilingual-e5-small (weights) | revision 614241f | huggingface.co/intfloat | MIT | tooling (development model, not shipped) | Step 3 | Retrieval embeddings on CPU |
 | BMSCE report LaTeX format (preamble adapted) | 2026-2027 | Department of ISE, BMSCE (`Capstone-Project/report/report format samples/Latex report template.pdf`) | department format, for the project report | report | 2026-10-16 | `report/main.tex`: page border, title and header styles; front matter worded as in the department samples |
+| IEEEtran LaTeX class and bibliography style | 1.8b | CTAN (macros/latex/contrib/IEEEtran) | LPPL-1.3 | paper | 2026-10-16 | Used to build `paper/main.tex`; installed as a TeX package, not copied into the repository |
 | BMSCE logo | 500x495, supplied by the team (`BMSCE-Logo.webp`) | B.M.S. College of Engineering | college mark, for the project report only | report | 2026-10-16 | `report/figures/bmsce-logo.png`, converted from WebP to PNG |
 
 ## Known licence notes from the design phase
