@@ -20,7 +20,8 @@ Last updated: 2026-10-16 (Step 6 closed, D-0111; next: resume Step 7)
 **Step 6 is closed (D-0111, closed 2026-10-16).** The team could not reach the college and chose to move on; the G1 field tests and the formative study are carried (D-0110). Next:
 1. **Resume Step 7** with `/step-start 7` (a pause point: plan and questions first). It is rebuilt on the floor 5 and 6 scans, with the floor maps from ARCore poses (D-0107) and the three rework items from E-06-02 (below).
 2. **Carried, any college day:** T1, T7, the T5 walk (needs a logger that survives the USB cable coming out), the T8 loop and the TalkBack walk-through, all due before Step 10's first live walk; two tape spans on floor 5, due at Step 7 QA (G3). Fallbacks in D-0110.
-3. **Team, when possible:** the formative study (S6.6, materials in `study/formative/`); with fewer than 300 needs by S12.3, the calibrator uses the synthetic set and NeedQA (D-0110). For D-0104, who approved it and where the letter is kept.
+3. **Formative study (S6.6):** approved by the guide (D-0104); the survey was sent out on 2026-10-16 and the team will share the responses in a few days. Then Claude analyses the exported CSV with `beliefnav_eval.formative`. With fewer than 300 needs by S12.3, the calibrator uses the synthetic set and NeedQA (D-0110).
+4. **Wheelchair mode** is outside the MVP; the app shows it as coming soon (D-0112).
 
 Step 6 at a glance (details in D-0111 and `docs/notes/step-06.md`): G2 table E-06-04 (wrong floor 9.3%, wrong place 32.2%), 7-Scenes E-06-05, belief replay E-06-06 (misleading 4.1%, wrong floor 0%), Doppelgangers E-06-07 (not used), C1 broadened (D-0109).
 **Server state added in Step 6:** Temurin JDK 25.0.4.1 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, named in `server.env` as `BELIEFNAV_JAVA_HOME`), Gradle 9.8.0 and libraries in `~/.gradle` (690 MB), the replay runner built (`apps/android/replay/build/install`). Run Python tests with `--env-file ~/.config/beliefnav/server.env`, or the engine test fails because it finds the runner but no Java. Kotlin tests on the server: `JAVA_HOME=~/.local/opt/jdk-25.0.4.1+1 ./gradlew test` in `apps/android`. Doppelgangers code and weights (MIT; LoFTR weights Apache-2.0) in `~/bn-data/third_party/doppelgangers`. Datasets: 7-Scenes in `~/bn-data/datasets/7scenes` (25 GB, non-commercial use only).
@@ -95,8 +96,7 @@ Open follow-ups:
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | PJ block: the ground-floor label (the dimensions are measured, D-0101) | Floor numbering in the app | Step 8 |
-| Wheelchair mode: out of the MVP, or only off the campus day's list (the seated-height pass was dropped, D-0102)? | Routing, prompts and the user study plan | Step 7 start |
-| When the formative study can run, and who distributes the survey (D-0110) | Real needs for S12.3 and the paper | Before Step 12 |
+| When the formative study responses are complete (survey sent 2026-10-16) | Real needs for S12.3 and the paper | Before Step 12 |
 | Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
 
