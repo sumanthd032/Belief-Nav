@@ -100,3 +100,20 @@ def test_schema_with_stairs_between_floors(graph):
     assert stairs[0].floor_change == 1
     assert not stairs[0].accessible
     assert nav.floors == [5, 6]
+
+
+def test_a_cut_off_piece_joins_the_main_graph_when_close():
+    paths = [line([0, 0], [20, 0]), line([10, 1.6], [10, 6])]  # a landing 1.6 m off
+    cfg = NavGraphConfig(path_dilation_m=0.3)
+    grid = navgraph.walkable(paths, cfg)
+    g = navgraph.floor_graph(grid, 5, 0.0, cfg)
+    assert not nx.is_connected(as_nx(g))
+    assert navgraph.join_pieces(g, cfg) == 1
+    assert nx.is_connected(as_nx(g))
+    far = navgraph.floor_graph(
+        navgraph.walkable([line([0, 0], [20, 0]), line([10, 8], [10, 12])], cfg),
+        5,
+        0.0,
+        cfg,
+    )
+    assert navgraph.join_pieces(far, cfg) == 0

@@ -581,6 +581,9 @@ class NavGraphConfig(Config):
     max_node_spacing_m: float = 5.0
     # Taps and room plates join the nearest corridor edge within this.
     attach_max_m: float = 4.0
+    # A piece of graph cut off from the rest (a stair landing walked only
+    # by a bridge) joins it by its closest node pair when this close.
+    join_gap_m: float = 3.0
     # Narrower corridors are flagged inaccessible for step-free routing.
     min_accessible_width_m: float = 0.9
     # Before localizability exists (S7.10), every edge gets this L_mean.

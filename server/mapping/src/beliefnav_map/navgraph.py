@@ -255,6 +255,35 @@ def floor_graph(grid: Grid, floor: int, y: float, cfg: NavGraphConfig) -> FloorG
     return g
 
 
+def join_pieces(g: FloorGraph, cfg: NavGraphConfig) -> int:
+    """Join every piece cut off from the largest one by an edge between its
+    closest node pair, when within ``join_gap_m``. Returns the edges added."""
+    import networkx as nx
+
+    added = 0
+    while True:
+        gr = nx.Graph()
+        gr.add_nodes_from(g.nodes)
+        gr.add_edges_from((e["u"], e["v"]) for e in g.edges)
+        parts = sorted(nx.connected_components(gr), key=len, reverse=True)
+        if len(parts) < 2:
+            return added
+        main = list(parts[0])
+        mp = np.array([g.nodes[n]["xz"] for n in main])
+        best = None
+        for part in parts[1:]:
+            for n in part:
+                d = np.linalg.norm(mp - g.nodes[n]["xz"], axis=1)
+                i = int(np.argmin(d))
+                if best is None or d[i] < best[0]:
+                    best = (float(d[i]), main[i], n)
+        if best is None or best[0] > cfg.join_gap_m:
+            return added
+        width = min((e["width"] for e in g.edges), default=0.0)
+        g.add_edge(best[1], best[2], width)
+        added += 1
+
+
 def attach(g: FloorGraph, xz, kind: m.NavNodeKind, cfg: NavGraphConfig) -> str | None:
     """A node of ``kind`` at ``xz``, joined to the nearest point of a walk
     edge (split there); None when no edge is within ``attach_max_m``."""

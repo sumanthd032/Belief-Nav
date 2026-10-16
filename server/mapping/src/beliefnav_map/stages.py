@@ -320,6 +320,7 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
             labels[nid] = a["text_raw"]
             doors += 1
     floors = [graphs[f] for f in sorted(graphs)]
+    joined = sum(navgraph.join_pieces(g, cfg) for g in floors)
     nav = navgraph.to_schema(floors, stairs, "draft", "draft", cfg)
     (out / "nav_graph.json").write_text(nav.model_dump_json(indent=1) + "\n")
     (out / "labels.json").write_text(json.dumps(labels, indent=1) + "\n")
@@ -341,6 +342,7 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
         "stairs_edges": len(stairs),
         "doors": doors,
         "taps_not_attached": dropped,
+        "pieces_joined": joined,
         "summary": f"{len(nav.nodes)} nodes, {len(nav.edges)} edges, {walk:.0f} m of "
         f"corridor on {len(floors)} floors, {len(stairs)} stairs edges, {doors} doors, "
         f"{len(dropped)} taps not attached",
