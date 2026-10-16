@@ -443,6 +443,22 @@ class ReconstructionConfig(Config):
     join_wifi_min_samples: int = 5
     join_wifi_max_dt_s: float = 3.0
     wifi_missing_rssi_dbm: float = -100.0
+    # Floors of one layout (D-0101, D-0124): place each upper floor by
+    # overlaying its walked corridors on the reference floor's, choosing
+    # among the overlay candidates by how many stair bridges then start
+    # where the reference floor's Wi-Fi heard them.
+    join_layout_shared: bool = False
+    layout_sample_m: float = 1.0
+    layout_rot_step_deg: float = 5.0
+    layout_shift_step_m: float = 6.0
+    layout_shift_range_m: float = 30.0
+    layout_icp_iterations: int = 30
+    layout_icp_max_pair_m: float = 4.0
+    layout_share_m: float = 1.5
+    layout_min_share: float = 0.6
+    layout_candidates: int = 3
+    layout_distinct_m: float = 6.0
+    layout_min_frame_keyframes: int = 300
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05

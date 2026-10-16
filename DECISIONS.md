@@ -192,6 +192,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0121 | Segments of one session share its ARCore frame in joins | Decision | Minor | 7 | Superseded by D-0122 |
 | D-0122 | Segments of a session are separate frames, joined by fitted links | Decision | Minor | 7 | Accepted |
 | D-0123 | Joins add links strongest first and reject a weaker link that disagrees | Decision | Minor | 7 | Accepted |
+| D-0124 | Upper floors of one layout are placed by overlaying their corridors, chosen by the bridges | Decision | Major | 7 | Accepted |
 
 ---
 
@@ -2826,3 +2827,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Inlier counts are the best evidence a link has, and the strong wrong links seen so far (bridge to bridge, look-alike lobbies) are now stopped before the tree by the pair rules and the Wi-Fi check (D-0120).
 **Consequences.** A strong wrong link that passes those checks would win; the QA overlay of floors and the floor height check are the guard against that.
 **Affects.** `server/mapping/src/beliefnav_map/join.py`, `docs/08 §4.3`.
+
+### D-0124: Upper floors of one layout are placed by overlaying their corridors, chosen by the bridges
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (align the floors by layout, rather than publishing floor 5 alone or rescanning); Claude (the method) |
+
+**Context.** After D-0120 to D-0123 floor 6 held together but sat about 35 m south of floor 5: the only link between the floors went through bridge `093337Z`, whose floor 6 end matched a look-alike staircase lobby, with too few Wi-Fi scans (3) on that end to check it. The other bridges link to floor 6 but not to floor 5. Floors 4 to 6 share one layout (D-0101).
+**Options considered.** Publish floor 5 alone and rescan floor 6; place floor 6 by overlaying its walked corridors on floor 5's; place it by the peaks of access points heard on both floors.
+**Decision.** With `join_layout_shared` (on for the PJ block), each floor other than the reference is joined from its own walk frames first. Its best-overlaying frame (at least 300 keyframes) is overlaid on the reference floor's walked path by point-to-line ICP from a grid of turns and shifts, giving up to 3 distinct candidates with at least 60% of the path within 1.5 m. Each candidate is scored by the stair bridges linked to the floor: under it, the bridge's own ARCore track carries its first scans to a place on the reference floor, which must lie within 8 m (median, at least 5 scans) of where the reference floor's Wi-Fi heard similar signals. The candidate with the most agreeing bridges (then the best overlay) becomes a fixed link; its height comes from the agreeing bridges' climbs. All other links are then added strongest first and rejected where they disagree (D-0123).
+**Reasons.** In E-07-05 floor 6 segment 2 overlays floor 5 at 97% and at 92% for its half turn; the bridges `093835Z` and `093608Z` start within 6.9 m and 7.5 m of their Wi-Fi places under the 92% candidate and 34 m and 68 m off under the other, and the access-point peaks agree (6 of 26 within 6 m against none). Three independent signals pick the same placement; the overlay alone or the peaks alone are ambiguous.
+**Consequences.** The QA overlay of floors is no longer independent of the placement and is reported as such; the bridge Wi-Fi check and the floor-to-floor height stay independent. The method needs at least one bridge with enough scans on the reference floor.
+**Affects.** `server/mapping/src/beliefnav_map/layout.py`, `join.py`, `mapping/configs/pj_block.json`, `docs/08 §4.3`.

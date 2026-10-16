@@ -292,6 +292,12 @@ def join(
             )
             continue
         links.append(lk)
+    layout_report: list[dict] = []
+    if cfg.join_layout_shared:
+        placed, layout_report = layout_links(
+            kfs, frames, links, samples, bridges, frames[0], cfg
+        )
+        links += placed
     # ARCore may come back from a loss in a turned frame (floor 6 S1 turned by
     # 20 to 45 degrees, E-07-05), so segments are joined by fitted links like
     # sessions. A segment that no fitted link reaches falls back to its
@@ -345,6 +351,7 @@ def join(
             for lk in pruned
         ],
         "same_session_assumed": assumed,
+        "layout": layout_report,
         "cycles": cycle_residuals(transforms, kept, used),
         "left_out": [f for f in frames if f not in transforms],
     }
@@ -376,16 +383,10 @@ def _tree_path(used: list[Link], a: str, b: str) -> list[Link]:
     return path
 
 
-def prune_cycles(
-    frames: list[str], links: list[Link], root: str, cfg: ReconstructionConfig
-) -> tuple[dict[str, np.ndarray], list[Link], list[Link]]:
-    """Join frames strongest link first (fallback links before all). A link
-    between two joined groups joins them; a link inside one group is kept
-    only if it agrees with the group within the cycle tolerance, otherwise
-    it is rejected as the weaker evidence. A weak look-alike link (the floor
-    is nearly symmetric under a half turn) cannot then undo a strong one,
-    as voting over cycles did (E-07-05). Returns the transforms into
-    ``root``, the joining links and the rejected ones."""
+def _greedy(frames: list[str], links: list[Link], cfg: ReconstructionConfig):
+    """Groups of frames joined strongest link first: per frame its group
+    and its transform from the group's root, the joining and the rejected
+    links."""
     group = {f: f for f in frames}
     t_in = {f: np.eye(4) for f in frames}  # group root <- frame
     members = {f: [f] for f in frames}
@@ -409,10 +410,146 @@ def prune_cycles(
             group[f] = ga
         members[ga] += members.pop(gb)
         used.append(lk)
+    return group, t_in, used, pruned
+
+
+def prune_cycles(
+    frames: list[str], links: list[Link], root: str, cfg: ReconstructionConfig
+) -> tuple[dict[str, np.ndarray], list[Link], list[Link]]:
+    """Join frames strongest link first (fallback links before all). A link
+    between two joined groups joins them; a link inside one group is kept
+    only if it agrees with the group within the cycle tolerance, otherwise
+    it is rejected as the weaker evidence. A weak look-alike link (the floor
+    is nearly symmetric under a half turn) cannot then undo a strong one,
+    as voting over cycles did (E-07-05). Returns the transforms into
+    ``root``, the joining links and the rejected ones."""
+    group, t_in, used, pruned = _greedy(frames, links, cfg)
     g0 = group[root]
     to_root = np.linalg.inv(t_in[root])
     transforms = {f: to_root @ t_in[f] for f in frames if group[f] == g0}
     return transforms, used, pruned
+
+
+def layout_links(
+    kfs: list[Keyframe],
+    frames: list[str],
+    links: list[Link],
+    samples: dict[str, list[WifiSample]],
+    bridges: frozenset[str],
+    root: str,
+    cfg: ReconstructionConfig,
+) -> tuple[list[Link], list[dict]]:
+    """Fixed links placing each upper-floor group over the root's floor
+    (D-0124), and a report per group."""
+    from beliefnav_map import layout
+    from beliefnav_map.qa import sample_path
+
+    session_of = {k.frame: k.session for k in kfs}
+    floor_votes: dict[str, list[int]] = {}
+    for k in kfs:
+        if k.floor is not None and k.session not in bridges:
+            floor_votes.setdefault(k.frame, []).append(k.floor)
+    floor_of = {f: max(set(v), key=v.count) for f, v in floor_votes.items() if v}
+    ref_floor = floor_of.get(root)
+    if ref_floor is None:
+        return [], []
+
+    def centres(f: str) -> np.ndarray:
+        rows = sorted(
+            (k for k in kfs if k.frame == f and k.floor == floor_of.get(f)),
+            key=lambda k: k.t_ns,
+        )
+        c = np.array([np.asarray(k.T_A_Cgl).reshape(4, 4)[:3, 3] for k in rows])
+        return c
+
+    ref_c = centres(root)
+    ref_path = sample_path(ref_c[:, [0, 2]], cfg.layout_sample_m)
+    ref_h = float(np.median(ref_c[:, 1]))
+    ref_wifi = [w for w in samples.get(root, []) if w.floor == ref_floor]
+    floor_frames = [f for f in frames if f in floor_of and session_of[f] not in bridges]
+    within = [
+        lk
+        for lk in links
+        if lk.a in floor_frames
+        and lk.b in floor_frames
+        and floor_of[lk.a] == floor_of[lk.b]
+    ]
+    group, t_in, _, _ = _greedy(floor_frames, within, cfg)
+    sizes: dict[str, int] = {}
+    for k in kfs:
+        sizes[k.frame] = sizes.get(k.frame, 0) + 1
+    out, report = [], []
+    for g in sorted({group[f] for f in floor_frames if floor_of[f] != ref_floor}):
+        comp = [f for f in floor_frames if group[f] == g]
+        best_anchor, best_cands = None, []
+        for f in comp:
+            if sizes.get(f, 0) < cfg.layout_min_frame_keyframes:
+                continue
+            path = sample_path(centres(f)[:, [0, 2]], cfg.layout_sample_m)
+            cands = layout.candidates(path, ref_path, cfg)
+            if cands and (not best_cands or cands[0].share > best_cands[0].share):
+                best_anchor, best_cands = f, cands
+        if best_anchor is None:
+            report.append({"group": comp, "placed": False, "reason": "no overlay"})
+            continue
+        a = best_anchor
+        scored = []
+        for cand in best_cands:
+            agree, errs, dys = 0, {}, []
+            for lk in links:
+                if lk.fixed:
+                    continue
+                if lk.a in comp and session_of[lk.b] in bridges:
+                    g_f, b, t_gb = lk.a, lk.b, lk.T_a_from_b
+                elif lk.b in comp and session_of[lk.a] in bridges:
+                    g_f, b, t_gb = lk.b, lk.a, np.linalg.inv(lk.T_a_from_b)
+                else:
+                    continue
+                t_ab = np.linalg.inv(t_in[a]) @ t_in[g_f] @ t_gb  # anchor <- bridge
+                e, ys = [], []
+                for w in samples.get(b, []):
+                    if w.floor != ref_floor or len(ref_wifi) < cfg.join_wifi_k:
+                        continue
+                    p = t_ab[:3, :3] @ w.pos + t_ab[:3, 3]
+                    d = [
+                        rssi_distance(w.rssi, r.rssi, cfg.wifi_missing_rssi_dbm)
+                        for r in ref_wifi
+                    ]
+                    near = np.argsort(d)[: cfg.join_wifi_k]
+                    est = np.mean([ref_wifi[i].pos[[0, 2]] for i in near], axis=0)
+                    e.append(float(np.linalg.norm(cand.apply(p[[0, 2]])[0] - est)))
+                    ys.append(ref_h - p[1])
+                if len(e) >= cfg.join_wifi_min_samples:
+                    med = float(np.median(e))
+                    errs[b] = med
+                    if med <= cfg.join_wifi_max_m:
+                        agree += 1
+                        dys += ys
+            scored.append((agree, cand.share, cand, errs, dys))
+        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        agree, _, cand, _, dys = scored[0]
+        entry = {
+            "group": comp,
+            "anchor": a,
+            "candidates": [
+                {
+                    "share": s_[1],
+                    "median_m": s_[2].median_m,
+                    "bridges_agree": s_[0],
+                    "bridge_errors_m": s_[3],
+                }
+                for s_ in scored
+            ],
+        }
+        if agree == 0:
+            entry.update({"placed": False, "reason": "no bridge agrees"})
+            report.append(entry)
+            continue
+        t = layout.to_4x4(cand, float(np.median(dys)))
+        out.append(Link(root, a, t, 0, 0, float("nan"), fixed=True))
+        entry.update({"placed": True, "dy_m": float(np.median(dys))})
+        report.append(entry)
+    return out, report
 
 
 def cycle_residuals(

@@ -3,7 +3,8 @@
     "seed_matches": "mapping_runs/s7_pj_join_matches_seed.h5"
   },
   "reconstruct": {
-    "mapper": "arcore"
+    "mapper": "arcore",
+    "join_layout_shared": true
   },
   "qa": {
     "floor_height_m": 3.57,
