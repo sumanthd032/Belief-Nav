@@ -202,6 +202,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0131 | Map Studio is developed on the GPU server with a user-local Node.js | Decision | Minor | 8 | Accepted |
 | D-0132 | Map Studio is reached over remote desktop off campus; the phone download test waits for campus | Decision | Minor | 8 | Accepted |
 | D-0133 | The four teammates get admin accounts in Map Studio | Decision | Minor | 8 | Accepted |
+| D-0134 | Locked doors are knowledge of the place, not a graph state | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3047,3 +3048,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice; edits stay traceable to a person.
 **Consequences.** The guide or a customer can get a reviewer account later.
 **Affects.** The Studio API (S8.1), `PRIVACY.md`.
+
+### D-0134: Locked doors are knowledge of the place, not a graph state
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S8.4 lists door states among the graph edits (`ARCHITECTURE.md §4.3`), but the navigation graph contract (`NavEdge`, read by the phone's router) has no door-state field.
+**Options considered.** Add a `locked` field to `NavEdge` (a contract change for the phone and the server); treat a door's state as the place's knowledge (opening hours, restricted access); delete the edge behind a locked door.
+**Decision.** The graph editor sets an edge's kind, width, step-free flag and direction (one-way and reverse), and node kinds; a door that is locked at times is described by the room's knowledge in the place graph (hours, or access `RESTRICTED`), which the need service already uses (`docs/03 §5`). Deleting an edge remains for a passage that never opens.
+**Reasons.** No contract change before Step 10; time-dependent locking is knowledge, not geometry.
+**Consequences.** Routing through a closed room's door is avoided by the need and routing layers reading the knowledge, not by the graph. If permanent per-door locks are needed later, a contract field is added then.
+**Affects.** `apps/map-studio/src/edit/graph.ts`, S8.6.

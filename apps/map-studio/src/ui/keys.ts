@@ -3,9 +3,18 @@ import { useEffect, useRef } from "react";
 /** Keys of UX.md section 13: A accept, R reject, E edit, N next, G toggle
  * graph, 1 to 9 switch floors. Ignored while typing in a field. */
 export type KeyAction =
-  "accept" | "reject" | "edit" | "next" | "toggleGraph" | `floor${number}`;
+  | "accept"
+  | "reject"
+  | "edit"
+  | "next"
+  | "toggleGraph"
+  | "delete"
+  | "undo"
+  | `floor${number}`;
 
 export function actionFor(e: KeyboardEvent): KeyAction | null {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "z")
+    return "undo";
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   const t = e.target as HTMLElement | null;
   if (
@@ -16,6 +25,7 @@ export function actionFor(e: KeyboardEvent): KeyAction | null {
   )
     return null;
   const k = e.key.toLowerCase();
+  if (k === "delete" || k === "backspace") return "delete";
   if (k === "a") return "accept";
   if (k === "r") return "reject";
   if (k === "e") return "edit";

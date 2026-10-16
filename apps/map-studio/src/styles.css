@@ -128,3 +128,33 @@ kbd {
   padding: 0 4px;
   font-size: 12px;
 }
+.toolbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline);
+}
+.toolbar button[aria-pressed="true"] {
+  border-color: var(--md-primary);
+  border-width: 2px;
+}
+dl {
+  margin: 0 0 8px;
+}
+dt {
+  font-size: 13px;
+  color: var(--md-onSurfaceVariant);
+  margin-top: 6px;
+}
+dd {
+  margin: 0;
+}
