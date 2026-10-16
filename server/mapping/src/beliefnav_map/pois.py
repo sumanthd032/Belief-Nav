@@ -75,9 +75,9 @@ def detect(
             inputs = {k: v.to(dev) for k, v in inputs.items()}
             res = model(**inputs)
             # OWLv2 pads to a square: boxes are relative to the longer side.
-            sizes = [(max(im.size), max(im.size)) for im in ims]
+            square = [(max(im.size), max(im.size)) for im in ims]
             post = proc.post_process_grounded_object_detection(
-                res, threshold=cfg.min_score, target_sizes=sizes
+                res, threshold=cfg.min_score, target_sizes=square
             )
             for p, (w, h, k) in zip(post, sizes, strict=True):
                 out.append(

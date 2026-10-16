@@ -669,6 +669,7 @@ def _shared_stages() -> list[Stage]:
             run_reconstruct,
             ReconstructionConfig(),
             deps=("keyframes", "features", "matches"),
+            version=2,  # bridge climbs from the flat floor part (D-0125)
         ),
     ]
 
