@@ -379,37 +379,40 @@ def _tree_path(used: list[Link], a: str, b: str) -> list[Link]:
 def prune_cycles(
     frames: list[str], links: list[Link], root: str, cfg: ReconstructionConfig
 ) -> tuple[dict[str, np.ndarray], list[Link], list[Link]]:
-    """Spanning tree after dropping links until every fitted link outside
-    the tree agrees with it. Each round drops the fitted link that lies on
-    the most disagreeing cycles (a wrong link breaks every cycle it is on),
-    the weaker one on a tie. Links assumed between segments of one session
-    (no pairs) are never dropped."""
-    links = list(links)
+    """Join frames strongest link first (fallback links before all). A link
+    between two joined groups joins them; a link inside one group is kept
+    only if it agrees with the group within the cycle tolerance, otherwise
+    it is rejected as the weaker evidence. A weak look-alike link (the floor
+    is nearly symmetric under a half turn) cannot then undo a strong one,
+    as voting over cycles did (E-07-05). Returns the transforms into
+    ``root``, the joining links and the rejected ones."""
+    group = {f: f for f in frames}
+    t_in = {f: np.eye(4) for f in frames}  # group root <- frame
+    members = {f: [f] for f in frames}
+    used: list[Link] = []
     pruned: list[Link] = []
-    while True:
-        transforms, used = spanning_tree(frames, links, root)
-        votes: dict[int, int] = {}
-        for lk in links:
-            if any(lk is u for u in used) or lk.fixed:
-                continue
-            if lk.a not in transforms or lk.b not in transforms:
-                continue
-            yaw, shift = _residual(transforms, lk)
-            if abs(yaw) <= cfg.join_max_cycle_yaw_deg and (
-                shift <= cfg.join_max_cycle_shift_m
+    for lk in sorted(links, key=lambda lk: (lk.fixed, lk.inliers), reverse=True):
+        if lk.a not in group or lk.b not in group:
+            continue
+        ga, gb = group[lk.a], group[lk.b]
+        if ga == gb:
+            yaw, shift = _residual(t_in, lk)
+            if abs(yaw) > cfg.join_max_cycle_yaw_deg or (
+                shift > cfg.join_max_cycle_shift_m
             ):
-                continue
-            for c in [lk, *_tree_path(used, lk.a, lk.b)]:
-                if not c.fixed:
-                    votes[id(c)] = votes.get(id(c), 0) + 1
-        if not votes:
-            return transforms, used, pruned
-        worst = max(
-            (lk for lk in links if id(lk) in votes),
-            key=lambda lk: (votes[id(lk)], -lk.inliers),
-        )
-        links = [lk for lk in links if lk is not worst]
-        pruned.append(worst)
+                pruned.append(lk)
+            continue
+        # ga <- gb = (ga <- a)(a <- b)(b <- gb)
+        g = t_in[lk.a] @ lk.T_a_from_b @ np.linalg.inv(t_in[lk.b])
+        for f in members[gb]:
+            t_in[f] = g @ t_in[f]
+            group[f] = ga
+        members[ga] += members.pop(gb)
+        used.append(lk)
+    g0 = group[root]
+    to_root = np.linalg.inv(t_in[root])
+    transforms = {f: to_root @ t_in[f] for f in frames if group[f] == g0}
+    return transforms, used, pruned
 
 
 def cycle_residuals(

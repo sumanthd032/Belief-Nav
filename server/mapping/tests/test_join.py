@@ -89,20 +89,21 @@ def test_prune_cycles_drops_the_weak_wrong_link():
     )
 
 
-def test_a_strong_wrong_link_is_outvoted_when_weaker_links_agree():
-    good = join.yaw_transform(0.0, np.array([1.0, 0.0, 0.0]))
-    wrong = join.yaw_transform(0.0, np.array([9.0, 0.0, 0.0]))
+def test_a_weak_half_turn_link_cannot_undo_a_strong_one():
+    # Floor 6 S1 in E-07-05: segments 1 and 2 joined by 2,930 inliers; weak
+    # links of the half-turn look-alike disagree with it around cycles.
+    s1 = join.yaw_transform(math.radians(40.0), np.array([3.0, 0.0, 1.0]))
+    s2 = join.yaw_transform(math.radians(-20.0), np.array([-2.0, -1.0, 0.0]))
+    half = join.yaw_transform(math.pi, np.zeros(3))
     links = [
-        join.Link("a", "b", wrong, 500, 400, 0.1),  # strongest, but wrong
-        join.Link("a", "c", good, 100, 80, 0.1),
-        join.Link("c", "b", np.eye(4), 100, 80, 0.1),
-        join.Link("a", "x", good, 100, 70, 0.1),
-        join.Link("x", "b", np.eye(4), 100, 70, 0.1),
+        join.Link("s", "s#2", s2, 400, 328, 0.1),
+        join.Link("s#1", "s#2", np.linalg.inv(s1) @ s2, 4000, 2930, 0.1),
+        join.Link("s", "s#1", half @ s1, 300, 205, 0.2),  # look-alike
     ]
     cfg = ReconstructionConfig()
-    t, _, pruned = join.prune_cycles(["a", "b", "c", "x"], links, "a", cfg)
-    assert [(lk.a, lk.b) for lk in pruned] == [("a", "b")]
-    assert t["b"] == pytest.approx(good)
+    t, _, pruned = join.prune_cycles(["s", "s#1", "s#2"], links, "s", cfg)
+    assert [lk.inliers for lk in pruned] == [205]
+    assert t["s#1"] == pytest.approx(s1, abs=1e-9)
 
 
 def wifi_world(n=40, seed=0):

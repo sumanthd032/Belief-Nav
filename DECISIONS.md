@@ -191,6 +191,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0120 | Stair climbs and bridge pairs are kept out of matching; joins check links with Wi-Fi and cycle consistency | Decision | Major | 7 | Accepted |
 | D-0121 | Segments of one session share its ARCore frame in joins | Decision | Minor | 7 | Superseded by D-0122 |
 | D-0122 | Segments of a session are separate frames, joined by fitted links | Decision | Minor | 7 | Accepted |
+| D-0123 | Joins add links strongest first and reject a weaker link that disagrees | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2808,3 +2809,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The segments of floor 6 S1 are in different frames, so only measured links can join them; identity bends the floor.
 **Consequences.** If floor 6 still fails G3, a new floor 6 S1 on a college day is the fallback (with S2 on floor 6, still open from D-0102).
 **Affects.** `docs/08 §4.3`, `server/mapping/src/beliefnav_map/pairs.py`, `join.py`.
+
+### D-0123: Joins add links strongest first and reject a weaker link that disagrees
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** D-0120 dropped, round by round, the link on the most disagreeing cycles. In run 7 of E-07-05 that removed the strongest link of the set, floor 6 S1 segment 1 to segment 2 (2,930 inliers), because weak links of the floor's half-turn look-alike (a 205-inlier link turning a segment by 122 degrees) each formed a bad cycle through it.
+**Options considered.** Voting over cycles (D-0120); strongest link first, rejecting a later link that disagrees with what is already joined; a robust global solver over all links.
+**Decision.** Links are added strongest first (fallback links before all). A link between two joined groups joins them; a link within one group is kept only if it agrees within 2 degrees and 0.5 m, and is otherwise rejected. This replaces the voting rule of D-0120; the tolerances stay.
+**Reasons.** Inlier counts are the best evidence a link has, and the strong wrong links seen so far (bridge to bridge, look-alike lobbies) are now stopped before the tree by the pair rules and the Wi-Fi check (D-0120).
+**Consequences.** A strong wrong link that passes those checks would win; the QA overlay of floors and the floor height check are the guard against that.
+**Affects.** `server/mapping/src/beliefnav_map/join.py`, `docs/08 §4.3`.
