@@ -203,6 +203,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0132 | Map Studio is reached over remote desktop off campus; the phone download test waits for campus | Decision | Minor | 8 | Accepted |
 | D-0133 | The four teammates get admin accounts in Map Studio | Decision | Minor | 8 | Accepted |
 | D-0134 | Locked doors are knowledge of the place, not a graph state | Decision | Minor | 8 | Accepted |
+| D-0135 | Timetables are a server file of the map version, imported from CSV | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3065,3 +3066,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** No contract change before Step 10; time-dependent locking is knowledge, not geometry.
 **Consequences.** Routing through a closed room's door is avoided by the need and routing layers reading the knowledge, not by the graph. If permanent per-door locks are needed later, a contract field is added then.
 **Affects.** `apps/map-studio/src/edit/graph.ts`, S8.6.
+
+### D-0135: Timetables are a server file of the map version, imported from CSV
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S8.6 asks for a timetable CSV import. The need service reads class slots through `Timetable` and `Slot` (`beliefnav_need.availability`) and finds a room's timetable by `knowledge.timetable_id`. The phone's bundle has no timetable file.
+**Options considered.** Put the timetables in the bundle (a contract change for the phone); keep them as a server file of each map version, beside the server products; store them outside the map store.
+**Decision.** The import takes CSV with the columns `room, day, start, end, label`. Rooms match by name or alias after `normalise_text`; days are 1 to 7 or a day name; times are HH:MM (a dot is accepted). One bad line rejects the whole file (HTTP 422, first 10 problems listed); unknown rooms are reported and skipped. Each matched room gets the timetable `tt_<place id>`, which replaces its earlier one. The draft keeps `timetables.json`, and publish copies it into the new version's server files. The bundle does not change.
+**Reasons.** No phone contract change; the need service (Step 12) runs on the server; a timetable follows the map version it was checked against, so a roll back also rolls back the timetables.
+**Consequences.** A timetable change needs a new published version, which is cheap (hard links, under a second). Two rooms with the same name take the first match; the S8.8 review renames duplicates (two places on floor 5 are both "ISE-UG-LAB 502").
+**Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `apps/map-studio/src/ui/Workspace.tsx`, `Panels.tsx`.
