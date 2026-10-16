@@ -84,6 +84,8 @@ def test_build_signatures_alias_and_localizability():
     emp = [r for r in rep["rows"] if r["source"] == "empirical"]
     assert len(emp) == 11
     r = emp[0]
-    assert r["L"] == pytest.approx((r["successes"] + 1) / (r["trials"] + 2))
+    rate, k = rep["success_rate"], CFG.prior_strength
+    assert r["L"] == pytest.approx((r["successes"] + k * rate) / (r["trials"] + k))
+    assert rate == pytest.approx(40 / 60)
     assert rep["held_out"]["trials"] == rep["trials"]
     assert all(len(s.descriptor) == 64 for s in sset.signatures)

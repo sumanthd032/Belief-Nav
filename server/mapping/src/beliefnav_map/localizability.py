@@ -14,10 +14,11 @@ heading bin:
 
 Localizability ``L(n, b)``: held-out queries judged right or wrong (an
 aliasing run, E-06-04) are binned at their true node and heading, and
-``L = (successes + 1) / (trials + 2)``. Bins without trials get a logistic
-model on (log view points, aliasing score, legible texts) fitted on the
-bins with trials. Fitting on one held-out session and testing on the other
-checks the calibration of ``L``.
+``L = (successes + k rate) / (trials + k)``, shrunk towards the overall
+success rate. Bins without trials get a logistic model on (log view
+points, aliasing score, legible texts) once there are enough trials to fit
+it, and the overall rate before that. Fitting on one held-out session and
+testing on the other checks the calibration of ``L``.
 """
 
 from __future__ import annotations
@@ -209,16 +210,24 @@ def build(
         "trials": len(assigned),
         "bins_with_trials": len(counts),
     }
+    rate = float(np.mean([a[2] for a in assigned])) if assigned else 0.5
     cal = fit_fallback(assigned, key, x, cfg)
     if cal is not None:
         report["logistic"] = cal.to_dict()
+    if assigned:
         report["held_out"] = held_out(assigned, key, x, cfg)
-    fallback = cal.predict(x) if cal is not None else np.full(len(rows), 0.5)
+    report["success_rate"] = rate
+    fallback = (
+        cal.predict(x)
+        if cal is not None and len(assigned) >= cfg.min_trials_logistic
+        else np.full(len(rows), rate)
+    )
     sigs = []
     loc_rows = []
     for i, r in enumerate(rows):
         c = counts.get((r["node"], r["bin"]))
-        loc = (c[0] + 1) / (c[1] + 2) if c else float(fallback[i])
+        k = cfg.prior_strength
+        loc = (c[0] + k * rate) / (c[1] + k) if c else float(fallback[i])
         sigs.append(
             m.ViewSignature(
                 node=r["node"],
@@ -279,13 +288,16 @@ def held_out(assigned, key, x, cfg: LocalizabilityConfig) -> dict:
         train = [a for a in assigned if a[3] != test]
         counts = smoothed(train)
         cal = fit_fallback(train, key, x, cfg)
+        if len(train) < cfg.min_trials_logistic:
+            cal = None
         rate = float(np.mean([a[2] for a in train])) if train else 0.5
+        k = cfg.prior_strength
         for n, b, ok, sess in assigned:
             if sess != test:
                 continue
             c = counts.get((n, b))
             if c:
-                p = (c[0] + 1) / (c[1] + 2)
+                p = (c[0] + k * rate) / (c[1] + k)
             elif cal is not None:
                 p = float(cal.predict(x[[key[(n, b)]]])[0])
             else:

@@ -633,6 +633,12 @@ class LocalizabilityConfig(Config):
     query_node_m: float = 2.0
     logistic_l2: float = 1.0
     reliability_bins: int = 5
+    # Each bin is shrunk towards the overall success rate with this many
+    # pseudo-trials; the logistic fallback for bins without trials needs at
+    # least min_trials_logistic trials, otherwise those bins get the rate
+    # (E-07-10: 154 trials, about 92% success).
+    prior_strength: float = 2.0
+    min_trials_logistic: int = 300
 
 
 class PoiProposalConfig(Config):
