@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 (Step 7: code for R1, S7.4b to S7.10 built; the two-floor run s7_pj_join in progress)
+Last updated: 2026-10-16 09:05 UTC (Step 7: two-floor join being fixed, run 7 of s7_pj_join in progress)
 
 ---
 
@@ -26,7 +26,9 @@ Last updated: 2026-10-16 (Step 7: code for R1, S7.4b to S7.10 built; the two-flo
   | S7.5 QA stage (G3) | done | `95116b1` |
   | Frame M (D-0117), text anchors (S7.6), nav graph (S7.7), map store, bundle routes and publish (S7.8, D-0118), localizability v0 (S7.10) | code done, unit-tested; real results wait for the run | `5806092` to `88da80b` |
   | Two-floor run `s7_pj_join` (floor 5 and 6 S1, five bridges) | in progress: started 03:41 UTC with the services stopped (`tools/with-services-stopped.sh`, D-0114); matching about 125,900 pairs takes about 75 min | log `~/bn-data/mapping_runs/s7_pj_join.log` |
-- **When the run ends:** the wrapper restarts `beliefnav-api` and `beliefnav-vllm`; check with `tools/server-health.sh`. Then rerun with the PJ config to add the new stages (cached stages are reused): `cd server && ../tools/with-services-stopped.sh ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu beliefnav-map run SESSIONS... --name s7_pj_join --config mapping/configs/pj_block.json`, review `stages/qa/qa.html`, `stages/anchors/anchors.html` (plate check against `~/bn-data/building/bmsce_pj/rooms_floor5.json`), `stages/navgraph/nav_graph.html` (Claude reviews against the plan, D-0116), then `uv run beliefnav-map publish RUN_DIR --building bmsce_pj --label v1`, and record E-07-04 onwards.
+- **Two-floor join, state at 09:05 UTC (E-07-04, D-0120 to D-0122):** run 1 joined look-alike staircases (bridge to bridge links of 500 to 670 inliers; Wi-Fi shows every bridge starts at a different place). Fixes, all committed: stair climbs and bridge-to-bridge pairs out of matching; cross-frame retrieval (top 10 from other frames); a Wi-Fi check of links between sessions (at most 8 m median, rejects only with at least 5 scans); cycle pruning by votes. Floor 6 S1's own ARCore track is broken after its first tracking loss (turned 20 to 45 degrees; the Step 6 floor 6 map is 65 by 85 m too), so session segments are separate frames joined by fitted links (D-0122). Run 7 (`~/bn-data/mapping_runs/s7_pj_join_run7.log`, started 08:52 detached, services stopped by the wrapper) tests this. If floor 6 still fails G3, the fallback is a new floor 6 S1 (and S2) on a college day.
+- Also fixed today: keyframes are stored sideways (sensor landscape, phone upright), so OCR and OWLv2 now run on upright images (`b8f802e`). Plates are still rarely legible in S1 walks (camera tilted down, plates at grazing angles): P2.4 needs a plate pass on a college day or manual rooms in Map Studio (S8.5).
+- **Never stop runs with `pkill -f PATTERN`** when the pattern is in your own command line: it kills the shell and the wrapper, so the services stay down. Stop the python PID; the wrapper restarts the services.
 - Floor 5 plan photos are on the server (`~/bn-data/building/bmsce_pj/photos_20261015/`, from the Windows desktop archive `photos_20261015.tar.gz`, deleted there on 2026-10-16); the floor 5 room list is `rooms_floor5.json` beside them. No floor 6 list: floor 6 is checked with its own plates only (D-0115).
 - **Before long runs** Claude stops `beliefnav-api` and `beliefnav-vllm` and restarts them after, then runs the health check (D-0114).
 - **Done 2026-10-16:** the floor 5 plan photos are on the server (D-0115); no floor 6 room list.
