@@ -195,6 +195,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0124 | Upper floors of one layout are placed by overlaying their corridors, chosen by the bridges | Decision | Major | 7 | Accepted |
 | D-0125 | Floor levels come from the bridges' climbs, with a floor-plane prior | Decision | Minor | 7 | Accepted |
 | D-0126 | Map v1 leaves out floor 6 S1 segment 1; floor 6 is rescanned later | Plan change | Major | 7 | Accepted |
+| D-0127 | Map v1 also leaves out floor 6 S1's first piece | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2880,3 +2881,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice: a usable two-floor map now, honest about its gaps, rather than more hours on a broken track.
 **Consequences.** Routing and localization on floor 6 cover only the walked part; the QA report and the map manifest name the exclusion. The rescan joins the open college-day items (D-0110, D-0113).
 **Affects.** `mapping/configs/pj_block.json`, `HANDOFF.md`, the S7.9 result.
+
+### D-0127: Map v1 also leaves out floor 6 S1's first piece
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, within the team's choice of segment 2 (D-0126) |
+
+**Context.** D-0126 kept floor 6 S1's first piece (158 keyframes, the first 122 s) with segment 2. In the run 13 graph review (D-0116) floor 6's lift-door taps sat 33 m from floor 5's lifts, although the lifts stack; both taps are in the first piece, and that piece overlays floor 5's corridors for 30% of its path against 96% for segment 2. It was joined only through a 350-inlier link with a 21 degree turn.
+**Options considered.** Keep the first piece; leave it out, as the team's choice of segment 2 reads.
+**Decision.** Map v1 leaves out floor 6 S1's first piece as well; floor 6 is segment 2 alone.
+**Reasons.** The piece is misplaced, and its taps would put floor 6's lifts in the wrong place.
+**Consequences.** Floor 6 has no lift nodes in v1 (its other lift taps are in segment 1). No lift joins floors 5 and 6 (D-0101), so routing between them is unchanged.
+**Affects.** `mapping/configs/pj_block.json`.

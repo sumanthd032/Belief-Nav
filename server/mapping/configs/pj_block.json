@@ -7,6 +7,7 @@
     "join_layout_shared": true,
     "floor_plane_prior": true,
     "exclude_frames": [
+      "20261015T084619Z-SM-A566E",
       "20261015T084619Z-SM-A566E#1"
     ]
   },
