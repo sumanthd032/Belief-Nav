@@ -329,6 +329,16 @@ class KeyframeConfig(Config):
     # Keep only images sharper than this percentile of their session.
     sharpness_percentile: float = 20.0
     sharpness_width_px: int = 640
+    # A gap without a sharp frame breaks the chain of matches (E-06-02): once
+    # the camera has moved, turned or waited this much since the last
+    # keyframe, the sharpest blurred frame of the gap is kept instead.
+    gap_max_move_m: float = 1.0
+    gap_max_rotation_deg: float = 25.0
+    gap_max_s: float = 2.0
+    # A tracking loss at least this long starts a new segment: ARCore may
+    # come back in a slightly different frame, so each segment is aligned
+    # on its own instead of bending the model at the gap.
+    segment_min_loss_s: float = 0.5
 
 
 class FeatureConfig(Config):

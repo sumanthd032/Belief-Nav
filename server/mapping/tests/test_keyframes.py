@@ -54,3 +54,36 @@ def test_round_trip(tmp_path):
     kept, _ = select(tmp_path)
     keyframes.write(kept, tmp_path / "k.jsonl")
     assert keyframes.read(tmp_path / "k.jsonl") == kept
+
+
+def test_a_long_blurred_stretch_still_gets_keyframes(tmp_path):
+    # 0.8 m/s: frames 240 to 360 are 3.2 m and 4 s of blur, as on a landing.
+    blurred = list(range(240, 360))
+    kept, stats = select(tmp_path, frames=600, blurred=blurred)
+    s = session.load(next(tmp_path.glob("session_*")))
+    xs = sorted(k.T_A_Cgl[3] for k in kept)
+    cfg = KeyframeConfig()
+    assert max(b - a for a, b in pairwise(xs)) <= cfg.gap_max_move_m + 0.2
+    assert stats["gap_filled"] >= 2
+    times = {k.t_ns for k in kept}
+    assert any(int(s.t_ns[k]) in times for k in blurred)
+
+
+def test_isolated_blurred_frames_are_not_kept_by_the_gap_rule(tmp_path):
+    _, stats = select(tmp_path, frames=600, blurred=list(range(0, 600, 36)))
+    assert stats["gap_filled"] == 0
+
+
+def test_a_tracking_loss_starts_a_new_segment(tmp_path):
+    kept, stats = select(tmp_path, frames=600, lost=range(300, 330))
+    assert stats["segments"] == 2
+    s = session.load(next(tmp_path.glob("session_*")))
+    for k in kept:
+        before = k.t_ns < int(s.t_ns[300])
+        assert k.segment == (0 if before else 1)
+        assert k.frame == (k.session if before else f"{k.session}#1")
+
+
+def test_a_short_tracking_dropout_keeps_the_segment(tmp_path):
+    _, stats = select(tmp_path, frames=600, lost=range(300, 305))
+    assert stats["segments"] == 1

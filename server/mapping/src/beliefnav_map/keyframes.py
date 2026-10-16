@@ -2,9 +2,13 @@
 
 From each session keep an image frame when ARCore was tracking, its
 sharpness is above the session's 20th percentile, and the camera moved at
-least 0.30 m or turned at least 10 degrees since the last kept frame. Each
-keyframe carries its pose, intrinsics, floor label and sharpness; the output
-is one JSON line per keyframe (``keyframes.jsonl``).
+least 0.30 m or turned at least 10 degrees since the last kept frame. A
+gap with no sharp frame (a blurred landing turn) still gets its sharpest
+frame once it grows past a set distance, turn or time, so the chain of
+matches is never cut (E-06-02). Each keyframe carries its pose, intrinsics,
+floor label, sharpness and tracking segment (a new segment starts after
+each tracking loss); the output is one JSON line per keyframe
+(``keyframes.jsonl``).
 
 On the JPEG path the images are the session's own files. On the recording
 path (T9) every tracked video frame is a candidate: the MP4 is decoded once
@@ -46,6 +50,14 @@ class Keyframe:
     sharpness: float
     # False when fx to cy are only a first guess for the bundle adjustment.
     intrinsics_known: bool = True
+    # Tracking segment within the session (0 before the first loss).
+    segment: int = 0
+
+    @property
+    def frame(self) -> str:
+        """The ARCore frame this keyframe's pose lives in: one per session,
+        split at tracking losses."""
+        return self.session if self.segment == 0 else f"{self.session}#{self.segment}"
 
 
 def rotation_deg(a: np.ndarray, b: np.ndarray) -> float:
@@ -114,19 +126,42 @@ def choose(
     )
     kept: list[int] = []
     last = None
+    last_t = 0
+    pending = None  # sharpest blurred frame since the last keyframe
     rejected = {"blur": 0, "too_close": 0}
+    filled = 0
+    segments = tracking_segments(s, cfg)
     for k in candidates:
+        pose = s.poses[k]
+        if kept and segments[k] != segments[kept[-1]]:
+            # A new segment is aligned on its own; it starts from scratch.
+            last, pending = None, None
+        if last is not None and pending is not None:
+            moved = float(np.linalg.norm(pose[:3, 3] - last[:3, 3]))
+            waited = (s.t_ns[k] - last_t) / 1e9
+            if (
+                moved > cfg.gap_max_move_m
+                or rotation_deg(last, pose) > cfg.gap_max_rotation_deg
+                or waited > cfg.gap_max_s
+            ):
+                last, last_t = s.poses[pending], s.t_ns[pending]
+                kept.append(pending)
+                rejected["blur"] -= 1
+                filled += 1
+                pending = None
         if sharp[k] < cut:
             rejected["blur"] += 1
+            if pending is None or sharp[k] > sharp[pending]:
+                pending = k
             continue
-        pose = s.poses[k]
         if last is not None:
             moved = float(np.linalg.norm(pose[:3, 3] - last[:3, 3]))
             turned = rotation_deg(last, pose)
             if moved < cfg.min_move_m and turned < cfg.min_rotation_deg:
                 rejected["too_close"] += 1
                 continue
-        last = pose
+        last, last_t = pose, s.t_ns[k]
+        pending = None
         kept.append(k)
     path = np.array([s.poses[k][:3, 3] for k in candidates]) if candidates else None
     stats = {
@@ -136,6 +171,7 @@ def choose(
         "tracked_images": len(candidates),
         "keyframes": len(kept),
         "rejected": rejected,
+        "gap_filled": filled,
         "sharpness_cut": cut,
         "path_m": float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
         if path is not None and len(path) > 1
@@ -160,6 +196,7 @@ def select(
     else:
         images = {k: s.path / "images" / s.image[k] for k in ks}
     floors = floor_labels(s)
+    segments = tracking_segments(s, cfg)
     kept = []
     for k in ks:
         k_int = s.image_intrinsics[k]
@@ -178,9 +215,30 @@ def select(
                 w=k_int.w,
                 h=k_int.h,
                 sharpness=sharp[k],
+                segment=int(segments[k]),
             )
         )
+    stats["segments"] = int(segments.max()) + 1 if len(segments) else 0
     return kept, stats
+
+
+def tracking_segments(s: Session, cfg: KeyframeConfig) -> np.ndarray:
+    """Per frame, the number of tracking losses of at least
+    ``segment_min_loss_s`` before it."""
+    seg = np.zeros(len(s.t_ns), dtype=np.int64)
+    n, last_tracked, lost = 0, None, False
+    for k in range(len(s.t_ns)):
+        if not s.tracking[k]:
+            lost = True
+            continue
+        if lost and last_tracked is not None:
+            gap = (s.t_ns[k] - s.t_ns[last_tracked]) / 1e9
+            if gap >= cfg.segment_min_loss_s:
+                n += 1
+        lost = False
+        last_tracked = k
+        seg[k] = n
+    return seg
 
 
 def write(keyframes: list[Keyframe], path: Path) -> None:
