@@ -186,6 +186,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0115 | The room list for the text-anchor check comes from the fire-escape plans | Decision | Minor | 7 | Accepted |
 | D-0116 | Claude reviews the navigation graph against the plan | Decision | Minor | 7 | Accepted |
 | D-0117 | The PJ map frame has its origin at the floor 5 Ganesha lift lobby | Decision | Minor | 7 | Accepted |
+| D-0118 | Map versions are named from their content; store tables are JSON lines; bundles are served by building id | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2714,3 +2715,24 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A stable, named place that both floors share in plan, reachable by any later scan, and a corridor axis that makes the minimap and debugging readable.
 **Consequences.** `docs/08 §4.5` states the per-building anchor rule; a future ground-floor scan does not need to move M.
 **Affects.** `docs/08 §4.5`, S7.4b, the manifest of S7.8.
+
+### D-0118: Map versions are named from their content; store tables are JSON lines; bundles are served by building id
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** S7.8 builds the map store and client bundles of `docs/08 §9` for many buildings (`PRODUCT.md` §9). The spec names Parquet tables (`keyframes.parquet`, `localizability.parquet`) and no download route; the phone already reads bundles as JSON files checked against a manifest (`BundleLoader`).
+**Options considered.** Versions: a counter per building; a label plus a content hash. Tables: Parquet (needs pyarrow on the server); JSON lines. Download: a static file server; API routes behind the device key.
+**Decision.**
+- A map version is `<building_id>_<label>-<8 hex>`, the hash taken over the bundle files written with a placeholder version. Versions are never overwritten; `maps/<building_id>/current` names the served one.
+- Server tables are JSON lines (`keyframes.jsonl`, `localizability.jsonl`); the bundle stays JSON, as the phone reads it.
+- `GET /v1/buildings/{building_id}` returns `BuildingInfo`; `GET /v1/buildings/{building_id}/bundle` returns the `.bnav` zip, with `409` when a requested `map_version` is not current (`docs/06 §2.6a`). Both need the device key. Store names are checked against a strict pattern, so a path cannot leave the store.
+- The bundle zip is deterministic (sorted names, fixed times), so its SHA-256 identifies the content.
+**Reasons.** A content hash shows when two builds are the same map and when a phone's map is stale; JSON lines avoid a dependency for tables of a few thousand rows; routes behind the key keep maps off the open network (D-0089).
+**Consequences.** The client calibration in a bundle holds priors (`PublishConfig`) until Step 9 fits them on the building. Location codes resolve to a `building_id` in Step 9.
+**Affects.** `server/beliefnav_core/src/beliefnav_core/mapstore.py`, `server/mapping/src/beliefnav_map/publish.py`, `server/api`, `docs/06 §2.6a`, `docs/08 §9`.

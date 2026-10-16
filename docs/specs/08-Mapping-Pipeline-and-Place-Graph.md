@@ -193,12 +193,12 @@ manifest.json            # version, hashes, model ids, created_at, frame convent
 sfm/                     # COLMAP model (cameras.bin, images.bin, points3D.bin), metric, gravity-aligned M
 features/local.h5        # per-keyframe keypoints + descriptors (ALIKED), point3D ids
 features/global.npy      # [K × D] global descriptors (fp16) + keyframe_ids.json
-keyframes.parquet        # id, session, floor, place_node, T_M_cam, intrinsics, blur, timestamp
+keyframes.jsonl          # id, session, floor, T_M_cam, intrinsics, sharpness, timestamp (D-0118)
 text_anchors.json
 scene_graph.json + scene_embeddings.npy
 nav_graph.json
-localizability.parquet   # (node, bin) → L, alias score, text ids, kf ids
-wifi_fingerprints.parquet
+localizability.jsonl     # (node, bin) → L, alias score, text ids, kf ids (D-0118)
+wifi_fingerprints.json
 calibration/*.json       # all fitted calibrators of docs/07 §9 (versioned with the map)
 ```
 
@@ -208,12 +208,15 @@ manifest.json
 nav_graph.json
 floors/<f>.png + floors/<f>.json   # minimap raster + pixel↔M transform
 text_anchors.json                  # strings, xyz, normal, legibility, floor
-view_signatures.bin                # per (node, bin): 64-d int8 desc, L, alias, text ids
+view_signatures.json               # per (node, bin): 64-d int8 desc, L, alias, text ids
+scene_graph.json                   # public places: floors, rooms, POIs
 poi_public.json                    # names/categories for offline name search
+wifi_fingerprints.json             # optional: strongest access points per place
 calibration_client.json            # OCR/Wi-Fi/motion likelihood parameters
 ```
+Every file is JSON (the phone's `BundleLoader` reads them as is) except the minimap PNGs; `manifest.json` lists each file with its SHA-256.
 
-**Versioning.** Every bundle is content-hashed. The server rejects relocalization requests whose `map_version` does not match, so the phone and server can never silently use different maps.
+**Versioning.** Every bundle is content-hashed, and the map version `<building_id>_<label>-<8 hex>` is named from the content (D-0118); `maps/<building_id>/current` names the served version, and the API serves bundles by `building_id` (`docs/06 §2.6a`). The server rejects relocalization requests whose `map_version` does not match, so the phone and server can never silently use different maps.
 
 ---
 

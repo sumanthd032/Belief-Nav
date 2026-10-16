@@ -69,6 +69,16 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_publish(args: argparse.Namespace) -> int:
+    from beliefnav_core.paths import data_root
+    from beliefnav_map.publish import publish
+
+    store = Path(args.store) if args.store else data_root() / "maps"
+    version, d = publish(Path(args.run_dir), store, args.building, args.label)
+    print(f"published {version} to {d}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="beliefnav-map", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -95,6 +105,12 @@ def main(argv: list[str] | None = None) -> int:
     st = sub.add_parser("status", help="show the stages done in a run folder")
     st.add_argument("run_dir")
     st.set_defaults(func=cmd_status)
+    pb = sub.add_parser("publish", help="publish a finished run as a map version")
+    pb.add_argument("run_dir")
+    pb.add_argument("--building", required=True, help="building id, e.g. bmsce_pj")
+    pb.add_argument("--label", required=True, help="version label, e.g. v1")
+    pb.add_argument("--store", help="map store (default: $BELIEFNAV_DATA/maps)")
+    pb.set_defaults(func=cmd_publish)
     args = parser.parse_args(argv)
     return args.func(args)
 

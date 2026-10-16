@@ -545,6 +545,31 @@ class NavGraphConfig(Config):
     default_localizability: float = 0.5
 
 
+class PublishConfig(Config):
+    """A finished mapping run published as a map version (docs/08 §9, S7.8).
+    The client calibration holds priors until Step 9 fits them on the
+    building (docs/07 §9)."""
+
+    calibrator_version: str = "prior-v0"
+    ocr_eps_read: float = 0.05
+    ocr_eps_mis: float = 0.01
+    floor_answer_reliability: float = 0.95
+    # Checkpoints the map's features were made with (versions.md).
+    models: dict[str, str] = Field(
+        default_factory=lambda: {
+            "aliked-n16": (
+                "5be8704840ed662d9d8c561bf7279c222092674e7eb05fd0feab94899e9d82f2"
+            ),
+            "aliked_lightglue": (
+                "d975e965b105311a6143194852297dff4f02aea5cc2e10cecfed966ca0e22503"
+            ),
+            "megaloc": (
+                "d4f9f2bcb60018f91eb6a8e061ed054fd55654e10c2569cf13841ea986ffb4f8"
+            ),
+        }
+    )
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -699,6 +724,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "frame": FrameConfig,
     "text_anchors": TextAnchorConfig,
     "nav_graph": NavGraphConfig,
+    "publish": PublishConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

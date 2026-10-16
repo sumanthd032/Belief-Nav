@@ -316,6 +316,17 @@
       "min_accessible_width_m": 0.9,
       "default_localizability": 0.5
     },
+    "publish": {
+      "calibrator_version": "prior-v0",
+      "ocr_eps_read": 0.05,
+      "ocr_eps_mis": 0.01,
+      "floor_answer_reliability": 0.95,
+      "models": {
+        "aliked-n16": "5be8704840ed662d9d8c561bf7279c222092674e7eb05fd0feab94899e9d82f2",
+        "aliked_lightglue": "d975e965b105311a6143194852297dff4f02aea5cc2e10cecfed966ca0e22503",
+        "megaloc": "d4f9f2bcb60018f91eb6a8e061ed054fd55654e10c2569cf13841ea986ffb4f8"
+      }
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -420,6 +431,7 @@
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "2ce892076bdf79f7588b781de63e4dca95b6f70cabf87acf2054682e2f4d3089",
     "nav_graph": "1d645be3e67b34ddd2b3a89485f639f5580a2e8658090642fbd7a267f705aec5",
+    "publish": "5c8685047cb707a4672867bb5cc02d654388fdc1461e8ce7ada79bc97ee12ae7",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
