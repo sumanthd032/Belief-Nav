@@ -100,7 +100,7 @@ def plan_dp(
         q[remaining <= TINY] = 1.0
     else:
         q = np.broadcast_to(1.0 - pv, (size, n))
-    j = np.empty((size, n))
+    j = np.zeros((size, n))
     choice = np.full((size, n), -1, dtype=np.int64)
     j[size - 1] = fv
     for k in range(n - 1, -1, -1):
