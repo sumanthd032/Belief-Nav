@@ -204,6 +204,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0133 | The four teammates get admin accounts in Map Studio | Decision | Minor | 8 | Accepted |
 | D-0134 | Locked doors are knowledge of the place, not a graph state | Decision | Minor | 8 | Accepted |
 | D-0135 | Timetables are a server file of the map version, imported from CSV | Decision | Minor | 8 | Accepted |
+| D-0136 | Claude makes the floor 5 fixes of map v1; the timed review checks them | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3083,3 +3084,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** No phone contract change; the need service (Step 12) runs on the server; a timetable follows the map version it was checked against, so a roll back also rolls back the timetables.
 **Consequences.** A timetable change needs a new published version, which is cheap (hard links, under a second). Two rooms with the same name take the first match; the S8.8 review renames duplicates (two places on floor 5 are both "ISE-UG-LAB 502").
 **Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `apps/map-studio/src/ui/Workspace.tsx`, `Panels.tsx`.
+
+### D-0136: Claude makes the floor 5 fixes of map v1; the timed review checks them
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha) |
+
+**Context.** Claude checked map v1 floor 5 against the fire escape plan (the S8.8 checklist in `HANDOFF.md`). S8.8 asks for one floor reviewed by a teammate, timed.
+**Options considered.** The teammate makes the fixes in the timed review; Claude makes them first in the open draft and the teammate reviews them; for the stray text anchor, a filter in the mapping pipeline, a delete button in Map Studio, or both.
+**Decision.** Claude made the fixes in draft `decf695f0b397` through the draft store, logged as user `claude`: one graph edge (`e381`, `n5_8` to `n5_39`, 2.4 m; the left half of the bottom cross corridor had a 103 m detour to the middle corridor); five duplicate places removed; generic names ("Stairs", "Lift"); plate names corrected (`SE-UG-` to `ISE-UG-`, the second doors of LAB 502 and CR 506 named as such, PROJECT LAB 503); typos; 20 rooms from the plan (CR 501 to 505, CR 508, PG labs 10 and 11, Seminar hall, Electrical room (hidden from visitors), two tutorial rooms, Research scholars, HOD, Secretary, Cabin, four toilets), each unverified, at the corridor node nearest its door on the plan, with the caption that the name is from the plan. The plate beside the left middle staircase reads CR 513 (checked on the keyframe), so it keeps that name although the plan shows CR 503 there. Sumantha reviews the draft and publishes it; S8.8 times that review. The stray anchor is handled by the pipeline: anchors whose nearest reader is over 30 m away or whose letters come out over 1 m tall are dropped (`TextAnchorConfig`), from map v2.
+**Reasons.** The team's choice. P2.5 still counts the graph fixes a floor needs: 1 on floor 5.
+**Consequences.** The S8.8 time measures a review of prepared fixes, not fixing from scratch. Plan names may differ from the plates (CR 513, LAB 504); the plan rooms stay unverified until someone checks the plates. The stray anchor stays in v1 and its next draft.
+**Affects.** Draft `decf695f0b397`, `server/mapping/src/beliefnav_map/anchors.py`, `TextAnchorConfig`.
