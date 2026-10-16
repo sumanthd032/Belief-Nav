@@ -1,0 +1,10 @@
+{
+  "building_id": "bmsce_ise",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "floors": [
+    5,
+    6
+  ],
+  "bundle_bytes": 2400000,
+  "bundle_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}

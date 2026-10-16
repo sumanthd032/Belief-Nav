@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:BuildingInfo",
+  "x-schema-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "``GET /v1/buildings/{building_id}``: the current map of a building and\nits client bundle (docs/08 \u00a79, S7.8).",
+  "properties": {
+    "building_id": {
+      "title": "Building Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "floors": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Floors",
+      "type": "array"
+    },
+    "bundle_bytes": {
+      "minimum": 0,
+      "title": "Bundle Bytes",
+      "type": "integer"
+    },
+    "bundle_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Bundle Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "building_id",
+    "map_version",
+    "floors",
+    "bundle_bytes",
+    "bundle_sha256"
+  ],
+  "title": "BuildingInfo",
+  "type": "object"
+}

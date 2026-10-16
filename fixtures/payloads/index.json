@@ -57,6 +57,11 @@
       "model": "HealthResponse"
     },
     {
+      "file": "api/BuildingInfo.current.json",
+      "family": "api",
+      "model": "BuildingInfo"
+    },
+    {
       "file": "capture/CaptureSession.started.json",
       "family": "capture",
       "model": "CaptureSession"

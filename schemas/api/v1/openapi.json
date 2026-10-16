@@ -50,6 +50,49 @@
         "title": "Body_verify_v1_verify_post",
         "type": "object"
       },
+      "BuildingInfo": {
+        "additionalProperties": false,
+        "description": "``GET /v1/buildings/{building_id}``: the current map of a building and\nits client bundle (docs/08 \u00a79, S7.8).",
+        "properties": {
+          "building_id": {
+            "title": "Building Id",
+            "type": "string"
+          },
+          "bundle_bytes": {
+            "minimum": 0.0,
+            "title": "Bundle Bytes",
+            "type": "integer"
+          },
+          "bundle_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Bundle Sha256",
+            "type": "string"
+          },
+          "floors": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
+          "map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Map Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "building_id",
+          "map_version",
+          "floors",
+          "bundle_bytes",
+          "bundle_sha256"
+        ],
+        "title": "BuildingInfo",
+        "type": "object"
+      },
       "ConformalInfo": {
         "additionalProperties": false,
         "properties": {
@@ -540,6 +583,128 @@
           }
         },
         "summary": "Healthz"
+      }
+    },
+    "/v1/buildings/{building_id}": {
+      "get": {
+        "operationId": "building_v1_buildings__building_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
+          "404": {
+            "description": "No map of this building"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Building"
+      }
+    },
+    "/v1/buildings/{building_id}/bundle": {
+      "get": {
+        "operationId": "bundle_v1_buildings__building_id__bundle_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "map_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Map Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "The bundle"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
+          "404": {
+            "description": "No map of this building"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVersionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Bundle"
       }
     },
     "/v1/need": {

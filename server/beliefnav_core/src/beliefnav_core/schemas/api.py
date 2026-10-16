@@ -149,6 +149,17 @@ class HealthResponse(Schema):
     model_hashes: dict[str, str] = {}
 
 
+class BuildingInfo(Schema):
+    """``GET /v1/buildings/{building_id}``: the current map of a building and
+    its client bundle (docs/08 §9, S7.8)."""
+
+    building_id: str
+    map_version: MapVersion
+    floors: list[int]
+    bundle_bytes: int = Field(ge=0)
+    bundle_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 # Needs
 
 

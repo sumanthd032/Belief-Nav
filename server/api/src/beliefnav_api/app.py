@@ -1,4 +1,5 @@
-"""FastAPI application: ``/v1/need``, ``/v1/verify`` and ``/healthz``.
+"""FastAPI application: ``/v1/need``, ``/v1/verify``, ``/v1/buildings`` and
+``/healthz``.
 
 The services are attached to ``app.state`` after creation, so the OpenAPI
 document can be generated without loading any model. Query images are read
@@ -15,13 +16,14 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Request, Security, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import ValidationError
 from starlette.formparsers import MultiPartParser
 
 from beliefnav_api.keys import HEADER, KeyStore
 from beliefnav_core.config import ApiConfig
+from beliefnav_core.mapstore import MapStore
 from beliefnav_core.schemas import SCHEMA_VERSION, api
 from beliefnav_core.schemas.common import Schema
 from beliefnav_need.model import PromptTemplate
@@ -76,6 +78,9 @@ def create_app(
 
     def need_service(request: Request) -> NeedService | None:
         return getattr(request.app.state, "need", None)
+
+    def map_store(request: Request) -> MapStore | None:
+        return getattr(request.app.state, "maps", None)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -164,5 +169,49 @@ def create_app(
         if not frame.startswith(JPEG_MAGIC):
             return _error(422, "the image must be a JPEG")
         return _json(verifier.handle(m, svc.pipe, now()))
+
+    @app.get(
+        "/v1/buildings/{building_id}",
+        response_model=api.BuildingInfo,
+        responses={404: {"description": "No map of this building"}, **UNAUTHORIZED},
+    )
+    def building(building_id: str, request: Request, key: str | None = API_KEY):
+        store = map_store(request)
+        if store is None:
+            return _error(503, "the map store is not configured")
+        info = store.info(building_id)
+        if info is None:
+            return _error(404, f"no map of building {building_id}")
+        return _json(info)
+
+    @app.get(
+        "/v1/buildings/{building_id}/bundle",
+        response_class=FileResponse,
+        responses={
+            200: {"content": {"application/zip": {}}, "description": "The bundle"},
+            404: {"description": "No map of this building"},
+            **CONFLICT,
+            **UNAUTHORIZED,
+        },
+    )
+    def bundle(
+        building_id: str,
+        request: Request,
+        map_version: str | None = None,
+        key: str | None = API_KEY,
+    ):
+        store = map_store(request)
+        if store is None:
+            return _error(503, "the map store is not configured")
+        current = store.current(building_id)
+        if current is None:
+            return _error(404, f"no map of building {building_id}")
+        if map_version is not None and map_version != current:
+            return _conflict(current)
+        return FileResponse(
+            store.bundle_path(building_id, current),
+            media_type="application/zip",
+            filename=f"{building_id}_{current}.bnav",
+        )
 
     return app

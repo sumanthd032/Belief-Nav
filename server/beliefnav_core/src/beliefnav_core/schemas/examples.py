@@ -608,6 +608,13 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         map_versions={BUILDING: VERSION},
         model_hashes={"megaloc": SHA_B},
     ),
+    ("api", "BuildingInfo", "current"): api.BuildingInfo(
+        building_id=BUILDING,
+        map_version=VERSION,
+        floors=[5, 6],
+        bundle_bytes=2_400_000,
+        bundle_sha256=SHA_B,
+    ),
     ("capture", "CaptureSession", "started"): _capture_session(ended=False),
     ("capture", "CaptureSession", "ended"): _capture_session(ended=True),
     ("capture", "CaptureFrame", "tracking"): _capture_frame(tracking=True),

@@ -28,6 +28,7 @@ from beliefnav_api.app import create_app
 from beliefnav_api.keys import DEFAULT_PATH, KeyStore
 from beliefnav_core.config import NeedConfig
 from beliefnav_core.config.base import Config, canonical_hash
+from beliefnav_core.mapstore import MapStore
 from beliefnav_need.cards import cards
 from beliefnav_need.distances import Distances
 from beliefnav_need.embed import HashingEmbedder
@@ -168,6 +169,7 @@ def main() -> None:
     tls = Path(cfg.tls_dir).expanduser()
     app = create_app(keys=KeyStore(cfg.api_keys))
     app.state.need, app.state.verifier = build(cfg)
+    app.state.maps = MapStore(data_root() / "maps")
     uvicorn.run(
         app,
         host=cfg.host,

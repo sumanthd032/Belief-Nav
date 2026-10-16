@@ -119,6 +119,16 @@ data class HealthResponse(
     @SerialName("model_hashes") val modelHashes: Map<String, String> = emptyMap(),
 )
 
+/** The current map of a building and its client bundle (docs/08 §9). */
+@Serializable
+data class BuildingInfo(
+    @SerialName("building_id") val buildingId: String,
+    @SerialName("map_version") val mapVersion: String,
+    val floors: List<Int>,
+    @SerialName("bundle_bytes") val bundleBytes: Long,
+    @SerialName("bundle_sha256") val bundleSha256: String,
+)
+
 @Serializable
 data class NeedConstraints(
     @SerialName("step_free") val stepFree: Boolean = false,

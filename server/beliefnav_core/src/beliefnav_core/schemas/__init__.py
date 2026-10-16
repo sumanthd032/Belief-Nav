@@ -9,6 +9,7 @@ back unchanged.
 from pydantic import BaseModel
 
 from beliefnav_core.schemas.api import (
+    BuildingInfo,
     HealthResponse,
     LocalizeMeta,
     LocalizeResponse,
@@ -56,6 +57,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             VerifyResponse,
             MapVersionConflict,
             HealthResponse,
+            BuildingInfo,
         )
     },
     "belief": {"BeliefSummary": BeliefSummary},

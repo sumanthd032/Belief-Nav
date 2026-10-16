@@ -258,3 +258,79 @@ def test_nothing_open_routes_to_the_help_desk(client, service):
     assert body["status"] == "EMPTY"
     assert body["plan"]["order"] == []
     assert body["plan"]["fallback"] == "F5-R-OFFICE"
+
+
+def small_bundle(version):
+    from datetime import UTC
+    from datetime import datetime as dt
+
+    from beliefnav_core import mapstore
+    from beliefnav_core.schemas import SCHEMA_VERSION
+    from beliefnav_core.schemas import maps as m
+
+    head = {"schema_version": SCHEMA_VERSION, "map_version": version}
+    files = {
+        "nav_graph.json": mapstore.dump(
+            m.NavGraph(**head, building_id="b", floors=[5], nodes=[], edges=[])
+        ),
+        "text_anchors.json": mapstore.dump(
+            m.TextAnchorSet(**head, building_id="b", anchors=[])
+        ),
+        "calibration_client.json": mapstore.dump(
+            m.ClientCalibration(
+                **head,
+                calibrator_version="prior-v0",
+                ocr_eps_read=0.05,
+                ocr_eps_mis=0.01,
+            )
+        ),
+    }
+    when = dt(2026, 10, 16, tzinfo=UTC)
+    man = m.MapManifest(
+        **head, building_id="b", created_at=when, floors=[5], files={}, models={},
+        calibrators={},
+    )  # fmt: skip
+    return mapstore.render_bundle(files, "b", version, [5], when), man
+
+
+@pytest.fixture
+def store_client(app, client, tmp_path):
+    from beliefnav_core import mapstore
+
+    store = mapstore.MapStore(tmp_path / "maps")
+    v = "b_v1-00000000"
+    bundle, man = small_bundle(v)
+    store.write("b", v, bundle, {}, man)
+    app.state.maps = store
+    yield client, store, v
+    del app.state.maps
+
+
+def test_building_info_and_bundle_download(store_client):
+    from beliefnav_core import mapstore
+
+    client, _, v = store_client
+    r = client.get("/v1/buildings/b")
+    assert r.status_code == 200
+    jsonschema.validate(r.json(), schema("BuildingInfo"))
+    assert r.json()["map_version"] == v
+    r2 = client.get("/v1/buildings/b/bundle")
+    assert r2.status_code == 200
+    assert r2.headers["content-type"] == "application/zip"
+    assert mapstore.sha256(r2.content) == r.json()["bundle_sha256"]
+    assert mapstore.validate_bundle(mapstore.unzip_bundle(r2.content)) == []
+
+
+def test_unknown_building_and_stale_version(store_client):
+    client, _, v = store_client
+    assert client.get("/v1/buildings/zz").status_code == 404
+    assert client.get("/v1/buildings/zz/bundle").status_code == 404
+    r = client.get("/v1/buildings/b/bundle", params={"map_version": "b_v0-1"})
+    assert r.status_code == 409
+    assert r.json()["current_map_version"] == v
+
+
+def test_buildings_need_a_key(app, store_client):
+    from fastapi.testclient import TestClient
+
+    assert TestClient(app).get("/v1/buildings/b").status_code == 401

@@ -248,6 +248,11 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
             if len(p) > 1:
                 paths.append(p)
         grids[f] = navgraph.walkable(paths, cfg)
+        np.savez_compressed(
+            out / f"floor_{f}.npz",
+            mask=grids[f].mask,
+            origin=[grids[f].origin_x, grids[f].origin_z, grids[f].cell, floor_y[f]],
+        )
         graphs[f] = navgraph.floor_graph(grids[f], f, floor_y[f], cfg)
     labels: dict[str, str] = {}
     dropped = []
