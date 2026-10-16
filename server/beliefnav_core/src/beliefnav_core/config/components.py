@@ -413,6 +413,18 @@ class ReconstructionConfig(Config):
     retriangulation_rounds: int = 1
     min_model_size: int = 10
     min_num_matches: int = 15
+    # Joining ARCore frames (S7.4b): a link between two frames needs this many
+    # 3D-3D pairs within the error of its 4-DoF fit (a turn about +y and a
+    # shift).
+    join_min_inliers: int = 30
+    join_max_error_m: float = 0.25
+    join_ransac_iterations: int = 2000
+    # Segments of one session (split at a tracking loss) stay close: ARCore
+    # shifts its frame a little at a loss, never by a staircase flight. A
+    # link between them outside these bounds is a look-alike (E-07-04); if
+    # none fits, the segment keeps its ARCore frame.
+    join_same_session_max_yaw_deg: float = 15.0
+    join_same_session_max_shift_m: float = 2.0
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05

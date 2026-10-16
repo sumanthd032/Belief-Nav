@@ -95,7 +95,7 @@ def path_positions(kfs: list[Keyframe]) -> np.ndarray:
 def needs_gate(a: Keyframe, b: Keyframe, rule: str) -> bool:
     return (
         rule != SEQUENTIAL
-        and a.session == b.session
+        and a.frame == b.frame
         and a.T_A_Cgl is not None
         and b.T_A_Cgl is not None
     )

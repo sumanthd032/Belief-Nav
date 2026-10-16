@@ -1,0 +1,280 @@
+"""Joining ARCore frames into one model (S7.4b; docs/08 §4.3, §4.4).
+
+Every session, and every segment of a session after a tracking loss, has
+its own ARCore frame (``Keyframe.frame``). All of them are metric and
+gravity-aligned (+y up), so two frames differ only by a turn about the
+vertical and a shift: four degrees of freedom.
+
+1. Each frame is triangulated alone from its own ARCore poses.
+2. The verified matches between images of two frames give 3D-3D pairs: a
+   keypoint seen in both, with a 3D point in each frame's model.
+3. A RANSAC fit of the 4-DoF transform per linked pair of frames; links
+   with too few inliers are dropped.
+4. A maximum spanning tree over the inlier counts, rooted at the largest
+   frame, gives every reachable frame its transform into the root frame.
+   Frames that no link reaches are left out and reported.
+
+Floors are linked only through the stair bridges, because the pair gate
+never matches two floors directly (``pairs.floor_ok``).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from beliefnav_core.config import ReconstructionConfig
+from beliefnav_map.keyframes import Keyframe
+
+
+def yaw_transform(theta: float, t: np.ndarray) -> np.ndarray:
+    c, s = math.cos(theta), math.sin(theta)
+    m = np.eye(4)
+    m[:3, :3] = [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]
+    m[:3, 3] = t
+    return m
+
+
+def fit_yaw(src: np.ndarray, tgt: np.ndarray) -> np.ndarray:
+    """4x4 ``tgt <- src``: a turn about +y and a shift, least squares."""
+    ms, mt = src.mean(0), tgt.mean(0)
+    a, b = src - ms, tgt - mt
+    # R_y maps (x, z) to (c x + s z, -s x + c z).
+    num = (a[:, 2] * b[:, 0] - a[:, 0] * b[:, 2]).sum()
+    den = (a[:, 0] * b[:, 0] + a[:, 2] * b[:, 2]).sum()
+    theta = math.atan2(num, den)
+    m = yaw_transform(theta, np.zeros(3))
+    m[:3, 3] = mt - m[:3, :3] @ ms
+    return m
+
+
+@dataclass
+class Link:
+    a: str
+    b: str
+    T_a_from_b: np.ndarray
+    pairs: int
+    inliers: int
+    rmse_m: float
+
+
+def yaw_deg(m: np.ndarray) -> float:
+    return math.degrees(math.atan2(m[0, 2], m[0, 0]))
+
+
+def within(m: np.ndarray, max_yaw_deg: float, max_shift_m: float) -> bool:
+    shift = float(np.linalg.norm(m[:3, 3]))
+    return abs(yaw_deg(m)) <= max_yaw_deg and shift <= max_shift_m
+
+
+def fit_link(
+    a: str,
+    b: str,
+    xa: np.ndarray,
+    xb: np.ndarray,
+    cfg: ReconstructionConfig,
+    near_identity: bool = False,
+) -> Link | None:
+    """Robust 4-DoF fit ``a <- b`` from 3D-3D pairs. ``near_identity``
+    (two segments of one session) rejects any model beyond the
+    same-session bounds."""
+    bound = (
+        (cfg.join_same_session_max_yaw_deg, cfg.join_same_session_max_shift_m)
+        if near_identity
+        else None
+    )
+    n = len(xa)
+    if n < max(2, cfg.join_min_inliers):
+        return None
+    rng = np.random.default_rng(cfg.align_seed)
+    best = np.zeros(n, dtype=bool)
+    for _ in range(cfg.join_ransac_iterations):
+        pick = rng.choice(n, 2, replace=False)
+        if np.linalg.norm((xb[pick[0]] - xb[pick[1]])[[0, 2]]) < 0.1:
+            continue
+        m = fit_yaw(xb[pick], xa[pick])
+        if bound and not within(m, *bound):
+            continue
+        res = np.linalg.norm(xb @ m[:3, :3].T + m[:3, 3] - xa, axis=1)
+        inl = res < cfg.join_max_error_m
+        if inl.sum() > best.sum():
+            best = inl
+    if best.sum() < cfg.join_min_inliers:
+        return None
+    m = fit_yaw(xb[best], xa[best])
+    res = np.linalg.norm(xb @ m[:3, :3].T + m[:3, 3] - xa, axis=1)
+    inl = res < cfg.join_max_error_m
+    m = fit_yaw(xb[inl], xa[inl])
+    if inl.sum() < cfg.join_min_inliers or (bound and not within(m, *bound)):
+        return None
+    res = np.linalg.norm(xb[inl] @ m[:3, :3].T + m[:3, 3] - xa[inl], axis=1)
+    return Link(a, b, m, n, int(inl.sum()), float(np.sqrt((res**2).mean())))
+
+
+def spanning_tree(
+    frames: list[str], links: list[Link], root: str
+) -> tuple[dict[str, np.ndarray], list[Link]]:
+    """Transforms ``root <- frame`` along a maximum spanning tree (Prim, by
+    inlier count). Unreached frames are missing from the result."""
+    t = {root: np.eye(4)}
+    used: list[Link] = []
+    while True:
+        best = None
+        for lk in links:
+            ina, inb = lk.a in t, lk.b in t
+            if ina != inb and (best is None or lk.inliers > best.inliers):
+                best = lk
+        if best is None:
+            break
+        if best.a in t:
+            t[best.b] = t[best.a] @ best.T_a_from_b
+        else:
+            t[best.a] = t[best.b] @ np.linalg.inv(best.T_a_from_b)
+        used.append(best)
+    return {f: t[f] for f in frames if f in t}, used
+
+
+def correspondences(db_path: Path, models: dict, frame_of: dict[int, str]):
+    """3D-3D pairs per (frame a, frame b) from the verified matches between
+    their images; ``models`` maps a frame to its triangulated model."""
+    import pycolmap
+
+    out: dict[tuple[str, str], tuple[list, list]] = {}
+    seen: dict[tuple[str, str], set] = {}
+    with pycolmap.Database.open(db_path) as db:
+        pair_ids, geoms = db.read_two_view_geometries()
+    for pid, g in zip(pair_ids, geoms, strict=True):
+        i, j = pycolmap.pair_id_to_image_pair(pid)
+        fa, fb = frame_of.get(i), frame_of.get(j)
+        if fa is None or fb is None or fa == fb:
+            continue
+        if fa > fb:
+            fa, fb, i, j, swap = fb, fa, j, i, True
+        else:
+            swap = False
+        ra, rb = models[fa], models[fb]
+        if i not in ra.images or j not in rb.images:
+            continue
+        pa, pb = ra.image(i).points2D, rb.image(j).points2D
+        xa, xb = out.setdefault((fa, fb), ([], []))
+        done = seen.setdefault((fa, fb), set())
+        for m in np.asarray(g.inlier_matches):
+            ka, kb = (m[1], m[0]) if swap else (m[0], m[1])
+            qa, qb = pa[ka], pb[kb]
+            if not (qa.has_point3D() and qb.has_point3D()):
+                continue
+            key = (qa.point3D_id, qb.point3D_id)
+            if key in done:
+                continue
+            done.add(key)
+            xa.append(ra.point3D(qa.point3D_id).xyz)
+            xb.append(rb.point3D(qb.point3D_id).xyz)
+    return {k: (np.asarray(a), np.asarray(b)) for k, (a, b) in out.items() if a}
+
+
+def join(
+    kfs: list[Keyframe],
+    names: list[str],
+    db_path: Path,
+    root: Path,
+    out: Path,
+    cfg: ReconstructionConfig,
+) -> dict:
+    """Per frame: ``T_root_from_frame``; also the links used and dropped."""
+    from beliefnav_map import reconstruct
+
+    by_frame: dict[str, list[int]] = {}
+    for i, k in enumerate(kfs):
+        by_frame.setdefault(k.frame, []).append(i)
+    frames = sorted(by_frame, key=lambda f: -len(by_frame[f]))
+    models = {}
+    for n, f in enumerate(frames):
+        idx = by_frame[f]
+        ref = reconstruct.arcore_reference(
+            db_path, [kfs[i] for i in idx], [names[i] for i in idx]
+        )
+        models[f] = reconstruct.triangulate(ref, db_path, root, out / "frames" / str(n))
+    frame_of: dict[int, str] = {}
+    name_frame = {names[i]: kfs[i].frame for i in range(len(kfs))}
+    for rec in models.values():
+        for iid in rec.images:
+            frame_of[iid] = name_frame[rec.image(iid).name]
+    pairs = correspondences(db_path, models, frame_of)
+    session_of = {k.frame: k.session for k in kfs}
+    links, dropped = [], []
+    for (a, b), (xa, xb) in sorted(pairs.items()):
+        same = session_of[a] == session_of[b]
+        lk = fit_link(a, b, xa, xb, cfg, near_identity=same)
+        if lk is None:
+            dropped.append({"a": a, "b": b, "pairs": len(xa)})
+        else:
+            links.append(lk)
+    # A segment that no link reaches falls back to its session's frame: the
+    # shift at a short loss is small (E-07-04), a wrong link is not.
+    assumed = []
+    for f in frames:
+        for g in frames:
+            if (
+                f < g
+                and session_of[f] == session_of[g]
+                and not any({lk.a, lk.b} == {f, g} for lk in links)
+            ):
+                links.append(Link(f, g, np.eye(4), 0, 0, float("nan")))
+                assumed.append(g)
+    transforms, used = spanning_tree(frames, links, frames[0])
+    return {
+        "root": frames[0],
+        "transforms": transforms,
+        "frames": {
+            f: {
+                "keyframes": len(by_frame[f]),
+                "points": models[f].num_points3D(),
+                "joined": f in transforms,
+            }
+            for f in frames
+        },
+        "links": [
+            {
+                "a": lk.a,
+                "b": lk.b,
+                "pairs": lk.pairs,
+                "inliers": lk.inliers,
+                "rmse_m": lk.rmse_m,
+                "yaw_deg": yaw_deg(lk.T_a_from_b),
+                "dy_m": float(lk.T_a_from_b[1, 3]),
+                "in_tree": any(lk is u for u in used),
+            }
+            for lk in links
+        ],
+        "links_dropped": dropped,
+        "same_session_assumed": assumed,
+        "cycles": cycle_residuals(transforms, links, used),
+        "left_out": [f for f in frames if f not in transforms],
+    }
+
+
+def cycle_residuals(
+    transforms: dict[str, np.ndarray], links: list[Link], used: list[Link]
+) -> list[dict]:
+    """For each fitted link outside the tree, how far it disagrees with the
+    tree: a large residual marks a wrong link somewhere on the cycle."""
+    out = []
+    for lk in links:
+        if any(lk is u for u in used) or lk.inliers == 0:
+            continue
+        if lk.a not in transforms or lk.b not in transforms:
+            continue
+        d = np.linalg.inv(transforms[lk.a] @ lk.T_a_from_b) @ transforms[lk.b]
+        out.append(
+            {
+                "a": lk.a,
+                "b": lk.b,
+                "inliers": lk.inliers,
+                "yaw_deg": yaw_deg(d),
+                "shift_m": float(np.linalg.norm(d[:3, 3])),
+            }
+        )
+    return out

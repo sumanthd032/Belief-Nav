@@ -20,7 +20,13 @@
 
 Sessions recorded together share one ARCore frame; different sessions do
 not, which is why the priors are used only after each session is aligned
-(D-0098). Models without poses (a plain video) are left in their own frame,
+(D-0098). Alignment and priors work per ARCore frame (``Keyframe.frame``: a
+session, split at its tracking losses).
+
+The "arcore" mapper (D-0107) triangulates from the ARCore poses instead of
+searching for them. With several frames (floors, stair bridges, segments)
+``join`` first finds each frame's turn and shift into the largest one from
+3D-3D matches (S7.4b). Models without poses (a plain video) are left in their own frame,
 without metric scale or gravity.
 """
 
@@ -36,6 +42,7 @@ import numpy as np
 
 from beliefnav_core import frames as fr
 from beliefnav_core.config import ReconstructionConfig
+from beliefnav_map import join
 from beliefnav_map.keyframes import Keyframe
 from beliefnav_map.matching import path_positions
 
@@ -225,15 +232,21 @@ def build_database(
     return db_path, image_ids
 
 
-def arcore_reference(db_path: Path, kfs: list[Keyframe], names: list[str]):
-    """A model holding the database's cameras, rigs, frames and images, with
-    every frame posed by ARCore (one session only: sessions have unrelated
-    ARCore frames)."""
+def arcore_reference(
+    db_path: Path,
+    kfs: list[Keyframe],
+    names: list[str],
+    to_root: dict[str, np.ndarray] | None = None,
+):
+    """A model holding the database's cameras and rigs and the frames and
+    images of ``kfs``, each posed by ARCore. Without ``to_root`` all
+    keyframes must share one ARCore frame; with it, each frame's poses are
+    carried into the root frame by ``to_root[frame]`` (S7.4b)."""
     import pycolmap
 
-    sessions = {k.session for k in kfs}
-    if len(sessions) != 1 or any(k.T_A_Cgl is None for k in kfs):
-        raise ValueError(f"the arcore mapper needs one posed session, got {sessions}")
+    frames = {k.frame for k in kfs}
+    if any(k.T_A_Cgl is None for k in kfs) or (to_root is None and len(frames) != 1):
+        raise ValueError(f"the arcore mapper needs one posed session, got {frames}")
     by_name = dict(zip(names, kfs, strict=True))
     rec = pycolmap.Reconstruction()
     with pycolmap.Database.open(db_path) as db:
@@ -241,10 +254,16 @@ def arcore_reference(db_path: Path, kfs: list[Keyframe], names: list[str]):
             rec.add_camera(c)
         for r in db.read_all_rigs():
             rec.add_rig(r)
-        images = {img.frame_id: img for img in db.read_all_images()}
+        images = {
+            img.frame_id: img for img in db.read_all_images() if img.name in by_name
+        }
         for f in db.read_all_frames():
+            if f.frame_id not in images:
+                continue
             k = by_name[images[f.frame_id].name]
             w = fr.cv_from_gl(np.asarray(k.T_A_Cgl).reshape(4, 4))
+            if to_root is not None:
+                w = to_root[k.frame] @ w
             cw = fr.se3_inverse(w)
             f.rig_from_world = pycolmap.Rigid3d(
                 pycolmap.Rotation3d(cw[:3, :3]), cw[:3, 3]
@@ -277,7 +296,26 @@ def run_mapper(
     models.mkdir(parents=True, exist_ok=True)
     threads = min(multiprocessing.cpu_count(), 16)
     if cfg.mapper == "arcore":
-        ref = arcore_reference(db_path, kfs, names)
+        if len({k.frame for k in kfs}) == 1:
+            ref = arcore_reference(db_path, kfs, names)
+            return {0: triangulate(ref, db_path, root, models / "0")}
+        j = join.join(kfs, names, db_path, root, out / "join", cfg)
+        (out / "join.json").write_text(
+            json.dumps(
+                {k: v for k, v in j.items() if k != "transforms"}
+                | {"transforms": {f: t.tolist() for f, t in j["transforms"].items()}},
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        keep = [i for i, k in enumerate(kfs) if k.frame in j["transforms"]]
+        ref = arcore_reference(
+            db_path,
+            [kfs[i] for i in keep],
+            [names[i] for i in keep],
+            j["transforms"],
+        )
         return {0: triangulate(ref, db_path, root, models / "0")}
     if cfg.mapper == "global":
         opts = pycolmap.GlobalPipelineOptions(
@@ -311,9 +349,7 @@ def _session_arrays(rec, by_name: dict[str, Keyframe]):
             continue
         cfw = img.cam_from_world()
         a = fr.cv_from_gl(np.asarray(k.T_A_Cgl).reshape(4, 4))
-        d = out.setdefault(
-            k.session, {"ids": [], "mc": [], "mr": [], "ac": [], "ar": []}
-        )
+        d = out.setdefault(k.frame, {"ids": [], "mc": [], "mr": [], "ac": [], "ar": []})
         d["ids"].append(iid)
         d["mc"].append(img.projection_center())
         d["mr"].append(cfw.rotation.matrix().T)
@@ -367,7 +403,7 @@ def gravity_errors(rec, by_name: dict[str, Keyframe], alignment: dict) -> list[f
     for iid in rec.reg_image_ids():
         img = rec.image(iid)
         k = by_name[img.name]
-        if k.T_A_Cgl is None or k.session not in alignment.get("sessions", {}):
+        if k.T_A_Cgl is None or k.frame not in alignment.get("sessions", {}):
             continue
         a = fr.cv_from_gl(np.asarray(k.T_A_Cgl).reshape(4, 4))
         errs.append(
@@ -393,11 +429,9 @@ def prior_bundle_adjust(
         img = rec.image(iid)
         ba.add_image(iid)
         k = by_name[img.name]
-        if k.T_A_Cgl is None or k.session not in alignment["sessions"]:
+        if k.T_A_Cgl is None or k.frame not in alignment["sessions"]:
             continue
-        m_from_a = np.linalg.inv(
-            np.asarray(alignment["sessions"][k.session]["A_from_M"])
-        )
+        m_from_a = np.linalg.inv(np.asarray(alignment["sessions"][k.frame]["A_from_M"]))
         c = apply(m_from_a, np.asarray(k.T_A_Cgl).reshape(4, 4)[None, :3, 3])[0]
         # The prior is in the model frame, so sigma scales with the alignment.
         sigma = float(prior_sigma(path[k.image], cfg)) * sim3_parts(m_from_a)[0]

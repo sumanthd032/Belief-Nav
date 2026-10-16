@@ -2,12 +2,13 @@
 
 Candidate pairs are the union of:
 1. sequential: within ``sequential_window`` keyframes in the same session;
-2. prior-spatial: same session, ARCore camera centres within 6 m, viewing
-   directions within 60 degrees and heights within 1.5 m (different sessions
-   have unrelated ARCore frames, so the prior says nothing across them);
+2. prior-spatial: same ARCore frame (one session, split at tracking losses),
+   camera centres within 6 m, viewing directions within 60 degrees and
+   heights within 1.5 m (different frames are unrelated, so the prior says
+   nothing across them);
 3. retrieval: each keyframe's top-15 by global descriptor, kept only if both
    frames carry the same operator floor label or either belongs to a
-   staircase bridge, and, within a session, only if the ARCore prior puts
+   staircase bridge, and, within one ARCore frame, only if the prior puts
    them less than 30 m apart.
 
 Rule 3's floor gate is what keeps two identical-looking corridors on
@@ -72,14 +73,17 @@ def select(
             pairs[(a, b)] = kind
 
     by_session: dict[str, list[int]] = {}
-    for i, s in enumerate(sessions):
-        by_session.setdefault(s, []).append(i)
+    by_frame: dict[str, list[int]] = {}
+    for i, k in enumerate(kfs):
+        by_session.setdefault(k.session, []).append(i)
+        if k.T_A_Cgl is not None:
+            by_frame.setdefault(k.frame, []).append(i)
     cos_max = math.cos(math.radians(cfg.prior_max_view_angle_deg))
     for idx in by_session.values():
         for p, i in enumerate(idx):
             for j in idx[p + 1 : p + 1 + cfg.sequential_window]:
                 add(i, j, SEQUENTIAL)
-        idx = [i for i in idx if kfs[i].T_A_Cgl is not None]
+    for idx in by_frame.values():
         c, v = centres[idx], views[idx]
         dist = np.linalg.norm(c[:, None] - c[None], axis=-1)
         dy = np.abs(c[:, None, 1] - c[None, :, 1])
@@ -106,7 +110,7 @@ def select(
                     rejected["floor"] += 1
                     continue
                 # NaN (no pose) compares false, so the gate passes.
-                if sessions[i] == sessions[j] and (
+                if kfs[i].frame == kfs[j].frame and (
                     np.linalg.norm(centres[i] - centres[j])
                     >= cfg.retrieval_max_prior_distance_m
                 ):
