@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 (Step 7 resumed, D-0113 to D-0117)
+Last updated: 2026-10-16 (Step 7: code for R1, S7.4b to S7.10 built; the two-floor run s7_pj_join in progress)
 
 ---
 
@@ -18,6 +18,16 @@ Last updated: 2026-10-16 (Step 7 resumed, D-0113 to D-0117)
 
 ## 2. Next action
 **Step 7 resumed on 2026-10-16.** Order: R1 (rework from E-06-02: keyframes in long gaps, splitting at weak links, gravity rotation priors), S7.4b (join floors 5 and 6 through the stair bridges into M, origin at the floor 5 Ganesha lift lobby, D-0117), S7.5 QA (G3; scale by consistency, D-0113), S7.6 text anchors, S7.7 navigation graph (Claude reviews it against the plan, D-0116), S7.8 map store and bundle, S7.9 the two floors as `pj_v1`, S7.10 localizability v0.
+- **Progress 2026-10-16 (all committed and pushed, CI green):**
+  | Item | State | Commit |
+  |---|---|---|
+  | R1 keyframes: blurred gaps filled, sessions split at tracking losses | done; bridge `093337Z`: 73 keyframes, max gap 0.77 m, bend gone (gravity 0.42 deg, 1.27 px) | `6e263ec` |
+  | S7.4b join of ARCore frames (4-DoF links from 3D-3D matches, spanning tree; same-session links kept near identity) | done | `2b6436e` |
+  | S7.5 QA stage (G3) | done | `95116b1` |
+  | Frame M (D-0117), text anchors (S7.6), nav graph (S7.7), map store, bundle routes and publish (S7.8, D-0118), localizability v0 (S7.10) | code done, unit-tested; real results wait for the run | `5806092` to `88da80b` |
+  | Two-floor run `s7_pj_join` (floor 5 and 6 S1, five bridges) | in progress: started 03:41 UTC with the services stopped (`tools/with-services-stopped.sh`, D-0114); matching about 125,900 pairs takes about 75 min | log `~/bn-data/mapping_runs/s7_pj_join.log` |
+- **When the run ends:** the wrapper restarts `beliefnav-api` and `beliefnav-vllm`; check with `tools/server-health.sh`. Then rerun with the PJ config to add the new stages (cached stages are reused): `cd server && ../tools/with-services-stopped.sh ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu beliefnav-map run SESSIONS... --name s7_pj_join --config mapping/configs/pj_block.json`, review `stages/qa/qa.html`, `stages/anchors/anchors.html` (plate check against `~/bn-data/building/bmsce_pj/rooms_floor5.json`), `stages/navgraph/nav_graph.html` (Claude reviews against the plan, D-0116), then `uv run beliefnav-map publish RUN_DIR --building bmsce_pj --label v1`, and record E-07-04 onwards.
+- Floor 5 plan photos are on the server (`~/bn-data/building/bmsce_pj/photos_20261015/`, from the Windows desktop archive `photos_20261015.tar.gz`, which is still there); the floor 5 room list is `rooms_floor5.json` beside them. No floor 6 list: floor 6 is checked with its own plates only (D-0115).
 - **Before long runs** Claude stops `beliefnav-api` and `beliefnav-vllm` and restarts them after, then runs the health check (D-0114).
 - **Team:** upload the four floor 5 fire-escape plan photos (laptop `~/bn-data/building/bmsce_pj/photos_20261015/`) and any floor 6 room list by Chrome Remote Desktop; Claude moves them to `~/bn-data/building/bmsce_pj/` (D-0115). Needed for the S7.6 and S7.7 checks.
 - **Carried:** the G1 field tests (before Step 10's first live walk), the tape spans (G3 absolute scale, D-0113), the formative study responses (survey sent 2026-10-16, D-0104).
