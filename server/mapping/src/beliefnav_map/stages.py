@@ -639,6 +639,7 @@ def default_stages() -> list[Stage]:
             run_navgraph,
             NavGraphConfig(),
             deps=("keyframes", "reconstruct", "frame", "anchors"),
+            version=2,  # cut-off pieces joined
         ),
         Stage(
             "pois",
