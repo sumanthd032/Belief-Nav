@@ -39,7 +39,7 @@ Several facts about the building make this harder than it sounds.
 
 A system that does not account for these facts will at times be wrong while appearing certain. For the user, being told ``not sure yet, please point the camera at the room plate on your left'' costs only a short pause, whereas following a confident arrow on the wrong floor costs a long detour and makes the user stop trusting the application.
 
-The second motivation is accessibility. A visitor with low vision cannot easily read room plates, and a wheelchair user cannot take the stairs that a shortest route might use. An application that already understands the building at the level of floors, rooms, lifts and signs can serve these users well, provided the same core works for everyone and only the presentation and the routing change.
+The second motivation is accessibility. A visitor with low vision cannot easily read room plates, and a visitor who cannot climb stairs cannot use a shortest route that takes them. An application that already understands the building at the level of floors, rooms, lifts and signs can serve these users well, provided the same core works for everyone and only the presentation and the routing change.
 
 The third motivation is research value. The two kinds of uncertainty, about the user's position and about the destination, are usually treated separately and are rarely calibrated. Treating both as calibrated beliefs that drive the system's actions gives a design that can be measured: how often the system is confidently wrong, how much walking it costs, how often a need is actually met. Such measurements are what an examiner, a reviewer or a building administrator would want to see.
 
@@ -53,7 +53,7 @@ The objectives of the project are the following.
  \item To resolve floor ambiguity actively, by choosing the camera direction that is expected to reduce the uncertainty most per second of user effort, and by giving instructions that are correct under every live hypothesis so the user can keep walking.
  \item To understand needs expressed in natural language, return a set of candidate places that contains a satisfying one with a stated probability, order the candidates to minimise expected walking, and check each candidate with the camera on arrival.
  \item To provide a repeatable one-time mapping process: a phone capture protocol, a GPU mapping pipeline with quality checks, and a review tool for people who maintain the map.
- \item To support low-vision and wheelchair users through presentation and routing modes on the same core.
+ \item To support low-vision users and users who avoid stairs through presentation and routing modes on the same core.
  \item To evaluate every part of the system with measurable criteria and a reproducible record of every experiment.
 \end{enumerate}
 
@@ -66,7 +66,7 @@ The scope of the project is set by the evaluation site, the device and the time 
  \item \textbf{Device.} The client is an Android application. ARCore is the only on-device tracker. The Samsung Galaxy A56 5G is the reference phone. iOS is outside the scope.
  \item \textbf{Server.} Heavy vision and language work runs on one GPU workstation on the campus network, reached over campus Wi-Fi. No paid cloud service or external language model API is used; every model runs locally.
  \item \textbf{Mapping.} A building is scanned once by the team. Opening hours, services and timetables can change later without a new scan. Major renovations need a partial re-scan.
- \item \textbf{Users.} Visitors and students who can hold a phone, including low-vision users (through larger text, high contrast and spoken guidance) and wheelchair users (through step-free routing).
+ \item \textbf{Users.} Visitors and students who can hold a phone, including low-vision users (through larger text, high contrast and spoken guidance) and users who avoid stairs (through step-free routing).
  \item \textbf{Offline behaviour.} Without the server the app keeps tracking and offers name search from the stored bundle, with a clearly labelled degraded mode. Need understanding and visual relocalization require the server.
 \end{itemize}
 

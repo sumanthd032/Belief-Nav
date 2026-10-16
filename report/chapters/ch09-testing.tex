@@ -211,12 +211,12 @@ Both automated suites were run on the development laptop on 16 October 2026 for 
  \hline
  Kotlin (Gradle) & 11 modules: core-frames 306 runs, core-contracts 53, ar 20, app 17, belief 16, core-map 7, routing 7, capture 6, active 5, decision 5, replay 5 & 447 runs, 0 failures, 0 skipped \\
  \hline
- Python (pytest) & 6 packages: core, API, need, mapping, simulation, evaluation & 657 passed, 4 skipped, 1 failed \\
+ Python (pytest) & 6 packages: core, API, need, mapping, simulation, evaluation & 664 passed, 5 skipped, 0 failed \\
  \hline
  \end{tabularx}
 \end{table}
 
-The skipped Python tests need optional dependencies that are installed only on the GPU server: OpenCV, pycolmap and a cached language model. They skip themselves elsewhere. The one failure has the same cause: a mapping test added for the single-session mapper imports pycolmap without the skip guard the other GPU tests use, so it fails on any machine without the GPU dependency group, including the continuous integration runner. The fix is to give it the same guard. Style checks (ktlint, ruff and the repository's text checker) pass on both code bases.
+The skipped Python tests need optional dependencies that are installed only on the GPU server: OpenCV, pycolmap and a cached language model. They skip themselves on other machines and run on the server, where the GPU dependency group is installed. The continuous integration runs on GitHub pass. Style checks (ktlint, ruff and the repository's text checker) pass on both code bases.
 
 \section{Simulation Acceptance Tests}
 
@@ -398,4 +398,4 @@ The field evaluation answers six research questions (Table~\ref{tab:rq}). Ground
  \end{tabularx}
 \end{table}
 
-The user evaluation follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is locked in study mode and hidden from the participant. Participants give informed consent; query images are not stored unless the participant consents to study logging, and released data has faces and screens blurred. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository.
+The user evaluation follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is locked in study mode and hidden from the participant. Participants give informed consent; query images are not stored unless the participant consents to study logging, and released data has faces and screens blurred. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.

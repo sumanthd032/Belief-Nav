@@ -133,7 +133,7 @@ When the belief is ambiguous, \texttt{ActiveSelector} evaluates turning the phon
 \begin{equation}
  IG(a) = H(w) - \sum_o P(o \mid a)\, H(w \mid o, a),
 \end{equation}
-and the selector chooses the turn with the highest gain per second of effort (Listing~\ref{lst:ig}). The effort uses a slower rotation speed in wheelchair mode, since turning a chair costs more than turning a phone. If even the best turn is worth less than 0.1 bit, no prompt is shown and the user keeps walking the common prefix.
+and the selector chooses the turn with the highest gain per second of effort (Listing~\ref{lst:ig}). The effort model also holds a slower rotation speed for a user turning a wheelchair, since turning a chair costs more than turning a phone. If even the best turn is worth less than 0.1 bit, no prompt is shown and the user keeps walking the common prefix.
 
 \begin{lstlisting}[language=Kotlin, caption={Choosing the camera prompt (\texttt{ActiveSelector.kt})}, label={lst:ig}]
 fun best(
@@ -243,7 +243,7 @@ The app is written in Kotlin with Jetpack Compose and Material 3. Figure~\ref{fi
  \item \textbf{Home.} A need field with a microphone button, suggestion chips, and a separate field for named places. Names are searched in the bundle, so they work offline; needs use the server.
  \item \textbf{Results.} The candidate places with their likelihood in words (``Likely'', ``Possible''), the plan, and the expected walk. A clarifying question replaces the list when the set is too large.
  \item \textbf{Guidance.} The camera view fills the screen, with a status chip, a minimap and a bottom sheet holding the instruction and the Pause, Steps and End buttons. Each guidance state has a fixed presentation (Table~\ref{tab:states}).
- \item \textbf{Settings.} Mobility (walking, avoid stairs, wheelchair), vision (larger text and spoken guidance, high contrast), voice and vibration, appearance and privacy. Settings are stored on the phone only.
+ \item \textbf{Settings.} Mobility (walking, or walking while avoiding stairs), vision (larger text and spoken guidance, high contrast), voice and vibration, appearance and privacy. Settings are stored on the phone only.
  \item \textbf{Capture mode.} For map operators: session type (mapping, held out, stair bridge, lift lobby, test), the starting floor, what to record (JPEG frames or ARCore's MP4 recording, depth images), large one-tap buttons for floor changes, lift doors, stairs, entrances and points of interest, and a live strip with tracking state and counts. At the end it shows a summary of the session.
  \item \textbf{Study mode.} For experimenters: a participant code, a condition that is locked and hidden from the participant, task start and stop, and export of consented logs.
  \item \textbf{Diagnostics.} Device capability report and the device tests described in Chapter~\ref{ch:testing}.
@@ -326,7 +326,13 @@ def nonconformity(scores: ArrayLike, satisfies: ArrayLike) -> float:
     return float(1.0 - s[mask].max())
 
 
-def fit_mondrian(r, classes, alpha, delta, min_per_class) -> MondrianThresholds:
+def fit_mondrian(
+    r: ArrayLike,
+    classes: Sequence[str],
+    alpha: float,
+    delta: float,
+    min_per_class: int,
+) -> MondrianThresholds:
     scores = np.asarray(r, dtype=np.float64)
     labels = np.asarray(classes)
     pooled = pac_conformal_quantile(scores, alpha, delta)
@@ -352,7 +358,7 @@ def fit_mondrian(r, classes, alpha, delta, min_per_class) -> MondrianThresholds:
 The recursion is exact because the probability of reaching a state depends only on the set already visited. Its cost is $O(n^2 2^n)$; the implementation processes all subsets of one size as a single array operation (Listing~\ref{lst:dp}), and sets are cut to their 12 most probable members. For a named place that exists in several rooms, the outcomes are mutually exclusive and the same program runs with conditional failure probabilities.
 
 \begin{lstlisting}[language=Python, caption={Exact visiting order by dynamic programming over subsets (\texttt{planner.py}, excerpt)}, label={lst:dp}]
-    j = np.empty((size, n))
+    j = np.zeros((size, n))
     choice = np.full((size, n), -1, dtype=np.int64)
     j[size - 1] = fv
     for k in range(n - 1, -1, -1):

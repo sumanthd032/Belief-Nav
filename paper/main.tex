@@ -22,7 +22,7 @@ B.M.S. College of Engineering, Bengaluru, India}
 \maketitle
 
 \begin{abstract}
-Camera-based positioning lets a smartphone navigate indoors without installed hardware, but it trusts its best image match, and in buildings whose floors look alike that match is often on the wrong floor. Navigation interfaces add a second problem: they expect an exact destination, while visitors usually state a need that several places may or may not satisfy. We present BeliefNav, which handles both as calibrated uncertainty on a mid-range Android phone without a barometer. The phone keeps a mixture of hypotheses over its floor and place, fed by server relocalization results that deliberately include look-alike candidates, by room plates read on the device, by Wi-Fi scans and by stair and lift events, and it commits to a position only above a threshold certified by Learn-then-Test. Needs are scored by a locally served vision-language model; Mondrian conformal sets with a PAC quantile guarantee that a satisfying place is included, and an exact dynamic program orders the set by expected walking. In a seven-floor academic block, a plain localizer placed 9.3\% of returned fixes on the wrong floor and 32.2\% in the wrong place on the right floor. In simulation, the belief was misleading on 0.14\% of decision ticks against 26.0\% for trusting the best fix, and cost-aware sets reduced walking by 15.7 to 17.4\% at equal coverage.
+Camera-based positioning lets a smartphone navigate indoors without installed hardware, but it trusts its best image match, and in buildings whose floors look alike that match is often on the wrong floor. Navigation interfaces add a second problem: they expect an exact destination, while visitors usually state a need that several places may or may not satisfy. We present BeliefNav, which handles both as calibrated uncertainty on a mid-range Android phone without a barometer. The phone keeps a mixture of hypotheses over its floor and place, fed by server relocalization results that deliberately include look-alike candidates, by room plates read on the device, by Wi-Fi scans and by stair and lift events, and it commits to a position only above a threshold certified by Learn-then-Test. Needs are scored by a locally served vision-language model; Mondrian conformal sets with a PAC quantile guarantee that a satisfying place is included, and an exact dynamic program orders the set by expected walking. In a seven-floor academic block, a plain localizer placed 9.3\% of returned fixes on the wrong floor and 32.2\% in the wrong place on the right floor. On the same walks the belief never committed to the wrong floor and was misleading on 4.1\% of decision ticks, against 41.5\% for trusting each fix. In simulation, cost-aware sets reduced walking by 15.7 to 17.4\% at equal coverage.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -39,7 +39,7 @@ We built BeliefNav to treat both problems as uncertainty that is represented exp
 
 \begin{itemize}
 \item A measurement of perceptual aliasing in a real look-alike academic block with a mid-range phone: a plain localizer put 9.3\% of returned fixes on the wrong floor and 32.2\% in the wrong place on the right floor, and a plain structure-from-motion map of a single floor folded onto itself.
-\item An aliasing-aware mixture belief over floor and place that classifies each server hypothesis as own, look-alike or unexplained evidence, fuses on-device text, Wi-Fi and motion cues without a barometer, and commits only above a threshold certified by Learn-then-Test~\cite{angelopoulos2021ltt}.
+\item An aliasing-aware mixture belief over floor and place that classifies each server hypothesis as own, look-alike or unexplained evidence, fuses on-device text, Wi-Fi and motion cues without a barometer, and commits only above a threshold certified by Learn-then-Test~\cite{angelopoulos2021ltt}. On real walks it removed every wrong-floor commitment.
 \item Two ways of involving the user while the floor is uncertain: camera prompts chosen by information gain per second of effort, and instructions that are valid under every live hypothesis.
 \item Conformal \emph{search} sets for needs, whose efficiency is measured by the expected walking of the search they induce rather than by their size, ordered by an exact dynamic program and closed by camera verification with a certified outcome rate.
 \end{itemize}
@@ -167,6 +167,29 @@ With $4^\circ$ gravity check: wrong floor & 11.6\% & \\
 \label{fig:g2}
 \end{figure*}
 
+\subsection{Belief on real walks}
+
+We replayed the same fixes through the belief engine, unchanged, on the two held-out walks (291~s and 535~s) with a 0.5~s server round trip and $\tau = 0.97$. The fix probability $\pi_i$, computed from inliers and retrieval features, had an expected calibration error of 0.068 and 0.076 on the two walks. Over 1,508 decision ticks the engine never committed to the wrong floor and was misleading on 4.1\% of ticks, against 41.5\% of fixes for the localizer alone, while staying committed 72.0\% of the time (Table~\ref{tab:real}). On the shorter walk it was never misleading, with a committed position error of 0.35~m at the median and 0.84~m at the 90th percentile. The misleading ticks of the longer walk came from two stretches of weak fixes and two short stretches just over the 2~m limit; since ticks are correlated, they are best read as two wrong stretches in 14 minutes of walking.
+
+\begin{table}[t]
+\caption{Belief engine against the plain localizer on real walks}
+\label{tab:real}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+System & Committed & Misleading & Wrong floor \\
+\midrule
+Localizer, each fix & 96.4\% & 41.5\% & 9.3\% \\
+Belief, $\tau = 0.5$ & 80.1\% & 5.5\% & 0\% \\
+Belief, $\tau = 0.97$ & 72.0\% & 4.1\% & 0\% \\
+Belief, $\tau = 0.99$ & 70.4\% & 3.8\% & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two checks support the setup. On all seven scenes of 7-Scenes (17,000 test images), our ALIKED and LightGlue stack matched the published hloc errors on six scenes; on Stairs, a flight of identical steps, its median error was 11.0~cm against 5~cm, and fixes over 50~cm off carried as many inliers as fixes under 10~cm. A learned look-alike classifier, Doppelgangers~\cite{cai2023doppelgangers}, separated right from wrong PJ fixes with an AUROC of 0.883 against 0.923 for the inlier count, and adding it did not help, so the system keeps the inlier-based $\pi_i$.
+
 \subsection{Belief and commitment in simulation}
 
 The belief engine ran unchanged through the replay tool on simulated sessions in a synthetic model of the block in which laboratories LAB 1 to 5 repeat on every floor. Over 150 test sessions (Table~\ref{tab:integrity}, Fig.~\ref{fig:integrity}), the belief at $\tau = 0.97$ was misleading on 0.14\% of ticks at 66.3\% availability, against 26.0\% for trusting the best fix and 10.97\% for a single-hypothesis tracker with the same gates; the median time to a correct commit was 3.0~s. Learn-then-Test on 600 calibration sessions certified $\tau = 0.99$ for a 1\% target, which gave 0.05\% misleading (upper bound 0.11\%) on fresh sessions. Removing the mixture was by far the largest ablation (10.97\%); removing Wi-Fi or the gravity gate raised the rate to 0.21\% and 0.17\%. The fused floor probability had an expected calibration error of 0.020.
@@ -217,11 +240,11 @@ On a need set of 240 training and 240 test needs, the FP8 vision-language model 
 
 \section{Discussion and Limitations}
 
-The measurements in the PJ block confirm that a plain pipeline is confidently wrong in a look-alike building, and they show that the problem is not limited to floors: within-floor confusion was more than three times as frequent as wrong-floor confusion, and it broke plain mapping before a second floor was involved. This argues for treating integrity in general, not only floor identity. The wrong-floor rate was measured in one direction only, because the second floor was not walked twice. The integrity and need results come from simulation calibrated on synthetic data; the information-gain prompts showed no benefit there, and need coverage depended on the phrasing of calibration needs. Both point to the field evaluation and to collecting real need phrasings as the next steps.
+The measurements in the PJ block confirm that a plain pipeline is confidently wrong in a look-alike building, and they show that the problem is not limited to floors: within-floor confusion was more than three times as frequent as wrong-floor confusion, and it broke plain mapping before a second floor was involved. This argues for treating integrity in general, not only floor identity. On real walks the belief removed every wrong-floor commitment, but it was committed only 72\% of the time and misleading on 4.1\% of ticks, short of targets of 85\% and 2\%; the misleading ticks came from two stretches of consistently weak fixes, and the run did not yet use look-alike views within a floor. The wrong-floor rate was measured in one direction only, because the second floor was not walked twice. The need results come from simulation; information-gain prompts showed no benefit there, and need coverage depended on the phrasing of calibration needs. These point to view signatures in the map, the field evaluation and real need phrasings as the next steps.
 
 \section{Conclusion}
 
-BeliefNav treats indoor AR navigation as acting under two calibrated uncertainties, where the user is and where the need can be met, on a mid-range phone without a barometer or installed hardware. In a real look-alike block, a plain localizer misplaced more than 40\% of its fixes, while the calibrated belief cut misleading guidance from 26.0\% to 0.14\% of decision ticks in simulation and cost-aware conformal search reduced walking by about one sixth at equal coverage. A within-subjects user study in the same building will measure the end-to-end benefit for people.
+BeliefNav treats indoor AR navigation as acting under two calibrated uncertainties, where the user is and where the need can be met, on a mid-range phone without a barometer or installed hardware. In a real look-alike block, a plain localizer misplaced more than 40\% of its fixes; on the same walks the calibrated belief never committed to the wrong floor and cut misleading guidance to 4.1\% of decision ticks, and in simulation cost-aware conformal search reduced walking by about one sixth at equal coverage. A within-subjects user study in the same building will measure the end-to-end benefit for people.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
