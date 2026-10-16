@@ -294,10 +294,10 @@ def join(
         links.append(lk)
     layout_report: list[dict] = []
     if cfg.join_layout_shared:
-        placed, layout_report = layout_links(
+        placed, rejected, layout_report = layout_links(
             kfs, frames, links, samples, bridges, frames[0], cfg
         )
-        links += placed
+        links = [lk for lk in links if not any(lk is r for r in rejected)] + placed
     # ARCore may come back from a loss in a turned frame (floor 6 S1 turned by
     # 20 to 45 degrees, E-07-05), so segments are joined by fitted links like
     # sessions. A segment that no fitted link reaches falls back to its
@@ -430,6 +430,26 @@ def prune_cycles(
     return transforms, used, pruned
 
 
+def floor_climbs(kfs: list[Keyframe], bridges: frozenset[str]) -> dict[int, float]:
+    """Per floor, the camera height above the next floor down, from the stair
+    bridges' own ARCore tracks (a minute long, so little drift): the median
+    over bridges of the height of their upper-floor keyframes above their
+    lower-floor ones."""
+    per: dict[str, dict[int, list[float]]] = {}
+    for k in kfs:
+        if k.session in bridges and k.floor is not None and k.T_A_Cgl is not None:
+            y = float(np.asarray(k.T_A_Cgl).reshape(4, 4)[1, 3])
+            per.setdefault(k.session, {}).setdefault(k.floor, []).append(y)
+    climbs: dict[int, list[float]] = {}
+    for floors in per.values():
+        for f in floors:
+            if f - 1 in floors:
+                climbs.setdefault(f, []).append(
+                    float(np.median(floors[f]) - np.median(floors[f - 1]))
+                )
+    return {f: float(np.median(v)) for f, v in climbs.items()}
+
+
 def layout_links(
     kfs: list[Keyframe],
     frames: list[str],
@@ -438,9 +458,10 @@ def layout_links(
     bridges: frozenset[str],
     root: str,
     cfg: ReconstructionConfig,
-) -> tuple[list[Link], list[dict]]:
+) -> tuple[list[Link], list[Link], list[dict]]:
     """Fixed links placing each upper-floor group over the root's floor
-    (D-0124), and a report per group."""
+    (D-0124), the bridge links whose bridge then starts away from its Wi-Fi
+    place (to be dropped), and a report per group."""
     from beliefnav_map import layout
     from beliefnav_map.qa import sample_path
 
@@ -452,7 +473,7 @@ def layout_links(
     floor_of = {f: max(set(v), key=v.count) for f, v in floor_votes.items() if v}
     ref_floor = floor_of.get(root)
     if ref_floor is None:
-        return [], []
+        return [], [], []
 
     def centres(f: str) -> np.ndarray:
         rows = sorted(
@@ -478,7 +499,7 @@ def layout_links(
     sizes: dict[str, int] = {}
     for k in kfs:
         sizes[k.frame] = sizes.get(k.frame, 0) + 1
-    out, report = [], []
+    out, reject, report = [], [], []
     for g in sorted({group[f] for f in floor_frames if floor_of[f] != ref_floor}):
         comp = [f for f in floor_frames if group[f] == g]
         best_anchor, best_cands = None, []
@@ -495,7 +516,7 @@ def layout_links(
         a = best_anchor
         scored = []
         for cand in best_cands:
-            agree, errs, dys = 0, {}, []
+            agree, errs, dys, bad = 0, {}, [], []
             for lk in links:
                 if lk.fixed:
                     continue
@@ -525,9 +546,11 @@ def layout_links(
                     if med <= cfg.join_wifi_max_m:
                         agree += 1
                         dys += ys
-            scored.append((agree, cand.share, cand, errs, dys))
+                    else:
+                        bad.append(lk)
+            scored.append((agree, cand.share, cand, errs, dys, bad))
         scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        agree, _, cand, _, dys = scored[0]
+        agree, _, cand, _, dys, bad = scored[0]
         entry = {
             "group": comp,
             "anchor": a,
@@ -545,11 +568,28 @@ def layout_links(
             entry.update({"placed": False, "reason": "no bridge agrees"})
             report.append(entry)
             continue
-        t = layout.to_4x4(cand, float(np.median(dys)))
+        climbs = floor_climbs(kfs, bridges)
+        f_up = floor_of[a]
+        steps = range(min(ref_floor, f_up) + 1, max(ref_floor, f_up) + 1)
+        if all(f in climbs for f in steps):
+            # The floor's level from the bridges' climbs: its cameras sit
+            # that far above the reference floor's.
+            rise = sum(climbs[f] for f in steps) * (1 if f_up > ref_floor else -1)
+            dy = ref_h + rise - float(np.median(centres(a)[:, 1]))
+        else:
+            dy = float(np.median(dys))
+        t = layout.to_4x4(cand, dy)
         out.append(Link(root, a, t, 0, 0, float("nan"), fixed=True))
-        entry.update({"placed": True, "dy_m": float(np.median(dys))})
+        reject += bad
+        entry.update(
+            {
+                "placed": True,
+                "dy_m": dy,
+                "bridge_links_rejected": [[lk.a, lk.b] for lk in bad],
+            }
+        )
         report.append(entry)
-    return out, report
+    return out, reject, report
 
 
 def cycle_residuals(

@@ -4,7 +4,8 @@
   },
   "reconstruct": {
     "mapper": "arcore",
-    "join_layout_shared": true
+    "join_layout_shared": true,
+    "floor_plane_prior": true
   },
   "qa": {
     "floor_height_m": 3.57,

@@ -162,3 +162,25 @@ def test_fixed_session_links_win_over_fitted_ones_and_are_never_pruned():
     assert used[0].fixed
     assert t["s#1"] == pytest.approx(np.eye(4))
     assert pruned == [links[0]]
+
+
+def test_floor_climbs_come_from_the_bridges_own_tracks():
+    from beliefnav_core import frames as fr
+    from beliefnav_map.keyframes import Keyframe
+
+    def kf(i, session, floor, y):
+        return Keyframe(
+            id=f"{session}/{i}", session=session, t_ns=i, image="", floor=floor,
+            T_A_Cgl=fr.to_row_major(fr.se3(np.eye(3), [0.0, y, 0.0])),
+            fx=1, fy=1, cx=0, cy=0, w=1, h=1, sharpness=1.0,
+        )  # fmt: skip
+
+    kfs = [kf(i, "B1", 5, 0.0) for i in range(5)] + [
+        kf(i, "B1", 6, 3.6) for i in range(5)
+    ]
+    kfs += [kf(i, "B2", 5, 1.0) for i in range(5)] + [
+        kf(i, "B2", 6, 4.5) for i in range(5)
+    ]
+    kfs += [kf(i, "S1", 5, 9.0) for i in range(5)]  # not a bridge: ignored
+    climbs = join.floor_climbs(kfs, frozenset({"B1", "B2"}))
+    assert climbs == {6: pytest.approx(3.55)}

@@ -459,6 +459,11 @@ class ReconstructionConfig(Config):
     layout_candidates: int = 3
     layout_distinct_m: float = 6.0
     layout_min_frame_keyframes: int = 300
+    # Floors are flat (D-0124): in the prior bundle adjustment every floor
+    # keyframe (bridges excluded) is held at its floor's camera height,
+    # the reference floor's plus the stair bridges' median climb.
+    floor_plane_prior: bool = False
+    floor_plane_sigma_m: float = 0.15
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05

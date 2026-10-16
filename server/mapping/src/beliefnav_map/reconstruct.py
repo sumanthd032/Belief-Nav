@@ -414,6 +414,31 @@ def gravity_errors(rec, by_name: dict[str, Keyframe], alignment: dict) -> list[f
     return errs
 
 
+def floor_levels(
+    rec, by_name: dict[str, Keyframe], bridges: frozenset[str]
+) -> dict[int, float]:
+    """Camera height per floor in the model frame: the most-keyframed floor's
+    median, the others by the bridges' climbs (``join.floor_climbs``)."""
+    ys: dict[int, list[float]] = {}
+    for iid in rec.reg_image_ids():
+        k = by_name[rec.image(iid).name]
+        if k.session not in bridges and k.floor is not None:
+            ys.setdefault(k.floor, []).append(
+                float(rec.image(iid).projection_center()[1])
+            )
+    if not ys:
+        return {}
+    ref = max(ys, key=lambda f: len(ys[f]))
+    climbs = join.floor_climbs(list(by_name.values()), bridges)
+    levels = {ref: float(np.median(ys[ref]))}
+    for f in sorted(ys):
+        steps = range(min(ref, f) + 1, max(ref, f) + 1)
+        if f != ref and all(s in climbs for s in steps):
+            rise = sum(climbs[s] for s in steps)
+            levels[f] = levels[ref] + (rise if f > ref else -rise)
+    return levels
+
+
 def prior_bundle_adjust(
     rec,
     kfs: list[Keyframe],
@@ -421,7 +446,11 @@ def prior_bundle_adjust(
     alignment: dict,
     known: bool,
     cfg: ReconstructionConfig,
+    levels: dict[int, float] | None = None,
+    bridges: frozenset[str] = frozenset(),
 ) -> int:
+    """Position priors from ARCore; with ``levels`` (floor-plane prior), a
+    floor keyframe's prior height is its floor's level, tightly."""
     import pycolmap
 
     path = dict(zip([k.image for k in kfs], path_positions(kfs), strict=True))
@@ -437,11 +466,15 @@ def prior_bundle_adjust(
         c = apply(m_from_a, np.asarray(k.T_A_Cgl).reshape(4, 4)[None, :3, 3])[0]
         # The prior is in the model frame, so sigma scales with the alignment.
         sigma = float(prior_sigma(path[k.image], cfg)) * sim3_parts(m_from_a)[0]
+        cov = np.eye(3) * sigma**2
+        if levels and k.session not in bridges and k.floor in levels:
+            c[1] = levels[k.floor]
+            cov[1, 1] = cfg.floor_plane_sigma_m**2
         priors.append(
             pycolmap.PosePrior(
                 corr_data_id=img.data_id,
                 position=c,
-                position_covariance=np.eye(3) * sigma**2,
+                position_covariance=cov,
                 coordinate_system=pycolmap.PosePriorCoordinateSystem.CARTESIAN,
             )
         )
@@ -512,11 +545,18 @@ def reconstruct(
         alignment = align_model(rec, by_name, cfg)
         priors = 0
         if alignment["aligned"] and cfg.prior_bundle_adjustment:
-            priors = prior_bundle_adjust(rec, kfs, by_name, alignment, known, cfg)
+            levels = (
+                floor_levels(rec, by_name, bridges) if cfg.floor_plane_prior else None
+            )
+            priors = prior_bundle_adjust(
+                rec, kfs, by_name, alignment, known, cfg, levels, bridges
+            )
             rounds = cfg.retriangulation_rounds if cfg.mapper == "arcore" else 0
             for r in range(rounds):
                 rec = triangulate(rec, db_path, root, out / "retriangulated" / str(r))
-                priors = prior_bundle_adjust(rec, kfs, by_name, alignment, known, cfg)
+                priors = prior_bundle_adjust(
+                    rec, kfs, by_name, alignment, known, cfg, levels, bridges
+                )
             # The adjusted model moved a little; align again for the report.
             alignment = align_model(rec, by_name, cfg)
         grav = gravity_errors(rec, by_name, alignment) if alignment["aligned"] else []

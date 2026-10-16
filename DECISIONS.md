@@ -193,6 +193,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0122 | Segments of a session are separate frames, joined by fitted links | Decision | Minor | 7 | Accepted |
 | D-0123 | Joins add links strongest first and reject a weaker link that disagrees | Decision | Minor | 7 | Accepted |
 | D-0124 | Upper floors of one layout are placed by overlaying their corridors, chosen by the bridges | Decision | Major | 7 | Accepted |
+| D-0125 | Floor levels come from the bridges' climbs, with a floor-plane prior | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2844,3 +2845,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** In E-07-05 floor 6 segment 2 overlays floor 5 at 97% and at 92% for its half turn; the bridges `093835Z` and `093608Z` start within 6.9 m and 7.5 m of their Wi-Fi places under the 92% candidate and 34 m and 68 m off under the other, and the access-point peaks agree (6 of 26 within 6 m against none). Three independent signals pick the same placement; the overlay alone or the peaks alone are ambiguous.
 **Consequences.** The QA overlay of floors is no longer independent of the placement and is reported as such; the bridge Wi-Fi check and the floor-to-floor height stay independent. The method needs at least one bridge with enough scans on the reference floor.
 **Affects.** `server/mapping/src/beliefnav_map/layout.py`, `join.py`, `mapping/configs/pj_block.json`, `docs/08 §4.3`.
+
+### D-0125: Floor levels come from the bridges' climbs, with a floor-plane prior
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** With the layout placement (D-0124, run 9 of E-07-05) floor 6 overlays floor 5 (64% of its path within 1.5 m) but its cameras sit only 2.23 m above floor 5's and spread 2.3 m in height: the floor 6 walk drifted in height (about 1 m in 15 to 25 minutes, E-06-01), and the bridge links carry that drift into the floor's level.
+**Options considered.** Keep the heights from the links; take each floor's level from the stair bridges' own climbs and hold the floor keyframes there in the bundle adjustment; use the building's measured 3.57 m.
+**Decision.** An upper floor's camera height is the reference floor's plus the median climb of the stair bridges (each bridge's upper-floor keyframes above its lower-floor ones, from its own minute-long ARCore track). The layout placement sets the floor there, and with `floor_plane_prior` (on for the PJ block) the prior bundle adjustment holds every floor keyframe (bridges excluded) at its floor's level with a sigma of 0.15 m, leaving the ARCore priors on x and z as they were.
+**Reasons.** Floors are flat, and a short stair climb drifts far less than a 25-minute walk. The building's 3.57 m is not used, so the floor height check stays a comparison.
+**Consequences.** The floor height consistency of G3 is enforced by the prior, so it checks the prior's effect rather than independent data; the report says so. D-0101's 3.57 m came from ARCore bridges too, so the floor-to-floor check is consistency only (D-0113).
+**Affects.** `server/mapping/src/beliefnav_map/join.py`, `reconstruct.py`, `mapping/configs/pj_block.json`.
