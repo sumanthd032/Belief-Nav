@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 morning (Step 6: S6.4 experiments done, G2 decided, D-0109)
+Last updated: 2026-10-16 (Step 6: S6.4 done, G2 decided, D-0109; CI fixed, server health 20 of 20)
 
 ---
 
@@ -40,7 +40,7 @@ Last updated: 2026-10-16 morning (Step 6: S6.4 experiments done, G2 decided, D-0
 **S5.6, the network path: passed on 2026-10-14 (D-0081 Accepted, E-05-09).** From the 5th floor of the PJ block, phones and laptops on BMS_Students Wi-Fi (10.100.0.0/16) reach `https://10.127.10.230:8443` directly. The team added the Hyper-V rule `BeliefNav-8443` (TCP 8443 from 10.100.0.0/16 only; setup skill F6). Laptop round trip p50 3.3 ms, phone about 8.5 ms, upload 9.2 MB/s; the certificate matches the app pin. The documents no longer name Tailscale.
 Still to do for S5.6:
 1. **T5 walk (any college day, D-0102).** `tools/t5-logger.sh` stops when the USB cable comes out (E-05-10), so it needs another way to log first, for example inside the app or over wireless debugging. Then walk stairwells, a lift ride, lift lobbies and at least one other floor, and record the dead zones and recovery times in a new row. Queued-query recovery after a lift needs the app's server client (S9.6).
-2. **Server session:** run `tools/server-health.sh`. Its inbound check was rewritten on the laptop and has not run on the server yet; it should PASS for `BeliefNav-8443=10.100.0.0/...`.
+2. **Done 2026-10-16:** `tools/server-health.sh` on the server, 20 of 20 PASS, including the rewritten inbound check (8443 open to 10.100.0.0/16 only).
 3. **Team, optional:** `Get-NetAdapter | Select-Object Name, LinkSpeed` on Windows. Uploads stopped near 92 Mbit/s although the adapter (Intel I226-LM) supports 2.5 Gbit/s, so the port or the campus switch may run at 100 Mbit/s.
 
 Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090); the open ones are listed in D-0102.
@@ -69,7 +69,7 @@ Afterwards: `tools/pull-device-reports.sh`, `tools/pull-sessions.sh`, the T4 and
 Open follow-ups:
 - **Keep-alive fixed (2026-10-12).** The task's hidden PowerShell had ended once with 0xC000013A (closed as if by Ctrl+C or a closing console) and was not restarted. The team changed the action to a loop, `while ($true) { wsl.exe -d Ubuntu-24.04 --exec sleep infinity; Start-Sleep 10 }`; ending the `sleep` on purpose brought a new one back in 11 s. Health check 20 of 20.
 - **Need calibrator: fixed (D-0092, E-05-07, E-05-08).** Unclipped log-odds from every backend and held-out selection between the fused and the log-odds-only models; the name-found inversion is gone (0.181 to 0.865). Open: ECE 0.058 under the phrasing split, which needs NeedQA (D-0060). Earlier finding, for the record: The clip of P(Yes) at 1e-6 in `calibrate.features` ties half of the 8B model's pairs (AUROC 0.967 unclipped, 0.928 clipped); the fused model ranked the 118 name-found pairs backwards in one run (AUROC 0.12). Fix: log-odds straight from the log-probs, a held-out check of the fused model against the log-odds-only calibrator, explicit handling of name-found pairs; re-run E-03-05 and E-05-04.
-- **Harmless warning** in `need/src/beliefnav_need/planner.py:109`: a multiply over an `np.empty` array can meet `0 * inf` in cells that the next line overwrites; it shows up only now and then in the full test run. A one-line cleanup (`np.errstate` or masking first).
+- **Fixed 2026-10-16:** the planner's `0 * inf` warning (`need/src/beliefnav_need/planner.py`); the cost table starts at zero instead of `np.empty`.
 
 ## 4. The server in practice
 - **Health:** `tools/server-health.sh` (or the `server-health` skill): one PASS, WARN or FAIL line per check, about 5 seconds; all checks pass on 2026-10-12. `tools/sysmon.sh` works here too (no CPU temperature in WSL; it watches the GPU temperature).
@@ -188,4 +188,4 @@ The team chose floors 5 and 6, everything on one day, two people, scanning appro
 - The report for the guide is in `report/` (LaTeX in the department's format, 109 pages); build it with `cd report && latexmk main.tex` (TeX Live is installed on the laptop, `versions.md`). `report/README.md` explains the layout.
 - The team asked for it to read as a finished project. It contains only measured numbers, each with its experiment ID; work that has not run (the user study, T1, T5, T7, a floor 6 S2) is described as a protocol or as future work. `% RESULT:` comments in `report/chapters/` mark where later results go.
 - Screenshots of the app (taken on the A56 on 2026-10-16) are in `report/figures/screens/`; charts in `report/figures/plots/` (`report/scripts/plots.py`).
-- **CI is red since `aadb556`:** `mapping/tests/test_reconstruct.py::test_the_arcore_mapper_needs_one_posed_session` imports pycolmap, which only the `gpu` group installs. Fix in the server session: `pytest.importorskip("pycolmap")` at the start of the test, as the other GPU tests do. Laptop run 2026-10-16: Python 657 passed, 4 skipped, 1 failed (this test); Kotlin 447 runs, 0 failures.
+- **Fixed 2026-10-16 (`440c0bb`), was:** CI red since `aadb556`: `mapping/tests/test_reconstruct.py::test_the_arcore_mapper_needs_one_posed_session` imports pycolmap, which only the `gpu` group installs. Fix in the server session: `pytest.importorskip("pycolmap")` at the start of the test, as the other GPU tests do. Laptop run 2026-10-16: Python 657 passed, 4 skipped, 1 failed (this test); Kotlin 447 runs, 0 failures.
