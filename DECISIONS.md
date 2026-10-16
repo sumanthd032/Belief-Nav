@@ -199,6 +199,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0128 | The project continues on map v1; rescans wait until the build is complete | Plan change | Major | 7 | Accepted |
 | D-0129 | Step 7 report: offline mapping pipeline | Step report | Major | 7 | Accepted |
 | D-0130 | Later steps adapt to map v1: rooms in Map Studio, floor 6 partial, localizability v0 | Plan change | Minor | 7 | Accepted |
+| D-0131 | Map Studio is developed on the GPU server with a user-local Node.js | Decision | Minor | 8 | Accepted |
+| D-0132 | Map Studio is reached over remote desktop off campus; the phone download test waits for campus | Decision | Minor | 8 | Accepted |
+| D-0133 | The four teammates get admin accounts in Map Studio | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -2993,3 +2996,54 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The later steps must not assume coverage the map does not have.
 **Consequences.** Results on floor 6 and on prompts are reported as provisional until v2.
 **Affects.** `STEPS.md` (S8.5, Steps 9 and 11).
+
+### D-0131: Map Studio is developed on the GPU server with a user-local Node.js
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** `CLAUDE.md` lists the laptop for Map Studio, but Claude Code runs on the GPU server (D-0078), where WSL has no Node.js.
+**Options considered.** Install Node.js on the server and build there; write the web app in a laptop session and the Studio API in the server session.
+**Decision.** Node.js 22 LTS is installed user-local in `~/.local/opt` on the server (pinned in `versions.md`), and Map Studio is built there next to the map data and the API. The laptop session stays idle (D-0031).
+**Reasons.** The team's choice: one session, the data and the API at hand.
+**Consequences.** CI gets a web job; the laptop can still run the web app from a pull.
+**Affects.** `versions.md`, `apps/map-studio`, `.github/workflows/ci.yml`, `CLAUDE.md`.
+
+### D-0132: Map Studio is reached over remote desktop off campus; the phone download test waits for campus
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The server is reachable only from campus Wi-Fi (D-0081); the team is off campus. Step 8's done-when includes the app downloading the published bundle.
+**Options considered.** Use Map Studio in the server's browser over Chrome Remote Desktop; a Cloudflare quick tunnel during reviews; campus only.
+**Decision.** Off campus, Map Studio is used in the server's own browser over Chrome Remote Desktop (`https://127.0.0.1:8443/studio`); on campus, from any laptop on BMS_Students at `https://10.127.10.230:8443/studio`. Nothing new is exposed. The phone's download of the bundle is tested on the next college day; until then the Kotlin download client is tested against the live API from the server and against fixtures in CI.
+**Reasons.** The team's choice; no public exposure of the Studio.
+**Consequences.** The phone part of the done-when is carried with the other college-day items (D-0128).
+**Affects.** `STEPS.md` (Step 8 done-when), `HANDOFF.md`.
+
+### D-0133: The four teammates get admin accounts in Map Studio
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Map Studio has accounts and roles (`ARCHITECTURE.md §4.3`; a customer-reviewer role, `PRODUCT.md`).
+**Options considered.** An admin account per teammate; one shared account; teammates plus the guide as a reviewer.
+**Decision.** Sumantha, Suchand, Srajan and Vishwas each get an admin account (can publish). The roles admin, map maker and customer reviewer exist; no reviewer account yet. Claude creates the accounts with one-time passwords written to `~/.config/beliefnav/studio-initial-passwords.txt` (mode 600) on the server, never to chat or git; each person changes theirs at first sign-in. Passwords are stored only as salted hashes.
+**Reasons.** The team's choice; edits stay traceable to a person.
+**Consequences.** The guide or a customer can get a reviewer account later.
+**Affects.** The Studio API (S8.1), `PRIVACY.md`.

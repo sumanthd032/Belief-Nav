@@ -82,7 +82,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
 | 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
-| 8 | Not started | | | |
+| 8 | In progress (D-0131 to D-0133) | 2026-10-16 | | |
 | 9 | Not started | | | |
 | 10 | Not started | | | |
 | 11 | Not started | | | |
@@ -479,7 +479,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Outcome.** Map Studio v1 and the first published map version.
 
-**Done when.** One floor is verified and published through Map Studio, the server serves it, and the app downloads its bundle. The operator fixes at most 10 graph edges per floor (P2.5).
+**Done when.** One floor is verified and published through Map Studio, the server serves it, and the app downloads its bundle. The operator fixes at most 10 graph edges per floor (P2.5). Off campus the app's download is tested with the Kotlin client against the live API; the phone itself downloads on the next college day (D-0132).
 
 **What I need from you.** One teammate for the timed review; any building knowledge (hours, timetables) you can collect.
 
