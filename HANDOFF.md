@@ -2,14 +2,14 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-15 night (Step 6 started, D-0103, D-0104; sessions unpacked on the server)
+Last updated: 2026-10-16 morning (Step 6: S6.4 experiments done, G2 decided, D-0109)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 6 (first scans, decisive experiment, formative study), started 2026-10-15** (D-0103): scans done (D-0102), G1 field tests still open, G4 approved (D-0104). Step 7 paused after S7.4 (D-0100); its first rework item (MP4 sessions) is built in Step 6. Step 5 closed (D-0091) |
+| Current step | **Step 6 (first scans, decisive experiment, formative study), started 2026-10-15** (D-0103): scans done (D-0102), S6.4 done (E-06-04 to E-06-07), G2 decided (D-0109), G1 field tests and the formative study still open, G4 approved (D-0104). Step 7 paused after S7.4 (D-0100); its first rework item (MP4 sessions) is built in Step 6. Step 5 closed (D-0091) |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -19,10 +19,17 @@ Last updated: 2026-10-15 night (Step 6 started, D-0103, D-0104; sessions unpacke
 ## 2. Next action
 **The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
 1. **Done 2026-10-15:** the day's sessions are on the server (D-0094): 43 files checked, joined tar sha256 e9dde1be..., 11 sessions in `~/bn-data/sessions/session_20261015T*` (18.8 GB), upload copies deleted. **Team:** the laptop parts (`~/bn-data/upload/crd/`) and the phone copies may now be deleted.
-2. **Step 6 in progress (D-0103).** Done on 2026-10-15: S6.1 on the server copies (E-06-01 note); keyframes from MP4 sessions (`a4fd9bd`, E-06-02: pairing by pts checked; the stair bridge map bends at a 6 s gap without keyframes); the scan protocol update in `docs/08 §2` (S6.2, S6.3); `run --config` overrides; the plain floor 5 map collapses (E-06-03), so S6.4 uses full-pipeline floor maps with a plain localizer (D-0106); the experiment `beliefnav_map.aliasing` (wrong-floor table, gravity variant, drift per 25, 50, 100 m from the S2 fixes); the 7-Scenes check `beliefnav_eval.sevenscenes` (D-0105, InLoc too large); the S6.6 materials in `study/formative/` and `beliefnav_eval.formative`.
-   Done since: floor maps triangulated from ARCore poses (D-0107; the incremental mapper folds the PJ floors), and the G2 run E-06-04: wrong floor 9.3% of returned fixes (CI 4.7 to 15.1%), 35.1% where floor 6 is the top retrieval; wrong place on the right floor 32.2%; misleading fixes with at least the median right-fix inliers 1.1%; drift 3% over 100 m.
-   Done on 2026-10-16: the 7-Scenes check E-06-05 (median error within about 0.5 cm and 0.1 degrees of hloc's published numbers on six scenes; stairs 11 cm, twice the published error, with off-by-a-step fixes as strong as right ones); the belief replay E-06-06 on a minimal PJ bundle (D-0108): the engine committed 72% of the time, misleading 4.1% of ticks, wrong floor 0%, against 41.5% and 9.3% for the localizer alone. The server now has Temurin JDK 25 in `~/.local/opt` (named in `server.env`) and the replay runner built. The doppelganger variant E-06-07 is done: the learned look-alike check separates right and wrong fixes worse than the inlier count (AUROC 0.88 against 0.92) and adds almost nothing to it. G2 is decided (D-0109, 2026-10-16): 9.3% wrong floor, C1 broadened to integrity in general (wrong floor and wrong place). Next: the remaining Step 6 items (G1 field tests, the formative study run by the team, the D-0104 approval details), then `/step-close 6`.
-3. **Team:** for D-0104, who approved the formative study and where the letter is kept. T1, T7, the T5 walk and TalkBack on any college day (G1).
+2. **Step 6 in progress (D-0103).** Status per sub-task:
+   | Sub-task | State | Records |
+   |---|---|---|
+   | S6.1 Validator on the scans | done | E-06-01 |
+   | S6.2, S6.3 Pilot and two floors | done (scans 2026-10-15; protocol in `docs/08 §2`); keyframes from MP4 sessions paired by pts | D-0102, E-06-02 |
+   | S6.4 Decisive experiment | done. Floor maps triangulated from ARCore poses (D-0107; plain hloc folds the floors, E-06-03). **G2 table E-06-04:** wrong floor 9.3% of returned fixes (CI 4.7 to 15.1%), 11.6% with the gravity check, 35.1% where floor 6 is the top retrieval; wrong place on the right floor 32.2%; drift 3% over 100 m. **7-Scenes E-06-05:** within about 0.5 cm and 0.1 degrees of hloc's published medians on six scenes; stairs 11 cm (twice published). **Belief replay E-06-06** (minimal bundle, D-0108): committed 72% of the time, misleading 4.1%, wrong floor 0%, against 41.5% and 9.3% for the localizer alone. **Doppelgangers E-06-07:** worse than the inlier count (AUROC 0.88 against 0.92), not used | D-0105 to D-0108 |
+   | S6.5 Gate G2 | done: 9.3% is in the 3 to 10% band; C1 broadened to integrity in general (wrong floor and wrong place); `docs/03`, `docs/09`, `PROJECT.md`, S11.5 and S13.5 updated | D-0109 |
+   | S6.6 Formative study | materials ready (`study/formative/`, `beliefnav_eval.formative`); the team runs the Google Forms survey, observations, interviews and signage audit, then Claude analyses the CSVs | D-0104 |
+   Then `/step-close 6`. The InLoc part of P1.4 is replaced by 7-Scenes (D-0105); the lift-ride drift is left for the T8 loop.
+   **Server state added on 2026-10-16:** Temurin JDK 25.0.4.1 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, named in `server.env` as `BELIEFNAV_JAVA_HOME`), Gradle 9.8.0 and libraries in `~/.gradle` (690 MB), the replay runner built (`apps/android/replay/build/install`). Run Python tests with `--env-file ~/.config/beliefnav/server.env`, or the engine test fails because it finds the runner but no Java. Doppelgangers code and weights (MIT; LoFTR weights Apache-2.0) in `~/bn-data/third_party/doppelgangers`. Datasets: 7-Scenes in `~/bn-data/datasets/7scenes` (non-commercial use only).
+3. **Team:** for D-0104, who approved the formative study and where the letter is kept. Run the formative study (S6.6). T1, T7, the T5 walk, the T8 loop and TalkBack on any college day (G1).
 
 **Step 7 is paused after S7.4 (D-0100).** It is tested and redone on the floor 5 and 6 scans of 2026-10-15; S7.5 to S7.10 are built on that data. Keyframes from recording-path (MP4) sessions are read since 2026-10-15 (Step 6). Next rework items, from the stair bridge run E-06-02: a keyframe in every long gap even if blurred, splitting a model at a weak link instead of bending it, and rotation priors from gravity.
 - Data (D-0094): the team uploads `a56_sessions.zip` and `pj_corridor.zip` from the laptop with Chrome Remote Desktop; Claude moves them into `~/bn-data/sessions/` and `~/bn-data/datasets/pj_corridor/` and deletes the copy in Windows Downloads. Three small LaMAR CAB iPhone sessions go to `~/bn-data/datasets/lamar_cab/`. The home sessions are deleted from the server when Step 7 closes.
