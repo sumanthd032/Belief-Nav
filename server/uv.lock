@@ -150,12 +150,14 @@ version = "0.1.0"
 source = { editable = "eval" }
 dependencies = [
     { name = "beliefnav-core" },
+    { name = "beliefnav-map" },
     { name = "beliefnav-sim" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "beliefnav-map", editable = "mapping" },
     { name = "beliefnav-sim", editable = "sim" },
 ]
 
