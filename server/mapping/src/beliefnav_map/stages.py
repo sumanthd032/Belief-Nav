@@ -99,7 +99,7 @@ def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
     desc = np.load(ctx.stage_dir("features") / "global.npy")
     loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
     climbing = pairs.climbing_keyframes(kfs, loaded)
-    found, stats = pairs.select(kfs, desc, climbing, cfg)
+    found, stats = pairs.select(kfs, desc, climbing, cfg, frozenset(_bridges(ctx)))
     stats["climbing_keyframes"] = len(climbing)
     _, names = features.image_names(kfs)
     pairs.write(found, names, out)
@@ -575,6 +575,8 @@ def run_reconstruct(
         ctx.stage_dir("matches") / "pairs_gated.txt",
         cfg,
         out,
+        {d.name.removeprefix("session_"): session.wifi(d) for d in ctx.sessions},
+        frozenset(_bridges(ctx)),
     )
     comps = r["components"]
     main = comps[0]
@@ -652,7 +654,7 @@ def _shared_stages() -> list[Stage]:
             run_pairs,
             PairConfig(),
             deps=("keyframes", "features"),
-            version=2,  # stair climbs gated (D-0120)
+            version=3,  # stair climbs and bridge-to-bridge pairs gated (D-0120)
         ),
         Stage(
             "matches",

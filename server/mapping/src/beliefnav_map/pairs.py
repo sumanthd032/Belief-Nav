@@ -14,7 +14,8 @@ Rule 3's floor gate is what keeps two identical-looking corridors on
 different floors from ever being matched. A stair bridge joins the floors
 through its own continuous track: its floor 5 end matches floor 5, its
 floor 6 end matches floor 6, and its climb (Stairs start to Stairs end)
-matches nothing outside the bridge, because staircases look alike (D-0120).
+matches nothing outside the bridge, because staircases look alike; two
+bridges are never matched with each other (D-0120).
 The stage counts the pairs that break the gate, which must be zero.
 
 Keyframes without a pose (a plain video, D-0098) get only rules 1 and 3,
@@ -49,8 +50,14 @@ def _centres_and_views(kfs: list[Keyframe]) -> tuple[np.ndarray, np.ndarray]:
     return t[:, :3, 3], -t[:, :3, 2]
 
 
-def floor_ok(a: Keyframe, b: Keyframe, climbing: set[str]) -> bool:
+def floor_ok(
+    a: Keyframe, b: Keyframe, climbing: set[str], bridges: frozenset[str] = frozenset()
+) -> bool:
     if a.id in climbing or b.id in climbing:
+        return False
+    # Bridges are different staircases: they join the floors' own walks,
+    # never each other (D-0120).
+    if a.session != b.session and a.session in bridges and b.session in bridges:
         return False
     return a.floor is not None and a.floor == b.floor
 
@@ -83,6 +90,7 @@ def select(
     desc: np.ndarray | None,
     climbing: set[str],
     cfg: PairConfig,
+    bridges: frozenset[str] = frozenset(),
 ) -> tuple[dict[tuple[int, int], str], dict]:
     """Pairs as index tuples (i < j) with the rule that first proposed them."""
     n = len(kfs)
@@ -131,7 +139,7 @@ def select(
         for i in range(n):
             for j in top[i]:
                 j = int(j)
-                if not floor_ok(kfs[i], kfs[j], climbing):
+                if not floor_ok(kfs[i], kfs[j], climbing, bridges):
                     rejected["floor"] += 1
                     continue
                 # NaN (no pose) compares false, so the gate passes.
@@ -148,7 +156,7 @@ def select(
         1
         for (i, j), kind in pairs.items()
         if (kind == RETRIEVAL or sessions[i] != sessions[j])
-        and not floor_ok(kfs[i], kfs[j], climbing)
+        and not floor_ok(kfs[i], kfs[j], climbing, bridges)
     )
     kinds = {
         t: sum(v == t for v in pairs.values()) for t in (SEQUENTIAL, PRIOR, RETRIEVAL)

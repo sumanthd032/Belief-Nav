@@ -289,6 +289,8 @@ def run_mapper(
     cfg: ReconstructionConfig,
     kfs: list[Keyframe],
     names: list[str],
+    wifi: dict | None = None,
+    bridges: frozenset[str] = frozenset(),
 ):
     import pycolmap
 
@@ -299,7 +301,7 @@ def run_mapper(
         if len({k.frame for k in kfs}) == 1:
             ref = arcore_reference(db_path, kfs, names)
             return {0: triangulate(ref, db_path, root, models / "0")}
-        j = join.join(kfs, names, db_path, root, out / "join", cfg)
+        j = join.join(kfs, names, db_path, root, out / "join", cfg, wifi, bridges)
         (out / "join.json").write_text(
             json.dumps(
                 {k: v for k, v in j.items() if k != "transforms"}
@@ -491,10 +493,12 @@ def reconstruct(
     pairs_txt: Path,
     cfg: ReconstructionConfig,
     out: Path,
+    wifi: dict | None = None,
+    bridges: frozenset[str] = frozenset(),
 ) -> dict:
     db_path, _ = build_database(kfs, root, names, local_h5, matches_h5, pairs_txt, out)
     known = all(k.intrinsics_known for k in kfs)
-    models = run_mapper(db_path, root, out, known, cfg, kfs, names)
+    models = run_mapper(db_path, root, out, known, cfg, kfs, names, wifi, bridges)
     if not models:
         raise RuntimeError("the mapper reconstructed no model")
     by_name = dict(zip(names, kfs, strict=True))

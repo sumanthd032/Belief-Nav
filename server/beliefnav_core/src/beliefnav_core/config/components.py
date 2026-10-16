@@ -432,6 +432,16 @@ class ReconstructionConfig(Config):
     # dropped, weakest first, until every cycle agrees (D-0120).
     join_max_cycle_yaw_deg: float = 2.0
     join_max_cycle_shift_m: float = 0.5
+    # Wi-Fi check of a link (D-0120): the moved frame's scans must land
+    # within this of where the reference frame heard similar Wi-Fi (the mean
+    # of its k nearest scans in signal space, same floor), as a median over
+    # at least min_samples scans. Look-alike staircase lobbies are tens of
+    # metres apart; right fits land within about 3 m (E-06-01).
+    join_wifi_max_m: float = 8.0
+    join_wifi_k: int = 3
+    join_wifi_min_samples: int = 3
+    join_wifi_max_dt_s: float = 1.0
+    wifi_missing_rssi_dbm: float = -100.0
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05

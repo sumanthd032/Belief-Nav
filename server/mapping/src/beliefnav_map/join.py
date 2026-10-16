@@ -137,6 +137,72 @@ def spanning_tree(
     return {f: t[f] for f in frames if f in t}, used
 
 
+@dataclass
+class WifiSample:
+    floor: int | None
+    pos: np.ndarray  # camera centre in the frame's own ARCore coordinates
+    rssi: dict[str, float]
+
+
+def wifi_samples(
+    kfs: list[Keyframe],
+    scans: dict[str, list[tuple[int, dict[str, float]]]],
+    max_dt_s: float,
+) -> dict[str, list[WifiSample]]:
+    """Per frame, its scans placed at the keyframe nearest in time."""
+    by_session: dict[str, list[Keyframe]] = {}
+    for k in kfs:
+        if k.T_A_Cgl is not None:
+            by_session.setdefault(k.session, []).append(k)
+    out: dict[str, list[WifiSample]] = {}
+    for sess, rows in scans.items():
+        own = by_session.get(sess)
+        if not own:
+            continue
+        t = np.array([k.t_ns for k in own])
+        for t_ns, rssi in rows:
+            i = int(np.argmin(np.abs(t - t_ns)))
+            if abs(t[i] - t_ns) / 1e9 > max_dt_s or not rssi:
+                continue
+            k = own[i]
+            pos = np.asarray(k.T_A_Cgl).reshape(4, 4)[:3, 3]
+            out.setdefault(k.frame, []).append(WifiSample(k.floor, pos, rssi))
+    return out
+
+
+def rssi_distance(a: dict[str, float], b: dict[str, float], missing: float) -> float:
+    keys = set(a) | set(b)
+    return float(
+        np.sqrt(np.mean([(a.get(k, missing) - b.get(k, missing)) ** 2 for k in keys]))
+    )
+
+
+def wifi_error(
+    lk: Link, samples: dict[str, list[WifiSample]], cfg: ReconstructionConfig
+) -> tuple[float | None, int]:
+    """Median horizontal distance between where the link puts the smaller
+    frame's scans and where the larger frame heard similar Wi-Fi; None
+    without enough scans on a shared floor."""
+    sa, sb = samples.get(lk.a, []), samples.get(lk.b, [])
+    if len(sa) >= len(sb):
+        ref, moved, t = sa, sb, lk.T_a_from_b
+    else:
+        ref, moved, t = sb, sa, np.linalg.inv(lk.T_a_from_b)
+    errs = []
+    for w in moved:
+        cands = [r for r in ref if r.floor is not None and r.floor == w.floor]
+        if len(cands) < cfg.join_wifi_k:
+            continue
+        d = [rssi_distance(w.rssi, r.rssi, cfg.wifi_missing_rssi_dbm) for r in cands]
+        near = np.argsort(d)[: cfg.join_wifi_k]
+        est = np.mean([cands[i].pos for i in near], axis=0)
+        p = t[:3, :3] @ w.pos + t[:3, 3]
+        errs.append(float(np.linalg.norm((p - est)[[0, 2]])))
+    if len(errs) < cfg.join_wifi_min_samples:
+        return None, len(errs)
+    return float(np.median(errs)), len(errs)
+
+
 def correspondences(db_path: Path, models: dict, frame_of: dict[int, str]):
     """3D-3D pairs per (frame a, frame b) from the verified matches between
     their images; ``models`` maps a frame to its triangulated model."""
@@ -182,6 +248,8 @@ def join(
     root: Path,
     out: Path,
     cfg: ReconstructionConfig,
+    wifi: dict[str, list[tuple[int, dict[str, float]]]] | None = None,
+    bridges: frozenset[str] = frozenset(),
 ) -> dict:
     """Per frame: ``T_root_from_frame``; also the links used and dropped."""
     from beliefnav_map import reconstruct
@@ -204,14 +272,26 @@ def join(
             frame_of[iid] = name_frame[rec.image(iid).name]
     pairs = correspondences(db_path, models, frame_of)
     session_of = {k.frame: k.session for k in kfs}
-    links, dropped = [], []
+    samples = wifi_samples(kfs, wifi or {}, cfg.join_wifi_max_dt_s)
+    links, dropped, wifi_checks = [], [], []
     for (a, b), (xa, xb) in sorted(pairs.items()):
-        same = session_of[a] == session_of[b]
-        lk = fit_link(a, b, xa, xb, cfg, near_identity=same)
+        sa, sb = session_of[a], session_of[b]
+        if sa != sb and sa in bridges and sb in bridges:
+            dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "bridges"})
+            continue
+        lk = fit_link(a, b, xa, xb, cfg, near_identity=sa == sb)
         if lk is None:
-            dropped.append({"a": a, "b": b, "pairs": len(xa)})
-        else:
-            links.append(lk)
+            dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "fit"})
+            continue
+        if sa != sb:
+            err, n = wifi_error(lk, samples, cfg)
+            wifi_checks.append({"a": a, "b": b, "error_m": err, "samples": n})
+            if err is not None and err > cfg.join_wifi_max_m:
+                dropped.append(
+                    {"a": a, "b": b, "pairs": len(xa), "reason": "wifi", "error_m": err}
+                )
+                continue
+        links.append(lk)
     # A segment that no link reaches falls back to its session's frame: the
     # shift at a short loss is small (E-07-04), a wrong link is not.
     assumed = []
@@ -250,6 +330,7 @@ def join(
             for lk in links
         ],
         "links_dropped": dropped,
+        "wifi_checks": wifi_checks,
         "links_pruned": [
             {
                 "a": lk.a,

@@ -117,3 +117,47 @@ def test_a_strong_wrong_link_is_outvoted_when_weaker_links_agree():
     t, _, pruned = join.prune_cycles(["a", "b", "c", "x"], links, "a", cfg)
     assert [(lk.a, lk.b) for lk in pruned] == [("a", "b")]
     assert t["b"] == pytest.approx(good)
+
+
+def wifi_world(n=40, seed=0):
+    """Access points along a 60 m corridor; RSSI falls with distance."""
+    rng = np.random.default_rng(seed)
+    aps = {f"ap{i}": np.array([i * 6.0, 0.0, 0.0]) for i in range(11)}
+
+    def scan(p):
+        return {b: -40 - 1.2 * float(np.linalg.norm(p - q)) for b, q in aps.items()
+                if np.linalg.norm(p - q) < 25}  # fmt: skip
+
+    ref = [join.WifiSample(5, np.array([x, 1.4, 0.0]), scan(np.array([x, 0, 0])))
+           for x in np.linspace(0, 60, n)]  # fmt: skip
+    _ = rng
+    return ref, scan
+
+
+def test_wifi_accepts_the_right_link_and_rejects_a_look_alike():
+    ref, scan = wifi_world()
+    # The moved frame walked x in 10..20 m; its own frame is shifted by 7 m.
+    shift = np.array([7.0, 0.0, 0.0])
+    moved = [
+        join.WifiSample(5, np.array([x, 1.4, 0.0]) - shift, scan(np.array([x, 0, 0])))
+        for x in (10, 12, 14, 16, 18)
+    ]
+    samples = {"a": ref, "b": moved}
+    cfg = ReconstructionConfig()
+    right = join.Link("a", "b", join.yaw_transform(0.0, shift), 50, 40, 0.1)
+    err, n = join.wifi_error(right, samples, cfg)
+    assert n == 5 and err < 3.0
+    far = join.yaw_transform(0.0, shift + np.array([30.0, 0.0, 0.0]))
+    look_alike = join.Link("a", "b", far, 50, 40, 0.1)
+    err, _ = join.wifi_error(look_alike, samples, cfg)
+    assert err > cfg.join_wifi_max_m
+
+
+def test_wifi_needs_scans_on_a_shared_floor():
+    ref, scan = wifi_world()
+    moved = [join.WifiSample(6, np.zeros(3), scan(np.zeros(3))) for _ in range(5)]
+    lk = join.Link("a", "b", np.eye(4), 50, 40, 0.1)
+    assert join.wifi_error(lk, {"a": ref, "b": moved}, ReconstructionConfig()) == (
+        None,
+        0,
+    )

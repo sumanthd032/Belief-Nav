@@ -148,3 +148,13 @@ def floor_labels(s: Session) -> list[int | None]:
 
 def dump(obj) -> str:
     return json.dumps(obj, indent=2, default=str)
+
+
+def wifi(path: Path | str) -> list[tuple[int, dict[str, float]]]:
+    """The session's Wi-Fi scans: (boot-clock time, BSSID to RSSI in dBm).
+    ARCore frame times use the same clock (D-0071)."""
+    f = Path(path).expanduser() / "wifi.jsonl"
+    out = []
+    for scan in _jsonl(f, capture.WifiScan):
+        out.append((scan.t_boot_ns, {r.bssid: float(r.rssi) for r in scan.results}))
+    return out
