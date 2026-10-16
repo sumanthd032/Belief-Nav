@@ -14,6 +14,7 @@ from beliefnav_core.config import (
     FrameConfig,
     KeyframeConfig,
     MatchConfig,
+    NavGraphConfig,
     PairConfig,
     QAConfig,
     ReconstructionConfig,
@@ -28,6 +29,7 @@ from beliefnav_map import (
     frame,
     keyframes,
     matching,
+    navgraph,
     pairs,
     qa,
     reconstruct,
@@ -203,6 +205,126 @@ def run_anchors(ctx: Context, cfg: TextAnchorConfig, out: Path) -> dict[str, Any
     }
 
 
+def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]:
+    import pycolmap
+
+    from beliefnav_core.schemas.maps import NavNodeKind, TextKind
+
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    _, names = features.image_names(kfs)
+    rdir = ctx.stage_dir("reconstruct")
+    alignment = json.loads((rdir / "reconstruction.json").read_text())[0]["alignment"]
+    fr_json = json.loads((ctx.stage_dir("frame") / "frame.json").read_text())
+    t = np.asarray(fr_json["T_M_from_model"])
+    floor_y = {int(f): y for f, y in fr_json["floor_y_m"].items()}
+    rec = pycolmap.Reconstruction(str(rdir / "model"))
+    by_name = dict(zip(names, kfs, strict=True))
+    cams: dict[str, list] = {}
+    for iid in rec.reg_image_ids():
+        img = rec.image(iid)
+        k = by_name[img.name]
+        cams.setdefault(k.session, []).append(
+            (k.t_ns, k.floor, frame.apply(t, img.projection_center()))
+        )
+    cam_y = {f: y + fr_json["camera_height_m"] for f, y in floor_y.items()}
+    loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
+    bridges = {
+        s.meta.session_id
+        for s in loaded
+        if s.meta.kind == capture.SessionKind.STAIR_BRIDGE
+    }
+    grids, graphs = {}, {}
+    for f in sorted(floor_y):
+        paths = []
+        for rows in cams.values():
+            rows.sort(key=lambda r: r[0])
+            p = np.array(
+                [
+                    c[[0, 2]]
+                    for _, fl, c in rows
+                    if fl == f and abs(c[1] - cam_y[f]) <= cfg.max_height_offset_m
+                ]
+            )
+            if len(p) > 1:
+                paths.append(p)
+        grids[f] = navgraph.walkable(paths, cfg)
+        graphs[f] = navgraph.floor_graph(grids[f], f, floor_y[f], cfg)
+    labels: dict[str, str] = {}
+    dropped = []
+    stairs = []
+    for s in loaded:
+        fl = session.floor_labels(s)
+        ends = {}
+        for a in s.annotations:
+            kind = navgraph.TAP_KINDS.get(a.kind.value)
+            if kind is None:
+                continue
+            p, k = frame.tap_in_map(s, a, kfs, alignment, t)
+            f = fl[k] if fl[k] is not None else (a.floor or s.meta.start_floor)
+            if a.kind == capture.AnnotationKind.STAIRS_END:
+                # The floor is confirmed by the next FLOOR tap.
+                nxt = [
+                    x
+                    for x in s.annotations
+                    if x.kind == capture.AnnotationKind.FLOOR and x.t_ns > a.t_ns
+                ]
+                f = nxt[0].floor if nxt else None
+            if f not in graphs:
+                dropped.append({"session": s.meta.session_id, "kind": a.kind.value})
+                continue
+            nid = navgraph.attach(graphs[f], p[[0, 2]], kind, cfg)
+            if nid is None:
+                dropped.append({"session": s.meta.session_id, "kind": a.kind.value})
+                continue
+            labels[nid] = a.note or a.kind.value.replace("_", " ").lower()
+            if s.meta.session_id in bridges and kind == NavNodeKind.STAIRS:
+                ends[a.kind.value] = (nid, k, f)
+        if "STAIRS_START" in ends and "STAIRS_END" in ends:
+            (u, ku, fu), (v, kv, fv) = ends["STAIRS_START"], ends["STAIRS_END"]
+            seg = s.poses[min(ku, kv) : max(ku, kv) + 1, :3, 3]
+            climb = float(np.linalg.norm(np.diff(seg, axis=0), axis=1).sum())
+            stairs.append((u, v, climb) if fu < fv else (v, u, climb))
+    anchor_rows = json.loads(
+        (ctx.stage_dir("anchors") / "text_anchors.json").read_text()
+    )["anchors"]
+    doors = 0
+    for a in anchor_rows:
+        if a["kind"] != TextKind.ROOM_CODE.value or a["floor"] not in graphs:
+            continue
+        nid = navgraph.attach(
+            graphs[a["floor"]], [a["xyz"][0], a["xyz"][2]], NavNodeKind.DOOR, cfg
+        )
+        if nid is not None:
+            labels[nid] = a["text_raw"]
+            doors += 1
+    floors = [graphs[f] for f in sorted(graphs)]
+    nav = navgraph.to_schema(floors, stairs, "draft", "draft", cfg)
+    (out / "nav_graph.json").write_text(nav.model_dump_json(indent=1) + "\n")
+    (out / "labels.json").write_text(json.dumps(labels, indent=1) + "\n")
+    figs = navgraph.plot(floors, grids, labels)
+    (out / "nav_graph.html").write_text(
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<title>Navigation graph</title></head><body>"
+        + "".join(
+            f"<h2>{t_}</h2><img alt='{t_}' src='data:image/png;base64,{b}'>"
+            for t_, b in figs
+        )
+        + "</body></html>\n"
+    )
+    walk = sum(e.length_m for e in nav.edges if e.floor_change == 0)
+    return {
+        "nodes": len(nav.nodes),
+        "edges": len(nav.edges),
+        "walk_m": walk,
+        "stairs_edges": len(stairs),
+        "doors": doors,
+        "taps_not_attached": dropped,
+        "summary": f"{len(nav.nodes)} nodes, {len(nav.edges)} edges, {walk:.0f} m of "
+        f"corridor on {len(floors)} floors, {len(stairs)} stairs edges, {doors} doors, "
+        f"{len(dropped)} taps not attached",
+    }
+
+
 def run_video_keyframes(
     ctx: Context, cfg: VideoKeyframeConfig, out: Path
 ) -> dict[str, Any]:
@@ -285,6 +407,12 @@ def default_stages() -> list[Stage]:
             run_anchors,
             TextAnchorConfig(),
             deps=("keyframes", "reconstruct", "frame"),
+        ),
+        Stage(
+            "navgraph",
+            run_navgraph,
+            NavGraphConfig(),
+            deps=("keyframes", "reconstruct", "frame", "anchors"),
         ),
     ]
 

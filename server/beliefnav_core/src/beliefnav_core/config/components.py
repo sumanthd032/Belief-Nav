@@ -519,6 +519,32 @@ class TextAnchorConfig(Config):
     ]  # fmt: skip
 
 
+class NavGraphConfig(Config):
+    """Navigation graph extraction (docs/08 §7, S7.7)."""
+
+    cell_m: float = 0.10
+    # Cells within this of a walked path are walkable.
+    path_dilation_m: float = 0.45
+    # Keyframes whose camera is this far from the floor's median camera
+    # height (on the stairs) are not part of the floor's paths.
+    max_height_offset_m: float = 0.5
+    # Consecutive keyframes farther apart than this are not joined by a path
+    # (a tracking jump or the end of a walk).
+    max_path_gap_m: float = 3.0
+    closing_m: float = 0.3
+    min_hole_m2: float = 1.0
+    # Skeleton branches ending in a free end shorter than this are noise.
+    min_spur_m: float = 1.5
+    simplify_m: float = 0.3
+    max_node_spacing_m: float = 5.0
+    # Taps and room plates join the nearest corridor edge within this.
+    attach_max_m: float = 4.0
+    # Narrower corridors are flagged inaccessible for step-free routing.
+    min_accessible_width_m: float = 0.9
+    # Before localizability exists (S7.10), every edge gets this L_mean.
+    default_localizability: float = 0.5
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -672,6 +698,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "qa": QAConfig,
     "frame": FrameConfig,
     "text_anchors": TextAnchorConfig,
+    "nav_graph": NavGraphConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

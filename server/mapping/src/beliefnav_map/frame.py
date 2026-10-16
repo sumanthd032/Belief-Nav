@@ -75,7 +75,14 @@ def define(
     """``T_M_from_model`` and where it came from. ``floor_heights`` are the
     median camera heights per floor in the model (from QA)."""
     if not cfg.origin_poi_note:
-        return {"T_M_from_model": np.eye(4).tolist(), "anchor": None}
+        return {
+            "T_M_from_model": np.eye(4).tolist(),
+            "anchor": None,
+            "camera_height_m": cfg.camera_height_m,
+            "floor_y_m": {
+                str(f): float(h - cfg.camera_height_m) for f, h in floor_heights.items()
+            },
+        }
     for s in sessions:
         origin, others = lobby_taps(s, cfg)
         if not origin:
@@ -114,6 +121,7 @@ def define(
                 "origin_model": origin_floor.tolist(),
                 "axis_length_m": float(np.linalg.norm(axis[[0, 2]])),
             },
+            "camera_height_m": cfg.camera_height_m,
             "floor_y_m": {
                 str(f): float(h - cfg.camera_height_m - origin_floor[1])
                 for f, h in floor_heights.items()
@@ -124,3 +132,15 @@ def define(
 
 def apply(t: np.ndarray, p: np.ndarray) -> np.ndarray:
     return np.asarray(p) @ t[:3, :3].T + t[:3, 3]
+
+
+def tap_in_map(
+    s: Session,
+    a: capture.Annotation,
+    kfs: list[Keyframe],
+    alignment: dict,
+    t_m_from_model: np.ndarray,
+) -> tuple[np.ndarray, int]:
+    """A tap's camera centre in M and the frame index nearest to it."""
+    p, k = tap_position(s, a)
+    return apply(t_m_from_model, to_model(p, frame_key(s, k, kfs), alignment)), k
