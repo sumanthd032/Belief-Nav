@@ -14,6 +14,7 @@ from beliefnav_core.config import (
     KeyframeConfig,
     MatchConfig,
     PairConfig,
+    QAConfig,
     ReconstructionConfig,
     ValidatorConfig,
     VideoKeyframeConfig,
@@ -24,6 +25,7 @@ from beliefnav_map import (
     keyframes,
     matching,
     pairs,
+    qa,
     reconstruct,
     session,
     validate,
@@ -83,13 +85,7 @@ def run_features(ctx: Context, cfg: FeatureConfig, out: Path) -> dict[str, Any]:
 def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     desc = np.load(ctx.stage_dir("features") / "global.npy")
-    loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
-    bridges = {
-        s.meta.session_id
-        for s in loaded
-        if s.meta.kind == capture.SessionKind.STAIR_BRIDGE
-    }
-    found, stats = pairs.select(kfs, desc, bridges, cfg)
+    found, stats = pairs.select(kfs, desc, _bridges(ctx), cfg)
     _, names = features.image_names(kfs)
     pairs.write(found, names, out)
     per, gated = stats["per_keyframe"], stats["retrieval_rejected"]["floor"]
@@ -101,6 +97,37 @@ def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
         **stats,
         "summary": f"{stats['pairs']} pairs ({per:.1f} per keyframe), {gated} "
         "retrieval pairs gated by floor, 0 floor-rule violations",
+    }
+
+
+def _bridges(ctx: Context) -> set[str]:
+    return {
+        s.meta.session_id
+        for s in (session.load(d) for d in ctx.sessions if d.is_dir())
+        if s.meta.kind == capture.SessionKind.STAIR_BRIDGE
+    }
+
+
+def run_qa(ctx: Context, cfg: QAConfig, out: Path) -> dict[str, Any]:
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    _, names = features.image_names(kfs)
+    rdir = ctx.stage_dir("reconstruct")
+    main = json.loads((rdir / "reconstruction.json").read_text())[0]
+    join_path = rdir / "join.json"
+    join_report = json.loads(join_path.read_text()) if join_path.exists() else None
+    bridges = _bridges(ctx)
+    centres, tracks = qa.from_model(rdir / "model", kfs, names)
+    rep = qa.evaluate(centres, kfs, tracks, main, join_report, bridges, cfg)
+    qa.write(rep, qa.charts(centres, kfs, bridges), out, ctx.run_dir.name)
+    counts = {
+        s: sum(c.status == s for c in rep.checks)
+        for s in (qa.PASS, qa.WARN, qa.FAIL, qa.OPEN)
+    }
+    return {
+        "status": rep.status,
+        "checks": {c.name: c.status for c in rep.checks},
+        "summary": f"G3 {rep.status}: {counts['PASS']} pass, {counts['WARN']} "
+        f"warn, {counts['FAIL']} fail, {counts['OPEN']} open",
     }
 
 
@@ -177,6 +204,7 @@ def default_stages() -> list[Stage]:
         Stage("validate", run_validate, ValidatorConfig()),
         Stage("keyframes", run_keyframes, KeyframeConfig(), deps=("validate",)),
         *_shared_stages(),
+        Stage("qa", run_qa, QAConfig(), deps=("keyframes", "reconstruct")),
     ]
 
 

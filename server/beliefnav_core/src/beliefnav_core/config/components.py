@@ -445,6 +445,38 @@ class ReconstructionConfig(Config):
     refine_intrinsics_known: bool = False
 
 
+class QAConfig(Config):
+    """Map QA, gate G3 (docs/08 §4.6, S7.5). The building facts at the end
+    are set per building in the run config (D-0113)."""
+
+    min_registration_rate: float = 0.95
+    max_reprojection_px: float = 1.5
+    # All keyframes of a floor (bridges excluded) within this of the floor's
+    # median camera height.
+    floor_height_tolerance_m: float = 0.5
+    min_floor_height_share: float = 1.0
+    max_contaminated_points: int = 0
+    max_gravity_err_deg: float = 1.0
+    # Joined frames: a link outside the tree may disagree with it by this
+    # much; more marks a wrong link on the cycle.
+    max_cycle_yaw_deg: float = 2.0
+    max_cycle_shift_m: float = 0.5
+    # Scale between floors of one layout: a 2D similarity (ICP) of each
+    # floor's walked path onto the first floor's; its scale must be within
+    # this of 1.
+    max_floor_scale_error: float = 0.01
+    icp_sample_m: float = 1.0
+    icp_iterations: int = 30
+    icp_max_pair_m: float = 3.0
+    # Building facts, when known: floor-to-floor height and the floor's
+    # extent along its two corridor axes, with a relative tolerance for
+    # extents read off a plan.
+    floor_height_m: float | None = None
+    max_floor_height_error_m: float = 0.15
+    floor_extent_m: list[float] | None = None
+    max_extent_error: float = 0.05
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -595,6 +627,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "video_keyframes": VideoKeyframeConfig,
     "matches": MatchConfig,
     "reconstruction": ReconstructionConfig,
+    "qa": QAConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

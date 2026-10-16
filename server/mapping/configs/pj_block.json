@@ -1,0 +1,4 @@
+{
+  "reconstruct": {"mapper": "arcore"},
+  "qa": {"floor_height_m": 3.57, "floor_extent_m": [64.0, 54.0]}
+}

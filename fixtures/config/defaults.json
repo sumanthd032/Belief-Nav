@@ -240,6 +240,24 @@
       "max_alignment_tilt_deg": 1.0,
       "refine_intrinsics_known": false
     },
+    "qa": {
+      "min_registration_rate": 0.95,
+      "max_reprojection_px": 1.5,
+      "floor_height_tolerance_m": 0.5,
+      "min_floor_height_share": 1.0,
+      "max_contaminated_points": 0,
+      "max_gravity_err_deg": 1.0,
+      "max_cycle_yaw_deg": 2.0,
+      "max_cycle_shift_m": 0.5,
+      "max_floor_scale_error": 0.01,
+      "icp_sample_m": 1.0,
+      "icp_iterations": 30,
+      "icp_max_pair_m": 3.0,
+      "floor_height_m": null,
+      "max_floor_height_error_m": 0.15,
+      "floor_extent_m": null,
+      "max_extent_error": 0.05
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -340,6 +358,7 @@
     "video_keyframes": "fea72521a596e04a578e7760aa39ebd2ae04368acaf72f64b162c0db67728105",
     "matches": "2b26230c222db0d6293590526fe73d47dd3556894f8bcfff42274e6400ecdc30",
     "reconstruction": "1e633900934634ad7d4ac99de90cd90805ad3063dd2bf6420abefdf344cf1531",
+    "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
