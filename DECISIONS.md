@@ -178,6 +178,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0107 | Single-session floor maps are triangulated from ARCore poses | Decision | Minor | 6 | Accepted |
 | D-0108 | The S6.4 belief replay runs on a minimal PJ bundle | Decision | Minor | 6 | Accepted |
 | D-0109 | Gate G2: 9.3% wrong floor, C1 broadened to integrity in general | Gate | Major | 6 | Accepted |
+| D-0110 | Step 6 closes with the G1 field tests and the formative study carried, not blocking | Plan change | Major | 6 | Accepted |
+| D-0111 | Step 6 report: first scans, decisive experiment and formative study | Step report | Major | 6 | Accepted |
 
 ---
 
@@ -2523,3 +2525,83 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** Step 11 (S11.5) and Step 13 (S13.5) report committed wrong-place as well as wrong-floor rates, including look-alike spots within a floor. Step 9 is unchanged. Limits stated with the G2 table: two floors, one walking direction (D-0102), truth from the right-place fixes.
 **Affects.** `docs/03` C1, `docs/09 §1` (RQ2) and `§3.1`, `PROJECT.md` (C1 row), `STEPS.md` (S11.5, S13.5).
 
+
+### D-0110: Step 6 closes with the G1 field tests and the formative study carried, not blocking
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 6 (close) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (close now, the team cannot reach the college); Claude (where each carried item becomes due, the fallbacks) |
+
+**Context.** S6.1 to S6.5 are done and G2 is decided (D-0109). Two items need people on campus or in the field: the G1 field tests (T1, T7, the T5 walk, the T8 loop and the TalkBack walk-through, D-0072, D-0090, D-0102) and the formative study (S6.6), whose materials are ready (`study/formative/`, D-0104). The team cannot go to college now and judges that neither should hold the plan. D-0103 allowed Step 6 to close once the open items have recorded fallbacks.
+**Options considered.** Keep Step 6 open until the campus items run (Step 7, which needs only the scans, would wait); close and carry each item to the step that first needs it; close and drop the items.
+**Decision.** Step 6 closes on 2026-10-16. The items are carried, not dropped, and none blocks Step 7, 8 or 9:
+- **G1 field tests** (T1, T7, the T5 walk, the T8 loop, TalkBack) become a precondition of the first live walk with the app, in Step 10. Fallbacks if they still have not run: for heat, the thermal-adaptive policy (`docs/06 §6.4`) is on by default in Step 10; for the T5 walk, the queued-query path of S9.6 is tested by switching Wi-Fi off on the phone; for TalkBack, the S14 accessibility review covers the main flow.
+- **Formative study** (S6.6): runs whenever the team can, in parallel with Steps 7 to 11. S12.3 fits the need calibrator on formative-study needs if at least 300 are collected by then; otherwise on the synthetic set (Step 3) plus the team's own phrasings, with NeedQA (S13.2) as the real-needs test. The paper then reports no formative study, only NeedQA.
+- The two tape spans on floor 5 stay due at Step 7 QA (G3 absolute scale, D-0102); the optional floor 6 S2 walk stays optional.
+**Reasons.** The scans, G2 and the belief result do not depend on the carried items. Each item has a later step that first needs it and a fallback if it never runs.
+**Consequences.** G1 stays open until Step 10. Without the formative study, the design requirements in `docs/15` rest on the literature and the team's own observations, and the paper loses one source of real needs.
+**Affects.** `STEPS.md` (Step 6 review, Step 10 dependency, S12.3), `HANDOFF.md`.
+
+### D-0111: Step 6 report: first scans, decisive experiment and formative study
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-15, closed 2026-10-16 (G1 tests and S6.6 carried, D-0110) |
+| Step | 6 |
+| Type | Step report |
+| Machine | Phone (A56, scans on 2026-10-15), laptop (session checks and upload), GPU server (everything from S6.1 on; Claude Code ran there) |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S6.1 Session validator (P1.2) | Done (`efa0784`): the validator of S7.0 run on all 9 scan sessions on the server; same results as on the laptop, no FAIL (E-06-01) |
+| S6.2 Pilot scan (P1.3) | Done on the campus day (D-0102): floor 5 S1 and two S2 sessions; protocol updated in `docs/08 §2` (`56127ba`). The seated-height pass was dropped by the team (D-0102), so it was not tested |
+| S6.3 Two look-alike floors | Done: floor 5 and 6 S1, five stair bridges. Not possible on the day: floor 6 S2 (floor locked), the top-right bridge (stair locked), lift lobbies (no lift joins 5 and 6). Fallbacks in D-0102 |
+| S6.4 Decisive experiment (P1.4) | Done: plain floor map collapses (E-06-03); floor maps from ARCore poses (D-0107); G2 table (E-06-04); server stack on 7-Scenes in place of InLoc (D-0105, E-06-05); belief replay (D-0108, E-06-06); Doppelgangers check (E-06-07); drift 3% over 100 m (E-06-04). The lift-ride drift is estimated from E-04-07 only; the T8 loop is carried |
+| S6.5 Gate G2 | Done (`38a82af`): 9.3% is in the 3 to 10% band, C1 broadened to integrity in general (D-0109) |
+| S6.6 Formative study (P1.5) | Materials and analysis built (`75a7493`: `study/formative/`, `beliefnav_eval.formative`), G4 approved (D-0104). The study itself is carried (D-0110) |
+
+**What was built.**
+- Mapping: keyframes from recording-path MP4 sessions paired by pts (`a4fd9bd`, PyAV); per-run stage config overrides and a gate switch (`eeefc54`); the ARCore mapper for single-session floor maps (`aadb556`, `server/mapping/configs/floor_map.json`); the wrong-floor experiment `beliefnav_map.aliasing` (`a1559ac`, `892fa1d`); drift against held-out fixes (`46a83a6`).
+- Evaluation: `beliefnav_eval.sevenscenes` (`bdb5be9`, `83d6f1d`), `beliefnav_eval.belief_replay` with the Kotlin engine through the replay runner (`c528e0d`, `b01602b`), `beliefnav_eval.doppelganger` (`0f46ae4`).
+- Study: survey form, observation sheet, interview guide, signage audit sheet (`study/formative/`) and `beliefnav_eval.formative` (`75a7493`).
+- Documents: `docs/08 §2` protocol, `docs/03`, `docs/09`, `PROJECT.md`, S11.5 and S13.5 for the broadened C1 (`38a82af`).
+- At close: the CI fix for the pycolmap test (`440c0bb`) and the planner warning (`4669e48`).
+- About 20 Step 6 code and document commits from `3d376cd` to `6513443`, all pushed.
+
+**Tests and results.**
+- P1.2: the HTML report shows tracking loss, the blur histogram and floor-label coverage on all 9 sessions (E-06-01). Pass.
+- P1.3: validated floor 5 S1 and two S2 sessions; protocol updated. Pass.
+- P1.4: the G2 table (E-06-04): wrong floor 9.3% of returned fixes (CI 4.7 to 15.1%), 11.6% with the gravity check, 35.1% when floor 6 is the top retrieval; wrong place on the right floor 32.2%; misleading 41.5%. Belief engine on the same fixes (E-06-06): committed 72.0% of the time, misleading 4.1%, wrong floor 0%. Doppelgangers AUROC 0.883 against 0.923 for the inlier count (E-06-07). 7-Scenes within about 0.5 cm and 0.1 degrees of hloc's published medians on six scenes, stairs 11 cm against 5 cm (E-06-05). Drift 3.0 m over 100 m. Pass, with the one-way query set and the lift-ride estimate as recorded limits (D-0102).
+- P1.5: not run (D-0110).
+- At close: Python 668 passed, 1 skipped (the optional CPU-model test); Kotlin JVM modules 404 tests, 0 failures (server JDK); ruff and the style check clean; CI green on `4669e48` and `6513443`. `tools/server-health.sh`: 20 of 20 PASS.
+
+**Problems met and how they were solved.**
+1. Lifts switched off and floor 6 locked mid-afternoon on the campus day: the missing captures got fallbacks (D-0102).
+2. Plain hloc folded floor 5 onto itself (E-06-03): the floor maps are triangulated from ARCore poses instead (D-0107), and the collapse is reported as a mapping-side C1 finding.
+3. A stair bridge model bent at a 6 s gap with no keyframes (E-06-02): three rework items added to Step 7.
+4. InLoc was too large and slow to reach through the college network: 7-Scenes instead (D-0105).
+5. The belief replay needs Java on the server: Temurin JDK 25.0.4.1 installed user-local (D-0108).
+6. pycolmap 4 changed the reference-model API: the 7-Scenes reference was rebuilt with two-view verification (`83d6f1d`).
+7. CI went red when a mapping test imported pycolmap outside the `gpu` group: the test now skips without it (`440c0bb`).
+8. Two sessions have depth timestamps seconds to minutes late (E-06-01): a capture bug for Step 10 to check; mapping does not use depth yet.
+
+**System state.** Server: RAM 46.7 of 48.2 GB free in WSL, swap 22%, GPU 15.5 of 32.6 GB (the resident VLM), 35 C; status OK; 170 GB free on the 300 GB WSL disk. Data in `~/bn-data`: sessions 19 GB, mapping runs 4.0 GB, experiments 13 GB, 7-Scenes 25 GB, third-party Doppelgangers 200 MB. Installed during the step: PyAV 19.0.1 (`gpu` group), Temurin JDK 25.0.4.1 (303 MB, `~/.local/opt`), Gradle 9.8.0 and its cache (690 MB, `~/.gradle`), the replay runner build, kornia 0.8.3 with the Doppelgangers and LoFTR weights (research only). All in `versions.md` and `THIRD_PARTY.md`.
+
+**Decisions taken during the step.** D-0101 to D-0110.
+
+**Review and analysis.**
+- Look-alikes are real in the PJ block, and the bigger problem is inside one floor: the half-turn symmetric layout gives 32% wrong-place fixes against 9% wrong-floor ones, and it collapses plain SfM. C1 now covers integrity in general (D-0109).
+- The inlier count is a strong confidence signal on this building (AUROC 0.92); a learned look-alike check trained outdoors adds nothing. `p_correct` stays inlier-based and calibrated.
+- The belief engine already turns a 41.5% misleading localizer into 4.1% misleading commitments with no wrong floor. That number is the paper's first real C1 result. Its weak point is long runs of weak fixes; Step 11's active disambiguation targets exactly those.
+- ARCore poses are the backbone of mapping on this building: they hold a floor together where image matching alone cannot. Step 7 resumes with that design and three rework items from E-06-02.
+- The scan protocol held up for one day of capture with two people; locked floors and switched-off lifts are the main field risk, so later visits should start with lifts and stairs.
+
+**Open questions for the team.**
+- When the formative study can run, and who distributes the survey (D-0110).
+- A college day for the G1 tests and the two tape spans, before Step 10's first live walk.
+- For D-0104: who approved the formative study and where the letter is kept.
+- Wheelchair mode: in or out of the MVP (the seated-height pass was dropped).

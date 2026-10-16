@@ -2,34 +2,28 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 (Step 6: S6.4 done, G2 decided, D-0109; CI fixed, server health 20 of 20)
+Last updated: 2026-10-16 (Step 6 closed, D-0111; next: resume Step 7)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 6 (first scans, decisive experiment, formative study), started 2026-10-15** (D-0103): scans done (D-0102), S6.4 done (E-06-04 to E-06-07), G2 decided (D-0109), G1 field tests and the formative study still open, G4 approved (D-0104). Step 7 paused after S7.4 (D-0100); its first rework item (MP4 sessions) is built in Step 6. Step 5 closed (D-0091) |
+| Current step | **Step 6 closed on 2026-10-16** (D-0111); the G1 field tests and the formative study are carried, not blocking (D-0110). **Next: resume Step 7** (paused after S7.4, D-0100) on the floor 5 and 6 scans |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091) |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**The campus day is done and written up (D-0101, D-0102, E-04-06 to E-04-08, E-05-10, E-06-01; the day's log is in section 11).** Next, in order:
-1. **Done 2026-10-15:** the day's sessions are on the server (D-0094): 43 files checked, joined tar sha256 e9dde1be..., 11 sessions in `~/bn-data/sessions/session_20261015T*` (18.8 GB), upload copies deleted. **Team:** the laptop parts (`~/bn-data/upload/crd/`) and the phone copies may now be deleted.
-2. **Step 6 in progress (D-0103).** Status per sub-task:
-   | Sub-task | State | Records |
-   |---|---|---|
-   | S6.1 Validator on the scans | done | E-06-01 |
-   | S6.2, S6.3 Pilot and two floors | done (scans 2026-10-15; protocol in `docs/08 §2`); keyframes from MP4 sessions paired by pts | D-0102, E-06-02 |
-   | S6.4 Decisive experiment | done. Floor maps triangulated from ARCore poses (D-0107; plain hloc folds the floors, E-06-03). **G2 table E-06-04:** wrong floor 9.3% of returned fixes (CI 4.7 to 15.1%), 11.6% with the gravity check, 35.1% where floor 6 is the top retrieval; wrong place on the right floor 32.2%; drift 3% over 100 m. **7-Scenes E-06-05:** within about 0.5 cm and 0.1 degrees of hloc's published medians on six scenes; stairs 11 cm (twice published). **Belief replay E-06-06** (minimal bundle, D-0108): committed 72% of the time, misleading 4.1%, wrong floor 0%, against 41.5% and 9.3% for the localizer alone. **Doppelgangers E-06-07:** worse than the inlier count (AUROC 0.88 against 0.92), not used | D-0105 to D-0108 |
-   | S6.5 Gate G2 | done: 9.3% is in the 3 to 10% band; C1 broadened to integrity in general (wrong floor and wrong place); `docs/03`, `docs/09`, `PROJECT.md`, S11.5 and S13.5 updated | D-0109 |
-   | S6.6 Formative study | materials ready (`study/formative/`, `beliefnav_eval.formative`); the team runs the Google Forms survey, observations, interviews and signage audit, then Claude analyses the CSVs | D-0104 |
-   Then `/step-close 6`. The InLoc part of P1.4 is replaced by 7-Scenes (D-0105); the lift-ride drift is left for the T8 loop.
-   **Server state added on 2026-10-16:** Temurin JDK 25.0.4.1 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, named in `server.env` as `BELIEFNAV_JAVA_HOME`), Gradle 9.8.0 and libraries in `~/.gradle` (690 MB), the replay runner built (`apps/android/replay/build/install`). Run Python tests with `--env-file ~/.config/beliefnav/server.env`, or the engine test fails because it finds the runner but no Java. Doppelgangers code and weights (MIT; LoFTR weights Apache-2.0) in `~/bn-data/third_party/doppelgangers`. Datasets: 7-Scenes in `~/bn-data/datasets/7scenes` (non-commercial use only).
-3. **Team:** for D-0104, who approved the formative study and where the letter is kept. Run the formative study (S6.6). T1, T7, the T5 walk, the T8 loop and TalkBack on any college day (G1).
+**Step 6 is closed (D-0111, closed 2026-10-16).** The team could not reach the college and chose to move on; the G1 field tests and the formative study are carried (D-0110). Next:
+1. **Resume Step 7** with `/step-start 7` (a pause point: plan and questions first). It is rebuilt on the floor 5 and 6 scans, with the floor maps from ARCore poses (D-0107) and the three rework items from E-06-02 (below).
+2. **Carried, any college day:** T1, T7, the T5 walk (needs a logger that survives the USB cable coming out), the T8 loop and the TalkBack walk-through, all due before Step 10's first live walk; two tape spans on floor 5, due at Step 7 QA (G3). Fallbacks in D-0110.
+3. **Team, when possible:** the formative study (S6.6, materials in `study/formative/`); with fewer than 300 needs by S12.3, the calibrator uses the synthetic set and NeedQA (D-0110). For D-0104, who approved it and where the letter is kept.
+
+Step 6 at a glance (details in D-0111 and `docs/notes/step-06.md`): G2 table E-06-04 (wrong floor 9.3%, wrong place 32.2%), 7-Scenes E-06-05, belief replay E-06-06 (misleading 4.1%, wrong floor 0%), Doppelgangers E-06-07 (not used), C1 broadened (D-0109).
+**Server state added in Step 6:** Temurin JDK 25.0.4.1 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, named in `server.env` as `BELIEFNAV_JAVA_HOME`), Gradle 9.8.0 and libraries in `~/.gradle` (690 MB), the replay runner built (`apps/android/replay/build/install`). Run Python tests with `--env-file ~/.config/beliefnav/server.env`, or the engine test fails because it finds the runner but no Java. Kotlin tests on the server: `JAVA_HOME=~/.local/opt/jdk-25.0.4.1+1 ./gradlew test` in `apps/android`. Doppelgangers code and weights (MIT; LoFTR weights Apache-2.0) in `~/bn-data/third_party/doppelgangers`. Datasets: 7-Scenes in `~/bn-data/datasets/7scenes` (25 GB, non-commercial use only).
 
 **Step 7 is paused after S7.4 (D-0100).** It is tested and redone on the floor 5 and 6 scans of 2026-10-15; S7.5 to S7.10 are built on that data. Keyframes from recording-path (MP4) sessions are read since 2026-10-15 (Step 6). Next rework items, from the stair bridge run E-06-02: a keyframe in every long gap even if blurred, splitting a model at a weak link instead of bending it, and rotation priors from gravity.
 - Data (D-0094): the team uploads `a56_sessions.zip` and `pj_corridor.zip` from the laptop with Chrome Remote Desktop; Claude moves them into `~/bn-data/sessions/` and `~/bn-data/datasets/pj_corridor/` and deletes the copy in Windows Downloads. Three small LaMAR CAB iPhone sessions go to `~/bn-data/datasets/lamar_cab/`. The home sessions are deleted from the server when Step 7 closes.
@@ -43,7 +37,7 @@ Still to do for S5.6:
 2. **Done 2026-10-16:** `tools/server-health.sh` on the server, 20 of 20 PASS, including the rewritten inbound check (8443 open to 10.100.0.0/16 only).
 3. **Team, optional:** `Get-NetAdapter | Select-Object Name, LinkSpeed` on Windows. Uploads stopped near 92 Mbit/s although the adapter (Intel I226-LM) supports 2.5 Gbit/s, so the port or the campus switch may run at 100 Mbit/s.
 
-Step 6 starts only after the T5 walk and the Step 4 field tests pass, or have a recorded fallback (D-0072, D-0090); the open ones are listed in D-0102.
+These field tests are carried to Step 10 (D-0110).
 
 **The A56 field tests (Step 4, D-0072).** Done on 2026-10-15: T3 (E-04-06, pass), the 30-minute capture (E-04-08; 0.55% dropped, under the validator's 1%), T8 in part (E-04-07). Left, on any college day: T1, T7, the TalkBack walk-through and the T8 loop. Done on 2026-10-14: a fresh benchmark build (with `depth_t_ns`, D-0074) is installed on the phone, its 4 earlier sessions kept, and Wi-Fi scan throttling is off (`settings get global wifi_scan_throttle_enabled` prints 0). Rebuild only if the app code changes: `cd apps/android && ./gradlew :app:assembleBenchmark`, then `~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`. Start each test with the phone cool and unplugged.
 - T1: Developer, Soak test (T1), 30 min, walk the corridors holding the phone up.
@@ -85,7 +79,7 @@ Open follow-ups:
 - **GitHub tokens (D-0079):** two fine-grained tokens made 2026-10-12, both expire on **2027-01-10**. Before then the team makes new ones and replaces them in `~/.git-credentials` and `gh auth login`.
 
 ## 5. What exists now
-- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0102), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-07-03), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-05.md`.
+- Documents: `PROJECT.md`, `ARCHITECTURE.md`, `STEPS.md`, `DECISIONS.md` (D-0001 to D-0111), `UX.md`, `EXPERIMENTS.md` (E-02-01 to E-07-03), `PRIVACY.md`, `THIRD_PARTY.md`, `SERVER_REQUIREMENTS.md`, `versions.md`, `README.md`, `CLAUDE.md`; teaching notes `docs/notes/step-00.md` to `step-06.md`.
 - Specs: `docs/specs/` (docs/02 to docs/17 except 14, whose decisions are in `DECISIONS.md`).
 - Kotlin (`apps/android`): pure JVM modules `core-contracts`, `core-frames`, `core-map`, `belief`, `routing`, `active`, `decision`, `replay` (D-0023); Android modules `app`, `ar` and `capture`.
 - Python (`server`, uv workspace): `beliefnav_core`, `beliefnav_sim`, `beliefnav_eval` (Step 2 to 5 evaluations, including `gpu_check`, `vision_check`, `step5_vlm`, `step5_calib`), `beliefnav_need` (the need engine, with the vLLM backend `vllm.py`), `beliefnav_api` (FastAPI app, `serve` entry point, `keys` tool). `server/vllm-env/` holds vLLM; `server/deploy/` the systemd units.
@@ -101,7 +95,8 @@ Open follow-ups:
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | The plan may need an earlier demonstration (`STEPS.md`, Calendar) | When known |
 | PJ block: the ground-floor label (the dimensions are measured, D-0101) | Floor numbering in the app | Step 8 |
-| Wheelchair mode: out of the MVP, or only off the campus day's list (the seated-height pass was dropped, D-0102)? | Routing, prompts and the user study plan | Step 6 start |
+| Wheelchair mode: out of the MVP, or only off the campus day's list (the seated-height pass was dropped, D-0102)? | Routing, prompts and the user study plan | Step 7 start |
+| When the formative study can run, and who distributes the survey (D-0110) | Real needs for S12.3 and the paper | Before Step 12 |
 | Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
 

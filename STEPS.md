@@ -80,8 +80,8 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 3 | Done | 2026-10-11 | 2026-10-11 | D-0058 |
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
-| 6 | In progress (scans taken on 2026-10-15, D-0101, D-0102; G1 tests open, D-0103) | 2026-10-15 | | |
-| 7 | Paused after S7.4; resumes on the floor 5 and 6 scans of 2026-10-15 (D-0093, D-0100) | 2026-10-12 | | |
+| 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
+| 7 | Paused after S7.4; resumes next on the floor 5 and 6 scans of 2026-10-15 (D-0093, D-0100) | 2026-10-12 | | |
 | 8 | Not started | | | |
 | 9 | Not started | | | |
 | 10 | Not started | | | |
@@ -406,9 +406,11 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Risks and fallbacks.** G2 below 3 percent: add a second look-alike block or wing, add public multi-floor data, shift weight to C2 to C4.
 
 **Review and adapt.** *(filled at step close)*
-- G2 outcome and its effect on Steps 9, 11 and 13.
-- Does the seated-height pass help? Should it join the standard protocol?
-- Result: *pending*
+- G2 outcome and its effect on Steps 9, 11 and 13: 9.3% wrong floor (CI 4.7 to 15.1%), in the 3 to 10% band, so C1 is broadened to integrity in general (D-0109). Wrong place on the right floor (32.2%) is the larger effect in the PJ block. Steps 11 (S11.5) and 13 (S13.5) report wrong floor and wrong place separately; Step 9 is unchanged. The belief engine already cuts misleading output from 41.5% to 4.1% with no wrong floor (E-06-06).
+- Does the seated-height pass help? Not tested: the team dropped it on the campus day (D-0102). It stays out of the standard protocol; wheelchair mode is an open team question.
+- Other findings for later steps: plain SfM collapses a PJ floor (E-06-03), so Step 7 builds floor maps from ARCore poses (D-0107) and adds three rework items (E-06-02); the inlier count beats a learned look-alike check (E-06-07), so `p_correct` stays inlier-based.
+- Carried (D-0110): the G1 field tests to Step 10's first live walk; the formative study runs when the team can, with a fallback for S12.3.
+- Result: Step 6 closed on 2026-10-16, report D-0111.
 
 ---
 
@@ -520,7 +522,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | | |
 |---|---|
 | **Machine** | Phone + server |
-| **Depends on** | Steps 4, 8 and 9 |
+| **Depends on** | Steps 4, 8 and 9; before the first live walk, the carried G1 field tests (T1, T7, the T5 walk, the T8 loop, TalkBack) or their fallbacks (D-0110) |
 | **Spec tasks** | P4.1 to P4.5 |
 | **Rough size** | 3 weeks |
 
@@ -598,7 +600,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Sub-tasks.**
 - **S12.1 Automatic place graph (P7.1).** Open-vocabulary detection, SAM 2 masks, 3D lifting, fusion, captions, suggested affordances.
 - **S12.2 Map Studio v1 (P7.2).** Objects, knowledge and timetables review; floor verification within 2 hours.
-- **S12.3 Need service on the real model (P7.3).** Expansion, retrieval, scoring, calibrator fitted on formative-study needs; development-set AUROC.
+- **S12.3 Need service on the real model (P7.3).** Expansion, retrieval, scoring, calibrator fitted on formative-study needs (at least 300), or, if the study has not run, on the synthetic set plus the team's phrasings with NeedQA as the real-needs test (D-0110); development-set AUROC.
 - **S12.4 Sets and plans (P7.4).** Mondrian conformal sets, clarification, availability, DP, explanations; coverage within `NFR-COV-01` on the development split.
 - **S12.5 Verification (P7.5).** Verification service, the app controller, Bayes update and replanning; sensitivity and specificity on labelled frames.
 - **S12.6 Need UI live.** Candidate list, plan strip, clarifying chips, arrival screens, all accessibility modes.
