@@ -266,7 +266,11 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
             kind = navgraph.TAP_KINDS.get(a.kind.value)
             if kind is None:
                 continue
-            p, k = frame.tap_in_map(s, a, kfs, alignment, t)
+            try:
+                p, k = frame.tap_in_map(s, a, kfs, alignment, t)
+            except KeyError:  # the session's frame was left out of the join
+                dropped.append({"session": s.meta.session_id, "kind": a.kind.value})
+                continue
             f = fl[k] if fl[k] is not None else (a.floor or s.meta.start_floor)
             if a.kind == capture.AnnotationKind.STAIRS_END:
                 # The floor is confirmed by the next FLOOR tap.
