@@ -23,6 +23,15 @@ export interface VersionInfo {
   created_at: string;
   floors: number[];
   current: boolean;
+  bundle_bytes: number;
+  bundle_sha256: string;
+  published_by?: string | null;
+  draft?: string | null;
+}
+
+export interface DraftChecks {
+  floors: Record<string, { nodes: number; pieces: number[] }>;
+  stairs_edges: number;
 }
 
 export interface BuildingSummary {

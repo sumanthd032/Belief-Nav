@@ -829,6 +829,14 @@
       },
       "VersionInfo": {
         "properties": {
+          "bundle_bytes": {
+            "title": "Bundle Bytes",
+            "type": "integer"
+          },
+          "bundle_sha256": {
+            "title": "Bundle Sha256",
+            "type": "string"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -836,6 +844,17 @@
           "current": {
             "title": "Current",
             "type": "boolean"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
           },
           "floors": {
             "items": {
@@ -847,13 +866,27 @@
           "map_version": {
             "title": "Map Version",
             "type": "string"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "none for a pipeline run",
+            "title": "Published By"
           }
         },
         "required": [
           "map_version",
           "created_at",
           "floors",
-          "current"
+          "current",
+          "bundle_bytes",
+          "bundle_sha256"
         ],
         "title": "VersionInfo",
         "type": "object"

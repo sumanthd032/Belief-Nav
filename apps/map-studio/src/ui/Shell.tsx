@@ -10,6 +10,7 @@ import {
 import { api, ApiError } from "../api/client";
 import type { BuildingSummary, DraftInfo, Me } from "../api/types";
 import { useKeys, type KeyAction } from "./keys";
+import { Publish } from "./Publish";
 
 export interface Layers {
   graph: boolean;
@@ -29,6 +30,7 @@ export interface WorkspaceProps {
   setQueue: (n: number) => void;
   refreshDraft: () => Promise<void>;
   setFloor: (f: number) => void;
+  setDirty: (dirty: boolean) => void;
 }
 
 /** The layout of UX.md section 13: floors, layers and the review queue on
@@ -56,6 +58,8 @@ export function Shell({
   const [inspector, setInspector] = useState<ReactNode>(null);
   const [queue, setQueue] = useState(0);
   const [error, setError] = useState("");
+  const [view, setView] = useState<"map" | "publish">("map");
+  const [dirty, setDirty] = useState(false);
   const childAction = useRef<((a: KeyAction) => void) | null>(null);
   const registerAction = useCallback((register: (a: KeyAction) => void) => {
     childAction.current = register;
@@ -72,15 +76,22 @@ export function Shell({
       ? chosenFloor
       : (floors[0] ?? 0);
 
-  useEffect(() => {
-    api
-      .buildings()
-      .then((bs) => {
+  const loadBuildings = useCallback(
+    () =>
+      api.buildings().then((bs) => {
         setBuildings(bs);
-        if (bs.length) setBuildingId(bs[0].building_id);
-      })
-      .catch((e: ApiError) => setError(e.message));
-  }, []);
+        setBuildingId((cur) =>
+          bs.some((b) => b.building_id === cur)
+            ? cur
+            : (bs[0]?.building_id ?? ""),
+        );
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    loadBuildings().catch((e: ApiError) => setError(e.message));
+  }, [loadBuildings]);
 
   const loadDrafts = useCallback(
     () =>
@@ -152,6 +163,25 @@ export function Shell({
         <span className="badge" aria-live="polite">
           {status}
         </span>
+        <div className="row" role="tablist" aria-label="View">
+          {(
+            [
+              ["map", "Map"],
+              ["publish", "Publish"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              disabled={!building}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <span className="spacer" />
         <span className="muted">
           {me.user} ({me.role})
@@ -226,25 +256,45 @@ export function Shell({
           )}
         </nav>
         <main className="centre" aria-label="Map view">
-          {building && draft && Workspace ? (
-            <Workspace
+          {view === "publish" && building && (
+            <Publish
               me={me}
               building={building}
               draft={draft}
-              floor={floor}
-              layers={layers}
-              onAction={registerAction}
-              setInspector={setInspector}
-              setQueue={setQueue}
-              refreshDraft={loadDrafts}
-              setFloor={setFloor}
+              dirty={dirty}
+              onChanged={async () => {
+                await Promise.all([loadBuildings(), loadDrafts()]);
+              }}
             />
+          )}
+          {building && draft && Workspace ? (
+            <div
+              hidden={view !== "map"}
+              style={{ position: "absolute", inset: 0 }}
+            >
+              <Workspace
+                key={draft.id}
+                me={me}
+                building={building}
+                draft={draft}
+                floor={floor}
+                layers={layers}
+                onAction={registerAction}
+                setInspector={setInspector}
+                setQueue={setQueue}
+                refreshDraft={loadDrafts}
+                setFloor={setFloor}
+                setDirty={setDirty}
+              />
+            </div>
           ) : (
-            <p className="muted" style={{ padding: 16 }}>
-              {building
-                ? "Choose or start a draft to review the map."
-                : "Loading buildings"}
-            </p>
+            view === "map" && (
+              <p className="muted" style={{ padding: 16 }}>
+                {building
+                  ? "Choose or start a draft to review the map."
+                  : "Loading buildings"}
+              </p>
+            )
           )}
         </main>
         <aside className="pane" aria-label="Inspector">

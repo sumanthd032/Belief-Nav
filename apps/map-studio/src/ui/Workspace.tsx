@@ -124,6 +124,11 @@ export function Workspace(p: WorkspaceProps) {
 
   const dirtyNav = !!saved && !!work && work.nav !== saved.nav;
   const dirtyScene = !!saved && !!work && work.scene !== saved.scene;
+  const { setDirty } = p;
+  useEffect(
+    () => setDirty(dirtyNav || dirtyScene),
+    [setDirty, dirtyNav, dirtyScene],
+  );
 
   const change = useCallback(
     (next: Partial<Work>) => {

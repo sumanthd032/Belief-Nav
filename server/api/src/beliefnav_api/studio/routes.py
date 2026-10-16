@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from beliefnav_api.studio.accounts import CAN, AccountStore, Role, Session
 from beliefnav_api.studio.drafts import PRODUCT_MODELS, DraftStore
+from beliefnav_core import mapstore
 from beliefnav_core.mapstore import MapStore
 
 PREFIX = "/v1/studio"
@@ -64,6 +65,10 @@ class VersionInfo(BaseModel):
     created_at: str
     floors: list[int]
     current: bool
+    bundle_bytes: int
+    bundle_sha256: str
+    published_by: str | None = Field(None, description="none for a pipeline run")
+    draft: str | None = None
 
 
 class BuildingSummary(BaseModel):
@@ -203,12 +208,19 @@ def buildings(request: Request, s: Active):
         vs = []
         for v in st.maps.versions(b):
             man = st.maps.manifest(b, v)
+            data = st.maps.bundle_path(b, v).read_bytes()
+            sp = st.maps.version_dir(b, v) / "studio.json"
+            studio = json.loads(sp.read_text()) if sp.exists() else {}
             vs.append(
                 VersionInfo(
                     map_version=v,
                     created_at=man.created_at.isoformat(),
                     floors=man.floors,
                     current=v == cur,
+                    bundle_bytes=len(data),
+                    bundle_sha256=mapstore.sha256(data),
+                    published_by=studio.get("published_by"),
+                    draft=studio.get("draft"),
                 )
             )
         out.append(BuildingSummary(building_id=b, current=cur, versions=vs))

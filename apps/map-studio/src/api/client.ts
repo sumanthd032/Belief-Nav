@@ -1,5 +1,6 @@
 import type {
   BuildingSummary,
+  DraftChecks,
   DraftDiff,
   DraftInfo,
   FloorRaster,
@@ -114,11 +115,7 @@ export const api = {
       { method: "POST", body: body({ csv }) },
     ),
   diff: (id: string) => json<DraftDiff>(`/drafts/${id}/diff/summary`),
-  qa: (id: string) =>
-    json<{
-      floors: Record<string, { nodes: number; pieces: number[] }>;
-      stairs_edges: number;
-    }>(`/drafts/${id}/qa/checks`),
+  qa: (id: string) => json<DraftChecks>(`/drafts/${id}/qa/checks`),
   publish: (id: string) =>
     json<DraftInfo>(`/drafts/${id}/publish`, { method: "POST" }),
   setCurrent: (buildingId: string, version: string) =>

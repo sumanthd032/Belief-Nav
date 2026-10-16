@@ -214,6 +214,13 @@ def test_draft_edit_accept_diff_publish_and_roll_back(studio):
         "/v1/studio/buildings/b/current", json={"map_version": V1}, headers=tok
     )
     assert roll.status_code == 204 and maps.current("b") == V1
+    vs = client.get("/v1/studio/buildings", headers=tok).json()[0]["versions"]
+    new = next(v for v in vs if v["map_version"] == v2)
+    assert new["published_by"] == "ada" and new["draft"] == did
+    assert new["bundle_sha256"] == mapstore.sha256(
+        maps.bundle_path("b", v2).read_bytes()
+    )
+    assert [v["current"] for v in vs] == [v["map_version"] == V1 for v in vs]
     log = client.get(f"/v1/studio/drafts/{did}/edits", headers=tok).json()
     assert [e["kind"] for e in log] == [
         "put_scene_graph",

@@ -16,7 +16,19 @@ describe("Studio API types", () => {
   it.each([
     ["LoginResponse", ["must_change", "role", "token", "user"]],
     ["Me", ["can", "must_change", "role", "user"]],
-    ["VersionInfo", ["created_at", "current", "floors", "map_version"]],
+    [
+      "VersionInfo",
+      [
+        "bundle_bytes",
+        "bundle_sha256",
+        "created_at",
+        "current",
+        "draft",
+        "floors",
+        "map_version",
+        "published_by",
+      ],
+    ],
     ["BuildingSummary", ["building_id", "current", "versions"]],
     [
       "DraftInfo",
