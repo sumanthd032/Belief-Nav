@@ -178,16 +178,30 @@ def rssi_distance(a: dict[str, float], b: dict[str, float], missing: float) -> f
 
 
 def wifi_error(
-    lk: Link, samples: dict[str, list[WifiSample]], cfg: ReconstructionConfig
+    lk: Link,
+    samples: dict[str, list[WifiSample]],
+    cfg: ReconstructionConfig,
+    session_of: dict[str, str] | None = None,
 ) -> tuple[float | None, int]:
     """Median horizontal distance between where the link puts the smaller
-    frame's scans and where the larger frame heard similar Wi-Fi; None
-    without enough scans on a shared floor."""
+    side's scans and where the larger side heard similar Wi-Fi; None
+    without enough scans on a shared floor. The larger side's reference is
+    its whole session (segments of a session differ by a few metres at
+    most), so a scan is not misplaced because its place lies in another
+    segment."""
+    session_of = session_of or {}
+
+    def whole(f: str) -> list[WifiSample]:
+        sess = session_of.get(f)
+        if sess is None:
+            return samples.get(f, [])
+        return [w for g, ws in samples.items() if session_of.get(g) == sess for w in ws]
+
     sa, sb = samples.get(lk.a, []), samples.get(lk.b, [])
-    if len(sa) >= len(sb):
-        ref, moved, t = sa, sb, lk.T_a_from_b
+    if len(whole(lk.a)) >= len(whole(lk.b)):
+        ref, moved, t = whole(lk.a), sb, lk.T_a_from_b
     else:
-        ref, moved, t = sb, sa, np.linalg.inv(lk.T_a_from_b)
+        ref, moved, t = whole(lk.b), sa, np.linalg.inv(lk.T_a_from_b)
     errs = []
     for w in moved:
         cands = [r for r in ref if r.floor is not None and r.floor == w.floor]
@@ -284,7 +298,7 @@ def join(
             dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "fit"})
             continue
         if sa != sb:
-            err, n = wifi_error(lk, samples, cfg)
+            err, n = wifi_error(lk, samples, cfg, session_of)
             wifi_checks.append({"a": a, "b": b, "error_m": err, "samples": n})
             if err is not None and err > cfg.join_wifi_max_m:
                 dropped.append(

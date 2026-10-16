@@ -119,3 +119,33 @@ def test_pairs_file_uses_image_names(tmp_path):
     first = (tmp_path / "pairs.txt").read_text().splitlines()[0].split()
     assert all((root / n).exists() for n in first)
     assert SessionKind.STAIR_BRIDGE.value == "STAIR_BRIDGE"
+
+
+def test_cross_session_retrieval_finds_partners_beyond_own_neighbours(tmp_path):
+    kfs, desc, _ = look_alike_floors(tmp_path)
+    for k in kfs:
+        k.floor = 5
+    # Each frame's plain top-k is filled by its own session: make the other
+    # session's copy slightly less similar than the frame's neighbours.
+    n = len(kfs) // 2
+    rng = np.random.default_rng(0)
+    base = rng.normal(size=(n, 32))
+    own = np.cumsum(rng.normal(scale=0.05, size=(n, 32)), axis=0) + base[:1]
+    desc = np.vstack([own, own + rng.normal(scale=0.3, size=own.shape)])
+    desc /= np.linalg.norm(desc, axis=1, keepdims=True)
+    cfg = PairConfig(retrieval_top_k=5, cross_session_top_k=0)
+    _, plain = pairs.select(kfs, desc.astype(np.float16), set(), cfg)
+    cfg = PairConfig(retrieval_top_k=5, cross_session_top_k=3)
+    _, more = pairs.select(kfs, desc.astype(np.float16), set(), cfg)
+    assert more["cross_session"] > plain["cross_session"]
+    assert more["by_rule"]["cross"] > 0
+    assert more["floor_rule_violations"] == 0
+
+
+def test_cross_session_retrieval_never_pairs_two_bridges(tmp_path):
+    kfs, desc, _ = look_alike_floors(tmp_path)
+    for k in kfs:
+        k.floor = 5
+    bridges = frozenset({"S-FLOOR5", "S-FLOOR6"})
+    _, stats = pairs.select(kfs, desc, set(), PairConfig(), bridges)
+    assert stats["cross_session"] == 0

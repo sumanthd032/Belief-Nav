@@ -9,6 +9,8 @@ Candidate pairs are the union of:
 3. retrieval: each keyframe's top-15 by global descriptor, kept only if both
    frames carry the same operator floor label, neither is on a stair climb,
    and, within one ARCore frame, the prior puts them less than 30 m apart.
+4. cross-session retrieval: each keyframe's top-10 among the keyframes of
+   other sessions that rule 3's gate allows.
 
 Rule 3's floor gate is what keeps two identical-looking corridors on
 different floors from ever being matched. A stair bridge joins the floors
@@ -33,7 +35,7 @@ import numpy as np
 from beliefnav_core.config import PairConfig
 from beliefnav_map.keyframes import Keyframe
 
-SEQUENTIAL, PRIOR, RETRIEVAL = "sequential", "prior", "retrieval"
+SEQUENTIAL, PRIOR, RETRIEVAL, CROSS = "sequential", "prior", "retrieval", "cross"
 
 
 def _centres_and_views(kfs: list[Keyframe]) -> tuple[np.ndarray, np.ndarray]:
@@ -150,16 +152,35 @@ def select(
                     rejected["prior_distance"] += 1
                     continue
                 add(i, j, RETRIEVAL)
+    if desc is not None and n > 1 and cfg.cross_session_top_k > 0:
+        sess = np.array(sessions)
+        floor = np.array([-1 if k.floor is None else k.floor for k in kfs])
+        bridge = np.array([k.session in bridges for k in kfs])
+        climb = np.array([k.id in climbing for k in kfs])
+        for i in range(n):
+            if climb[i] or floor[i] < 0:
+                continue
+            ok = (sess != sess[i]) & (floor == floor[i]) & ~climb
+            if bridge[i]:
+                ok &= ~bridge
+            idx = np.nonzero(ok)[0]
+            if not len(idx):
+                continue
+            k = min(cfg.cross_session_top_k, len(idx))
+            best = idx[np.argpartition(-sim[i, idx], k - 1)[:k]]
+            for j in best:
+                add(i, int(j), CROSS)
     # Within one continuous session, sequential and prior pairs may span a
     # floor change (a staircase); anything else across floors breaks rule 3.
     violations = sum(
         1
         for (i, j), kind in pairs.items()
-        if (kind == RETRIEVAL or sessions[i] != sessions[j])
+        if (kind in (RETRIEVAL, CROSS) or sessions[i] != sessions[j])
         and not floor_ok(kfs[i], kfs[j], climbing, bridges)
     )
     kinds = {
-        t: sum(v == t for v in pairs.values()) for t in (SEQUENTIAL, PRIOR, RETRIEVAL)
+        t: sum(v == t for v in pairs.values())
+        for t in (SEQUENTIAL, PRIOR, RETRIEVAL, CROSS)
     }
     cross = sum(1 for (i, j) in pairs if sessions[i] != sessions[j])
     stats = {

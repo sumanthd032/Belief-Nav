@@ -364,6 +364,10 @@ class PairConfig(Config):
     retrieval_top_k: int = 15
     # Same-session retrieval pairs farther apart than this by ARCore are dropped.
     retrieval_max_prior_distance_m: float = 30.0
+    # Each keyframe's best matches among the other sessions that the floor
+    # gate allows: plain top-k is filled by a session's own neighbours, and
+    # sessions are joined only through cross-session pairs (E-07-05).
+    cross_session_top_k: int = 10
 
 
 class VideoKeyframeConfig(Config):
@@ -427,7 +431,8 @@ class ReconstructionConfig(Config):
     # link between them outside these bounds is a look-alike (E-07-04); if
     # none fits, the segment keeps its ARCore frame.
     join_same_session_max_yaw_deg: float = 15.0
-    join_same_session_max_shift_m: float = 2.0
+    # ARCore re-anchored floor 6 S1 by about 2.5 m at a 1 s loss (E-07-05).
+    join_same_session_max_shift_m: float = 4.0
     # Links that disagree with the rest around a cycle by more than this are
     # dropped, weakest first, until every cycle agrees (D-0120).
     join_max_cycle_yaw_deg: float = 2.0

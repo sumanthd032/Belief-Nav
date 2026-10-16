@@ -199,7 +199,8 @@
       "prior_max_view_angle_deg": 60.0,
       "prior_max_height_m": 1.5,
       "retrieval_top_k": 15,
-      "retrieval_max_prior_distance_m": 30.0
+      "retrieval_max_prior_distance_m": 30.0,
+      "cross_session_top_k": 10
     },
     "video_keyframes": {
       "keyframes_per_s": 3.0,
@@ -228,7 +229,7 @@
       "join_max_error_m": 0.25,
       "join_ransac_iterations": 2000,
       "join_same_session_max_yaw_deg": 15.0,
-      "join_same_session_max_shift_m": 2.0,
+      "join_same_session_max_shift_m": 4.0,
       "join_max_cycle_yaw_deg": 2.0,
       "join_max_cycle_shift_m": 0.5,
       "join_wifi_max_m": 8.0,
@@ -487,10 +488,10 @@
     "validator": "29243038ac83b565d858ad76edabb39bbf66f56807c3d6096eb16a685f8ae917",
     "keyframes": "dcc24d202ac0e946b6b86a63206011151a61f2e7b7a14db3a8bbeb463aa595ed",
     "features": "db8a5fe32e22a461a52b425bbbb34f4a4dbb7e7bb547050f31eb02f08c1134f1",
-    "pairs": "16b754da7f38678875228c6cb02f394203c507bbcfb1ab6741fad5de36a5a563",
+    "pairs": "b67df7bf2f2d0c691fe1be7d9994bcc6851dce637436c163d5d928beafa11a34",
     "video_keyframes": "fea72521a596e04a578e7760aa39ebd2ae04368acaf72f64b162c0db67728105",
     "matches": "9698dbbc25d9addf97dc673e6baa8e4207b6989001cce9db4e8d30a4c6764b70",
-    "reconstruction": "bae2b2f7afa7ccea460d8009f6f680c089c2113b7ce44169883558e67b7f1f75",
+    "reconstruction": "33f65bf21ada4be453c824beeca20f33ca99223f6446b9c554eebc83645bd3a5",
     "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "2ce892076bdf79f7588b781de63e4dca95b6f70cabf87acf2054682e2f4d3089",

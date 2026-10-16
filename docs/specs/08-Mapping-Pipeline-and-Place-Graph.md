@@ -82,6 +82,8 @@ Candidate pairs (i, j) are the union of:
 2. **Prior-spatial:** same session or bridged sessions, ARCore camera centres within 6 m, viewing directions within 60°, and |Δy| < 1.5 m.
 3. **Retrieval:** top-15 by global descriptor, **kept only if** both frames have the same operator floor label, neither frame is on a stair climb (a bridge's frames between Stairs start and Stairs end), **and**, within one ARCore frame, the prior distance is under 30 m.
 
+4. **Cross-session retrieval:** each keyframe's top-10 among the keyframes of other sessions that rule 3's gate allows. A plain top-15 is filled by a session's own neighbours, and sessions are joined only through cross-session pairs.
+
 Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 can never be matched with each other, so SfM cannot fuse the floors. Staircases look alike too, so a climb matches nothing outside its own bridge, and two bridges (different staircases) are never matched with each other (D-0120).
 
 **Cross-session alignment (S1 of different floors and bridges).**

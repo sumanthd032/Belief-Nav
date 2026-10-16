@@ -654,7 +654,7 @@ def _shared_stages() -> list[Stage]:
             run_pairs,
             PairConfig(),
             deps=("keyframes", "features"),
-            version=3,  # stair climbs and bridge-to-bridge pairs gated (D-0120)
+            version=4,  # climbs and bridge pairs gated; cross-session top-k (D-0120)
         ),
         Stage(
             "matches",
