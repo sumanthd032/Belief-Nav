@@ -9,8 +9,9 @@ Candidate pairs are the union of:
 3. retrieval: each keyframe's top-15 by global descriptor, kept only if both
    frames carry the same operator floor label, neither is on a stair climb,
    and, within one ARCore frame, the prior puts them less than 30 m apart.
-4. cross-session retrieval: each keyframe's top-10 among the keyframes of
-   other sessions that rule 3's gate allows.
+4. cross-frame retrieval: each keyframe's top-10 among the keyframes of
+   other ARCore frames (other sessions, or other segments of its own
+   session) that rule 3's gate allows.
 
 Rule 3's floor gate is what keeps two identical-looking corridors on
 different floors from ever being matched. A stair bridge joins the floors
@@ -154,15 +155,16 @@ def select(
                 add(i, j, RETRIEVAL)
     if desc is not None and n > 1 and cfg.cross_session_top_k > 0:
         sess = np.array(sessions)
+        frame = np.array([k.frame for k in kfs])
         floor = np.array([-1 if k.floor is None else k.floor for k in kfs])
         bridge = np.array([k.session in bridges for k in kfs])
         climb = np.array([k.id in climbing for k in kfs])
         for i in range(n):
             if climb[i] or floor[i] < 0:
                 continue
-            ok = (sess != sess[i]) & (floor == floor[i]) & ~climb
+            ok = (frame != frame[i]) & (floor == floor[i]) & ~climb
             if bridge[i]:
-                ok &= ~bridge
+                ok &= ~bridge | (sess == sess[i])
             idx = np.nonzero(ok)[0]
             if not len(idx):
                 continue

@@ -82,14 +82,14 @@ Candidate pairs (i, j) are the union of:
 2. **Prior-spatial:** same session or bridged sessions, ARCore camera centres within 6 m, viewing directions within 60°, and |Δy| < 1.5 m.
 3. **Retrieval:** top-15 by global descriptor, **kept only if** both frames have the same operator floor label, neither frame is on a stair climb (a bridge's frames between Stairs start and Stairs end), **and**, within one ARCore frame, the prior distance is under 30 m.
 
-4. **Cross-session retrieval:** each keyframe's top-10 among the keyframes of other sessions that rule 3's gate allows. A plain top-15 is filled by a session's own neighbours, and sessions are joined only through cross-session pairs.
+4. **Cross-frame retrieval:** each keyframe's top-10 among the keyframes of other ARCore frames (other sessions, or other segments of its own session after a tracking loss) that rule 3's gate allows. A plain top-15 is filled by a session's own neighbours, and frames are joined only through pairs across them.
 
 Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 can never be matched with each other, so SfM cannot fuse the floors. Staircases look alike too, so a climb matches nothing outside its own bridge, and two bridges (different staircases) are never matched with each other (D-0120).
 
 **Cross-session alignment (S1 of different floors and bridges).**
 - A bridge's floor k end matches floor k and its floor k+1 end matches floor k+1, so floors are connected through the bridge sessions.
 - Each bridge's own ARCore trajectory is continuous, and it constrains the floor-to-floor transform, including floor height.
-- Frames are joined by 4-DoF links (a turn about +y and a shift) fitted to 3D-3D matches, along a maximum spanning tree of the links. A link between two sessions must put the smaller frame's Wi-Fi scans within 8 m (median) of where the larger frame heard similar Wi-Fi on the same floor. Segments of one session (split at tracking losses) share the session's ARCore frame (D-0121). A link that disagrees with the others around a cycle is dropped, the one on the most disagreeing cycles first, until every cycle agrees within 2 degrees and 0.5 m (D-0120).
+- Frames are joined by 4-DoF links (a turn about +y and a shift) fitted to 3D-3D matches, along a maximum spanning tree of the links. A link between two sessions must put the smaller frame's Wi-Fi scans within 8 m (median) of where the larger frame heard similar Wi-Fi on the same floor. Segments of one session (split at tracking losses) are separate frames joined the same way, because ARCore can come back from a loss in a turned frame (D-0122). A link that disagrees with the others around a cycle is dropped, the one on the most disagreeing cycles first, until every cycle agrees within 2 degrees and 0.5 m (D-0120).
 
 ### 4.4 Reconstruction
 - **Matching:** LightGlue on the ALIKED features of the selected pairs (§4.3), then the VIO-consistency gate below; COLMAP verifies the surviving pairs geometrically.

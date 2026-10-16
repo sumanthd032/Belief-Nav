@@ -149,3 +149,25 @@ def test_cross_session_retrieval_never_pairs_two_bridges(tmp_path):
     bridges = frozenset({"S-FLOOR5", "S-FLOOR6"})
     _, stats = pairs.select(kfs, desc, set(), PairConfig(), bridges)
     assert stats["cross_session"] == 0
+
+
+def test_cross_frame_retrieval_pairs_segments_of_one_session(tmp_path):
+    kfs = kfs_of(tmp_path, frames=600, lost=range(300, 330))
+    assert {k.segment for k in kfs} == {0, 1}
+    # Each keyframe's twin in the other segment looks most alike.
+    n = len(kfs)
+    rng = np.random.default_rng(0)
+    base = rng.normal(size=(n, 16))
+    desc = base.copy()
+    first = [i for i, k in enumerate(kfs) if k.segment == 0]
+    second = [i for i, k in enumerate(kfs) if k.segment == 1]
+    for a, b in zip(first, second, strict=False):
+        desc[b] = desc[a] + 0.01 * rng.normal(size=16)
+    desc /= np.linalg.norm(desc, axis=1, keepdims=True)
+    found, stats = pairs.select(kfs, desc.astype(np.float16), set(), PairConfig())
+    across = [
+        (i, j) for (i, j), r in found.items()
+        if r == "cross" and kfs[i].segment != kfs[j].segment
+    ]  # fmt: skip
+    assert across
+    assert stats["floor_rule_violations"] == 0

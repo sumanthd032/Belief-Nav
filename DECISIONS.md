@@ -189,7 +189,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0118 | Map versions are named from their content; store tables are JSON lines; bundles are served by building id | Decision | Minor | 7 | Accepted |
 | D-0119 | POI proposals v0 from OWLv2 join Step 7 as an optional sub-task, for review only | Plan change | Minor | 7 | Accepted |
 | D-0120 | Stair climbs and bridge pairs are kept out of matching; joins check links with Wi-Fi and cycle consistency | Decision | Major | 7 | Accepted |
-| D-0121 | Segments of one session share its ARCore frame in joins | Decision | Minor | 7 | Accepted |
+| D-0121 | Segments of one session share its ARCore frame in joins | Decision | Minor | 7 | Superseded by D-0122 |
+| D-0122 | Segments of a session are separate frames, joined by fitted links | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2781,7 +2782,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 | Step | 7 |
 | Type | Decision |
 | Size | Minor |
-| Status | Accepted |
+| Status | Superseded by D-0122 |
 | Decided by | Claude |
 
 **Context.** R1 splits a session at each tracking loss of at least 0.5 s, and the join first fitted a 4-DoF link between the pieces (within 15 degrees and 2 m, then 4 m, D-0120). In run 5 of E-07-05 the tree attached a floor 6 S1 segment through a fitted link of 38 inliers and a 10 degree turn; floor 6 came out bent (camera heights spread 2.8 m, 22% of its path overlaying floor 5). The Step 6 floor 6 map, built with the whole session in one ARCore frame, was clean (1.61 px, 0.17 m to ARCore, D-0107).
@@ -2790,3 +2791,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** ARCore relocalizes into its own world frame after a short loss; the 2.5 m jump at floor 6's second loss is that correction. A fitted link between parts of one look-alike floor is weaker evidence than ARCore's continuity.
 **Consequences.** Same-session drift is left to the prior bundle adjustment, as in D-0107.
 **Affects.** `server/mapping/src/beliefnav_map/join.py`, `docs/08 §4.3`.
+
+### D-0122: Segments of a session are separate frames, joined by fitted links
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** With D-0121 (one frame per session), run 6 of E-07-05 placed floor 6 at 65 by 85 m against floor 5's 51 by 62 m. The Step 6 floor 6 map, built the same way, has the same 65 by 85 m extent: its raw ARCore track is broken. At the first tracking loss (about 122 s into the walk) ARCore jumped, reported a streak of scattered poses while still TRACKING, and everything after is turned by roughly 20 to 45 degrees against the start; the second loss (800 s) adds a 2.5 m jump. Floor 5's track is a clean layout.
+**Options considered.** Keep one frame per session (D-0121); separate frames per segment joined by fitted links; drop floor 6 S1 and rescan.
+**Decision.** Each segment is its own frame. Rule 4 of `docs/08 §4.3` retrieves across frames (other sessions and other segments of the same session), the join fits links between segments like between sessions, without bounds, and the cycle checks decide; Wi-Fi checks only links between sessions, because a session's scans share its faulty frame. A segment that no fitted link reaches falls back to its session's frame.
+**Reasons.** The segments of floor 6 S1 are in different frames, so only measured links can join them; identity bends the floor.
+**Consequences.** If floor 6 still fails G3, a new floor 6 S1 on a college day is the fallback (with S2 on floor 6, still open from D-0102).
+**Affects.** `docs/08 §4.3`, `server/mapping/src/beliefnav_map/pairs.py`, `join.py`.

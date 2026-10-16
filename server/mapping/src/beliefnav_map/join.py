@@ -59,8 +59,7 @@ class Link:
     pairs: int
     inliers: int
     rmse_m: float
-    # Segments of one session: ARCore keeps one world frame across a short
-    # loss (it relocalizes), so they are joined first and never dropped.
+    # A fallback: a segment joined in its session's frame. Never dropped.
     fixed: bool = False
 
 
@@ -279,13 +278,13 @@ def join(
         if sa != sb and sa in bridges and sb in bridges:
             dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "bridges"})
             continue
-        if sa == sb:
-            continue  # segments of one session are joined in ARCore's frame
         lk = fit_link(a, b, xa, xb, cfg)
         if lk is None:
             dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "fit"})
             continue
-        err, n = wifi_error(lk, samples, cfg, session_of)
+        # Wi-Fi checks links between sessions; segments of one session share
+        # the session's possibly faulty frame, so there cycles decide.
+        err, n = (None, 0) if sa == sb else wifi_error(lk, samples, cfg, session_of)
         wifi_checks.append({"a": a, "b": b, "error_m": err, "samples": n})
         if err is not None and err > cfg.join_wifi_max_m:
             dropped.append(
@@ -293,16 +292,22 @@ def join(
             )
             continue
         links.append(lk)
-    # ARCore relocalizes into its own world frame after a short loss, so the
-    # segments of a session share it (the floor 6 S1 map in one frame was
-    # clean, D-0107; fitted segment links bent it, E-07-05).
+    # ARCore may come back from a loss in a turned frame (floor 6 S1 turned by
+    # 20 to 45 degrees, E-07-05), so segments are joined by fitted links like
+    # sessions. A segment that no fitted link reaches falls back to its
+    # session's frame, the weakest choice.
+    transforms, used, pruned = prune_cycles(frames, links, frames[0], cfg)
     assumed = []
     for f in frames:
+        if f in transforms:
+            continue
         for g in frames:
-            if f < g and session_of[f] == session_of[g]:
-                links.append(Link(f, g, np.eye(4), 0, 0, float("nan"), fixed=True))
-                assumed.append(g)
-    transforms, used, pruned = prune_cycles(frames, links, frames[0], cfg)
+            if g in transforms and session_of[g] == session_of[f]:
+                links.append(Link(g, f, np.eye(4), 0, 0, float("nan"), fixed=True))
+                assumed.append(f)
+                break
+    if assumed:
+        transforms, used, pruned = prune_cycles(frames, links, frames[0], cfg)
     kept = [lk for lk in links if not any(lk is p for p in pruned)]
     return {
         "root": frames[0],
