@@ -181,6 +181,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0110 | Step 6 closes with the G1 field tests and the formative study carried, not blocking | Plan change | Major | 6 | Accepted |
 | D-0111 | Step 6 report: first scans, decisive experiment and formative study | Step report | Major | 6 | Accepted |
 | D-0112 | Wheelchair mode is outside the MVP and shown in the app as coming soon | Decision | Minor | 7 | Accepted |
+| D-0113 | G3 checks scale for consistency now; the tape spans are carried | Plan change | Minor | 7 | Accepted |
+| D-0114 | Online services stop during long mapping runs | Decision | Minor | 7 | Accepted |
+| D-0115 | The room list for the text-anchor check comes from the fire-escape plans | Decision | Minor | 7 | Accepted |
+| D-0116 | Claude reviews the navigation graph against the plan | Decision | Minor | 7 | Accepted |
+| D-0117 | The PJ map frame has its origin at the floor 5 Ganesha lift lobby | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2624,3 +2629,88 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice. Showing it as coming soon tells users the need is known, without promising a mode the maps cannot support yet.
 **Consequences.** Step-free routing remains in the MVP. S14.2 runs its accessibility sessions with low-vision users and users who avoid stairs; wheelchair users join when the mode ships, after a seated-height scan.
 **Affects.** `apps/android/app` (onboarding and settings screens, strings), `UX.md` (principle 3, §5, §9.2), `STEPS.md` (Step 6 review, S14.2).
+
+### D-0113: G3 checks scale for consistency now; the tape spans are carried
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P2.3 and G3 ask for a scale error under 1% against two tape-measured distances per floor (`docs/08 §4.6`). Nobody can go to college now (D-0110), and D-0102 already named a consistency-only check as the fallback.
+**Options considered.** Check scale against measured building facts now and add the tape later; hold the Step 7 close until the tape spans exist.
+**Decision.** G3's scale check uses the building facts of D-0101 (outer corridors about 61 m apart, cross corridors about 21 m apart, floor height about 3.57 m) and the agreement of floors 5 and 6, which share one layout. G3 is reported as passed on consistency, with the absolute check still open. The tape spans on floors 5 and 6 are carried to any college day.
+**Reasons.** The team's choice. ARCore scale is already metric, so a gross scale error would show against these distances.
+**Consequences.** The paper and the QA report state that absolute scale is not yet tape-checked. The D-0101 distances come from walked ARCore tracks and the fire-escape plan, so they are not independent of ARCore; the floor-to-floor agreement is the stronger check.
+**Affects.** `STEPS.md` (Step 7), the S7.5 QA report, `HANDOFF.md`.
+
+### D-0114: Online services stop during long mapping runs
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** `docs/11 §3` stops online services during mapping. Step 6 ran its maps beside them. Nobody uses the API now.
+**Options considered.** Stop the API and vLLM around long runs; keep them running.
+**Decision.** Before a run expected to take more than about 15 minutes on the GPU, Claude stops `beliefnav-api` and `beliefnav-vllm` (`systemctl --user stop`), and after it starts them again and runs `tools/server-health.sh`. The step summary lists every stop and start.
+**Reasons.** The team's choice. The runs get the whole GPU (about 15.5 GB more) and every CPU core.
+**Consequences.** The API is down during those runs. A run that fails must still restart the services: runs are started through a wrapper that restarts them on exit.
+**Affects.** Step 7 runs, `HANDOFF.md`.
+
+### D-0115: The room list for the text-anchor check comes from the fire-escape plans
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P2.4 needs at least 90% of room plates on a floor detected as anchors, checked by hand against a true list of rooms.
+**Options considered.** The four floor 5 fire-escape plan photos (and any floor 6 list) uploaded from the laptop; a list built by Claude from the scans and spot-checked.
+**Decision.** The team uploads the floor 5 plan photos from the laptop (`~/bn-data/building/bmsce_pj/photos_20261015/`) and any floor 6 room list by Chrome Remote Desktop, into `~/bn-data/building/bmsce_pj/`. Claude writes the room list per floor from them, as data in that folder, not in the repository.
+**Reasons.** The team's choice. A list built from the scans would miss exactly the plates the OCR never saw.
+**Consequences.** S7.6 can be built before the photos arrive; its acceptance check waits for them. Floor 6, which shares the layout (D-0101), may reuse floor 5's rooms with 6xx numbers if no list exists, and the report says so.
+**Affects.** S7.6, `HANDOFF.md`.
+
+### D-0116: Claude reviews the navigation graph against the plan
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P2.5 counts the edges an operator must fix (at most 10). Map Studio, the verifier tool, comes in Step 8.
+**Options considered.** A teammate marks errors on an HTML view; Claude compares the graph with the fire-escape plan and the walked tracks.
+**Decision.** Claude reviews each floor's graph against the plan (D-0115) and the S1 and S2 tracks, lists every fix with its reason in the S7.7 experiment row, and applies the fixes as recorded edits, not by changing the extraction to fit.
+**Reasons.** The team's choice: quicker, and no one is on campus.
+**Consequences.** The check is not independent; the experiment row says so, and Map Studio (Step 8) gives the team a later review.
+**Affects.** S7.7, `EXPERIMENTS.md`.
+
+### D-0117: The PJ map frame has its origin at the floor 5 Ganesha lift lobby
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** `docs/08 §4.5` puts the map origin at the main-entrance annotation, with +x along the ground floor's main corridor. The ground floor was never scanned, and D-0098 left M as the largest session's ARCore frame until the scans arrived.
+**Options considered.** Keep floor 5 S1's ARCore frame (arbitrary origin and yaw); the floor 5 lift lobby by the Ganesha idol with +x along the middle corridor; wait for a ground-floor scan.
+**Decision.** For the PJ block, M has its origin on the floor at the floor 5 lift lobby by the Ganesha idol (the Lift door taps there, at floor height), +y up (gravity is minus y), and +x along the middle corridor, pointing to the other lobby. Floor 6 sits above it; other floors, if scanned later, fit the same frame. Per building, the anchor is recorded in the manifest (`frame_anchor`).
+**Reasons.** A stable, named place that both floors share in plan, reachable by any later scan, and a corridor axis that makes the minimap and debugging readable.
+**Consequences.** `docs/08 §4.5` states the per-building anchor rule; a future ground-floor scan does not need to move M.
+**Affects.** `docs/08 §4.5`, S7.4b, the manifest of S7.8.

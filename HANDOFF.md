@@ -2,14 +2,14 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 (Step 6 closed, D-0111; next: resume Step 7)
+Last updated: 2026-10-16 (Step 7 resumed, D-0113 to D-0117)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 6 closed on 2026-10-16** (D-0111); the G1 field tests and the formative study are carried, not blocking (D-0110). **Next: resume Step 7** (paused after S7.4, D-0100) on the floor 5 and 6 scans |
+| Current step | **Step 7 (offline mapping pipeline), resumed 2026-10-16** after S7.4 (D-0113 to D-0117). Step 6 closed (D-0111); its G1 field tests and the formative study are carried (D-0110) |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -17,11 +17,11 @@ Last updated: 2026-10-16 (Step 6 closed, D-0111; next: resume Step 7)
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 6 is closed (D-0111, closed 2026-10-16).** The team could not reach the college and chose to move on; the G1 field tests and the formative study are carried (D-0110). Next:
-1. **Resume Step 7** with `/step-start 7` (a pause point: plan and questions first). It is rebuilt on the floor 5 and 6 scans, with the floor maps from ARCore poses (D-0107) and the three rework items from E-06-02 (below).
-2. **Carried, any college day:** T1, T7, the T5 walk (needs a logger that survives the USB cable coming out), the T8 loop and the TalkBack walk-through, all due before Step 10's first live walk; two tape spans on floor 5, due at Step 7 QA (G3). Fallbacks in D-0110.
-3. **Formative study (S6.6):** approved by the guide (D-0104); the survey was sent out on 2026-10-16 and the team will share the responses in a few days. Then Claude analyses the exported CSV with `beliefnav_eval.formative`. With fewer than 300 needs by S12.3, the calibrator uses the synthetic set and NeedQA (D-0110).
-4. **Wheelchair mode** is outside the MVP; the app shows it as coming soon (D-0112).
+**Step 7 resumed on 2026-10-16.** Order: R1 (rework from E-06-02: keyframes in long gaps, splitting at weak links, gravity rotation priors), S7.4b (join floors 5 and 6 through the stair bridges into M, origin at the floor 5 Ganesha lift lobby, D-0117), S7.5 QA (G3; scale by consistency, D-0113), S7.6 text anchors, S7.7 navigation graph (Claude reviews it against the plan, D-0116), S7.8 map store and bundle, S7.9 the two floors as `pj_v1`, S7.10 localizability v0.
+- **Before long runs** Claude stops `beliefnav-api` and `beliefnav-vllm` and restarts them after, then runs the health check (D-0114).
+- **Team:** upload the four floor 5 fire-escape plan photos (laptop `~/bn-data/building/bmsce_pj/photos_20261015/`) and any floor 6 room list by Chrome Remote Desktop; Claude moves them to `~/bn-data/building/bmsce_pj/` (D-0115). Needed for the S7.6 and S7.7 checks.
+- **Carried:** the G1 field tests (before Step 10's first live walk), the tape spans (G3 absolute scale, D-0113), the formative study responses (survey sent 2026-10-16, D-0104).
+- Wheelchair mode is outside the MVP; the app shows it as coming soon (D-0112).
 
 Step 6 at a glance (details in D-0111 and `docs/notes/step-06.md`): G2 table E-06-04 (wrong floor 9.3%, wrong place 32.2%), 7-Scenes E-06-05, belief replay E-06-06 (misleading 4.1%, wrong floor 0%), Doppelgangers E-06-07 (not used), C1 broadened (D-0109).
 **Server state added in Step 6:** Temurin JDK 25.0.4.1 in `~/.local/opt/jdk-25.0.4.1+1` (303 MB, named in `server.env` as `BELIEFNAV_JAVA_HOME`), Gradle 9.8.0 and libraries in `~/.gradle` (690 MB), the replay runner built (`apps/android/replay/build/install`). Run Python tests with `--env-file ~/.config/beliefnav/server.env`, or the engine test fails because it finds the runner but no Java. Kotlin tests on the server: `JAVA_HOME=~/.local/opt/jdk-25.0.4.1+1 ./gradlew test` in `apps/android`. Doppelgangers code and weights (MIT; LoFTR weights Apache-2.0) in `~/bn-data/third_party/doppelgangers`. Datasets: 7-Scenes in `~/bn-data/datasets/7scenes` (25 GB, non-commercial use only).

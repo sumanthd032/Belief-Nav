@@ -81,7 +81,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
-| 7 | Paused after S7.4; resumes next on the floor 5 and 6 scans of 2026-10-15 (D-0093, D-0100) | 2026-10-12 | | |
+| 7 | In progress (resumed 2026-10-16 after S7.4, D-0113 to D-0117) | 2026-10-12 | | |
 | 8 | Not started | | | |
 | 9 | Not started | | | |
 | 10 | Not started | | | |

@@ -101,9 +101,9 @@ Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 
 
 ### 4.5 Gravity alignment and frame definition
 - After alignment, rotate so ARCore gravity becomes −y.
-- Set the origin to the main-entrance annotation, and set yaw so the main corridor of the ground floor runs along +x.
+- Set the origin at a named anchor place of the building, on the floor, and set yaw so a main corridor runs along +x. The anchor is recorded in the manifest as `frame_anchor`. For the PJ block it is the floor 5 lift lobby by the Ganesha idol, with +x along the middle corridor towards the other lobby (D-0117).
 - **Check:** the mean tilt of the per-session Sim(3) alignments to the reference session is below 1 degree, and so is the median angle between the map's +y and ARCore's up seen from each registered camera.
-- Until the Step 6 scans give a main-entrance annotation, M is the ARCore frame of the model's largest session (D-0098).
+- A model without a recorded anchor (public data, test videos) keeps the ARCore frame of its largest session (D-0098).
 
 ### 4.6 Map QA (automatic report)
 - Registration rate per session (target ≥ 95%).
@@ -111,7 +111,7 @@ Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 
 - Mean track length.
 - Per-floor height consistency: all floor-k keyframes within ±0.5 m of the floor's median camera height.
 - **Cross-floor contamination check:** no 3D point is observed by keyframes with different floor labels unless they are bridge keyframes.
-- Scale check against two tape-measured distances per floor (< 1% error).
+- Scale check against two tape-measured distances per floor (< 1% error). Without tape spans, scale is checked for consistency against known building distances and between floors of the same layout, and the report says the absolute check is open (D-0113).
 - Optional: Doppelganger-classifier verification on retrieval pairs as a second line of defence (see research-papers/01/FINDINGS.md).
 
 ---
