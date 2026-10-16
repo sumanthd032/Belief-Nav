@@ -55,6 +55,8 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | torchvision | 0.29.1+cu130 | pytorch.org | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Image transforms for the vision models |
 | pycolmap (COLMAP 4.2) | 4.2.1 | github.com/colmap/colmap | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Incremental and global SfM, bundle adjustment |
 | PyAV | 19.0.1 | github.com/PyAV-Org/PyAV | BSD-3-Clause; the wheel bundles FFmpeg (LGPL-3.0-or-later) and codec libraries including x264 and x265 (GPL-2.0-or-later) | server runtime (`gpu` group), not distributed | Step 6 | Decodes the recording-path MP4 and reads its custom pose track |
+| scikit-image | 0.26.0 | github.com/scikit-image/scikit-image | BSD-3-Clause | server runtime (mapping), not distributed | Step 7 | Morphology and skeleton of the walkable mask for the navigation graph (S7.7) |
+| tifffile, imageio, lazy-loader | 2026.9.20, 2.38.0, 0.6 | PyPI | BSD-3-Clause, BSD-2-Clause, BSD-3-Clause | server runtime (mapping), not distributed | Step 7 | Dependencies of scikit-image |
 | PoseLib | 2.0.5 | github.com/PoseLib/PoseLib | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | RANSAC PnP and two-view geometry |
 | kornia | 0.8.3 | github.com/kornia/kornia | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Image operations used by hloc |
 | hloc (Hierarchical-Localization) | commit c13273b | github.com/cvg/Hierarchical-Localization | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Feature extraction, matching and reconstruction pipeline |

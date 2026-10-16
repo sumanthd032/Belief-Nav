@@ -37,6 +37,8 @@ gpu = [
 [tool.uv]
 package = false
 conflicts = [[{ group = "llm" }, { group = "gpu" }]]
+# Transitive dependencies held to releases at least two weeks old when added.
+constraint-dependencies = ["tifffile==2026.9.20", "imageio==2.38.0"]
 
 [tool.uv.workspace]
 members = ["beliefnav_core", "sim", "eval", "need", "api", "mapping"]

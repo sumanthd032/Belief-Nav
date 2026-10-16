@@ -3,7 +3,11 @@ name = "beliefnav-map"
 version = "0.1.0"
 description = "BeliefNav offline mapping pipeline: session validation, keyframes, features, reconstruction, QA, text anchors, navigation graph, map bundles"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core", "pillow==12.3.0"]
+dependencies = [
+    "beliefnav-core",
+    "pillow==12.3.0",
+    "scikit-image==0.26.0",
+]
 
 [project.scripts]
 beliefnav-map = "beliefnav_map.cli:main"
