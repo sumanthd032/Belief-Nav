@@ -89,7 +89,7 @@ Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 
 **Cross-session alignment (S1 of different floors and bridges).**
 - A bridge's floor k end matches floor k and its floor k+1 end matches floor k+1, so floors are connected through the bridge sessions.
 - Each bridge's own ARCore trajectory is continuous, and it constrains the floor-to-floor transform, including floor height.
-- Frames are joined by 4-DoF links (a turn about +y and a shift) fitted to 3D-3D matches, along a maximum spanning tree of the links. A link between two sessions must put the smaller frame's Wi-Fi scans within 8 m (median) of where the larger frame heard similar Wi-Fi on the same floor. A link that disagrees with the others around a cycle is dropped, the one on the most disagreeing cycles first, until every cycle agrees within 2 degrees and 0.5 m (D-0120).
+- Frames are joined by 4-DoF links (a turn about +y and a shift) fitted to 3D-3D matches, along a maximum spanning tree of the links. A link between two sessions must put the smaller frame's Wi-Fi scans within 8 m (median) of where the larger frame heard similar Wi-Fi on the same floor. Segments of one session (split at tracking losses) share the session's ARCore frame (D-0121). A link that disagrees with the others around a cycle is dropped, the one on the most disagreeing cycles first, until every cycle agrees within 2 degrees and 0.5 m (D-0120).
 
 ### 4.4 Reconstruction
 - **Matching:** LightGlue on the ALIKED features of the selected pairs (§4.3), then the VIO-consistency gate below; COLMAP verifies the surviving pairs geometrically.

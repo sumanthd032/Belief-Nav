@@ -54,20 +54,6 @@ def test_spanning_tree_inverts_links_that_point_the_other_way():
     assert t["a"] == pytest.approx(np.linalg.inv(t_ab))
 
 
-def test_a_same_session_link_must_stay_near_identity():
-    rng = np.random.default_rng(4)
-    xb = rng.uniform(-10, 10, (100, 3))
-    flight = join.yaw_transform(math.radians(-108.0), np.array([0.5, -1.8, 0.3]))
-    xa = xb @ flight[:3, :3].T + flight[:3, 3]
-    cfg = ReconstructionConfig()
-    assert join.fit_link("s", "s#1", xa, xb, cfg) is not None
-    assert join.fit_link("s", "s#1", xa, xb, cfg, near_identity=True) is None
-    small = join.yaw_transform(math.radians(4.0), np.array([0.6, 0.1, 0.0]))
-    xa = xb @ small[:3, :3].T + small[:3, 3]
-    lk = join.fit_link("s", "s#1", xa, xb, cfg, near_identity=True)
-    assert lk.T_a_from_b == pytest.approx(small, abs=1e-6)
-
-
 def test_cycle_residual_flags_a_disagreeing_link():
     t_ab = join.yaw_transform(0.0, np.array([1.0, 0.0, 0.0]))
     t_bc = join.yaw_transform(0.0, np.array([1.0, 0.0, 0.0]))
@@ -161,3 +147,17 @@ def test_wifi_needs_scans_on_a_shared_floor():
         None,
         0,
     )
+
+
+def test_fixed_session_links_win_over_fitted_ones_and_are_never_pruned():
+    bent = join.yaw_transform(math.radians(10.0), np.array([1.0, 0.0, 0.0]))
+    links = [
+        join.Link("s", "s#1", bent, 80, 38, 0.2),  # a weak fitted segment link
+        join.Link("s", "s#1", np.eye(4), 0, 0, float("nan"), fixed=True),
+    ]
+    t, used, pruned = join.prune_cycles(
+        ["s", "s#1"], links, "s", ReconstructionConfig()
+    )
+    assert used[0].fixed
+    assert t["s#1"] == pytest.approx(np.eye(4))
+    assert pruned == [links[0]]

@@ -426,13 +426,6 @@ class ReconstructionConfig(Config):
     join_min_inliers: int = 30
     join_max_error_m: float = 0.25
     join_ransac_iterations: int = 2000
-    # Segments of one session (split at a tracking loss) stay close: ARCore
-    # shifts its frame a little at a loss, never by a staircase flight. A
-    # link between them outside these bounds is a look-alike (E-07-04); if
-    # none fits, the segment keeps its ARCore frame.
-    join_same_session_max_yaw_deg: float = 15.0
-    # ARCore re-anchored floor 6 S1 by about 2.5 m at a 1 s loss (E-07-05).
-    join_same_session_max_shift_m: float = 4.0
     # Links that disagree with the rest around a cycle by more than this are
     # dropped, weakest first, until every cycle agrees (D-0120).
     join_max_cycle_yaw_deg: float = 2.0

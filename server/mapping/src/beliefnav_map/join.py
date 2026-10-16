@@ -59,33 +59,19 @@ class Link:
     pairs: int
     inliers: int
     rmse_m: float
+    # Segments of one session: ARCore keeps one world frame across a short
+    # loss (it relocalizes), so they are joined first and never dropped.
+    fixed: bool = False
 
 
 def yaw_deg(m: np.ndarray) -> float:
     return math.degrees(math.atan2(m[0, 2], m[0, 0]))
 
 
-def within(m: np.ndarray, max_yaw_deg: float, max_shift_m: float) -> bool:
-    shift = float(np.linalg.norm(m[:3, 3]))
-    return abs(yaw_deg(m)) <= max_yaw_deg and shift <= max_shift_m
-
-
 def fit_link(
-    a: str,
-    b: str,
-    xa: np.ndarray,
-    xb: np.ndarray,
-    cfg: ReconstructionConfig,
-    near_identity: bool = False,
+    a: str, b: str, xa: np.ndarray, xb: np.ndarray, cfg: ReconstructionConfig
 ) -> Link | None:
-    """Robust 4-DoF fit ``a <- b`` from 3D-3D pairs. ``near_identity``
-    (two segments of one session) rejects any model beyond the
-    same-session bounds."""
-    bound = (
-        (cfg.join_same_session_max_yaw_deg, cfg.join_same_session_max_shift_m)
-        if near_identity
-        else None
-    )
+    """Robust 4-DoF fit ``a <- b`` from 3D-3D pairs."""
     n = len(xa)
     if n < max(2, cfg.join_min_inliers):
         return None
@@ -96,8 +82,6 @@ def fit_link(
         if np.linalg.norm((xb[pick[0]] - xb[pick[1]])[[0, 2]]) < 0.1:
             continue
         m = fit_yaw(xb[pick], xa[pick])
-        if bound and not within(m, *bound):
-            continue
         res = np.linalg.norm(xb @ m[:3, :3].T + m[:3, 3] - xa, axis=1)
         inl = res < cfg.join_max_error_m
         if inl.sum() > best.sum():
@@ -108,7 +92,7 @@ def fit_link(
     res = np.linalg.norm(xb @ m[:3, :3].T + m[:3, 3] - xa, axis=1)
     inl = res < cfg.join_max_error_m
     m = fit_yaw(xb[inl], xa[inl])
-    if inl.sum() < cfg.join_min_inliers or (bound and not within(m, *bound)):
+    if inl.sum() < cfg.join_min_inliers:
         return None
     res = np.linalg.norm(xb[inl] @ m[:3, :3].T + m[:3, 3] - xa[inl], axis=1)
     return Link(a, b, m, n, int(inl.sum()), float(np.sqrt((res**2).mean())))
@@ -125,7 +109,9 @@ def spanning_tree(
         best = None
         for lk in links:
             ina, inb = lk.a in t, lk.b in t
-            if ina != inb and (best is None or lk.inliers > best.inliers):
+            if ina != inb and (
+                best is None or (lk.fixed, lk.inliers) > (best.fixed, best.inliers)
+            ):
                 best = lk
         if best is None:
             break
@@ -293,32 +279,31 @@ def join(
         if sa != sb and sa in bridges and sb in bridges:
             dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "bridges"})
             continue
-        lk = fit_link(a, b, xa, xb, cfg, near_identity=sa == sb)
+        if sa == sb:
+            continue  # segments of one session are joined in ARCore's frame
+        lk = fit_link(a, b, xa, xb, cfg)
         if lk is None:
             dropped.append({"a": a, "b": b, "pairs": len(xa), "reason": "fit"})
             continue
-        if sa != sb:
-            err, n = wifi_error(lk, samples, cfg, session_of)
-            wifi_checks.append({"a": a, "b": b, "error_m": err, "samples": n})
-            if err is not None and err > cfg.join_wifi_max_m:
-                dropped.append(
-                    {"a": a, "b": b, "pairs": len(xa), "reason": "wifi", "error_m": err}
-                )
-                continue
+        err, n = wifi_error(lk, samples, cfg, session_of)
+        wifi_checks.append({"a": a, "b": b, "error_m": err, "samples": n})
+        if err is not None and err > cfg.join_wifi_max_m:
+            dropped.append(
+                {"a": a, "b": b, "pairs": len(xa), "reason": "wifi", "error_m": err}
+            )
+            continue
         links.append(lk)
-    # A segment that no link reaches falls back to its session's frame: the
-    # shift at a short loss is small (E-07-04), a wrong link is not.
+    # ARCore relocalizes into its own world frame after a short loss, so the
+    # segments of a session share it (the floor 6 S1 map in one frame was
+    # clean, D-0107; fitted segment links bent it, E-07-05).
     assumed = []
     for f in frames:
         for g in frames:
-            if (
-                f < g
-                and session_of[f] == session_of[g]
-                and not any({lk.a, lk.b} == {f, g} for lk in links)
-            ):
-                links.append(Link(f, g, np.eye(4), 0, 0, float("nan")))
+            if f < g and session_of[f] == session_of[g]:
+                links.append(Link(f, g, np.eye(4), 0, 0, float("nan"), fixed=True))
                 assumed.append(g)
     transforms, used, pruned = prune_cycles(frames, links, frames[0], cfg)
+    kept = [lk for lk in links if not any(lk is p for p in pruned)]
     return {
         "root": frames[0],
         "transforms": transforms,
@@ -355,7 +340,7 @@ def join(
             for lk in pruned
         ],
         "same_session_assumed": assumed,
-        "cycles": cycle_residuals(transforms, links, used),
+        "cycles": cycle_residuals(transforms, kept, used),
         "left_out": [f for f in frames if f not in transforms],
     }
 
@@ -400,7 +385,7 @@ def prune_cycles(
         transforms, used = spanning_tree(frames, links, root)
         votes: dict[int, int] = {}
         for lk in links:
-            if any(lk is u for u in used) or lk.inliers == 0:
+            if any(lk is u for u in used) or lk.fixed:
                 continue
             if lk.a not in transforms or lk.b not in transforms:
                 continue
@@ -410,7 +395,7 @@ def prune_cycles(
             ):
                 continue
             for c in [lk, *_tree_path(used, lk.a, lk.b)]:
-                if c.inliers > 0:
+                if not c.fixed:
                     votes[id(c)] = votes.get(id(c), 0) + 1
         if not votes:
             return transforms, used, pruned
@@ -429,7 +414,7 @@ def cycle_residuals(
     tree: a large residual marks a wrong link somewhere on the cycle."""
     out = []
     for lk in links:
-        if any(lk is u for u in used) or lk.inliers == 0:
+        if any(lk is u for u in used) or lk.fixed:
             continue
         if lk.a not in transforms or lk.b not in transforms:
             continue
