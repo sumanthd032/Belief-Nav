@@ -565,7 +565,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
 - **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
 - **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
-- **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor rate on the aliased-start protocol.
+- **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor and committed-wrong-place rates on the aliased-start protocol, including look-alike spots within a floor (G2, D-0109).
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.
 - **S11.8 Pilot (P6.4).** Passive versus random versus information-gain prompts, three to four people.
@@ -632,7 +632,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. About 2,400 card-based phrasings from at least 60 writers plus about 600 free-form needs with two annotators (D-0060), so every Mondrian class has at least 300 calibration needs; split by writer; report coverage under the writer split.
 - **S13.3 BMSCE-MF packaging (P8.2).** Face and screen blurring, splits, loaders, datasheet.
 - **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness, including the clarification policy (ask above `K_max` against ask only when the expected walking saved exceeds the effort, D-0059).
-- **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests.
+- **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests; misleading rates split into wrong floor and wrong place (G2, D-0109).
 - **S13.6 System costs.** Latency breakdown, bandwidth, battery, GPU load with 1, 4 and 8 clients, failure taxonomy.
 
 **Outcome.** Datasets ready for release (pending permission) and the full offline results.

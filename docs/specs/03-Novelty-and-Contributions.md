@@ -25,7 +25,7 @@ It runs on a mid-range Android phone with **no barometer** and **no building inf
 ## 2. Contributions (what we claim)
 
 ### C1: Integrity-aware multi-floor localization for phone AR, without a barometer *(H1-a)*
-A **calibrated floor-and-place posterior** for smartphone AR relocalization. It fuses:
+A **calibrated floor-and-place posterior** for smartphone AR relocalization in buildings that look alike, across floors and within a floor (corridors, wings, junctions). In the PJ block a plain localizer puts 9.3% of fixes on the wrong floor and 32% of right-floor fixes in the wrong place (E-06-04); C1 is evaluated on both kinds of error (G2, D-0109). It fuses:
 - server VPR/PnP hypotheses, deliberately including the best candidate from *other* floors;
 - map-predicted, **legibility-aware scene-text visibility with negative evidence**;
 - opportunistic Wi-Fi under Android throttling;
@@ -117,7 +117,7 @@ yes = yes · partial = partial · no = no · ? = undocumented (closed commercial
 
 | Contribution | Safe wording (use in paper) | Do NOT claim |
 |---|---|---|
-| C1 | "a calibrated floor-and-place posterior for smartphone AR without a barometer, whose commitment rule bounds the confidently-wrong-floor rate" | first text-based / radio-aided / multi-hypothesis indoor localization; first barometer-free floor detection; first confidence for visual localization; first integrity for visual navigation |
+| C1 | "a calibrated floor-and-place posterior for smartphone AR without a barometer, whose commitment rule bounds the confidently-wrong rate, wrong floor or wrong place" | first text-based / radio-aided / multi-hypothesis indoor localization; first barometer-free floor detection; first confidence for visual localization; first integrity for visual navigation |
 | C2 | "the human as the actuator of an information-gain sensing action, selecting where to point the phone over explicit multi-floor pose hypotheses" | first active localization; first human-in-the-loop IG localization (LangLoc, Amoozandeh); first app that tells users to point the camera (commercial coaching) |
 | C3 | "hypothesis-robust instructions for people: the longest instruction prefix valid under all live self-pose hypotheses, chosen to maximize expected disambiguation" | first uncertainty-adaptive AR (MacIntyre 2002); first accuracy-adaptive navigation instructions (Mulloni 2011); first planning robust to multiple hypotheses (contingency/conformant planning); optimality of the prefix |
 | C4 | "conformal *search* sets whose efficiency is the expected walking cost to satisfaction, with a Learn-then-Test-certified outcome for the human closed loop" | first CP for language-conditioned navigation goals; first any-of coverage (KnowNo A3); novel expected-cost DP (Kollar & Roy; Paudel 2026); first multi-candidate routing for humans (taxi/parking/EV) |

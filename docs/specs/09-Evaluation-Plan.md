@@ -9,7 +9,7 @@ The evaluation is designed so that **every claim in docs/03 maps to at least one
 | RQ | Question | Contribution tested (docs/03) | Section |
 |---|---|---|---|
 | RQ1 | Does the BeliefNav localization pipeline outperform classic and standard hloc baselines on single queries and sequences? | Foundation (not claimed as novel) | §3.2 |
-| RQ2 | Does the calibrated multi-cue floor belief with integrity-gated commitment reduce *confidently wrong* localization (wrong floor) at equal availability? | **C1** | §3.3, §3.6 |
+| RQ2 | Does the calibrated multi-cue floor belief with integrity-gated commitment reduce *confidently wrong* localization (wrong floor or wrong place on the right floor) at equal availability? | **C1** | §3.3, §3.6 |
 | RQ3 | Do information-gain camera-pointing prompts and information-seeking common-prefix guidance reduce time-to-correct-floor versus passive, random, verbal-question, one-tap and generic-coaching alternatives? | **C2, C3** | §3.4, §3.5 |
 | RQ4 | Do search-cost-aware conformal sets keep coverage while reducing expected walking, and does the certified closed loop (search + verifier) meet its outcome guarantee? | **C4** | §5 |
 | RQ5 | End to end, does the full system improve success, time, errors, workload and trust for real users versus (a) a 2D-map baseline and (b) a conventional point-estimate AR system? | **System (C1-C4)** | §6 |
@@ -58,6 +58,7 @@ Benchmark choices and current SOTA numbers are taken from `research-papers/01/FI
 ### 3.1 Metrics
 - **Recall** at (0.25 m, 2°), (0.5 m, 5°), (1 m, 10°) **and correct floor**: standard thresholds, plus the floor condition.
 - **Wrong-floor rate:** the fraction of returned top fixes on the wrong floor, overall and within aliased spots.
+- **Wrong-place rate:** the fraction of returned top fixes on the right floor but more than 2 m from the true position (look-alike corridors, wings and junctions).
 - **Integrity** (belief level, over time):
   - *misleading-information rate* = P(committed ∧ (wrong floor ∨ error > 2 m));
   - *availability* = P(committed).

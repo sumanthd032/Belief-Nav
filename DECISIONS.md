@@ -177,6 +177,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0106 | S6.4 localizes plainly against floor maps built with the full mapping pipeline | Decision | Minor | 6 | Accepted |
 | D-0107 | Single-session floor maps are triangulated from ARCore poses | Decision | Minor | 6 | Accepted |
 | D-0108 | The S6.4 belief replay runs on a minimal PJ bundle | Decision | Minor | 6 | Accepted |
+| D-0109 | Gate G2: 9.3% wrong floor, C1 broadened to integrity in general | Gate | Major | 6 | Accepted |
 
 ---
 
@@ -2504,4 +2505,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** It measures the engine's motion model, gating and multi-hypothesis handling on real fixes now, at a day's cost, and leaves the look-alike twins (which need signatures) to Step 7, where they belong.
 **Consequences.** Without signatures every place has the default detection rate and no twins, so the result understates what the full engine does with known look-alikes. Ground truth comes from the same right-place fixes the engine sees (E-06-04's reference). Results are per engine tick, not per fix.
 **Affects.** None (an evaluation tool).
+
+### D-0109: Gate G2: 9.3% wrong floor, C1 broadened to integrity in general
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 6 |
+| Type | Gate |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Gate G2 (`docs/16 §5`) reads the plain localizer's wrong-floor rate on two look-alike floors: 10% or more, proceed with C1 as planned; 3 to 10%, proceed and broaden C1 to integrity in general; below 3%, add look-alike areas and public data and shift weight to C2 to C4. E-06-04 measures 9.3% of returned fixes on the wrong floor (25 of 270, 95% block-bootstrap CI 4.7 to 15.1%); 11.6% with the gravity check; 35.1% where the other floor is the top retrieval. On the right floor, 32.2% of fixes are in the wrong place (median 20 m off). With the belief engine on top (E-06-06) the system is misleading 4.1% of the time and never on the wrong floor, against 41.5% misleading for the localizer alone. A learned look-alike check (Doppelgangers, E-06-07) does not beat the inlier count. The 7-Scenes check (E-06-05) shows the stack matches published accuracy.
+**Options considered.** Broaden C1 (the rule's band for 9.3%); treat G2 as 10% or more, citing the gravity variant and the CI; measure more (floor 4, both walking directions) before deciding.
+**Decision.** Broaden C1 to integrity in general: the claim covers look-alikes across floors and within a floor, and every C1 result reports wrong floor and wrong place separately. Wrong floors stay the lead example in the introduction, with the G2 table (E-06-04) and the belief result (E-06-06).
+**Reasons.** The point estimate is in the 3 to 10% band; the within-floor wrong-place rate is the larger effect in this building, and the broader claim covers it; the belief result holds under either framing.
+**Consequences.** Step 11 (S11.5) and Step 13 (S13.5) report committed wrong-place as well as wrong-floor rates, including look-alike spots within a floor. Step 9 is unchanged. Limits stated with the G2 table: two floors, one walking direction (D-0102), truth from the right-place fixes.
+**Affects.** `docs/03` C1, `docs/09 §1` (RQ2) and `§3.1`, `PROJECT.md` (C1 row), `STEPS.md` (S11.5, S13.5).
 
