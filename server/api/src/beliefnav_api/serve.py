@@ -24,6 +24,8 @@ import pickle
 import time
 from pathlib import Path
 
+from fastapi.staticfiles import StaticFiles
+
 from beliefnav_api.app import create_app
 from beliefnav_api.keys import DEFAULT_PATH, KeyStore
 from beliefnav_api.studio.accounts import AccountStore
@@ -173,6 +175,11 @@ def main() -> None:
     app = create_app(keys=KeyStore(cfg.api_keys))
     app.state.need, app.state.verifier = build(cfg)
     app.state.maps = MapStore(data_root() / "maps")
+    studio_web = Path(__file__).resolve().parents[4] / "apps/map-studio/dist"
+    if studio_web.is_dir():
+        app.mount(
+            "/studio", StaticFiles(directory=studio_web, html=True), name="studio"
+        )
     app.state.studio = Studio(
         accounts=AccountStore(Path.home() / ".config/beliefnav/studio-accounts.json"),
         drafts=DraftStore(

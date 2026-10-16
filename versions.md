@@ -121,10 +121,24 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 
 ## Web (Map Studio)
 
-To be filled in Step 8 (Vite, React, TypeScript, Three.js).
+Map Studio (`apps/map-studio`), pinned exactly in `package.json` and `package-lock.json`; each the newest release at least two weeks old on 2026-10-16. `.npmrc` sets `legacy-peer-deps` (npm 10 crashes on optional peer sets; every required peer is listed).
 
 | Package | Version | Since |
 |---|---|---|
+| Node.js (GPU server, user-local in `~/.local/opt/node-v22.23.3-linux-x64`, tarball sha256 `df450af8...`, D-0131; CI the same) | 22.23.3 LTS | Step 8 |
+| react, react-dom | 19.3.0 | Step 8 |
+| three | 0.186.1 | Step 8 |
+| vite | 8.3.2 | Step 8 |
+| @vitejs/plugin-react | 6.1.1 | Step 8 |
+| typescript (6.x: typescript-eslint supports up to 6.0) | 6.0.3 | Step 8 |
+| eslint, @eslint/js | 10.11.0, 10.0.1 | Step 8 |
+| typescript-eslint | 8.71.0 | Step 8 |
+| eslint-plugin-react-hooks | 7.1.1 | Step 8 |
+| globals | 17.13.0 | Step 8 |
+| prettier | 3.9.9 | Step 8 |
+| vitest, jsdom | 5.0.3, 30.1.1 | Step 8 |
+| @testing-library/react, @testing-library/dom | 16.3.3, 10.4.2 | Step 8 |
+| @types/react, @types/react-dom, @types/three, @types/node | 19.3.0, 19.3.0, 0.186.0, 22.20.4 | Step 8 |
 
 ## Models
 

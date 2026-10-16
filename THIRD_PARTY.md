@@ -56,6 +56,13 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | pycolmap (COLMAP 4.2) | 4.2.1 | github.com/colmap/colmap | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | Incremental and global SfM, bundle adjustment |
 | PyAV | 19.0.1 | github.com/PyAV-Org/PyAV | BSD-3-Clause; the wheel bundles FFmpeg (LGPL-3.0-or-later) and codec libraries including x264 and x265 (GPL-2.0-or-later) | server runtime (`gpu` group), not distributed | Step 6 | Decodes the recording-path MP4 and reads its custom pose track |
 | scikit-image | 0.26.0 | github.com/scikit-image/scikit-image | BSD-3-Clause | server runtime (mapping), not distributed | Step 7 | Morphology and skeleton of the walkable mask for the navigation graph (S7.7) |
+| Node.js | 22.23.3 | nodejs.org | MIT (with bundled components under their own permissive licences) | server tooling, not distributed | Step 8 | Builds and tests Map Studio (D-0131) |
+| React, React DOM | 19.3.0 | github.com/facebook/react | MIT | Map Studio (web app) | Step 8 | UI |
+| Three.js | 0.186.1 | github.com/mrdoob/three.js | MIT | Map Studio (web app) | Step 8 | 3D point cloud view |
+| Vite, @vitejs/plugin-react | 8.3.2, 6.1.1 | github.com/vitejs | MIT | Map Studio build tooling, not distributed | Step 8 | Dev server and build |
+| TypeScript, typescript-eslint | 6.0.3, 8.71.0 | github.com/microsoft/TypeScript, github.com/typescript-eslint | Apache-2.0, MIT | tooling | Step 8 | Types and lint |
+| ESLint, eslint-plugin-react-hooks, globals, Prettier | 10.11.0, 7.1.1, 17.13.0, 3.9.9 | eslint.org, react.dev, github.com/sindresorhus/globals, prettier.io | MIT | tooling | Step 8 | Lint and format |
+| Vitest, jsdom, Testing Library | 5.0.3, 30.1.1, 16.3.3 and 10.4.2 | vitest.dev, github.com/jsdom, testing-library.com | MIT | tooling | Step 8 | Web tests |
 | tifffile, imageio, lazy-loader | 2026.9.20, 2.38.0, 0.6 | PyPI | BSD-3-Clause, BSD-2-Clause, BSD-3-Clause | server runtime (mapping), not distributed | Step 7 | Dependencies of scikit-image |
 | PoseLib | 2.0.5 | github.com/PoseLib/PoseLib | BSD-3-Clause | server runtime (`gpu` group) | Step 5 | RANSAC PnP and two-view geometry |
 | kornia | 0.8.3 | github.com/kornia/kornia | Apache-2.0 | server runtime (`gpu` group) | Step 5 | Image operations used by hloc |

@@ -1,0 +1,130 @@
+:root {
+  font-family: "Noto Sans", system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--md-onSurface);
+  background: var(--md-surface);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button {
+  font: inherit;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--md-outline);
+  background: var(--md-surface);
+  color: var(--md-onSurface);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--md-primary);
+  color: var(--md-onPrimary);
+  border-color: var(--md-primary);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--md-primary);
+  outline-offset: 2px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--md-outline);
+  background: var(--md-surface);
+  color: var(--md-onSurface);
+}
+.app {
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  height: 100vh;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--md-outline);
+}
+.header img {
+  height: 28px;
+}
+.header .spacer {
+  flex: 1;
+}
+.badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--md-outline);
+  font-size: 13px;
+}
+.panes {
+  display: grid;
+  grid-template-columns: 240px 1fr 320px;
+  min-height: 0;
+}
+.pane {
+  overflow: auto;
+  padding: 12px;
+  border-right: 1px solid var(--md-outline);
+}
+.pane:last-child {
+  border-right: 0;
+  border-left: 1px solid var(--md-outline);
+}
+.centre {
+  position: relative;
+  overflow: hidden;
+}
+.pane h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 12px 0 6px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.list button {
+  width: 100%;
+  text-align: left;
+  margin: 2px 0;
+}
+.list button[aria-pressed="true"] {
+  border-color: var(--md-primary);
+  border-width: 2px;
+}
+.muted {
+  color: var(--md-onSurfaceVariant);
+  font-size: 13px;
+}
+.error {
+  color: var(--md-error);
+}
+.signin {
+  max-width: 360px;
+  margin: 12vh auto;
+  display: grid;
+  gap: 12px;
+}
+.signin img {
+  height: 40px;
+  justify-self: start;
+}
+kbd {
+  border: 1px solid var(--md-outline);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+}
