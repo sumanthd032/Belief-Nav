@@ -2,22 +2,26 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 14:35 UTC (Step 7: map bmsce_pj v1 published; G3 partly passed; ready for the Step 7 close)
+Last updated: 2026-10-16 (Step 7 closed, D-0129; next: Step 8, Map Studio)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 7 (offline mapping pipeline), resumed 2026-10-16** after S7.4 (D-0113 to D-0117). Step 6 closed (D-0111); its G1 field tests and the formative study are carried (D-0110) |
+| Current step | **Step 7 closed on 2026-10-16** (D-0129): map `bmsce_pj_v1-11ea271f` published; G3 misses and P2.4 carried (D-0128). **Next: Step 8 (Map Studio)** with `/step-start 8` |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111) |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 7 resumed on 2026-10-16.** Order: R1 (rework from E-06-02: keyframes in long gaps, splitting at weak links, gravity rotation priors), S7.4b (join floors 5 and 6 through the stair bridges into M, origin at the floor 5 Ganesha lift lobby, D-0117), S7.5 QA (G3; scale by consistency, D-0113), S7.6 text anchors, S7.7 navigation graph (Claude reviews it against the plan, D-0116), S7.8 map store and bundle, S7.9 the two floors as `pj_v1`, S7.10 localizability v0.
+**Step 7 is closed (D-0129).** Next: `/step-start 8` (Map Studio). Map Studio reviews the S7.11 POI proposals and enters the rooms whose plates were not read (D-0130).
+- **Map v1:** `bmsce_pj_v1-11ea271f` in `~/bn-data/maps/bmsce_pj/`, served by `GET /v1/buildings/bmsce_pj` and `/bundle`. Floor 5 complete; floor 6 is S1 segment 2 only; 3 of 5 bridges. Run folder `~/bn-data/mapping_runs/s7_pj_join` (run with `mapping/configs/pj_block.json`).
+- **Carried to one college day after the build (D-0128):** floor 6 S1 and S2 rescan, bridges with at least 20 s on each floor, a plate pass (face each plate), the tape spans (G3 absolute scale), the G1 phone tests (T1, T7, T5 walk, T8 loop, TalkBack). Then rebuild as v2 with the same config, without `exclude_frames`.
+- **Formative study:** survey sent 2026-10-16; analyse the exported CSV with `beliefnav_eval.formative` when the team shares it (D-0104).
+
 - **Progress 2026-10-16 (all committed and pushed, CI green):**
   | Item | State | Commit |
   |---|---|---|

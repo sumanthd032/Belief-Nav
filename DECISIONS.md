@@ -197,6 +197,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0126 | Map v1 leaves out floor 6 S1 segment 1; floor 6 is rescanned later | Plan change | Major | 7 | Accepted |
 | D-0127 | Map v1 also leaves out floor 6 S1's first piece | Decision | Minor | 7 | Accepted |
 | D-0128 | The project continues on map v1; rescans wait until the build is complete | Plan change | Major | 7 | Accepted |
+| D-0129 | Step 7 report: offline mapping pipeline | Step report | Major | 7 | Accepted |
+| D-0130 | Later steps adapt to map v1: rooms in Map Studio, floor 6 partial, localizability v0 | Plan change | Minor | 7 | Accepted |
 
 ---
 
@@ -2916,3 +2918,78 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice: finish the system on the data in hand.
 **Consequences.** Floor 6 results (routing, localization, evaluation) cover segment 2 only and say so; G3's misses are carried, not passed. Steps that need more S2 data (localizability use in Step 11) work with the v0 values until the rebuild.
 **Affects.** `STEPS.md` (Step 7 review), `HANDOFF.md`.
+
+### D-0129: Step 7 report: offline mapping pipeline
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-12, paused after S7.4 on 2026-10-14 (D-0100), resumed 2026-10-16, closed 2026-10-16 (G3 misses and P2.4 carried, D-0128) |
+| Step | 7 |
+| Type | Step report |
+| Machine | GPU server (all runs, Claude Code in WSL); laptop for the report and paper (separate session); phone data from the 2026-10-15 scans |
+
+**Planned versus done.**
+| Sub-task | Result |
+|---|---|
+| S7.0 Session validator (P1.2) | Done before the pause (`f5fdecf`); run on all scans in Step 6 (E-06-01) |
+| S7.1 CLI framework | Done before the pause (`1fe176d`); stage versions now force reruns after code changes |
+| S7.2 Keyframes (P2.1) | Done (`d17e7cd`); reworked (R1, `6e263ec`): blurred gaps filled, sessions split at tracking losses. 2,224 keyframes on floor 5 S1 and 2,141 on floor 6 S1 (target 1.5 to 3k per floor) |
+| S7.3 Features and gated pairs (P2.2) | Done (`44a14e5`); pair rules extended (D-0120): stair climbs and bridge-to-bridge pairs out, cross-frame top-10 retrieval; 164,131 pairs, 0 floor-rule violations |
+| S7.4 Reconstruction (P2.3) | Done (`aadb556` and the join, `2b6436e` to `b88bd69`): ARCore-pose triangulation per frame, 4-DoF joins with a Wi-Fi check, strongest-first joins, layout placement of upper floors, floor levels from bridge climbs with a floor-plane prior (D-0120 to D-0125) |
+| S7.5 QA report (G3) | Done (`95116b1`): G3 partly passed (E-07-05): registration, gravity, contamination and floor-to-floor height pass; reprojection 1.53 px, floor heights 98%, floor 6 scale and extent miss; absolute scale open (D-0113). Carried (D-0128) |
+| S7.6 Text anchors (P2.4) | Built (`22fba23`, upright reading `b8f802e`): 217 anchors; floor 5 plates 6 of 21 against 90%. Not passed, carried (D-0128) |
+| S7.7 Navigation graph (P2.5) | Done (`902ab89`, `0ef03df`): 380 nodes, 493 m, 3 stair edges, 19 doors; 1 fix needed (target at most 10), Claude's review (D-0116) |
+| S7.8 Map store and bundle (P2.6) | Done (`a1e12f3`, `8f71b7f`): `bmsce_pj_v1-11ea271f`, bundle 152 KB, hashes verified on the Kotlin loader, served by `building_id` (D-0118) |
+| S7.9 The two MVP floors (P5.1, P5.2) | Done with floor 6 partial: the scans of 2026-10-15 (no new scan day); contamination 0; floor 6 is S1 segment 2 only (D-0126, D-0127) |
+| S7.10 Localizability v0 (P6.1) | Done (`88da80b`, `3ceb500`, `ecda30a`): 1,087 signatures; `L` calibrated (held-out ECE 0.036) but not better than the rate; per-floor figure |
+| S7.11 POI proposals v0 (added, D-0119) | Done (`6f8e75e`): 337 proposals, 6 of 7 scan taps found; review only |
+
+**What was built.** In `server/mapping/src/beliefnav_map/`: `join.py` (frame joins, Wi-Fi check, strongest-first joins, floor climbs, layout step), `layout.py` (overlay candidates by point-to-line ICP), `qa.py` (G3 report), `frame.py` (map frame M, D-0117), `anchors.py`, `navgraph.py`, `publish.py`, `localizability.py`, `pois.py`; `pairs.py`, `keyframes.py`, `reconstruct.py` and `stages.py` extended; `mapping/configs/pj_block.json` (the PJ block's run settings). In `beliefnav_core`: `mapstore.py` (store, bundle render, validator), `text.py`, the `BuildingInfo` contract (with its Kotlin mirror). In `server/api`: `GET /v1/buildings/{building_id}` and `/bundle` (`docs/06 §2.6a`). Tooling: `tools/with-services-stopped.sh`. About 40 commits from `8268cd8` to `ecda30a` (plus S7.0 to S7.4 from 2026-10-12 to 14), all pushed.
+
+**Tests and results.**
+- Python 764 passed, 1 skipped (the optional local-model test); Kotlin JVM modules 405 tests, 0 failures; ruff and the style check clean; CI green on the last pushes; `tools/server-health.sh` 0 failed, 0 warnings.
+- P2.1 pass (2,224 and 2,141 keyframes per floor). P2.2 pass (pair statistics logged, 0 floor-rule violations). P2.3 partly: registration 100% of the floor walks, reprojection 1.53 px (target below 1.5), scale against tape open (E-07-05). P2.4 fail, 6 of 21 plates (E-07-06). P2.5 pass, 1 fix (E-07-07). P2.6 pass (E-07-08). P5.1 pass (validated sessions, E-06-01). P5.2 pass, contamination 0 (E-07-05). P6.1 pass: `L(n, b)` drawn per floor, calibration checked, ECE 0.036 (E-07-09). G3 partly passed (E-07-05).
+- E-07-04: look-alike staircases joined wrongly with 500 to 670 inliers; every bridge starts at a different place by Wi-Fi.
+- E-07-10: OWLv2 proposals find 6 of 7 scan taps.
+
+**Problems met and how they were solved.**
+1. Bridges matched look-alike staircases and lobbies (E-07-04): climbs and bridge pairs out of matching, a Wi-Fi check of links, strongest-first joins (D-0120, D-0123).
+2. Plain top-15 retrieval left most bridge ends without a partner: cross-frame top-10 retrieval (D-0120).
+3. Floor 6 S1's ARCore track broke at a tracking loss (turned 20 to 45 degrees): segments as separate frames (D-0122), layout placement of the floor chosen by bridge-start Wi-Fi (D-0124, team choice), and the broken parts left out of v1 (D-0126, D-0127, team choice).
+4. Floor heights drifted about 1 m: floor levels from bridge climbs (3.56 to 3.66 m from their flat floor parts) and a floor-plane prior (D-0125).
+5. Keyframes are stored sideways (sensor landscape, phone upright): OCR and OWLv2 run on upright images.
+6. Wi-Fi rejected right links on 3 scans: at least 5 scans to reject (leave-one-out error 14 m at the 90th percentile on floor 6).
+7. Weighted voting over cycles dropped the strongest link (2,930 inliers): strongest-first joins (D-0123).
+8. Localizability smoothed towards 0.5 was worse than the rate (Brier 0.120 against 0.071): shrinkage towards the rate (ECE 0.036).
+9. Stale caches after code-only changes: stage versions bumped.
+10. Claude's mistakes: two `pkill -f` patterns matched Claude's own shell and left the services down for a few minutes (restarted by hand; runs are now stopped by PID); three commits turned CI red (stale config fixture, an unlinted list default), each fixed within minutes; a run 6 left running in the same folder as run 7 (both stopped, run 7 restarted alone).
+
+**System state.** Server: RAM 46.4 of 48.2 GB free in WSL, swap 23%, GPU 15.5 of 32.6 GB (the resident VLM), 36 C; status OK; 163 GB free on the 300 GB WSL disk. Data: mapping runs 9.1 GB, map store 1.1 GB (`~/bn-data/maps/bmsce_pj/`), building photos and room list `~/bn-data/building/bmsce_pj/`. Installed: scikit-image 0.26.0 with tifffile 2026.9.20, imageio 2.38.0, lazy-loader 0.6 (about 33 MB, `server/.venv`), the OWLv2 base checkpoint (620 MB, `$HF_HOME`, sha256 recorded). Services `beliefnav-api` and `beliefnav-vllm` active; the API now serves the map store.
+
+**Decisions taken during the step.** D-0113 to D-0130.
+
+**Review and analysis.**
+- Look-alikes are the dominant mapping problem in the PJ block, not only a localization one: identical staircases and lobbies produced geometrically consistent wrong joins with hundreds of inliers, and no inlier threshold separates them. Independent signals (Wi-Fi, the shared layout, bridge continuity) did. This is direct evidence for C1 and for the integrity framing of D-0109.
+- ARCore can fail silently: floor 6 S1 kept TRACKING through a turned frame. A floor walk needs a check against an independent signal before it is trusted; the layout overlay and the floor-plane prior are cheap versions of that.
+- The scan protocol needs two additions for the rescan: a short plate pass (face each plate) and longer floor ends on bridges (at least 20 s, so Wi-Fi has enough scans).
+- The pipeline is general (stages, store, bundle, API); only `pj_block.json` holds PJ-specific settings (`frame_anchor` note, shared layout, exclusions).
+
+**Open questions for the team.**
+- When the college day for the rescan, the plate pass, the tape spans and the G1 tests will be (after the build, D-0128).
+- Whether the floor-plane prior and layout placement stay on for other buildings (they need a shared layout and stair bridges with Wi-Fi).
+
+### D-0130: Later steps adapt to map v1: rooms in Map Studio, floor 6 partial, localizability v0
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 (close) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude, following the team's choice to go on with map v1 (D-0128) |
+
+**Context.** The Step 7 review (D-0129): plates were read for 6 of 21 rooms, floor 6 covers S1 segment 2 only, two staircases have no bridge in the map, and localizability v0 does not beat the overall rate.
+**Options considered.** Leave later steps as written; adapt them to the map that exists.
+**Decision.** S8.5 (places review) also enters rooms from the fire-escape plan where no plate was read, with their door positions on the graph. Step 9 evaluates localization on floor 5 fully and on floor 6 segment 2's area only. Step 11 uses localizability v0 as a near-constant until the rebuild; its prompts are evaluated with that stated. The v2 rebuild after the rescan reruns `beliefnav-map run ... --config mapping/configs/pj_block.json` without the exclusions.
+**Reasons.** The later steps must not assume coverage the map does not have.
+**Consequences.** Results on floor 6 and on prompts are reported as provisional until v2.
+**Affects.** `STEPS.md` (S8.5, Steps 9 and 11).

@@ -81,7 +81,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 4 | Done (field tests carried, D-0072) | 2026-10-11 | 2026-10-11 | D-0073 |
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
-| 7 | In progress (resumed 2026-10-16 after S7.4, D-0113 to D-0117) | 2026-10-12 | | |
+| 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
 | 8 | Not started | | | |
 | 9 | Not started | | | |
 | 10 | Not started | | | |
@@ -448,9 +448,11 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Risks and fallbacks.** Fragmented corridors: extra coverage passes, fixed-pose triangulation, line features, re-scan (`docs/12 R2`).
 
-**Review and adapt.** *(filled at step close)*
-- Which corridors are weak, and does the localizability map confirm it?
-- Result: *pending*
+**Review and adapt.** *(filled at step close, 2026-10-16)*
+- Which corridors are weak, and does the localizability map confirm it? Not yet: localizability v0 is calibrated (ECE 0.036) but sits near the overall rate everywhere (92.8% of 152 biased trials succeed), so it cannot rank corridors (E-07-09). The weak places found are structural instead: look-alike staircases and lift lobbies, which joined wrongly with 500 to 670 inliers (E-07-04), and the half-turn symmetry of the floor.
+- The map: `bmsce_pj_v1-11ea271f`, floor 5 complete, floor 6 S1 segment 2 only (its ARCore track broke, D-0126, D-0127). G3 passes on registration, gravity, contamination and floor-to-floor height; reprojection (1.53 px), floor heights (98% within 0.5 m) and floor 6 scale and extent miss; absolute scale is open (E-07-05). P2.4 reads 6 of 21 floor 5 plates (E-07-06). The misses are carried; the team goes on with v1 and rescans after the build (D-0128).
+- Changes to later steps (D-0130): S8.5 enters rooms from the plan where no plate was read; Step 9 evaluates floor 6 on segment 2's area only; Step 11 uses localizability v0 as a near-constant until the v2 rebuild.
+- Result: Step 7 closed on 2026-10-16, report D-0129.
 
 ---
 
@@ -470,7 +472,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S8.2 Web app scaffold.** Vite, React and TypeScript; design tokens shared with the app; layout for a laptop screen; keyboard shortcuts for fast review.
 - **S8.3 Views.** 3D point cloud and cameras per floor; 2D floor raster; graph and text anchors on top.
 - **S8.4 Graph editor.** Nodes and edges, door states, one-way, stairs, lifts, ramps, widths, accessibility.
-- **S8.5 Places review.** Accept, reject, merge and edit rooms and points of interest with best-view crops. It also shows the S7.11 POI proposals (`pois.json`), which enter the place graph only when accepted (D-0119).
+- **S8.5 Places review.** Accept, reject, merge and edit rooms and points of interest with best-view crops. It also shows the S7.11 POI proposals (`pois.json`), which enter the place graph only when accepted (D-0119); rooms whose plates were not read (15 of 21 on floor 5, E-07-06) are entered from the fire-escape plan with their doors on the graph (D-0130).
 - **S8.6 Knowledge.** Hours, services, access, priors, timetable CSV import; saved without rebuilding the visual map.
 - **S8.7 Publish.** Diff, publish (new bundle and hash), roll back.
 - **S8.8 Usability check.** One floor fully reviewed by a teammate, timed.
@@ -497,7 +499,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Claims** | Foundation for C1 |
 | **Rough size** | 2 to 3 weeks |
 
-**Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness.
+**Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness. On map v1, floor 6 is evaluated on S1 segment 2's area only (D-0130).
 
 **Sub-tasks.**
 - **S9.1 Endpoint (P3.1).** Retrieval, place clustering that keeps every floor's best cluster, LightGlue, gravity-checked PnP, covariance, features, priority queue and coalescing; p50 at most 150 ms server-side.
@@ -567,7 +569,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs. The PJ block has two lifts per floor: the lift re-initialisation must start at the lift actually ridden, while `BuildingMap.liftNodes` keeps one lift per floor today (D-0076).
 - **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
 - **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
-- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
+- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051; localizability v0 is a near-constant until the v2 rebuild, D-0130), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
 - **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor and committed-wrong-place rates on the aliased-start protocol, including look-alike spots within a floor (G2, D-0109).
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.
