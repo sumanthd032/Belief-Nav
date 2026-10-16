@@ -196,6 +196,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0125 | Floor levels come from the bridges' climbs, with a floor-plane prior | Decision | Minor | 7 | Accepted |
 | D-0126 | Map v1 leaves out floor 6 S1 segment 1; floor 6 is rescanned later | Plan change | Major | 7 | Accepted |
 | D-0127 | Map v1 also leaves out floor 6 S1's first piece | Decision | Minor | 7 | Accepted |
+| D-0128 | The project continues on map v1; rescans wait until the build is complete | Plan change | Major | 7 | Accepted |
 
 ---
 
@@ -2898,3 +2899,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The piece is misplaced, and its taps would put floor 6's lifts in the wrong place.
 **Consequences.** Floor 6 has no lift nodes in v1 (its other lift taps are in segment 1). No lift joins floors 5 and 6 (D-0101), so routing between them is unchanged.
 **Affects.** `mapping/configs/pj_block.json`.
+
+### D-0128: The project continues on map v1; rescans wait until the build is complete
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Map v1 (`bmsce_pj_v1-11ea271f`, E-07-05 to E-07-10) covers floor 5 fully and floor 6 partly (D-0126, D-0127); G3 misses on reprojection (1.53 px), floor heights (98%) and floor 6 scale and extent, P2.4 finds 6 of 21 plates, and localizability is not yet informative. A college day could rescan floor 6, add S2 walks, a plate pass and the tape spans.
+**Options considered.** Rescan before going on; go on with the current scans and rescan later.
+**Decision.** The remaining steps are built and tested on map v1 and the current scans. The college-day items (floor 6 S1 and S2, bridges with longer floor ends, a plate pass, the tape spans, the carried G1 tests) wait until the system is complete; the map is then rebuilt as v2 with the same configuration (`mapping/configs/pj_block.json`).
+**Reasons.** The team's choice: finish the system on the data in hand.
+**Consequences.** Floor 6 results (routing, localization, evaluation) cover segment 2 only and say so; G3's misses are carried, not passed. Steps that need more S2 data (localizability use in Step 11) work with the v0 values until the rebuild.
+**Affects.** `STEPS.md` (Step 7 review), `HANDOFF.md`.
