@@ -224,7 +224,7 @@ def join(
             ):
                 links.append(Link(f, g, np.eye(4), 0, 0, float("nan")))
                 assumed.append(g)
-    transforms, used = spanning_tree(frames, links, frames[0])
+    transforms, used, pruned = prune_cycles(frames, links, frames[0], cfg)
     return {
         "root": frames[0],
         "transforms": transforms,
@@ -250,10 +250,81 @@ def join(
             for lk in links
         ],
         "links_dropped": dropped,
+        "links_pruned": [
+            {
+                "a": lk.a,
+                "b": lk.b,
+                "inliers": lk.inliers,
+                "yaw_deg": yaw_deg(lk.T_a_from_b),
+            }
+            for lk in pruned
+        ],
         "same_session_assumed": assumed,
         "cycles": cycle_residuals(transforms, links, used),
         "left_out": [f for f in frames if f not in transforms],
     }
+
+
+def _residual(transforms: dict, lk: Link) -> tuple[float, float]:
+    d = np.linalg.inv(transforms[lk.a] @ lk.T_a_from_b) @ transforms[lk.b]
+    return yaw_deg(d), float(np.linalg.norm(d[:3, 3]))
+
+
+def _tree_path(used: list[Link], a: str, b: str) -> list[Link]:
+    """The tree links between ``a`` and ``b``."""
+    adj: dict[str, list[tuple[str, Link]]] = {}
+    for lk in used:
+        adj.setdefault(lk.a, []).append((lk.b, lk))
+        adj.setdefault(lk.b, []).append((lk.a, lk))
+    prev: dict[str, tuple[str, Link] | None] = {a: None}
+    queue = [a]
+    while queue:
+        n = queue.pop(0)
+        for m, lk in adj.get(n, ()):
+            if m not in prev:
+                prev[m] = (n, lk)
+                queue.append(m)
+    path, n = [], b
+    while prev.get(n) is not None:
+        n, lk = prev[n]
+        path.append(lk)
+    return path
+
+
+def prune_cycles(
+    frames: list[str], links: list[Link], root: str, cfg: ReconstructionConfig
+) -> tuple[dict[str, np.ndarray], list[Link], list[Link]]:
+    """Spanning tree after dropping links until every fitted link outside
+    the tree agrees with it. Each round drops the fitted link that lies on
+    the most disagreeing cycles (a wrong link breaks every cycle it is on),
+    the weaker one on a tie. Links assumed between segments of one session
+    (no pairs) are never dropped."""
+    links = list(links)
+    pruned: list[Link] = []
+    while True:
+        transforms, used = spanning_tree(frames, links, root)
+        votes: dict[int, int] = {}
+        for lk in links:
+            if any(lk is u for u in used) or lk.inliers == 0:
+                continue
+            if lk.a not in transforms or lk.b not in transforms:
+                continue
+            yaw, shift = _residual(transforms, lk)
+            if abs(yaw) <= cfg.join_max_cycle_yaw_deg and (
+                shift <= cfg.join_max_cycle_shift_m
+            ):
+                continue
+            for c in [lk, *_tree_path(used, lk.a, lk.b)]:
+                if c.inliers > 0:
+                    votes[id(c)] = votes.get(id(c), 0) + 1
+        if not votes:
+            return transforms, used, pruned
+        worst = max(
+            (lk for lk in links if id(lk) in votes),
+            key=lambda lk: (votes[id(lk)], -lk.inliers),
+        )
+        links = [lk for lk in links if lk is not worst]
+        pruned.append(worst)
 
 
 def cycle_residuals(
@@ -267,14 +338,14 @@ def cycle_residuals(
             continue
         if lk.a not in transforms or lk.b not in transforms:
             continue
-        d = np.linalg.inv(transforms[lk.a] @ lk.T_a_from_b) @ transforms[lk.b]
+        yaw, shift = _residual(transforms, lk)
         out.append(
             {
                 "a": lk.a,
                 "b": lk.b,
                 "inliers": lk.inliers,
-                "yaw_deg": yaw_deg(d),
-                "shift_m": float(np.linalg.norm(d[:3, 3])),
+                "yaw_deg": yaw,
+                "shift_m": shift,
             }
         )
     return out

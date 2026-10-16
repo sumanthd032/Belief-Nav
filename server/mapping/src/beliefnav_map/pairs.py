@@ -7,13 +7,15 @@ Candidate pairs are the union of:
    heights within 1.5 m (different frames are unrelated, so the prior says
    nothing across them);
 3. retrieval: each keyframe's top-15 by global descriptor, kept only if both
-   frames carry the same operator floor label or either belongs to a
-   staircase bridge, and, within one ARCore frame, only if the prior puts
-   them less than 30 m apart.
+   frames carry the same operator floor label, neither is on a stair climb,
+   and, within one ARCore frame, the prior puts them less than 30 m apart.
 
 Rule 3's floor gate is what keeps two identical-looking corridors on
-different floors from ever being matched. The stage counts the pairs that
-break it, which must be zero.
+different floors from ever being matched. A stair bridge joins the floors
+through its own continuous track: its floor 5 end matches floor 5, its
+floor 6 end matches floor 6, and its climb (Stairs start to Stairs end)
+matches nothing outside the bridge, because staircases look alike (D-0120).
+The stage counts the pairs that break the gate, which must be zero.
 
 Keyframes without a pose (a plain video, D-0098) get only rules 1 and 3,
 without the distance limit of rule 3.
@@ -47,16 +49,39 @@ def _centres_and_views(kfs: list[Keyframe]) -> tuple[np.ndarray, np.ndarray]:
     return t[:, :3, 3], -t[:, :3, 2]
 
 
-def floor_ok(a: Keyframe, b: Keyframe, bridges: set[str]) -> bool:
-    if a.session in bridges or b.session in bridges:
-        return True
+def floor_ok(a: Keyframe, b: Keyframe, climbing: set[str]) -> bool:
+    if a.id in climbing or b.id in climbing:
+        return False
     return a.floor is not None and a.floor == b.floor
+
+
+def climbing_keyframes(kfs: list[Keyframe], sessions) -> set[str]:
+    """Ids of keyframes taken between a Stairs start tap and the next Stairs
+    end tap of a stair-bridge session."""
+    from beliefnav_core.schemas import capture
+
+    spans: dict[str, list[tuple[int, int]]] = {}
+    for s in sessions:
+        if s.meta.kind != capture.SessionKind.STAIR_BRIDGE:
+            continue
+        start = None
+        for a in sorted(s.annotations, key=lambda a: a.t_ns):
+            if a.kind == capture.AnnotationKind.STAIRS_START:
+                start = a.t_ns
+            elif a.kind == capture.AnnotationKind.STAIRS_END and start is not None:
+                spans.setdefault(s.meta.session_id, []).append((start, a.t_ns))
+                start = None
+    return {
+        k.id
+        for k in kfs
+        if any(t0 <= k.t_ns <= t1 for t0, t1 in spans.get(k.session, ()))
+    }
 
 
 def select(
     kfs: list[Keyframe],
     desc: np.ndarray | None,
-    bridges: set[str],
+    climbing: set[str],
     cfg: PairConfig,
 ) -> tuple[dict[tuple[int, int], str], dict]:
     """Pairs as index tuples (i < j) with the rule that first proposed them."""
@@ -106,7 +131,7 @@ def select(
         for i in range(n):
             for j in top[i]:
                 j = int(j)
-                if not floor_ok(kfs[i], kfs[j], bridges):
+                if not floor_ok(kfs[i], kfs[j], climbing):
                     rejected["floor"] += 1
                     continue
                 # NaN (no pose) compares false, so the gate passes.
@@ -123,7 +148,7 @@ def select(
         1
         for (i, j), kind in pairs.items()
         if (kind == RETRIEVAL or sessions[i] != sessions[j])
-        and not floor_ok(kfs[i], kfs[j], bridges)
+        and not floor_ok(kfs[i], kfs[j], climbing)
     )
     kinds = {
         t: sum(v == t for v in pairs.values()) for t in (SEQUENTIAL, PRIOR, RETRIEVAL)

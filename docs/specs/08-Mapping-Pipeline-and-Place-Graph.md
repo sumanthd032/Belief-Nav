@@ -80,13 +80,14 @@ On the recording path every tracked video frame is a candidate. A video frame ge
 Candidate pairs (i, j) are the union of:
 1. **Sequential:** within ±8 keyframes in the same session.
 2. **Prior-spatial:** same session or bridged sessions, ARCore camera centres within 6 m, viewing directions within 60°, and |Δy| < 1.5 m.
-3. **Retrieval:** top-15 by global descriptor, **kept only if** both frames have the same operator floor label (or either frame belongs to a staircase bridge segment), **and**, for same-session pairs, the ARCore-prior distance is under 30 m.
+3. **Retrieval:** top-15 by global descriptor, **kept only if** both frames have the same operator floor label, neither frame is on a stair climb (a bridge's frames between Stairs start and Stairs end), **and**, within one ARCore frame, the prior distance is under 30 m.
 
-Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 can never be matched with each other, so SfM cannot fuse the floors.
+Rule 3 is the crucial guard: two visually identical corridors on floors 2 and 3 can never be matched with each other, so SfM cannot fuse the floors. Staircases look alike too, so a climb matches nothing outside its own bridge (D-0120).
 
 **Cross-session alignment (S1 of different floors and bridges).**
-- Bridges share frames with both floors, so floors are connected through the bridge sessions.
+- A bridge's floor k end matches floor k and its floor k+1 end matches floor k+1, so floors are connected through the bridge sessions.
 - Each bridge's own ARCore trajectory is continuous, and it constrains the floor-to-floor transform, including floor height.
+- Frames are joined by 4-DoF links (a turn about +y and a shift) fitted to 3D-3D matches, along a maximum spanning tree of the links. A link that disagrees with the others around a cycle is dropped, the one on the most disagreeing cycles first, until every cycle agrees within 2 degrees and 0.5 m (D-0120).
 
 ### 4.4 Reconstruction
 - **Matching:** LightGlue on the ALIKED features of the selected pairs (§4.3), then the VIO-consistency gate below; COLMAP verifies the surviving pairs geometrically.

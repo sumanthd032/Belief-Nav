@@ -188,6 +188,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0117 | The PJ map frame has its origin at the floor 5 Ganesha lift lobby | Decision | Minor | 7 | Accepted |
 | D-0118 | Map versions are named from their content; store tables are JSON lines; bundles are served by building id | Decision | Minor | 7 | Accepted |
 | D-0119 | POI proposals v0 from OWLv2 join Step 7 as an optional sub-task, for review only | Plan change | Minor | 7 | Accepted |
+| D-0120 | Stair climbs match nothing outside their bridge; joins drop links that break cycle consistency | Decision | Major | 7 | Accepted |
 
 ---
 
@@ -2754,3 +2755,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's request; OWLv2 is permissive, already allowed by the licence rule and runs in `transformers`, which the `gpu` group has.
 **Consequences.** Nothing proposed enters the navigation graph or the client bundle until a person approves it in Map Studio (S8.5); `publish` does not read the stage. The detector score is raw and not a probability (CLAUDE.md rule 6): it only orders the review. S12.1 builds on this stage (more classes, masks, captions).
 **Affects.** `server/mapping/src/beliefnav_map/pois.py`, `STEPS.md` (S7.11, S8.5), `versions.md`, `THIRD_PARTY.md`.
+
+### D-0120: Stair climbs match nothing outside their bridge; joins drop links that break cycle consistency
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Claude |
+
+**Context.** The first two-floor run (`s7_pj_join`, E-07-04) joined floor 5 S1, floor 6 S1 and five stair bridges. The pair rule of `docs/08 §4.3` let any bridge frame match any frame, so look-alike staircases were matched: two bridges on different staircases linked with 670 inliers, one link put a bridge's floor 6 end onto floor 5 (height offset -3.2 m), and three links disagreed with the spanning tree by 22 to 40 m around cycles.
+**Options considered.** Keep the bridge exception and rely on inlier counts; gate bridge frames by their own floor label and keep the climbs out of cross-session pairs; also drop links that break cycle consistency (weakest first, or the one on the most disagreeing cycles).
+**Decision.** Bridge keyframes are gated by their floor label like any other; keyframes between a bridge's Stairs start and Stairs end tap match nothing outside the bridge. In the join, links outside the spanning tree must agree with it within 2 degrees and 0.5 m; while one does not, the fitted link on the most disagreeing cycles (the weaker on a tie) is dropped and the tree is rebuilt. Links assumed between segments of one session are never dropped. Pairs matched before are reused from the earlier matches file (`MatchConfig.seed_matches`).
+**Reasons.** Each bridge's ARCore track is continuous, so its two floor ends are enough to tie the floors together; the climb only adds look-alike evidence. A wrong link usually breaks every cycle through it, while a weak right link breaks only the cycles of the wrong one, so voting finds the wrong link even when it has many inliers.
+**Consequences.** The look-alike staircases are a measured C1 case for mapping (E-07-04). The QA check "joined frames" fails if any disagreeing cycle is left.
+**Affects.** `docs/08 §4.3`, `server/mapping/src/beliefnav_map/pairs.py`, `join.py`, `stages.py`.

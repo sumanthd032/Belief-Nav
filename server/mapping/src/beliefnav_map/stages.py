@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -96,7 +97,10 @@ def run_features(ctx: Context, cfg: FeatureConfig, out: Path) -> dict[str, Any]:
 def run_pairs(ctx: Context, cfg: PairConfig, out: Path) -> dict[str, Any]:
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     desc = np.load(ctx.stage_dir("features") / "global.npy")
-    found, stats = pairs.select(kfs, desc, _bridges(ctx), cfg)
+    loaded = [session.load(d) for d in ctx.sessions if d.is_dir()]
+    climbing = pairs.climbing_keyframes(kfs, loaded)
+    found, stats = pairs.select(kfs, desc, climbing, cfg)
+    stats["climbing_keyframes"] = len(climbing)
     _, names = features.image_names(kfs)
     pairs.write(found, names, out)
     per, gated = stats["per_keyframe"], stats["retrieval_rejected"]["floor"]
@@ -542,6 +546,11 @@ def run_matches(ctx: Context, cfg: MatchConfig, out: Path) -> dict[str, Any]:
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     _, names = features.image_names(kfs)
     local = ctx.stage_dir("features") / "local.h5"
+    if cfg.seed_matches:
+        # Pairs matched earlier with the same features are not matched again.
+        from beliefnav_core.paths import data_root
+
+        shutil.copy(data_root() / cfg.seed_matches, out / "matches.h5")
     m = matching.match(ctx.stage_dir("pairs") / "pairs.txt", local, cfg, out)
     stats = matching.gate(kfs, names, _rules(ctx), local, m, cfg, out)
     return {
@@ -638,7 +647,13 @@ def video_stages(cfg: VideoKeyframeConfig | None = None) -> list[Stage]:
 def _shared_stages() -> list[Stage]:
     return [
         Stage("features", run_features, FeatureConfig(), deps=("keyframes",)),
-        Stage("pairs", run_pairs, PairConfig(), deps=("keyframes", "features")),
+        Stage(
+            "pairs",
+            run_pairs,
+            PairConfig(),
+            deps=("keyframes", "features"),
+            version=2,  # stair climbs gated (D-0120)
+        ),
         Stage(
             "matches",
             run_matches,

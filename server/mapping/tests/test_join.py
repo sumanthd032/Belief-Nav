@@ -80,3 +80,40 @@ def test_cycle_residual_flags_a_disagreeing_link():
     t, used = join.spanning_tree(["a", "b", "c"], links, "a")
     (r,) = join.cycle_residuals(t, links, used)
     assert r["shift_m"] == pytest.approx(3.6)
+
+
+def test_prune_cycles_drops_the_weak_wrong_link():
+    t_ab = join.yaw_transform(0.2, np.array([1.0, 0.0, 0.0]))
+    t_bc = join.yaw_transform(-0.4, np.array([0.0, 3.6, 2.0]))
+    t_cd = join.yaw_transform(0.1, np.array([2.0, 0.0, 0.0]))
+    wrong = join.yaw_transform(1.3, np.array([20.0, 0.0, -5.0]))  # look-alike
+    links = [
+        join.Link("a", "b", t_ab, 300, 200, 0.1),
+        join.Link("b", "c", t_bc, 200, 150, 0.1),
+        join.Link("c", "d", t_cd, 100, 90, 0.1),
+        join.Link("a", "c", t_ab @ t_bc, 80, 60, 0.1),  # agrees
+        join.Link("a", "d", wrong, 60, 40, 0.2),
+    ]
+    cfg = ReconstructionConfig()
+    t, used, pruned = join.prune_cycles(["a", "b", "c", "d"], links, "a", cfg)
+    assert [(lk.a, lk.b) for lk in pruned] == [("a", "d")]
+    assert t["d"] == pytest.approx(t_ab @ t_bc @ t_cd)
+    assert join.cycle_residuals(
+        t, [lk for lk in links if lk.b != "d" or lk.a != "a"], used
+    )
+
+
+def test_a_strong_wrong_link_is_outvoted_when_weaker_links_agree():
+    good = join.yaw_transform(0.0, np.array([1.0, 0.0, 0.0]))
+    wrong = join.yaw_transform(0.0, np.array([9.0, 0.0, 0.0]))
+    links = [
+        join.Link("a", "b", wrong, 500, 400, 0.1),  # strongest, but wrong
+        join.Link("a", "c", good, 100, 80, 0.1),
+        join.Link("c", "b", np.eye(4), 100, 80, 0.1),
+        join.Link("a", "x", good, 100, 70, 0.1),
+        join.Link("x", "b", np.eye(4), 100, 70, 0.1),
+    ]
+    cfg = ReconstructionConfig()
+    t, _, pruned = join.prune_cycles(["a", "b", "c", "x"], links, "a", cfg)
+    assert [(lk.a, lk.b) for lk in pruned] == [("a", "b")]
+    assert t["b"] == pytest.approx(good)

@@ -5,7 +5,7 @@ import pytest
 
 from beliefnav_core import frames as fr
 from beliefnav_core.config import KeyframeConfig, PairConfig
-from beliefnav_core.schemas.capture import SessionKind
+from beliefnav_core.schemas.capture import AnnotationKind, SessionKind
 from beliefnav_map import features, keyframes, pairs, session, synthetic
 
 
@@ -49,7 +49,7 @@ def test_sequential_and_prior_pairs_in_one_session(tmp_path):
     assert stats["floor_rule_violations"] == 0
 
 
-def look_alike_floors(tmp_path, bridge=False):
+def look_alike_floors(tmp_path):
     a = kfs_of(tmp_path / "a", frames=300, start_floor=5, session_id="S-FLOOR5", seed=1)
     b = kfs_of(tmp_path / "b", frames=300, start_floor=6, session_id="S-FLOOR6", seed=1)
     kfs = a + b
@@ -57,8 +57,7 @@ def look_alike_floors(tmp_path, bridge=False):
     desc = np.vstack([np.eye(len(a))[: len(a)], np.eye(len(a))[: len(b)]]).astype(
         np.float16
     )
-    bridges = {"S-FLOOR6"} if bridge else set()
-    return kfs, desc, bridges
+    return kfs, desc, set()
 
 
 def test_floor_gate_blocks_every_cross_floor_retrieval_pair(tmp_path):
@@ -69,11 +68,39 @@ def test_floor_gate_blocks_every_cross_floor_retrieval_pair(tmp_path):
     assert stats["floor_rule_violations"] == 0
 
 
-def test_bridge_sessions_may_connect_floors(tmp_path):
-    kfs, desc, bridges = look_alike_floors(tmp_path, bridge=True)
-    _, stats = pairs.select(kfs, desc, bridges, PairConfig())
+def test_same_floor_ends_of_sessions_match_and_climbs_do_not(tmp_path):
+    kfs, desc, _ = look_alike_floors(tmp_path)
+    # Both sessions on floor 5 now: identical views match across them.
+    for k in kfs:
+        k.floor = 5
+    _, stats = pairs.select(kfs, desc, set(), PairConfig())
     assert stats["cross_session"] > 0
+    # The same views on a stair climb match nothing in the other session.
+    climbing = {k.id for k in kfs if k.session == "S-FLOOR6"}
+    _, stats = pairs.select(kfs, desc, climbing, PairConfig())
+    assert stats["cross_session"] == 0
     assert stats["floor_rule_violations"] == 0
+
+
+def test_climbing_keyframes_are_between_stairs_start_and_end(tmp_path):
+    d = synthetic.write(
+        tmp_path,
+        synthetic.Spec(
+            frames=600,
+            kind=SessionKind.STAIR_BRIDGE,
+            annotations=[
+                (200, AnnotationKind.STAIRS_START, None),
+                (400, AnnotationKind.STAIRS_END, None),
+                (420, AnnotationKind.FLOOR, 6),
+            ],
+        ),
+    )
+    s = session.load(d)
+    kfs = keyframes.select(s, KeyframeConfig())[0]
+    climbing = pairs.climbing_keyframes(kfs, [s])
+    t0, t1 = int(s.t_ns[200]), int(s.t_ns[400])
+    assert climbing == {k.id for k in kfs if t0 <= k.t_ns <= t1}
+    assert climbing
 
 
 def test_unknown_floor_is_not_matched_across_sessions(tmp_path):

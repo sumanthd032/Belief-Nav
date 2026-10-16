@@ -216,6 +216,7 @@
       "vio_direction_min_baseline_m": 0.5,
       "vio_direction_sigma_deg": 10.0,
       "vio_min_inliers": 30,
+      "seed_matches": null,
       "ransac_max_error_px": 2.0
     },
     "reconstruction": {
@@ -228,6 +229,8 @@
       "join_ransac_iterations": 2000,
       "join_same_session_max_yaw_deg": 15.0,
       "join_same_session_max_shift_m": 2.0,
+      "join_max_cycle_yaw_deg": 2.0,
+      "join_max_cycle_shift_m": 0.5,
       "prior_sigma_m": 0.05,
       "prior_sigma_per_m": 0.015,
       "prior_bundle_adjustment": true,
@@ -481,8 +484,8 @@
     "features": "db8a5fe32e22a461a52b425bbbb34f4a4dbb7e7bb547050f31eb02f08c1134f1",
     "pairs": "16b754da7f38678875228c6cb02f394203c507bbcfb1ab6741fad5de36a5a563",
     "video_keyframes": "fea72521a596e04a578e7760aa39ebd2ae04368acaf72f64b162c0db67728105",
-    "matches": "2b26230c222db0d6293590526fe73d47dd3556894f8bcfff42274e6400ecdc30",
-    "reconstruction": "1e633900934634ad7d4ac99de90cd90805ad3063dd2bf6420abefdf344cf1531",
+    "matches": "9698dbbc25d9addf97dc673e6baa8e4207b6989001cce9db4e8d30a4c6764b70",
+    "reconstruction": "903aca3b5205fd86569f0d89d4d002eb540a9662072c4f8ae5b2a0c8348febbd",
     "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "2ce892076bdf79f7588b781de63e4dca95b6f70cabf87acf2054682e2f4d3089",

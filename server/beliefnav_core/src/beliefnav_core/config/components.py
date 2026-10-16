@@ -397,6 +397,9 @@ class MatchConfig(Config):
     vio_direction_min_baseline_m: float = 0.5
     vio_direction_sigma_deg: float = 10.0
     vio_min_inliers: int = 30
+    # A matches file, relative to $BELIEFNAV_DATA, made from the same
+    # keyframes and features; its pairs are reused, not matched again.
+    seed_matches: str | None = None
     ransac_max_error_px: float = 2.0
 
 
@@ -425,6 +428,10 @@ class ReconstructionConfig(Config):
     # none fits, the segment keeps its ARCore frame.
     join_same_session_max_yaw_deg: float = 15.0
     join_same_session_max_shift_m: float = 2.0
+    # Links that disagree with the rest around a cycle by more than this are
+    # dropped, weakest first, until every cycle agrees (D-0120).
+    join_max_cycle_yaw_deg: float = 2.0
+    join_max_cycle_shift_m: float = 0.5
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05
