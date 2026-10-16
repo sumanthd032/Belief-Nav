@@ -5,7 +5,10 @@
   "reconstruct": {
     "mapper": "arcore",
     "join_layout_shared": true,
-    "floor_plane_prior": true
+    "floor_plane_prior": true,
+    "exclude_frames": [
+      "20261015T084619Z-SM-A566E#1"
+    ]
   },
   "qa": {
     "floor_height_m": 3.57,

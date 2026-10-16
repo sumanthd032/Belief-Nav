@@ -141,3 +141,11 @@ def test_a_point_seen_by_both_floors_and_a_bridge_is_still_contamination():
     kfs, centres = two_floors()
     rep = run(kfs, centres, [["F5/3", "BR/0", "F6/3"]])
     assert by_name(rep)["cross-floor contamination"].value == 1
+
+
+def test_an_unjoined_bridge_warns_but_does_not_fail_registration():
+    kfs, centres = two_floors()
+    del centres["BR/0"]
+    c = by_name(run(kfs, centres))
+    assert c["registration"].status == qa.PASS
+    assert c["stair bridges joined"].status == qa.WARN

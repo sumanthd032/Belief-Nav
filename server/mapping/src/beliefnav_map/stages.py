@@ -132,6 +132,9 @@ def run_qa(ctx: Context, cfg: QAConfig, out: Path) -> dict[str, Any]:
     join_report = json.loads(join_path.read_text()) if join_path.exists() else None
     bridges = _bridges(ctx)
     centres, tracks = qa.from_model(rdir / "model", kfs, names)
+    done = json.loads((rdir / "done.json").read_text())
+    excluded = set(done["result"].get("excluded_frames", []))
+    kfs = [k for k in kfs if k.frame not in excluded]
     rep = qa.evaluate(centres, kfs, tracks, main, join_report, bridges, cfg)
     qa.write(rep, qa.charts(centres, kfs, bridges), out, ctx.run_dir.name)
     counts = {
@@ -568,13 +571,29 @@ def run_reconstruct(
 ) -> dict[str, Any]:
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     root, names = features.image_names(kfs)
+    pairs_txt = ctx.stage_dir("matches") / "pairs_gated.txt"
+    if cfg.exclude_frames:
+        # Broken tracks are left out with every pair that touches them.
+        keep = [i for i, k in enumerate(kfs) if k.frame not in cfg.exclude_frames]
+        kept = {names[i] for i in keep}
+        kfs, names = [kfs[i] for i in keep], [names[i] for i in keep]
+        lines = pairs_txt.read_text(encoding="utf-8").splitlines()
+        pairs_txt = out / "pairs_kept.txt"
+        pairs_txt.write_text(
+            "".join(
+                line + "\n"
+                for line in lines
+                if line and all(n in kept for n in line.split())
+            ),
+            encoding="utf-8",
+        )
     r = reconstruct.reconstruct(
         kfs,
         root,
         names,
         ctx.stage_dir("features") / "local.h5",
         ctx.stage_dir("matches") / "matches.h5",
-        ctx.stage_dir("matches") / "pairs_gated.txt",
+        pairs_txt,
         cfg,
         out,
         {d.name.removeprefix("session_"): session.wifi(d) for d in ctx.sessions},
@@ -590,6 +609,7 @@ def run_reconstruct(
     else:
         frame = "not aligned (no poses)"
     return {
+        "excluded_frames": list(cfg.exclude_frames),
         "components": [{k: v for k, v in c.items() if k != "cameras"} for c in comps],
         "summary": f"{len(comps)} model(s); largest {main['images']} of "
         f"{len(kfs)} keyframes, {main['points']} points, reprojection median "

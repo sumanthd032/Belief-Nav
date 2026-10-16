@@ -178,16 +178,30 @@ def evaluate(
         total[k.session] = total.get(k.session, 0) + 1
         reg[k.session] = reg.get(k.session, 0) + (k.id in centres)
     rates = {s: reg[s] / total[s] for s in total}
-    worst = min(rates, key=rates.get)
+    walks = {s: r for s, r in rates.items() if s not in bridges} or rates
+    worst = min(walks, key=walks.get)
     rep.checks.append(
         Check(
             "registration",
-            _status(rates[worst] >= cfg.min_registration_rate),
-            f"{sum(reg.values())} of {len(kfs)} keyframes; lowest session "
-            f"{worst} at {rates[worst]:.1%} (target {cfg.min_registration_rate:.0%})",
+            _status(walks[worst] >= cfg.min_registration_rate),
+            f"{sum(reg[s] for s in walks)} of {sum(total[s] for s in walks)} "
+            f"keyframes of the floor walks; lowest {worst} at {walks[worst]:.1%} "
+            f"(target {cfg.min_registration_rate:.0%})",
             rates,
         )
     )
+    in_bridges = [s for s in rates if s in bridges]
+    if in_bridges:
+        joined = [s for s in in_bridges if rates[s] > 0]
+        rep.checks.append(
+            Check(
+                "stair bridges joined",
+                PASS if len(joined) == len(in_bridges) else WARN,
+                f"{len(joined)} of {len(in_bridges)} bridges in the map; missing: "
+                + (", ".join(sorted(set(in_bridges) - set(joined))) or "none"),
+                {s: rates[s] for s in in_bridges},
+            )
+        )
 
     px = reconstruction.get("reprojection_px_median")
     rep.checks.append(

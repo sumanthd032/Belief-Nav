@@ -194,6 +194,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0123 | Joins add links strongest first and reject a weaker link that disagrees | Decision | Minor | 7 | Accepted |
 | D-0124 | Upper floors of one layout are placed by overlaying their corridors, chosen by the bridges | Decision | Major | 7 | Accepted |
 | D-0125 | Floor levels come from the bridges' climbs, with a floor-plane prior | Decision | Minor | 7 | Accepted |
+| D-0126 | Map v1 leaves out floor 6 S1 segment 1; floor 6 is rescanned later | Plan change | Major | 7 | Accepted |
 
 ---
 
@@ -2862,3 +2863,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Floors are flat, and a short stair climb drifts far less than a 25-minute walk. The building's 3.57 m is not used, so the floor height check stays a comparison.
 **Consequences.** The floor height consistency of G3 is enforced by the prior, so it checks the prior's effect rather than independent data; the report says so. D-0101's 3.57 m came from ARCore bridges too, so the floor-to-floor check is consistency only (D-0113).
 **Affects.** `server/mapping/src/beliefnav_map/join.py`, `reconstruct.py`, `mapping/configs/pj_block.json`.
+
+### D-0126: Map v1 leaves out floor 6 S1 segment 1; floor 6 is rescanned later
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** After D-0120 to D-0125 (run 12 of E-07-05), floor 6 S1 segment 2 (889 keyframes) and its first piece (158) sit over floor 5 as the shared layout requires, but segment 1 (1,094 keyframes, 122 to 800 s of the walk, where ARCore's track broke, D-0122) extends outside floor 5's footprint and no rigid placement fixes it. G3 still misses on reprojection (1.55 px against 1.5), floor scale (2.3% against 1%) and floor heights (95% and 98% within 0.5 m against all).
+**Options considered.** Map v1 without segment 1; keep working on a non-rigid correction of segment 1; v1 with floor 5 only.
+**Decision.** Map v1 (`bmsce_pj`) leaves out floor 6 S1 segment 1 (`ReconstructionConfig.exclude_frames`) and the two bridges that no link joins. Floor 5 is complete; floor 6 covers what its first piece and segment 2 walked. G3 is reported with every miss stated. A new floor 6 S1 and S2, and bridges with longer floor ends, are planned for a college day; the map is then rebuilt as v2.
+**Reasons.** The team's choice: a usable two-floor map now, honest about its gaps, rather than more hours on a broken track.
+**Consequences.** Routing and localization on floor 6 cover only the walked part; the QA report and the map manifest name the exclusion. The rescan joins the open college-day items (D-0110, D-0113).
+**Affects.** `mapping/configs/pj_block.json`, `HANDOFF.md`, the S7.9 result.

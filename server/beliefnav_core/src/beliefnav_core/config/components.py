@@ -464,6 +464,9 @@ class ReconstructionConfig(Config):
     # the reference floor's plus the stair bridges' median climb.
     floor_plane_prior: bool = False
     floor_plane_sigma_m: float = 0.15
+    # ARCore frames (sessions or segments, ``Keyframe.frame``) left out of
+    # the map because their track is broken (D-0126).
+    exclude_frames: tuple[str, ...] = ()
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).
     prior_sigma_m: float = 0.05
