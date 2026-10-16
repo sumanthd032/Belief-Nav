@@ -451,9 +451,11 @@ def run_localizability(
         cfg,
     )
     (out / "view_signatures.json").write_text(sset.model_dump_json(indent=1) + "\n")
+    loc_rows = rep.pop("rows")
     (out / "localizability.jsonl").write_text(
-        "".join(json.dumps(r) + "\n" for r in rep.pop("rows"))
+        "".join(json.dumps(r) + "\n" for r in loc_rows)
     )
+    (out / "localizability.html").write_text(localizability.figure(nav, loc_rows))
     (out / "localizability.json").write_text(json.dumps(rep, indent=1) + "\n")
     ho = rep.get("held_out", {})
     held = (
@@ -651,6 +653,7 @@ def default_stages() -> list[Stage]:
             "localizability",
             run_localizability,
             LocalizabilityConfig(),
+            version=2,  # writes the L(n, b) figure
             deps=(
                 "keyframes",
                 "features",

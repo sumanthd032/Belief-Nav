@@ -313,3 +313,45 @@ def held_out(assigned, key, x, cfg: LocalizabilityConfig) -> dict:
         "brier_constant": float(((b0 - y) ** 2).mean()),
         "ece": ece(p, y, cfg.reliability_bins),
     }
+
+
+def figure(nav: m.NavGraph, rows: list[dict]) -> str:
+    """HTML with one plan per floor: each place node coloured by its mean
+    ``L`` over the heading bins, nodes with held-out trials ringed."""
+    import base64
+    import io
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    pos = {n.id: (n.xyz[0], n.xyz[2], n.floor) for n in nav.nodes}
+    per: dict[str, list[dict]] = {}
+    for r in rows:
+        per.setdefault(r["node"], []).append(r)
+    figs = []
+    for f in nav.floors:
+        ids = [n for n in per if pos[n][2] == f]
+        if not ids:
+            continue
+        xy = np.array([pos[n][:2] for n in ids])
+        val = np.array([np.mean([r["L"] for r in per[n]]) for n in ids])
+        tried = np.array([any(r["trials"] for r in per[n]) for n in ids])
+        fig, ax = plt.subplots(figsize=(8, 8))
+        sc = ax.scatter(xy[:, 0], xy[:, 1], c=val, s=14, cmap="viridis", vmin=0, vmax=1)
+        ax.scatter(xy[tried, 0], xy[tried, 1], s=40, facecolors="none", edgecolors="r")
+        fig.colorbar(sc, ax=ax, label="mean L over heading bins")
+        ax.set_aspect("equal")
+        ax.set_title(f"Floor {f}: localizability v0 (red rings: held-out trials)")
+        fig.tight_layout()
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=90)
+        plt.close(fig)
+        figs.append(base64.b64encode(buf.getvalue()).decode())
+    imgs = "".join(f"<img alt='' src='data:image/png;base64,{b}'>" for b in figs)
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        "<title>Localizability</title></head><body>"
+        f"<h1>Localizability v0</h1>{imgs}</body></html>\n"
+    )
