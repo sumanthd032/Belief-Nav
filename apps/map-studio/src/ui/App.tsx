@@ -3,6 +3,7 @@ import { api, ApiError, setToken } from "../api/client";
 import type { Me } from "../api/types";
 import { Shell } from "./Shell";
 import { ChangePassword, SignIn } from "./SignIn";
+import { Workspace } from "./Workspace";
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -31,6 +32,7 @@ export function App() {
   return (
     <Shell
       me={me}
+      workspace={Workspace}
       onSignOut={async () => {
         await api.logout().catch((e: unknown) => {
           if (!(e instanceof ApiError)) throw e;
