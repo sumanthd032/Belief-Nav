@@ -570,6 +570,29 @@ class PublishConfig(Config):
     )
 
 
+class LocalizabilityConfig(Config):
+    """View signatures and localizability v0 (docs/08 §8, S7.10)."""
+
+    # The view of (node, bin): the nearest keyframe within this distance and
+    # angle of the bin's heading.
+    view_max_m: float = 1.5
+    view_max_deg: float = 30.0
+    min_track_length: int = 3
+    descriptor_dim: int = 64
+    alias_distance_m: float = 10.0
+    half_fov_deg: float = 30.0
+    max_facing_deg: float = 70.0
+    # Held-out queries: judged localizer results (an aliasing run, e.g.
+    # E-06-04) relative to $BELIEFNAV_DATA, and the session whose ARCore
+    # frame their truth is in. A query counts at the nearest node within
+    # query_node_m.
+    results: str | None = None
+    truth_session: str | None = None
+    query_node_m: float = 2.0
+    logistic_l2: float = 1.0
+    reliability_bins: int = 5
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -725,6 +748,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "text_anchors": TextAnchorConfig,
     "nav_graph": NavGraphConfig,
     "publish": PublishConfig,
+    "localizability": LocalizabilityConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

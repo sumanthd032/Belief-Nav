@@ -327,6 +327,20 @@
         "megaloc": "d4f9f2bcb60018f91eb6a8e061ed054fd55654e10c2569cf13841ea986ffb4f8"
       }
     },
+    "localizability": {
+      "view_max_m": 1.5,
+      "view_max_deg": 30.0,
+      "min_track_length": 3,
+      "descriptor_dim": 64,
+      "alias_distance_m": 10.0,
+      "half_fov_deg": 30.0,
+      "max_facing_deg": 70.0,
+      "results": null,
+      "truth_session": null,
+      "query_node_m": 2.0,
+      "logistic_l2": 1.0,
+      "reliability_bins": 5
+    },
     "localization": {
       "retrieval_top_k": 30,
       "max_clusters": 6,
@@ -432,6 +446,7 @@
     "text_anchors": "2ce892076bdf79f7588b781de63e4dca95b6f70cabf87acf2054682e2f4d3089",
     "nav_graph": "1d645be3e67b34ddd2b3a89485f639f5580a2e8658090642fbd7a267f705aec5",
     "publish": "5c8685047cb707a4672867bb5cc02d654388fdc1461e8ce7ada79bc97ee12ae7",
+    "localizability": "97b11d57c8558e6c56a904bccdc0fa56baba227fae7d901d66ee7f8ab630bd2a",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",

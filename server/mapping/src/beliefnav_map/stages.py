@@ -13,6 +13,7 @@ from beliefnav_core.config import (
     FeatureConfig,
     FrameConfig,
     KeyframeConfig,
+    LocalizabilityConfig,
     MatchConfig,
     NavGraphConfig,
     PairConfig,
@@ -28,6 +29,7 @@ from beliefnav_map import (
     features,
     frame,
     keyframes,
+    localizability,
     matching,
     navgraph,
     pairs,
@@ -330,6 +332,126 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
     }
 
 
+def _trials(cfg: LocalizabilityConfig, alignment: dict, t: np.ndarray) -> list:
+    """Held-out queries of an aliasing run, judged, at their true pose in M."""
+    from beliefnav_core import frames as fr
+    from beliefnav_core.config import AliasingConfig, LocalizationConfig
+    from beliefnav_core.paths import data_root
+    from beliefnav_map import aliasing
+
+    if cfg.results is None or cfg.truth_session is None:
+        return []
+    results = aliasing.read_results(data_root() / cfg.results)
+    loc, acfg = LocalizationConfig(), AliasingConfig()
+    labels = aliasing.place_labels(results, loc, acfg, None)
+    a_from_model = np.asarray(alignment["sessions"][cfg.truth_session]["A_from_M"])
+    m_from_a = t @ np.linalg.inv(a_from_model)
+    trials = []
+    for sess in sorted({r.session for r in results}):
+        idx = sorted(
+            (i for i, r in enumerate(results) if r.session == sess),
+            key=lambda i: results[i].t_ns,
+        )
+        rs = [results[i] for i in idx]
+        labs = [labels[i] for i in idx]
+        truth = aliasing.truth_alignments(rs, labs, loc, acfg)
+        for r, lab, t_ma in zip(rs, labs, truth, strict=True):
+            if t_ma is None or lab == "unchecked":
+                continue
+            cam = m_from_a @ t_ma @ fr.cv_from_gl(np.asarray(r.T_A_Cgl).reshape(4, 4))
+            trials.append(
+                localizability.Trial(
+                    session=sess,
+                    floor=r.floor,
+                    xz=cam[[0, 2], 3],
+                    heading=localizability.heading_of(cam[:3, :3]),
+                    success=lab == "right",
+                )
+            )
+    return trials
+
+
+def run_localizability(
+    ctx: Context, cfg: LocalizabilityConfig, out: Path
+) -> dict[str, Any]:
+    import pycolmap
+
+    from beliefnav_core.config import ActiveConfig
+    from beliefnav_core.schemas import maps as m
+
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    _, names = features.image_names(kfs)
+    by_name = dict(zip(names, kfs, strict=True))
+    rdir = ctx.stage_dir("reconstruct")
+    alignment = json.loads((rdir / "reconstruction.json").read_text())[0]["alignment"]
+    fr_json = json.loads((ctx.stage_dir("frame") / "frame.json").read_text())
+    t = np.asarray(fr_json["T_M_from_model"])
+    rec = pycolmap.Reconstruction(str(rdir / "model"))
+    track_len = {pid: p.track.length() for pid, p in rec.points3D.items()}
+    views = []
+    for iid in rec.reg_image_ids():
+        img = rec.image(iid)
+        k = by_name[img.name]
+        r_w_c = t[:3, :3] @ img.cam_from_world().rotation.matrix().T
+        c = frame.apply(t, img.projection_center())
+        n = sum(
+            1
+            for p in img.points2D
+            if p.has_point3D() and track_len[p.point3D_id] >= cfg.min_track_length
+        )
+        views.append(
+            localizability.View(
+                k.id, k.floor, c[[0, 2]], localizability.heading_of(r_w_c), n
+            )
+        )
+    fdir = ctx.stage_dir("features")
+    desc = np.load(fdir / "global.npy")
+    ids = json.loads((fdir / "global_ids.json").read_text())
+    reg = {v.keyframe for v in views}
+    keep = [i for i, kid in enumerate(ids) if kid in reg]
+    mu, comp = localizability.pca(desc[keep], cfg.descriptor_dim)
+    red = localizability.reduce(desc[keep], mu, comp)
+    desc64 = {ids[i]: red[j] for j, i in enumerate(keep)}
+    np.savez_compressed(out / "pca.npz", mean=mu, components=comp)
+    nav = m.NavGraph.model_validate_json(
+        (ctx.stage_dir("navgraph") / "nav_graph.json").read_bytes()
+    )
+    anchors = [
+        m.TextAnchor.model_validate(a)
+        for a in json.loads(
+            (ctx.stage_dir("anchors") / "text_anchors.json").read_text()
+        )["anchors"]
+    ]
+    trials = _trials(cfg, alignment, t)
+    sset, rep = localizability.build(
+        nav,
+        anchors,
+        views,
+        desc64,
+        trials,
+        fr_json["camera_height_m"],
+        ActiveConfig().heading_bins,
+        cfg,
+    )
+    (out / "view_signatures.json").write_text(sset.model_dump_json(indent=1) + "\n")
+    (out / "localizability.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rep.pop("rows"))
+    )
+    (out / "localizability.json").write_text(json.dumps(rep, indent=1) + "\n")
+    ho = rep.get("held_out", {})
+    held = (
+        f"; held-out Brier {ho['brier']:.3f} (constant {ho['brier_constant']:.3f}), "
+        f"ECE {ho['ece']:.3f} on {ho['trials']} trials"
+        if ho
+        else ""
+    )
+    return {
+        **{k: v for k, v in rep.items() if k != "logistic"},
+        "summary": f"{rep['signatures']} signatures, {rep['empirical_bins']} bins "
+        f"from {rep['trials']} held-out trials{held}",
+    }
+
+
 def run_video_keyframes(
     ctx: Context, cfg: VideoKeyframeConfig, out: Path
 ) -> dict[str, Any]:
@@ -418,6 +540,19 @@ def default_stages() -> list[Stage]:
             run_navgraph,
             NavGraphConfig(),
             deps=("keyframes", "reconstruct", "frame", "anchors"),
+        ),
+        Stage(
+            "localizability",
+            run_localizability,
+            LocalizabilityConfig(),
+            deps=(
+                "keyframes",
+                "features",
+                "reconstruct",
+                "frame",
+                "anchors",
+                "navgraph",
+            ),
         ),
     ]
 

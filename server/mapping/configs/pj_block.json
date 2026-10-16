@@ -1,5 +1,10 @@
 {
   "reconstruct": {"mapper": "arcore"},
   "qa": {"floor_height_m": 3.57, "floor_extent_m": [64.0, 54.0]},
-  "frame": {"origin_poi_note": "ganesh"}
+  "frame": {"origin_poi_note": "ganesh"},
+  "navgraph": {"max_node_spacing_m": 2.0},
+  "localizability": {
+    "results": "experiments/E-06-04/results.jsonl",
+    "truth_session": "20261015T065300Z-SM-A566E"
+  }
 }

@@ -453,6 +453,38 @@ def place_labels(
     return [labels[i] for i in range(len(results))]
 
 
+def truth_alignments(
+    rs: list[QueryResult], labels: list[str], loc, acfg: AliasingConfig
+) -> list[np.ndarray | None]:
+    """Per query of one session (time order): T_{M<-A} from the right-place
+    fixes within the path window, or None where too few support it."""
+    from beliefnav_core import frames as fr
+
+    rng = np.random.default_rng(acfg.seed)
+    a = [fr.cv_from_gl(np.asarray(r.T_A_Cgl).reshape(4, 4)) for r in rs]
+    steps = [0.0] + [
+        float(np.linalg.norm(a[k][:3, 3] - a[k - 1][:3, 3])) for k in range(1, len(a))
+    ]
+    path = np.cumsum(steps)
+    right = [k for k, lab in enumerate(labels) if lab == "right"]
+    pm = {k: _map_pose(choose(rs[k].fixes, loc.min_inliers, None))[0] for k in right}
+    out: list[np.ndarray | None] = []
+    for k in range(len(rs)):
+        near = [j for j in right if abs(path[j] - path[k]) <= acfg.place_window_m]
+        if len(near) < acfg.place_min_support:
+            out.append(None)
+            continue
+        rot, off, ok = fit_heading(
+            np.array([a[j][:3, 3] for j in near]),
+            np.array([pm[j] for j in near]),
+            acfg.place_tolerance_m,
+            acfg.place_ransac_iterations,
+            rng,
+        )
+        out.append(fr.se3(rot, off) if ok.sum() >= acfg.place_min_support else None)
+    return out
+
+
 def drift(
     results: list[QueryResult],
     loc: LocalizationConfig,
