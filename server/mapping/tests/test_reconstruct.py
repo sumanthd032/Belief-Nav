@@ -208,6 +208,7 @@ def test_a_video_file_is_fingerprinted_by_content(tmp_path):
 
 
 def test_the_arcore_mapper_needs_one_posed_session(tmp_path):
+    pytest.importorskip("pycolmap")
     p = fr.se3(np.eye(3), [0, 0, 0])
     with pytest.raises(ValueError, match="one posed session"):
         reconstruct.arcore_reference(
