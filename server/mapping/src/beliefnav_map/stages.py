@@ -179,7 +179,8 @@ def run_anchors(ctx: Context, cfg: TextAnchorConfig, out: Path) -> dict[str, Any
         if names[i] in registered:
             by_session.setdefault(kfs[i].session, []).append(i)
     chosen = [i for idx in by_session.values() for i in idx[:: cfg.every_nth_keyframe]]
-    found = anchors.ocr([str(root / names[i]) for i in chosen], cfg)
+    turns = [features.upright_turns(np.asarray(kfs[i].T_A_Cgl)) for i in chosen]
+    found = anchors.ocr([str(root / names[i]) for i in chosen], cfg, turns)
     lines = {names[i]: ls for i, ls in zip(chosen, found, strict=True)}
     anchors.write_lines(lines, out / "ocr.jsonl")
     obs = anchors.observations(rec, kfs, names, lines, cfg)
@@ -485,7 +486,8 @@ def run_pois(ctx: Context, cfg: PoiProposalConfig, out: Path) -> dict[str, Any]:
         if names[i] in registered:
             by_session.setdefault(kfs[i].session, []).append(i)
     chosen = [i for idx in by_session.values() for i in idx[:: cfg.every_nth_keyframe]]
-    found = pois.detect([str(root / names[i]) for i in chosen], cfg)
+    turns = [features.upright_turns(np.asarray(kfs[i].T_A_Cgl)) for i in chosen]
+    found = pois.detect([str(root / names[i]) for i in chosen], cfg, turns)
     dets = pois.lift(
         rec, kfs, names, {names[i]: f for i, f in zip(chosen, found, strict=True)}, cfg
     )

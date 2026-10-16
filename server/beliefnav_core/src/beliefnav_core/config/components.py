@@ -444,8 +444,11 @@ class ReconstructionConfig(Config):
     # metres apart; right fits land within about 3 m (E-06-01).
     join_wifi_max_m: float = 8.0
     join_wifi_k: int = 3
-    join_wifi_min_samples: int = 3
-    join_wifi_max_dt_s: float = 1.0
+    # Placing one S1 scan from the others misses by 2.5 m (floor 5) and 3.3 m
+    # (floor 6) at the median but 14 m at the 90th percentile on floor 6, so
+    # the median of fewer than this many scans cannot reject a link (E-07-05).
+    join_wifi_min_samples: int = 5
+    join_wifi_max_dt_s: float = 3.0
     wifi_missing_rssi_dbm: float = -100.0
     # Position prior sigma: a floor plus a share of the path walked since the
     # session start (docs/08 §4.4; retuned from A56 drift in S6.4).

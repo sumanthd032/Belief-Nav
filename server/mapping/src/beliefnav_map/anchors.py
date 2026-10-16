@@ -33,11 +33,19 @@ from beliefnav_map.keyframes import Keyframe
 
 @dataclass
 class Line:
-    """One OCR text line of a keyframe, box in pixels (x0, y0, x1, y1)."""
+    """One OCR text line of a keyframe, box in the stored image's pixels
+    (x0, y0, x1, y1); ``height_px`` is the text height as read upright."""
 
     text: str
     conf: float
     box: list[float]
+    height_px: float | None = None
+
+    @property
+    def text_height(self) -> float:
+        return (
+            self.height_px if self.height_px is not None else self.box[3] - self.box[1]
+        )
 
 
 @dataclass
@@ -59,7 +67,7 @@ class Obs:
 def keep(line: Line, cfg: TextAnchorConfig) -> bool:
     return (
         line.conf >= cfg.min_conf
-        and line.box[3] - line.box[1] >= cfg.min_box_px
+        and line.text_height >= cfg.min_box_px
         and len(normalise_text(line.text)) >= cfg.min_chars
     )
 
@@ -75,11 +83,28 @@ def classify(text_norm: str, cfg: TextAnchorConfig) -> m.TextKind:
 # OCR (GPU).
 
 
-def ocr(images: list[str], cfg: TextAnchorConfig) -> list[list[Line]]:
-    import torch
-    from doctr.io import DocumentFile
-    from doctr.models import ocr_predictor
+def upright_box(box, k: int, w: int, h: int) -> list[float]:
+    """A box found in ``np.rot90(image, k)``, in the stored image's pixels."""
+    from beliefnav_map.features import unrotate_points
 
+    x0, y0, x1, y1 = box
+    pts = unrotate_points(np.array([[x0, y0], [x1, y1]]), k, w, h)
+    return [float(min(pts[:, 0])), float(min(pts[:, 1])),
+            float(max(pts[:, 0])), float(max(pts[:, 1]))]  # fmt: skip
+
+
+def ocr(
+    images: list[str], cfg: TextAnchorConfig, turns: list[int] | None = None
+) -> list[list[Line]]:
+    """Text lines per image. ``turns``: quarter turns that make each image
+    upright (``features.upright_turns``); the phone records the sensor's
+    landscape frames while held upright, and the reader expects upright
+    text. Boxes are returned in the stored image's pixels."""
+    import torch
+    from doctr.models import ocr_predictor
+    from PIL import Image
+
+    turns = turns or [0] * len(images)
     model = ocr_predictor(
         det_arch=cfg.det_arch, reco_arch=cfg.reco_arch, pretrained=True
     )
@@ -89,21 +114,30 @@ def ocr(images: list[str], cfg: TextAnchorConfig) -> list[list[Line]]:
     out: list[list[Line]] = []
     with torch.inference_mode():
         for i in range(0, len(images), cfg.batch):
-            pages = DocumentFile.from_images(images[i : i + cfg.batch])
-            res = model(pages)
-            for page, arr in zip(res.pages, pages, strict=True):
-                h, w = arr.shape[:2]
+            arrs, sizes = [], []
+            for p, k in zip(
+                images[i : i + cfg.batch], turns[i : i + cfg.batch], strict=True
+            ):
+                with Image.open(p) as im:
+                    a = np.asarray(im.convert("RGB"))
+                sizes.append((a.shape[1], a.shape[0], k))
+                arrs.append(np.ascontiguousarray(np.rot90(a, k)))
+            res = model(arrs)
+            for page, arr, (w, h, k) in zip(res.pages, arrs, sizes, strict=True):
+                rh, rw = arr.shape[:2]
                 lines = []
                 for block in page.blocks:
                     for ln in block.lines:
                         if not ln.words:
                             continue
                         (x0, y0), (x1, y1) = ln.geometry
+                        box = upright_box([x0 * rw, y0 * rh, x1 * rw, y1 * rh], k, w, h)
                         lines.append(
                             Line(
                                 " ".join(wd.value for wd in ln.words),
                                 float(min(wd.confidence for wd in ln.words)),
-                                [x0 * w, y0 * h, x1 * w, y1 * h],
+                                box,
+                                height_px=float((y1 - y0) * rh),
                             )
                         )
                 out.append(lines)
@@ -273,7 +307,7 @@ def observations(
                     text_raw=ln.text,
                     text_norm=normalise_text(ln.text),
                     conf=ln.conf,
-                    box_h_px=y1 - y0,
+                    box_h_px=ln.text_height,
                     fy=k.fy,
                     floor=k.floor,
                     camera=cam.tolist(),

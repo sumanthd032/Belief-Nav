@@ -107,3 +107,14 @@ def test_to_map_turns_positions_and_normals():
     (b,) = anchors.to_map([a], t)
     assert b.xyz == pytest.approx((t[:3, :3] @ np.array(a.xyz) + t[:3, 3]).tolist())
     assert b.normal == pytest.approx((t[:3, :3] @ np.array(a.normal)).tolist())
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_upright_box_maps_back_to_the_stored_image(k):
+    w, h = 40, 30
+    img = np.zeros((h, w), dtype=np.uint8)
+    img[5:9, 10:20] = 1  # a "plate" at x 10..20, y 5..9
+    turned = np.rot90(img, k)
+    ys, xs = np.nonzero(turned)
+    box = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]
+    assert anchors.upright_box(box, k, w, h) == pytest.approx([10, 5, 20, 9])

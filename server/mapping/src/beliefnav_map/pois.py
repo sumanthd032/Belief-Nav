@@ -42,11 +42,16 @@ class Detection:
     xyz: list[float] | None = None
 
 
-def detect(images: list[str], cfg: PoiProposalConfig) -> list[list[tuple]]:
-    """Per image: (label, score, box in pixels) above ``min_score``."""
+def detect(
+    images: list[str], cfg: PoiProposalConfig, turns: list[int] | None = None
+) -> list[list[tuple]]:
+    """Per image: (label, score, box in the stored image's pixels) above
+    ``min_score``, detected on the image turned upright by ``turns``."""
     import torch
     from PIL import Image
     from transformers import Owlv2ForObjectDetection, Owlv2Processor
+
+    from beliefnav_map.anchors import upright_box
 
     proc = Owlv2Processor.from_pretrained(cfg.model_id, revision=cfg.model_revision)
     model = Owlv2ForObjectDetection.from_pretrained(
@@ -56,9 +61,16 @@ def detect(images: list[str], cfg: PoiProposalConfig) -> list[list[tuple]]:
     model = model.to(dev).eval()
     texts = [f"a photo of a {v}" for v in cfg.vocabulary]
     out: list[list[tuple]] = []
+    turns = turns or [0] * len(images)
     with torch.inference_mode():
         for i in range(0, len(images), cfg.batch):
-            ims = [Image.open(p).convert("RGB") for p in images[i : i + cfg.batch]]
+            ims, sizes = [], []
+            for p, k in zip(
+                images[i : i + cfg.batch], turns[i : i + cfg.batch], strict=True
+            ):
+                with Image.open(p) as im:
+                    sizes.append((im.width, im.height, k))
+                    ims.append(im.convert("RGB").rotate(90 * k, expand=True))
             inputs = proc(text=[texts] * len(ims), images=ims, return_tensors="pt")
             inputs = {k: v.to(dev) for k, v in inputs.items()}
             res = model(**inputs)
@@ -67,10 +79,10 @@ def detect(images: list[str], cfg: PoiProposalConfig) -> list[list[tuple]]:
             post = proc.post_process_grounded_object_detection(
                 res, threshold=cfg.min_score, target_sizes=sizes
             )
-            for p in post:
+            for p, (w, h, k) in zip(post, sizes, strict=True):
                 out.append(
                     [
-                        (cfg.vocabulary[int(lab)], float(sc), [float(x) for x in b])
+                        (cfg.vocabulary[int(lab)], float(sc), upright_box(b, k, w, h))
                         for sc, lab, b in zip(
                             p["scores"].cpu(),
                             p["labels"].cpu(),
