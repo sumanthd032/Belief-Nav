@@ -438,6 +438,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S7.8 Map store and bundle (P2.6).** Server store and client bundles for many buildings, each chosen by `building_id` and versioned (`PRODUCT.md` §9; option A downloads a bundle by location code); client bundle at most 25 MB, validator, content hashes.
 - **S7.9 The two MVP floors (P5.1, P5.2; D-0097).** Scan the two chosen floors, the staircase bridges and lift lobbies between them (S1 and S2); two-floor build with contamination QA at zero.
 - **S7.10 Localizability v0 (P6.1).** View signatures and empirical localizability from S2.
+- **S7.11 POI proposals v0 (optional, an early part of S12.1, D-0119).** OWLv2 on the keyframes with a building vocabulary, lifted and clustered like the text anchors, written as proposals with a review page; recall against the scan-time POI taps. Nothing enters the graph or the bundle until approved in Map Studio (S8.5).
 
 **Outcome.** A draft map version of the two MVP floors with QA, in a store that serves many buildings.
 
@@ -469,7 +470,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S8.2 Web app scaffold.** Vite, React and TypeScript; design tokens shared with the app; layout for a laptop screen; keyboard shortcuts for fast review.
 - **S8.3 Views.** 3D point cloud and cameras per floor; 2D floor raster; graph and text anchors on top.
 - **S8.4 Graph editor.** Nodes and edges, door states, one-way, stairs, lifts, ramps, widths, accessibility.
-- **S8.5 Places review.** Accept, reject, merge and edit rooms and points of interest with best-view crops.
+- **S8.5 Places review.** Accept, reject, merge and edit rooms and points of interest with best-view crops. It also shows the S7.11 POI proposals (`pois.json`), which enter the place graph only when accepted (D-0119).
 - **S8.6 Knowledge.** Hours, services, access, priors, timetable CSV import; saved without rebuilding the visual map.
 - **S8.7 Publish.** Diff, publish (new bundle and hash), roll back.
 - **S8.8 Usability check.** One floor fully reviewed by a teammate, timed.

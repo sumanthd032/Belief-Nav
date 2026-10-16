@@ -593,6 +593,43 @@ class LocalizabilityConfig(Config):
     reliability_bins: int = 5
 
 
+class PoiProposalConfig(Config):
+    """POI proposals v0 (S7.11, early S12.1; docs/08 §6): an open-vocabulary
+    detector on the keyframes, lifted and clustered like the text anchors.
+    Proposals stay out of the graph and the bundle until a person approves
+    them (S8.5)."""
+
+    model_id: str = "google/owlv2-base-patch16-ensemble"
+    model_revision: str = "cfd3195ba4ea9592eec887ded089f4c08eff231d"
+    vocabulary: tuple[str, ...] = (
+        "fire extinguisher", "fire alarm", "exit sign", "first-aid box",
+        "notice board", "portrait board of scientists", "drinking water tap",
+        "water cooler", "dustbin", "bench", "CCTV camera",
+    )  # fmt: skip
+    every_nth_keyframe: int = 2
+    batch: int = 8
+    # Raw detector score, not a calibrated probability: proposals are
+    # reviewed by a person, never used as evidence.
+    min_score: float = 0.2
+    min_box_px: float = 16.0
+    min_points: int = 5
+    triangulate_max_camera_m: float = 3.0
+    max_ray_residual_m: float = 0.5
+    cluster_eps_m: float = 1.0
+    min_views: int = 2
+    # Recall against the operator's POI taps: a tap whose note contains a
+    # key counts as found by a proposal of a listed class within recall_m.
+    recall_m: float = 3.0
+    tap_classes: dict[str, tuple[str, ...]] = Field(
+        default_factory=lambda: {
+            "notice board": ("notice board",),
+            "drinking water": ("drinking water tap", "water cooler"),
+            "fire extinguisher": ("fire extinguisher",),
+            "sitting area": ("bench",),
+        }
+    )
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -749,6 +786,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "nav_graph": NavGraphConfig,
     "publish": PublishConfig,
     "localizability": LocalizabilityConfig,
+    "pois": PoiProposalConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

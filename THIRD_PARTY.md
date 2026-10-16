@@ -74,7 +74,8 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | FlashInfer | 0.7.0.post1 | github.com/flashinfer-ai/flashinfer | Apache-2.0 | server runtime (through vLLM) | Step 5 | Attention kernels |
 | Qwen3-VL-8B-Instruct (weights; AWQ 4-bit quantization by cyankiwi, FP8 by Qwen) | revisions in `versions.md` | huggingface.co/Qwen, huggingface.co/cyankiwi | Apache-2.0 | server runtime | Step 5 | The resident vision-language model (D-0085) |
 | Qwen3-8B FP8 (weights) | revision in `versions.md` | huggingface.co/Qwen | Apache-2.0 | evaluation only | Step 5 | The D-0016 text-model comparison |
-| Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder` |
+| Transformers | 5.19.0 | github.com/huggingface/transformers | Apache-2.0 | tooling (optional `llm` group); server mapping (`gpu` group) | Step 3 | `beliefnav_need.hf`, `HfEmbedder`; OWLv2 in `beliefnav_map.pois` (Step 7) |
+| OWLv2 base patch16 ensemble (weights) | revision `cfd3195b` | huggingface.co/google/owlv2-base-patch16-ensemble | Apache-2.0 | server mapping, not distributed | Step 7 | POI proposals for review (D-0119); 620 MB in `$HF_HOME` |
 | tokenizers, safetensors, huggingface-hub | 0.23.3, 0.8.0, 2.2.0 | github.com/huggingface | Apache-2.0 | tooling (optional `llm` group) | Step 3 | Transformers dependencies; model download into `$HF_HOME` |
 | Qwen2.5-0.5B-Instruct (weights) | revision 7ae5576 | huggingface.co/Qwen | Apache-2.0 | tooling (development model, not shipped) | Step 3 | Need expansion and yes/no scoring on CPU |
 | multilingual-e5-small (weights) | revision 614241f | huggingface.co/intfloat | MIT | tooling (development model, not shipped) | Step 3 | Retrieval embeddings on CPU |

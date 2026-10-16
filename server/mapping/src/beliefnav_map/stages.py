@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from beliefnav_core.config import (
     MatchConfig,
     NavGraphConfig,
     PairConfig,
+    PoiProposalConfig,
     QAConfig,
     ReconstructionConfig,
     TextAnchorConfig,
@@ -33,6 +35,7 @@ from beliefnav_map import (
     matching,
     navgraph,
     pairs,
+    pois,
     qa,
     reconstruct,
     session,
@@ -456,6 +459,63 @@ def run_localizability(
     }
 
 
+def run_pois(ctx: Context, cfg: PoiProposalConfig, out: Path) -> dict[str, Any]:
+    """POI proposals v0 (D-0119): written for review only; publish and the
+    navigation graph never read them."""
+    import pycolmap
+
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    root, names = features.image_names(kfs)
+    rdir = ctx.stage_dir("reconstruct")
+    alignment = json.loads((rdir / "reconstruction.json").read_text())[0]["alignment"]
+    t = np.asarray(
+        json.loads((ctx.stage_dir("frame") / "frame.json").read_text())[
+            "T_M_from_model"
+        ]
+    )
+    rec = pycolmap.Reconstruction(str(rdir / "model"))
+    registered = {rec.image(i).name for i in rec.reg_image_ids()}
+    order = sorted(range(len(kfs)), key=lambda i: (kfs[i].session, kfs[i].t_ns))
+    by_session: dict[str, list[int]] = {}
+    for i in order:
+        if names[i] in registered:
+            by_session.setdefault(kfs[i].session, []).append(i)
+    chosen = [i for idx in by_session.values() for i in idx[:: cfg.every_nth_keyframe]]
+    found = pois.detect([str(root / names[i]) for i in chosen], cfg)
+    dets = pois.lift(
+        rec, kfs, names, {names[i]: f for i, f in zip(chosen, found, strict=True)}, cfg
+    )
+    (out / "detections.jsonl").write_text(pois.as_rows(dets))
+    proposals = pois.to_map(pois.cluster(dets, cfg), t)
+    taps = []
+    for s in (session.load(d) for d in ctx.sessions if d.is_dir()):
+        fl = session.floor_labels(s)
+        for a in s.annotations:
+            if a.kind != capture.AnnotationKind.POI:
+                continue
+            try:
+                p, k = frame.tap_in_map(s, a, kfs, alignment, t)
+            except KeyError:
+                continue
+            taps.append({"note": a.note, "floor": fl[k], "xyz": p.tolist()})
+    rec_ = pois.recall(proposals, taps, cfg)
+    by_label = dict(Counter(p["label"] for p in proposals))
+    summary = {"by_label": by_label, "recall": rec_}
+    (out / "pois.json").write_text(
+        json.dumps({"status": pois.PROPOSED, "proposals": proposals}, indent=1) + "\n"
+    )
+    (out / "pois.html").write_text(pois.review_html(proposals, summary))
+    return {
+        "keyframes": len(chosen),
+        "detections": len(dets),
+        "detections_lifted": sum(d.xyz is not None for d in dets),
+        "proposals": len(proposals),
+        **summary,
+        "summary": f"{len(proposals)} proposals from {len(dets)} detections on "
+        f"{len(chosen)} keyframes; scan taps found {rec_['found']} of {rec_['taps']}",
+    }
+
+
 def run_video_keyframes(
     ctx: Context, cfg: VideoKeyframeConfig, out: Path
 ) -> dict[str, Any]:
@@ -544,6 +604,12 @@ def default_stages() -> list[Stage]:
             run_navgraph,
             NavGraphConfig(),
             deps=("keyframes", "reconstruct", "frame", "anchors"),
+        ),
+        Stage(
+            "pois",
+            run_pois,
+            PoiProposalConfig(),
+            deps=("keyframes", "reconstruct", "frame"),
         ),
         Stage(
             "localizability",

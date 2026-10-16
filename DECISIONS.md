@@ -187,6 +187,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0116 | Claude reviews the navigation graph against the plan | Decision | Minor | 7 | Accepted |
 | D-0117 | The PJ map frame has its origin at the floor 5 Ganesha lift lobby | Decision | Minor | 7 | Accepted |
 | D-0118 | Map versions are named from their content; store tables are JSON lines; bundles are served by building id | Decision | Minor | 7 | Accepted |
+| D-0119 | POI proposals v0 from OWLv2 join Step 7 as an optional sub-task, for review only | Plan change | Minor | 7 | Accepted |
 
 ---
 
@@ -2736,3 +2737,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A content hash shows when two builds are the same map and when a phone's map is stale; JSON lines avoid a dependency for tables of a few thousand rows; routes behind the key keep maps off the open network (D-0089).
 **Consequences.** The client calibration in a bundle holds priors (`PublishConfig`) until Step 9 fits them on the building. Location codes resolve to a `building_id` in Step 9.
 **Affects.** `server/beliefnav_core/src/beliefnav_core/mapstore.py`, `server/mapping/src/beliefnav_map/publish.py`, `server/api`, `docs/06 §2.6a`, `docs/08 §9`.
+
+### D-0119: POI proposals v0 from OWLv2 join Step 7 as an optional sub-task, for review only
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (the sub-task, the vocabulary, review-only use); Claude (the model checkpoint, thresholds, recall rule) |
+
+**Context.** The place graph of `docs/08 §6` gets automatic object proposals in S12.1. The team asked for an early, small part of it in Step 7, on the floor 5 and 6 keyframes, so that Map Studio's places review (S8.5) has proposals to accept or reject.
+**Options considered.** Wait for S12.1; run OWLv2 now on the mapping keyframes; run a larger detector set (OWLv2 plus SAM 2 and captions) now.
+**Decision.** New optional sub-task S7.11, the `pois` stage of `beliefnav-map`. OWLv2 (`google/owlv2-base-patch16-ensemble`, revision `cfd3195b`, Apache-2.0, `versions.md`) runs on every second registered keyframe with the vocabulary: fire extinguisher, fire alarm, exit sign, first-aid box, notice board, portrait board of scientists, drinking water tap, water cooler, dustbin, bench, CCTV camera. Boxes with a raw score of at least 0.2 are lifted to 3D and clustered as the text anchors are (S7.6), seen in at least two keyframes, with the best-view crop kept. The stage writes `pois.json` (every proposal with status `proposed`) and a review page `pois.html`. Recall against the operator's POI taps (a tap is found when a proposal of a matching class lies within 3 m on its floor) goes into `EXPERIMENTS.md`. The stage runs with the online services stopped (D-0114).
+**Reasons.** The team's request; OWLv2 is permissive, already allowed by the licence rule and runs in `transformers`, which the `gpu` group has.
+**Consequences.** Nothing proposed enters the navigation graph or the client bundle until a person approves it in Map Studio (S8.5); `publish` does not read the stage. The detector score is raw and not a probability (CLAUDE.md rule 6): it only orders the review. S12.1 builds on this stage (more classes, masks, captions).
+**Affects.** `server/mapping/src/beliefnav_map/pois.py`, `STEPS.md` (S7.11, S8.5), `versions.md`, `THIRD_PARTY.md`.
