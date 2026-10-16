@@ -492,6 +492,33 @@ class FrameConfig(Config):
     camera_height_m: float = 1.35
 
 
+class TextAnchorConfig(Config):
+    """Scene-text anchors from the mapping keyframes (docs/08 §5, S7.6)."""
+
+    every_nth_keyframe: int = 2
+    min_conf: float = 0.85
+    min_box_px: float = 12.0
+    min_chars: int = 2
+    batch: int = 8
+    det_arch: str = "fast_base"
+    reco_arch: str = "crnn_vgg16_bn"
+    # Lifting: the median of the model's 3D points inside the box, if this
+    # many; otherwise the box centre is triangulated from the rays of views
+    # of the same text whose cameras are this close together.
+    min_points: int = 5
+    triangulate_max_camera_m: float = 3.0
+    max_ray_residual_m: float = 0.5
+    cluster_eps_m: float = 1.0
+    legibility_percentile: float = 90.0
+    # Classification (docs/08 §5 step 5).
+    room_code_pattern: str = r"[A-Z]{1,6}\d{3}[A-Z]?$"
+    generic_words: list[str] = [
+        "EXIT", "EMERGENCY", "PUSH", "PULL", "FIRE", "EXTINGUISHER", "DANGER",
+        "NOSMOKING", "CAUTION", "TOILET", "GENTS", "LADIES", "LIFT", "UP",
+        "DOWN", "IN", "OUT", "STAIRS", "STAIRCASE", "CCTV", "HYDRANT",
+    ]  # fmt: skip
+
+
 class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
@@ -644,6 +671,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "reconstruction": ReconstructionConfig,
     "qa": QAConfig,
     "frame": FrameConfig,
+    "text_anchors": TextAnchorConfig,
     "localization": LocalizationConfig,
     "aliasing": AliasingConfig,
     "formative": FormativeConfig,

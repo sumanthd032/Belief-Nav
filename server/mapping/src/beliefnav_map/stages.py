@@ -17,11 +17,13 @@ from beliefnav_core.config import (
     PairConfig,
     QAConfig,
     ReconstructionConfig,
+    TextAnchorConfig,
     ValidatorConfig,
     VideoKeyframeConfig,
 )
 from beliefnav_core.schemas import capture
 from beliefnav_map import (
+    anchors,
     features,
     frame,
     keyframes,
@@ -153,6 +155,54 @@ def run_frame(ctx: Context, cfg: FrameConfig, out: Path) -> dict[str, Any]:
     return {**r, "summary": where}
 
 
+def run_anchors(ctx: Context, cfg: TextAnchorConfig, out: Path) -> dict[str, Any]:
+    import pycolmap
+
+    kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
+    root, names = features.image_names(kfs)
+    rec = pycolmap.Reconstruction(str(ctx.stage_dir("reconstruct") / "model"))
+    registered = {rec.image(i).name for i in rec.reg_image_ids()}
+    order = sorted(range(len(kfs)), key=lambda i: (kfs[i].session, kfs[i].t_ns))
+    by_session: dict[str, list[int]] = {}
+    for i in order:
+        if names[i] in registered:
+            by_session.setdefault(kfs[i].session, []).append(i)
+    chosen = [i for idx in by_session.values() for i in idx[:: cfg.every_nth_keyframe]]
+    found = anchors.ocr([str(root / names[i]) for i in chosen], cfg)
+    lines = {names[i]: ls for i, ls in zip(chosen, found, strict=True)}
+    anchors.write_lines(lines, out / "ocr.jsonl")
+    obs = anchors.observations(rec, kfs, names, lines, cfg)
+    in_model = anchors.build(obs, cfg)
+    t = np.asarray(
+        json.loads((ctx.stage_dir("frame") / "frame.json").read_text())[
+            "T_M_from_model"
+        ]
+    )
+    in_map = anchors.to_map(in_model, t)
+    (out / "text_anchors.json").write_text(
+        json.dumps({"anchors": [a.model_dump(mode="json") for a in in_map]}, indent=1)
+        + "\n",
+        encoding="utf-8",
+    )
+    views = anchors.best_views(in_model, obs, cfg)
+    (out / "anchors.html").write_text(
+        anchors.review_html(in_map, views), encoding="utf-8"
+    )
+    kinds = {k: sum(a.kind == k for a in in_map) for k in ("ROOM_CODE", "NAME")}
+    kinds["GENERIC"] = len(in_map) - sum(kinds.values())
+    lifted = sum(o.xyz is not None for o in obs)
+    return {
+        "ocr_keyframes": len(chosen),
+        "views": len(obs),
+        "views_lifted": lifted,
+        "anchors": len(in_map),
+        "by_kind": kinds,
+        "summary": f"{len(in_map)} anchors ({kinds['ROOM_CODE']} room codes, "
+        f"{kinds['NAME']} names, {kinds['GENERIC']} generic) from {len(obs)} views "
+        f"on {len(chosen)} keyframes",
+    }
+
+
 def run_video_keyframes(
     ctx: Context, cfg: VideoKeyframeConfig, out: Path
 ) -> dict[str, Any]:
@@ -229,6 +279,12 @@ def default_stages() -> list[Stage]:
         Stage("qa", run_qa, QAConfig(), deps=("keyframes", "reconstruct")),
         Stage(
             "frame", run_frame, FrameConfig(), deps=("keyframes", "reconstruct", "qa")
+        ),
+        Stage(
+            "anchors",
+            run_anchors,
+            TextAnchorConfig(),
+            deps=("keyframes", "reconstruct", "frame"),
         ),
     ]
 

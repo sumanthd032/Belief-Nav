@@ -40,11 +40,6 @@ class Building:
     wifi: m.WifiFingerprintSet | None = None
 
 
-def normalise_text(text: str) -> str:
-    """docs/08 §5: upper case, no spaces or hyphens in codes."""
-    return "".join(ch for ch in text.upper() if ch.isalnum())
-
-
 def legibility_m(spec: Any, char_height_m: float) -> float:
     """Reading range at the mapping resolution (docs/07 §3.4a)."""
     min_px = BeliefConfig().text.min_char_px

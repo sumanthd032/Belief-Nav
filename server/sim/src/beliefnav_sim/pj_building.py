@@ -36,6 +36,7 @@ from beliefnav_core.config import ActiveConfig, Config, RoutingConfig
 from beliefnav_core.paths import fixtures_dir
 from beliefnav_core.schemas import SCHEMA_VERSION
 from beliefnav_core.schemas import maps as m
+from beliefnav_core.text import normalise_text
 from beliefnav_sim.bundle import (
     UPDATED,
     WEEKDAYS,
@@ -43,7 +44,6 @@ from beliefnav_sim.bundle import (
     Building,
     Landmark,
     legibility_m,
-    normalise_text,
     render,
     view_signatures,
 )

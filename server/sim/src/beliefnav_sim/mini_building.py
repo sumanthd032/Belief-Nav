@@ -32,12 +32,12 @@ from beliefnav_core.config import (
 from beliefnav_core.paths import fixtures_dir
 from beliefnav_core.schemas import SCHEMA_VERSION
 from beliefnav_core.schemas import maps as m
+from beliefnav_core.text import normalise_text
 from beliefnav_sim.bundle import (
     UPDATED,
     WEEKDAYS,
     WEEKDAYS_SAT,
     Building,
-    normalise_text,
     render,
     view_signatures,
 )
