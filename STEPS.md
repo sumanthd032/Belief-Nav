@@ -407,7 +407,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Review and adapt.** *(filled at step close)*
 - G2 outcome and its effect on Steps 9, 11 and 13: 9.3% wrong floor (CI 4.7 to 15.1%), in the 3 to 10% band, so C1 is broadened to integrity in general (D-0109). Wrong place on the right floor (32.2%) is the larger effect in the PJ block. Steps 11 (S11.5) and 13 (S13.5) report wrong floor and wrong place separately; Step 9 is unchanged. The belief engine already cuts misleading output from 41.5% to 4.1% with no wrong floor (E-06-06).
-- Does the seated-height pass help? Not tested: the team dropped it on the campus day (D-0102). It stays out of the standard protocol; wheelchair mode is an open team question.
+- Does the seated-height pass help? Not tested: the team dropped it on the campus day (D-0102). It stays out of the standard protocol; wheelchair mode is outside the MVP and shown in the app as coming soon (D-0112).
 - Other findings for later steps: plain SfM collapses a PJ floor (E-06-03), so Step 7 builds floor maps from ARCore poses (D-0107) and adds three rework items (E-06-02); the inlier count beats a learned look-alike check (E-06-07), so `p_correct` stays inlier-based.
 - Carried (D-0110): the G1 field tests to Step 10's first live walk; the formative study runs when the team can, with a fallback for S12.3.
 - Result: Step 6 closed on 2026-10-16, report D-0111.
@@ -662,7 +662,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Sub-tasks.**
 - **S14.1 Hardening.** Thermal and battery behaviour, second device (T6), crash and edge-case fixes, offline behaviour.
-- **S14.2 Accessibility review.** Sessions with low-vision and wheelchair users; fixes; decision on shipping a Kannada interface (D-0021).
+- **S14.2 Accessibility review.** Sessions with low-vision users and users who avoid stairs (wheelchair users once that mode ships, D-0112); fixes; decision on shipping a Kannada interface (D-0021).
 - **S14.3 Study mode complete.** Consent, conditions, logging, export.
 - **S14.4 Approvals (P9.1).** Ethics and consent package, as arranged by the team.
 - **S14.5 Pilot (P9.2).** Three to four participants; protocol frozen.

@@ -180,6 +180,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0109 | Gate G2: 9.3% wrong floor, C1 broadened to integrity in general | Gate | Major | 6 | Accepted |
 | D-0110 | Step 6 closes with the G1 field tests and the formative study carried, not blocking | Plan change | Major | 6 | Accepted |
 | D-0111 | Step 6 report: first scans, decisive experiment and formative study | Step report | Major | 6 | Accepted |
+| D-0112 | Wheelchair mode is outside the MVP and shown in the app as coming soon | Decision | Minor | 7 | Accepted |
 
 ---
 
@@ -2436,6 +2437,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Context.** D-0028 left approvals to the team and asked Claude to raise them at the start of Step 6. Gate G4 needs guide and HOD approval (and the ethics committee's, if the college has one) before the survey of S6.6 (`docs/15`, Ethics and data protection). The survey also needs a form tool.
 **Options considered.** For approval: already approved; ask now while the materials are prepared; leave the study out of Step 6. For the tool: Google Forms, Microsoft Forms, plain text for any tool.
 **Decision.** The team reports that the formative study is approved. Who approved it and where the letter is kept are added here when the team gives them. The survey is written for Google Forms on a college Google account; the answers are exported to CSV for the analysis scripts.
+**Update 2026-10-16.** The project guide, Dr. H. S. Guruprasad, approved the study (team). The survey was sent out on 2026-10-16 by the team.
 **Reasons.** The team's answers.
 **Consequences.** G4 is passed for P1.5. The responses stay on the restricted college account (`docs/15`); only the exported CSV, without contact details, reaches `$BELIEFNAV_DATA`.
 **Affects.** `HANDOFF.md`.
@@ -2605,3 +2607,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 - A college day for the G1 tests and the two tape spans, before Step 10's first live walk.
 - For D-0104: who approved the formative study and where the letter is kept.
 - Wheelchair mode: in or out of the MVP (the seated-height pass was dropped).
+
+### D-0112: Wheelchair mode is outside the MVP and shown in the app as coming soon
+| Field | Value |
+|---|---|
+| Date | 2026-10-16 |
+| Step | 7 (before its start) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (out of the MVP, shown as coming soon); Claude (how it is shown) |
+
+**Context.** The seated-height pass was dropped on the campus day (D-0102), so no map supports a lower camera, and the wheelchair mode of `UX.md §9.2` was an open question. The app offered "Wheelchair" in onboarding and settings, where it only switched on step-free routing.
+**Options considered.** Keep the mode in the MVP without a seated-height map; drop it from the app; leave it out of the MVP but show it as planned.
+**Decision.** Wheelchair mode is not in the current plan. Onboarding and settings list "Wheelchair (coming soon)" as a disabled choice that cannot be selected; "Walking, avoid stairs" stays and gives step-free routes. The `Mobility.WHEELCHAIR` value stays in the settings model, so a later build can enable the mode without a settings migration.
+**Reasons.** The team's choice. Showing it as coming soon tells users the need is known, without promising a mode the maps cannot support yet.
+**Consequences.** Step-free routing remains in the MVP. S14.2 runs its accessibility sessions with low-vision users and users who avoid stairs; wheelchair users join when the mode ships, after a seated-height scan.
+**Affects.** `apps/android/app` (onboarding and settings screens, strings), `UX.md` (principle 3, §5, §9.2), `STEPS.md` (Step 6 review, S14.2).

@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -52,10 +53,11 @@ fun SettingsContent(
                 for ((value, label) in listOf(
                     Mobility.WALKING to R.string.mobility_walking,
                     Mobility.AVOID_STAIRS to R.string.mobility_avoid_stairs,
-                    Mobility.WHEELCHAIR to R.string.mobility_wheelchair,
                 )) {
                     Choice(stringResource(label), settings.mobility == value) { onChange { it.copy(mobility = value) } }
                 }
+                // Wheelchair mode is outside the MVP (D-0112); it is listed so users know it is planned.
+                Choice(stringResource(R.string.mobility_wheelchair_soon), false, enabled = false) {}
             }
             HorizontalDivider(Modifier.padding(vertical = Spacing.m))
             Section(stringResource(R.string.settings_vision))
@@ -132,17 +134,27 @@ private fun Toggle(
 private fun Choice(
     label: String,
     selected: Boolean?,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = LocalDimens.current.touchTarget)
-            .selectable(selected == true, role = if (selected == null) Role.Button else Role.RadioButton, onClick = onClick),
+            .selectable(
+                selected == true,
+                enabled = enabled,
+                role = if (selected == null) Role.Button else Role.RadioButton,
+                onClick = onClick,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected != null) RadioButton(selected = selected, onClick = null)
-        Text(label, Modifier.padding(start = if (selected != null) Spacing.s else Spacing.xs))
+        if (selected != null) RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Text(
+            label,
+            Modifier.padding(start = if (selected != null) Spacing.s else Spacing.xs),
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

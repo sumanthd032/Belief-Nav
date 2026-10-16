@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -109,10 +110,11 @@ private fun Preferences(
         for ((value, label) in listOf(
             Mobility.WALKING to R.string.mobility_walking,
             Mobility.AVOID_STAIRS to R.string.mobility_avoid_stairs,
-            Mobility.WHEELCHAIR to R.string.mobility_wheelchair,
         )) {
             Radio(stringResource(label), settings.mobility == value) { onChange { it.copy(mobility = value) } }
         }
+        // Wheelchair mode is outside the MVP (D-0112); it is listed so users know it is planned.
+        Radio(stringResource(R.string.mobility_wheelchair_soon), false, enabled = false) {}
     }
     Text(stringResource(R.string.onb_pref_vision), style = MaterialTheme.typography.titleMedium)
     Column(Modifier.selectableGroup()) {
@@ -133,17 +135,22 @@ private fun Title(text: String) {
 private fun Radio(
     label: String,
     selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = LocalDimens.current.touchTarget)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(label, Modifier.padding(start = Spacing.s))
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Text(
+            label,
+            Modifier.padding(start = Spacing.s),
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

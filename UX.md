@@ -8,7 +8,7 @@ This guide defines how BeliefNav looks, sounds and feels: the brand, the design 
 
 1. **Honest about doubt.** The app never draws a precise arrow when it is not sure. Each certainty level has its own look, sound and words. "Not sure yet" is a normal, calm state, not an error.
 2. **Glance first.** People should not hold the phone up for a whole route. Voice and haptic cues carry the route between decision points; AR appears when the phone is raised or a decision is near.
-3. **One app for everyone.** The default design meets accessibility guidelines. The low-vision and wheelchair modes adapt it; they are not separate apps (D-0022).
+3. **One app for everyone.** The default design meets accessibility guidelines. The low-vision mode and step-free routing adapt it; they are not separate apps (D-0022). A wheelchair mode follows the MVP and is shown as coming soon (D-0112).
 4. **The camera view comes first.** Panels stay small and at the bottom. Nothing permanent covers the middle of the camera view.
 5. **Plain words.** Short sentences, everyday words, distances rounded sensibly. No technical terms on screen ("hypothesis", "belief", "conformal" never appear).
 6. **Calm.** No flashing, no alarm colours for normal uncertainty, motion that respects the system "remove animations" setting.
@@ -100,7 +100,7 @@ Wireframes are schematic; the real layout follows the tokens above.
 2. **How it behaves.** "When it is not sure where you are, it says so, and may ask you to point the camera somewhere." Small illustration of a prompt.
 3. **Permissions, explained before asking.** Camera (to see where you are), location (Android needs it for Wi-Fi scans), microphone (only if you speak your need). Each with a one-line reason.
 4. **Preferences.**
-   - "How do you get around?" Walking / I avoid stairs / Wheelchair.
+   - "How do you get around?" Walking / I avoid stairs, plus a greyed-out "Wheelchair (coming soon)" that cannot be chosen (D-0112).
    - "Would larger text and spoken guidance help?" Yes / No.
    - Each answer sets a mode (section 9) and can be changed later.
 
@@ -183,7 +183,7 @@ The status chip and the main instruction change with the guidance state (section
 - Failed: "The counter looks closed. Next: vending machine, 40 m." The route updates without a new screen.
 
 ### 5.7 Settings
-Mobility (walking, avoid stairs, wheelchair), vision (larger text and spoken guidance, high contrast), voice (speed, on or off), haptics, units (metres), privacy (what is sent, what is kept), about (version, map version, licences). Developer menu after seven taps on the version.
+Mobility (walking, avoid stairs; wheelchair shown as coming soon), vision (larger text and spoken guidance, high contrast), voice (speed, on or off), haptics, units (metres), privacy (what is sent, what is kept), about (version, map version, licences). Developer menu after seven taps on the version.
 
 ### 5.8 Capture mode (operators)
 Large tap targets for **Floor number**, **Stairs start**, **Stairs end**, **Lift door**, **Entrance**, **Point of interest** (with voice note). A live strip shows tracking state, recording time, frames per second, storage left and phone temperature. A clear "tracking lost: walk back slowly" banner. End of session shows a summary (duration, drops, floors tagged).
@@ -255,11 +255,12 @@ General requirements in every mode: TalkBack labels on every control, logical fo
 - The minimap is hidden by default (it is not useful at low vision); a spoken "Where am I?" button gives floor, nearby room and next instruction.
 
 ### 9.2 Wheelchair and step-free mode
+The MVP ships step-free routing ("I avoid stairs"); the wheelchair mode below follows the MVP and the app lists it as coming soon (D-0112).
 - **Routing:** stairs removed; lifts and ramps preferred; corridors narrower than the configured width and doors flagged inaccessible are avoided; accessible restrooms and step-free entrances ranked higher in need results.
 - **Glance first, hands free:** voice and haptic cues carry the route; AR is optional. The app works with the phone held low or mounted on the chair; the "raise the phone" hints are replaced by "point the phone forward".
 - **Prompts** use a wheelchair effort model: turning the chair costs more time than turning a phone, so prompts prefer small angles and walking-free actions.
 - **Lift guidance:** "Take the lift to floor 2" with the lift's location; the one-tap floor question after a ride is shown with large buttons.
-- **Camera height:** the map is scanned at chest height; Step 6 tests a seated-height pass so localization works from a lower viewpoint.
+- **Camera height:** the map is scanned at chest height; a seated-height pass must be tested before the mode ships, so localization works from a lower viewpoint.
 
 ### 9.3 Combining modes
 Both modes can be on at once. Mode choices are stored locally and never sent to the server, except the routing constraint (`step_free`) attached to need and route requests.

@@ -208,7 +208,7 @@
     <string name="settings_mobility">How you get around</string>
     <string name="mobility_walking">Walking</string>
     <string name="mobility_avoid_stairs">Walking, avoid stairs</string>
-    <string name="mobility_wheelchair">Wheelchair</string>
+    <string name="mobility_wheelchair_soon">Wheelchair (coming soon)</string>
     <string name="settings_vision">Vision</string>
     <string name="vision_low_vision">Larger text and spoken guidance</string>
     <string name="vision_high_contrast">High contrast</string>
