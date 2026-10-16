@@ -17,19 +17,26 @@ import type {
   TextAnchorSet,
 } from "../api/types";
 import * as edit from "../edit/graph";
+import * as places from "../edit/places";
 import { FloorView, type Selection } from "../views/FloorView";
 import type { KeyAction } from "./keys";
+import { PlacePanel, ProposalPanel, RoomAdder } from "./Panels";
 import type { WorkspaceProps } from "./Shell";
 
 const CloudView = lazy(() =>
   import("../views/CloudView").then((m) => ({ default: m.CloudView })),
 );
 
-interface DraftData {
+interface Saved {
   nav: NavGraph;
   scene: SceneGraph;
   anchors: TextAnchorSet;
   proposals: Proposal[];
+}
+
+interface Work {
+  nav: NavGraph;
+  scene: SceneGraph;
 }
 
 type Mode = "select" | "add" | "connect";
@@ -43,16 +50,31 @@ const NODE_KINDS: NavNodeKind[] = [
   "ENTRANCE",
 ];
 const EDGE_KINDS: EdgeKind[] = ["WALK", "STAIRS", "LIFT", "RAMP"];
+const NEARBY_M = 5;
+
+const message = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
 /** The centre of Map Studio: one draft on the chosen floor, with the
- * graph editor (S8.4). Edits stay local until Save writes them to the
- * draft; the server checks them against the contract. */
+ * graph editor (S8.4) and the places review (S8.5). Graph and place edits
+ * stay local until Save writes them to the draft, where the server checks
+ * them against the contracts; proposal decisions are written at once. */
 export function Workspace(p: WorkspaceProps) {
-  const { draft, floor, layers, setInspector, me, onAction } = p;
-  const canEdit = draft.status === "open" && me.can.includes("edit_graph");
-  const [data, setData] = useState<DraftData | null>(null);
-  const [nav, setNav] = useState<NavGraph | null>(null);
-  const [history, setHistory] = useState<NavGraph[]>([]);
+  const {
+    draft,
+    floor,
+    layers,
+    setInspector,
+    me,
+    onAction,
+    setQueue,
+    setFloor,
+  } = p;
+  const open = draft.status === "open";
+  const canGraph = open && me.can.includes("edit_graph");
+  const canPlaces = open && me.can.includes("edit_places");
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [work, setWork] = useState<Work | null>(null);
+  const [history, setHistory] = useState<Work[]>([]);
   const [raster, setRaster] = useState<{
     url: string;
     raster: FloorRaster;
@@ -60,7 +82,7 @@ export function Workspace(p: WorkspaceProps) {
   const [selection, setSelection] = useState<Selection>(null);
   const [mode, setMode] = useState<Mode>("select");
   const [from, setFrom] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -71,15 +93,13 @@ export function Workspace(p: WorkspaceProps) {
       api.textAnchors(draft.id),
       api.proposals(draft.id),
     ])
-      .then(([n, scene, anchors, proposals]) => {
+      .then(([nav, scene, anchors, proposals]) => {
         if (off) return;
-        setData({ nav: n, scene, anchors, proposals });
-        setNav(n);
+        setSaved({ nav, scene, anchors, proposals });
+        setWork({ nav, scene });
         setHistory([]);
       })
-      .catch((e: unknown) =>
-        setError(e instanceof ApiError ? e.message : String(e)),
-      );
+      .catch((e: unknown) => setError(message(e)));
     return () => {
       off = true;
     };
@@ -94,88 +114,162 @@ export function Workspace(p: WorkspaceProps) {
         url = r.url;
         if (!off) setRaster(r);
       })
-      .catch((e: unknown) =>
-        setError(e instanceof ApiError ? e.message : String(e)),
-      );
+      .catch((e: unknown) => setError(message(e)));
     return () => {
       off = true;
       if (url) URL.revokeObjectURL(url);
     };
   }, [draft.id, floor]);
 
-  const dirty = !!data && !!nav && nav !== data.nav;
+  const dirtyNav = !!saved && !!work && work.nav !== saved.nav;
+  const dirtyScene = !!saved && !!work && work.scene !== saved.scene;
 
   const change = useCallback(
-    (next: NavGraph) => {
-      if (!nav || next === nav) return;
-      setHistory((h) => [...h.slice(-49), nav]);
-      setNav(next);
-      setMessage("");
+    (next: Partial<Work>) => {
+      if (!work) return;
+      setHistory((h) => [...h.slice(-49), work]);
+      setWork({ ...work, ...next });
+      setNote("");
     },
-    [nav],
+    [work],
   );
 
   const undo = useCallback(() => {
     setHistory((h) => {
       if (!h.length) return h;
-      setNav(h[h.length - 1]);
+      setWork(h[h.length - 1]);
       return h.slice(0, -1);
     });
   }, []);
 
+  const queue = useMemo(
+    () =>
+      (saved?.proposals ?? [])
+        .filter((q) => q.status === "proposed")
+        .sort((a, b) => a.floor - b.floor || b.score_max - a.score_max),
+    [saved],
+  );
+  useEffect(() => setQueue(queue.length), [queue, setQueue]);
+
+  const decide = useCallback(
+    async (
+      q: Proposal,
+      decision: "accept" | "reject" | "merge",
+      name?: string,
+      target?: string,
+    ) => {
+      if (!saved || !work) return;
+      if (dirtyScene) {
+        setNote("Save your place edits before deciding on proposals");
+        return;
+      }
+      try {
+        await api.decide(draft.id, q.id, decision, name, target);
+        const [scene, proposals] = await Promise.all([
+          api.sceneGraph(draft.id),
+          api.proposals(draft.id),
+        ]);
+        setSaved({ ...saved, scene, proposals });
+        setWork({ ...work, scene });
+        const i = queue.findIndex((x) => x.id === q.id);
+        const next = queue[i + 1];
+        if (next) {
+          setFloor(next.floor);
+          setSelection({ kind: "proposal", id: next.id });
+        }
+        setNote(
+          `${q.label}: ${decision === "accept" ? "accepted" : decision === "merge" ? "merged" : "rejected"}`,
+        );
+      } catch (e) {
+        setError(message(e));
+      }
+    },
+    [saved, work, dirtyScene, draft.id, queue, setFloor],
+  );
+
   const removeSelected = useCallback(() => {
-    if (!nav || !data || !selection || !canEdit) return;
-    if (selection.kind === "edge") {
-      change(edit.deleteEdge(nav, selection.id));
+    if (!work || !selection) return;
+    if (selection.kind === "edge" && canGraph) {
+      change({ nav: edit.deleteEdge(work.nav, selection.id) });
       setSelection(null);
-    } else if (selection.kind === "node") {
-      const on = edit.placesOn(data.scene, selection.id);
+    } else if (selection.kind === "node" && canGraph) {
+      const on = edit.placesOn(work.scene, selection.id);
       if (on.length) {
-        setMessage(
+        setNote(
           `Move or remove the places on this node first: ${on.join(", ")}`,
         );
         return;
       }
-      change(edit.deleteNode(nav, selection.id));
+      change({ nav: edit.deleteNode(work.nav, selection.id) });
       setSelection(null);
     }
-  }, [nav, data, selection, canEdit, change]);
+  }, [work, selection, canGraph, change]);
 
   useEffect(() => {
     onAction((a: KeyAction) => {
+      const current =
+        selection?.kind === "proposal"
+          ? saved?.proposals.find((q) => q.id === selection.id)
+          : undefined;
       if (a === "delete") removeSelected();
       else if (a === "undo") undo();
+      else if (a === "next" && queue.length) {
+        const i = current ? queue.findIndex((q) => q.id === current.id) : -1;
+        const next = queue[(i + 1) % queue.length];
+        setFloor(next.floor);
+        setSelection({ kind: "proposal", id: next.id });
+      } else if (current && current.status === "proposed" && canPlaces) {
+        if (a === "accept") {
+          const name = (
+            document.getElementById("proposal-name") as HTMLInputElement | null
+          )?.value;
+          void decide(current, "accept", name);
+        } else if (a === "reject") void decide(current, "reject");
+        else if (a === "edit")
+          document.getElementById("proposal-name")?.focus();
+      }
     });
-  }, [onAction, removeSelected, undo]);
+  }, [
+    onAction,
+    removeSelected,
+    undo,
+    queue,
+    selection,
+    saved,
+    decide,
+    canPlaces,
+    setFloor,
+  ]);
 
   async function save() {
-    if (!nav || !data) return;
+    if (!saved || !work) return;
     setError("");
     try {
-      await api.putNavGraph(draft.id, nav);
-      setData({ ...data, nav });
+      if (dirtyNav) await api.putNavGraph(draft.id, work.nav);
+      if (dirtyScene) await api.putSceneGraph(draft.id, work.scene);
+      setSaved({ ...saved, nav: work.nav, scene: work.scene });
       setHistory([]);
-      setMessage("Saved to the draft");
+      setNote("Saved to the draft");
       await p.refreshDraft();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
+      setError(message(e));
     }
   }
 
   const onFloor = useMemo(() => {
-    if (!data || !nav) return null;
-    const nodes = nav.nodes.filter((n) => n.floor === floor);
+    if (!saved || !work) return null;
+    const nodes = work.nav.nodes.filter((n) => n.floor === floor);
     const ids = new Set(nodes.map((n) => n.id));
     return {
       nodes,
-      edges: nav.edges.filter((e) => ids.has(e.u) && ids.has(e.v)),
-      anchors: data.anchors.anchors.filter((a) => a.floor === floor),
-      places: data.scene.nodes.filter(
+      edges: work.nav.edges.filter((e) => ids.has(e.u) && ids.has(e.v)),
+      anchors: saved.anchors.anchors.filter((a) => a.floor === floor),
+      places: work.scene.nodes.filter(
         (s) => s.floor === floor && s.kind !== "FLOOR",
       ),
-      proposals: data.proposals.filter((q) => q.floor === floor),
+      proposals: saved.proposals.filter((q) => q.floor === floor),
     };
-  }, [data, nav, floor]);
+  }, [saved, work, floor]);
 
   const floorY = useMemo(() => {
     const ys = (onFloor?.nodes ?? [])
@@ -187,44 +281,127 @@ export function Workspace(p: WorkspaceProps) {
   }, [onFloor, raster]);
 
   function select(s: Selection) {
-    if (mode === "connect" && canEdit && nav && s?.kind === "node") {
+    if (mode === "connect" && canGraph && work && s?.kind === "node") {
       if (!from) {
         setFrom(s.id);
-        setMessage("Now click the node to connect to");
+        setNote("Now click the node to connect to");
       } else {
-        change(edit.connect(nav, from, s.id));
+        change({ nav: edit.connect(work.nav, from, s.id) });
         setFrom(null);
-        setMessage("Connected");
+        setNote("Connected");
       }
     }
     setSelection(s);
   }
 
   useEffect(() => {
-    if (!data || !nav || !selection) {
+    if (!saved || !work || !selection) {
       setInspector(null);
       return;
     }
-    setInspector(
-      <Details
-        data={{ ...data, nav }}
-        selection={selection}
-        draftId={draft.id}
-        canEdit={canEdit}
-        onNodeKind={(id, k) => change(edit.setNodeKind(nav, id, k))}
-        onEdge={(id, patch) => change(edit.setEdge(nav, id, patch))}
-        onReverse={(id) => change(edit.reverseEdge(nav, id))}
-        onDelete={removeSelected}
-      />,
-    );
+    const nav = work.nav;
+    const scene = work.scene;
+    if (selection.kind === "node") {
+      const n = nav.nodes.find((x) => x.id === selection.id);
+      if (!n) return setInspector(null);
+      setInspector(
+        <div>
+          <NodeDetails
+            node={n}
+            edges={nav.edges.filter((e) => e.u === n.id || e.v === n.id).length}
+            canEdit={canGraph}
+            onKind={(k) => change({ nav: edit.setNodeKind(nav, n.id, k) })}
+            onDelete={removeSelected}
+          />
+          {canGraph && (
+            <RoomAdder
+              node={n}
+              onAdd={(label, aliases) => {
+                const added = places.addRoom(scene, n, label, aliases, me.user);
+                change({ scene: added.graph });
+                setSelection({ kind: "place", id: added.id });
+              }}
+            />
+          )}
+        </div>,
+      );
+    } else if (selection.kind === "edge") {
+      const e = nav.edges.find((x) => x.id === selection.id);
+      if (!e) return setInspector(null);
+      setInspector(
+        <EdgeDetails
+          edge={e}
+          canEdit={canGraph}
+          onEdge={(patch) => change({ nav: edit.setEdge(nav, e.id, patch) })}
+          onReverse={() => change({ nav: edit.reverseEdge(nav, e.id) })}
+          onDelete={removeSelected}
+        />,
+      );
+    } else if (selection.kind === "place") {
+      const s = scene.nodes.find((x) => x.id === selection.id);
+      if (!s) return setInspector(null);
+      setInspector(
+        <PlacePanel
+          key={s.id}
+          place={s}
+          canEdit={canPlaces}
+          canRemove={canGraph}
+          onSave={(label, aliases) =>
+            change({ scene: places.rename(scene, s.id, label, aliases) })
+          }
+          onHidden={(h) => change({ scene: places.setHidden(scene, s.id, h) })}
+          onRemove={() => {
+            change({ scene: places.removePlace(scene, s.id) });
+            setSelection(null);
+          }}
+        />,
+      );
+    } else if (selection.kind === "anchor") {
+      const a = saved.anchors.anchors.find((x) => x.id === selection.id);
+      if (!a) return setInspector(null);
+      setInspector(
+        <dl>
+          <dt>Text read</dt>
+          <dd>{a.text_raw}</dd>
+          <dt>Kind</dt>
+          <dd>{a.kind.toLowerCase().replace("_", " ")}</dd>
+          <dt>Seen in</dt>
+          <dd>
+            {a.n_obs} views, legible to {a.legibility_m.toFixed(1)} m
+          </dd>
+        </dl>,
+      );
+    } else {
+      const q = saved.proposals.find((x) => x.id === selection.id);
+      if (!q) return setInspector(null);
+      const nearby = scene.nodes.filter(
+        (s) =>
+          s.floor === q.floor &&
+          s.kind !== "FLOOR" &&
+          Math.hypot(s.xyz[0] - q.xyz[0], s.xyz[2] - q.xyz[2]) <= NEARBY_M,
+      );
+      setInspector(
+        <ProposalPanel
+          key={q.id}
+          proposal={q}
+          draftId={draft.id}
+          canDecide={canPlaces}
+          nearby={nearby}
+          onDecide={(d, name, target) => void decide(q, d, name, target)}
+        />,
+      );
+    }
   }, [
-    data,
-    nav,
+    saved,
+    work,
     selection,
     draft.id,
-    canEdit,
+    canGraph,
+    canPlaces,
     change,
     removeSelected,
+    decide,
+    me.user,
     setInspector,
   ]);
 
@@ -241,35 +418,40 @@ export function Workspace(p: WorkspaceProps) {
       </p>
     );
 
-  const toolbar = canEdit && !layers.cloud && (
-    <div className="toolbar" role="toolbar" aria-label="Graph editing">
-      {(["select", "add", "connect"] as const).map((m) => (
-        <button
-          key={m}
-          aria-pressed={mode === m}
-          onClick={() => {
-            setMode(m);
-            setFrom(null);
-          }}
-        >
-          {m === "select"
-            ? "Select and move"
-            : m === "add"
-              ? "Add node"
-              : "Connect nodes"}
-        </button>
-      ))}
+  const toolbar = (canGraph || canPlaces) && !layers.cloud && (
+    <div className="toolbar" role="toolbar" aria-label="Editing">
+      {canGraph &&
+        (["select", "add", "connect"] as const).map((m) => (
+          <button
+            key={m}
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+              setFrom(null);
+            }}
+          >
+            {m === "select"
+              ? "Select and move"
+              : m === "add"
+                ? "Add node"
+                : "Connect nodes"}
+          </button>
+        ))}
       <button onClick={undo} disabled={!history.length} title="Ctrl+Z">
         Undo
       </button>
-      <button className="primary" onClick={save} disabled={!dirty}>
+      <button
+        className="primary"
+        onClick={save}
+        disabled={!dirtyNav && !dirtyScene}
+      >
         Save to draft
       </button>
       <span className="muted" aria-live="polite">
         {error ? (
           <span className="error">{error}</span>
         ) : (
-          message || (dirty ? "Unsaved edits" : "")
+          note || (dirtyNav || dirtyScene ? "Unsaved edits" : "")
         )}
       </span>
     </div>
@@ -297,17 +479,17 @@ export function Workspace(p: WorkspaceProps) {
           selection={selection}
           onSelect={select}
           onMapClick={
-            canEdit && mode === "add" && nav
+            canGraph && mode === "add" && work
               ? (x, z) => {
-                  const added = edit.addNode(nav, floor, x, z, floorY);
-                  change(added.graph);
+                  const added = edit.addNode(work.nav, floor, x, z, floorY);
+                  change({ nav: added.graph });
                   setSelection({ kind: "node", id: added.id });
                 }
               : undefined
           }
           onNodeMoved={
-            canEdit && mode === "select" && nav
-              ? (id, x, z) => change(edit.moveNode(nav, id, x, z))
+            canGraph && mode === "select" && work
+              ? (id, x, z) => change({ nav: edit.moveNode(work.nav, id, x, z) })
               : undefined
           }
         />
@@ -316,225 +498,139 @@ export function Workspace(p: WorkspaceProps) {
   );
 }
 
-function Details({
-  data,
-  selection,
-  draftId,
+function NodeDetails({
+  node: n,
+  edges,
   canEdit,
-  onNodeKind,
+  onKind,
+  onDelete,
+}: {
+  node: NavGraph["nodes"][number];
+  edges: number;
+  canEdit: boolean;
+  onKind: (k: NavNodeKind) => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div>
+      <dl>
+        <dt>Graph node</dt>
+        <dd>{n.id}</dd>
+        <dt>Position (x, z)</dt>
+        <dd>
+          {n.xyz[0].toFixed(1)}, {n.xyz[2].toFixed(1)} m, floor {n.floor}
+        </dd>
+        <dt>Edges</dt>
+        <dd>{edges}</dd>
+      </dl>
+      <label>
+        Kind{" "}
+        <select
+          value={n.kind}
+          disabled={!canEdit}
+          onChange={(e) => onKind(e.target.value as NavNodeKind)}
+        >
+          {NODE_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {k.toLowerCase()}
+            </option>
+          ))}
+        </select>
+      </label>
+      {canEdit && (
+        <p>
+          <button onClick={onDelete}>Delete node</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EdgeDetails({
+  edge: e,
+  canEdit,
   onEdge,
   onReverse,
   onDelete,
 }: {
-  data: DraftData;
-  selection: NonNullable<Selection>;
-  draftId: string;
+  edge: NavGraph["edges"][number];
   canEdit: boolean;
-  onNodeKind: (id: string, k: NavNodeKind) => void;
-  onEdge: (id: string, patch: edit.EdgePatch) => void;
-  onReverse: (id: string) => void;
+  onEdge: (patch: edit.EdgePatch) => void;
+  onReverse: () => void;
   onDelete: () => void;
 }) {
-  const f = (v: number) => v.toFixed(1);
-  if (selection.kind === "node") {
-    const n = data.nav.nodes.find((x) => x.id === selection.id);
-    if (!n) return null;
-    const deg = data.nav.edges.filter(
-      (e) => e.u === n.id || e.v === n.id,
-    ).length;
-    return (
-      <div>
-        <dl>
-          <dt>Graph node</dt>
-          <dd>{n.id}</dd>
-          <dt>Position (x, z)</dt>
-          <dd>
-            {f(n.xyz[0])}, {f(n.xyz[2])} m, floor {n.floor}
-          </dd>
-          <dt>Edges</dt>
-          <dd>{deg}</dd>
-        </dl>
+  return (
+    <div>
+      <dl>
+        <dt>Graph edge</dt>
+        <dd>
+          {e.id}: {e.u} to {e.v}
+        </dd>
+        <dt>Length</dt>
+        <dd>{e.length_m.toFixed(1)} m</dd>
+      </dl>
+      <div className="row">
         <label>
           Kind{" "}
           <select
-            value={n.kind}
+            value={e.kind}
             disabled={!canEdit}
-            onChange={(e) => onNodeKind(n.id, e.target.value as NavNodeKind)}
+            onChange={(ev) => onEdge({ kind: ev.target.value as EdgeKind })}
           >
-            {NODE_KINDS.map((k) => (
+            {EDGE_KINDS.map((k) => (
               <option key={k} value={k}>
                 {k.toLowerCase()}
               </option>
             ))}
           </select>
         </label>
-        {canEdit && (
-          <p>
-            <button onClick={onDelete}>Delete node</button>
-          </p>
+      </div>
+      <div className="row">
+        <label>
+          Width, m{" "}
+          <input
+            type="number"
+            min={0}
+            step={0.1}
+            value={e.width_m.toFixed(1)}
+            disabled={!canEdit}
+            onChange={(ev) =>
+              onEdge({ width_m: Math.max(0, Number(ev.target.value)) })
+            }
+            style={{ width: 80 }}
+          />
+        </label>
+      </div>
+      <div className="row">
+        <label>
+          <input
+            type="checkbox"
+            checked={e.accessible}
+            disabled={!canEdit}
+            onChange={(ev) => onEdge({ accessible: ev.target.checked })}
+          />{" "}
+          Step-free
+        </label>
+      </div>
+      <div className="row">
+        <label>
+          <input
+            type="checkbox"
+            checked={!e.bidirectional}
+            disabled={!canEdit}
+            onChange={(ev) => onEdge({ bidirectional: !ev.target.checked })}
+          />{" "}
+          One-way, {e.u} to {e.v}
+        </label>
+        {canEdit && !e.bidirectional && (
+          <button onClick={onReverse}>Reverse</button>
         )}
       </div>
-    );
-  }
-  if (selection.kind === "edge") {
-    const e = data.nav.edges.find((x) => x.id === selection.id);
-    if (!e) return null;
-    return (
-      <div>
-        <dl>
-          <dt>Graph edge</dt>
-          <dd>
-            {e.id}: {e.u} to {e.v}
-          </dd>
-          <dt>Length</dt>
-          <dd>{f(e.length_m)} m</dd>
-        </dl>
-        <div className="row">
-          <label>
-            Kind{" "}
-            <select
-              value={e.kind}
-              disabled={!canEdit}
-              onChange={(ev) =>
-                onEdge(e.id, { kind: ev.target.value as EdgeKind })
-              }
-            >
-              {EDGE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {k.toLowerCase()}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="row">
-          <label>
-            Width, m{" "}
-            <input
-              type="number"
-              min={0}
-              step={0.1}
-              value={e.width_m.toFixed(1)}
-              disabled={!canEdit}
-              onChange={(ev) =>
-                onEdge(e.id, { width_m: Math.max(0, Number(ev.target.value)) })
-              }
-              style={{ width: 80 }}
-            />
-          </label>
-        </div>
-        <div className="row">
-          <label>
-            <input
-              type="checkbox"
-              checked={e.accessible}
-              disabled={!canEdit}
-              onChange={(ev) => onEdge(e.id, { accessible: ev.target.checked })}
-            />{" "}
-            Step-free
-          </label>
-        </div>
-        <div className="row">
-          <label>
-            <input
-              type="checkbox"
-              checked={!e.bidirectional}
-              disabled={!canEdit}
-              onChange={(ev) =>
-                onEdge(e.id, { bidirectional: !ev.target.checked })
-              }
-            />{" "}
-            One-way, {e.u} to {e.v}
-          </label>
-          {canEdit && !e.bidirectional && (
-            <button onClick={() => onReverse(e.id)}>Reverse</button>
-          )}
-        </div>
-        {canEdit && (
-          <p>
-            <button onClick={onDelete}>Delete edge</button>
-          </p>
-        )}
-      </div>
-    );
-  }
-  if (selection.kind === "place") {
-    const s = data.scene.nodes.find((x) => x.id === selection.id);
-    if (!s) return null;
-    return (
-      <dl>
-        <dt>{s.kind === "ROOM" ? "Room" : "Place"}</dt>
-        <dd>{s.label}</dd>
-        <dt>Also called</dt>
-        <dd>{s.aliases?.length ? s.aliases.join(", ") : "nothing else"}</dd>
-        <dt>Visitors</dt>
-        <dd>
-          {s.knowledge?.access === "RESTRICTED" ? "hidden" : "can find it"}
-        </dd>
-      </dl>
-    );
-  }
-  if (selection.kind === "anchor") {
-    const a = data.anchors.anchors.find((x) => x.id === selection.id);
-    if (!a) return null;
-    return (
-      <dl>
-        <dt>Text read</dt>
-        <dd>{a.text_raw}</dd>
-        <dt>Kind</dt>
-        <dd>{a.kind.toLowerCase().replace("_", " ")}</dd>
-        <dt>Seen in</dt>
-        <dd>
-          {a.n_obs} views, legible to {f(a.legibility_m)} m
-        </dd>
-      </dl>
-    );
-  }
-  const q = data.proposals.find((x) => x.id === selection.id);
-  if (!q) return null;
-  return <ProposalCard proposal={q} draftId={draftId} />;
-}
-
-export function ProposalCard({
-  proposal,
-  draftId,
-}: {
-  proposal: Proposal;
-  draftId: string;
-}) {
-  const [img, setImg] = useState("");
-  useEffect(() => {
-    let url = "";
-    api
-      .blobUrl(api.cropUrl(draftId, proposal.id))
-      .then((u) => {
-        url = u;
-        setImg(u);
-      })
-      .catch(() => setImg(""));
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [draftId, proposal.id]);
-  return (
-    <div>
-      <p>
-        <strong>Proposed: {proposal.label}</strong>
-      </p>
-      {img ? (
-        <img
-          src={img}
-          alt={`Best view of the proposed ${proposal.label}`}
-          style={{ maxWidth: "100%" }}
-        />
-      ) : (
-        <p className="muted">No image</p>
+      {canEdit && (
+        <p>
+          <button onClick={onDelete}>Delete edge</button>
+        </p>
       )}
-      <p className="muted">
-        Seen in {proposal.n_views} views; detector score{" "}
-        {proposal.score_max.toFixed(2)} (not a probability). Status:{" "}
-        {proposal.status}.
-      </p>
     </div>
   );
 }

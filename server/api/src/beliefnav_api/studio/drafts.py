@@ -182,9 +182,11 @@ class DraftStore:
         decision: str,
         user: str,
         name: str | None = None,
+        target: str | None = None,
     ) -> dict:
         """Accept (a new point of interest in the place graph at the nearest
-        graph node of its floor) or reject a POI proposal."""
+        graph node of its floor), reject, or merge a POI proposal into an
+        existing place (a duplicate: nothing is added)."""
         self._require_open(draft_id)
         props = self.proposals(draft_id)
         p = next((x for x in props if x["id"] == proposal_id), None)
@@ -194,6 +196,12 @@ class DraftStore:
             raise ValueError(f"proposal {proposal_id} is already {p['status']}")
         if decision == "reject":
             p["status"] = "rejected"
+        elif decision == "merge":
+            scene = self.product(draft_id, "scene_graph")
+            if target not in {n.id for n in scene.nodes}:
+                raise ValueError(f"no place {target} to merge into")
+            p["status"] = "merged"
+            p["merged_into"] = target
         elif decision == "accept":
             nav = self.product(draft_id, "nav_graph")
             scene = self.product(draft_id, "scene_graph")
@@ -226,7 +234,7 @@ class DraftStore:
             p["status"] = "accepted"
             p["scene_node"] = sid
         else:
-            raise ValueError("decision must be accept or reject")
+            raise ValueError("decision must be accept, reject or merge")
         p["decided_by"] = user
         (self.dir(draft_id) / "proposals.json").write_text(
             json.dumps({"proposals": props}, indent=1) + "\n"

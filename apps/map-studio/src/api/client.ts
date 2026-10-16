@@ -98,12 +98,13 @@ export const api = {
   decide: (
     id: string,
     pid: string,
-    decision: "accept" | "reject",
+    decision: "accept" | "reject" | "merge",
     name?: string,
+    target?: string,
   ) =>
     json<Proposal>(`/drafts/${id}/proposals/${pid}`, {
       method: "POST",
-      body: body({ decision, name: name ?? null }),
+      body: body({ decision, name: name ?? null, target: target ?? null }),
     }),
   cropUrl: (id: string, pid: string) =>
     `${BASE}/drafts/${id}/proposals/${pid}/crop.jpg`,

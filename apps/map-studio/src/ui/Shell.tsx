@@ -28,6 +28,7 @@ export interface WorkspaceProps {
   setInspector: (node: ReactNode) => void;
   setQueue: (n: number) => void;
   refreshDraft: () => Promise<void>;
+  setFloor: (f: number) => void;
 }
 
 /** The layout of UX.md section 13: floors, layers and the review queue on
@@ -236,6 +237,7 @@ export function Shell({
               setInspector={setInspector}
               setQueue={setQueue}
               refreshDraft={loadDrafts}
+              setFloor={setFloor}
             />
           ) : (
             <p className="muted" style={{ padding: 16 }}>

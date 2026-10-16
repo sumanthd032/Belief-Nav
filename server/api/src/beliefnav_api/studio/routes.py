@@ -89,8 +89,11 @@ class NewDraft(BaseModel):
 
 
 class Decision(BaseModel):
-    decision: str = Field(pattern="^(accept|reject)$")
+    decision: str = Field(pattern="^(accept|reject|merge)$")
     name: str | None = None
+    target: str | None = Field(
+        None, description="the place a merged proposal duplicates"
+    )
 
 
 class CurrentRequest(BaseModel):
@@ -317,7 +320,9 @@ def decide(draft_id: str, proposal_id: str, req: Decision, request: Request, s: 
     _draft(st, draft_id)
     try:
         return JSONResponse(
-            st.drafts.decide(draft_id, proposal_id, req.decision, s.user, req.name)
+            st.drafts.decide(
+                draft_id, proposal_id, req.decision, s.user, req.name, req.target
+            )
         )
     except KeyError:
         raise HTTPException(404, f"no proposal {proposal_id}") from None

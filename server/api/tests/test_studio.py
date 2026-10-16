@@ -279,3 +279,25 @@ def test_studio_routes_do_not_take_device_keys(studio):
     r = client.get("/v1/studio/buildings", headers={"X-API-Key": "bn_x_y"})
     assert r.status_code == 401
     assert client.get("/v1/buildings/b").status_code in (401, 503)
+
+
+def test_merge_a_duplicate_proposal(studio):
+    client, pw, _ = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    bad = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0",
+        json={"decision": "merge", "target": "nope"},
+        headers=tok,
+    )
+    assert bad.status_code == 422
+    ok = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0",
+        json={"decision": "merge", "target": "s_n1"},
+        headers=tok,
+    )
+    assert ok.json()["status"] == "merged" and ok.json()["merged_into"] == "s_n1"
+    scene = client.get(f"/v1/studio/drafts/{did}/scene_graph", headers=tok).json()
+    assert [n["id"] for n in scene["nodes"]] == ["s_n1"]

@@ -149,7 +149,8 @@ export interface Proposal {
   n_views: number;
   score_max: number;
   score_mean: number;
-  status: "proposed" | "accepted" | "rejected";
+  status: "proposed" | "accepted" | "rejected" | "merged";
+  merged_into?: string;
   scene_node?: string;
   decided_by?: string;
 }
