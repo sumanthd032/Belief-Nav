@@ -433,8 +433,11 @@ def prune_cycles(
 def floor_climbs(kfs: list[Keyframe], bridges: frozenset[str]) -> dict[int, float]:
     """Per floor, the camera height above the next floor down, from the stair
     bridges' own ARCore tracks (a minute long, so little drift): the median
-    over bridges of the height of their upper-floor keyframes above their
-    lower-floor ones."""
+    over bridges of the height of their upper-floor keyframes above the
+    flat part of their lower floor. Keyframes keep the lower floor's label
+    up the stairs until the Stairs end tap, so only those within 0.5 m of
+    the bridge's lowest are the floor (E-07-05: 3.56 to 3.66 m, against 2.1
+    to 2.6 m with the climb counted)."""
     per: dict[str, dict[int, list[float]]] = {}
     for k in kfs:
         if k.session in bridges and k.floor is not None and k.T_A_Cgl is not None:
@@ -444,8 +447,10 @@ def floor_climbs(kfs: list[Keyframe], bridges: frozenset[str]) -> dict[int, floa
     for floors in per.values():
         for f in floors:
             if f - 1 in floors:
+                low = np.asarray(floors[f - 1])
+                flat = low[low <= np.percentile(low, 5) + 0.5]
                 climbs.setdefault(f, []).append(
-                    float(np.median(floors[f]) - np.median(floors[f - 1]))
+                    float(np.median(floors[f]) - np.median(flat))
                 )
     return {f: float(np.median(v)) for f, v in climbs.items()}
 

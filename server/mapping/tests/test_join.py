@@ -175,9 +175,10 @@ def test_floor_climbs_come_from_the_bridges_own_tracks():
             fx=1, fy=1, cx=0, cy=0, w=1, h=1, sharpness=1.0,
         )  # fmt: skip
 
-    kfs = [kf(i, "B1", 5, 0.0) for i in range(5)] + [
-        kf(i, "B1", 6, 3.6) for i in range(5)
-    ]
+    kfs = [kf(i, "B1", 5, 0.0) for i in range(5)]
+    # Up the stairs, still labelled floor 5 until the Stairs end tap.
+    kfs += [kf(10 + i, "B1", 5, 0.6 * i) for i in range(1, 6)]
+    kfs += [kf(i, "B1", 6, 3.6) for i in range(5)]
     kfs += [kf(i, "B2", 5, 1.0) for i in range(5)] + [
         kf(i, "B2", 6, 4.5) for i in range(5)
     ]
