@@ -12,6 +12,8 @@
    character height and the mean OCR confidence. Anchors read only from
    far away, or with letters taller than a sign's, are dropped.
 5. Classify: room code, name or generic sign.
+6. Group the name readings of one plate (``nameplates``): a cabin plate
+   with a teacher's name, or an office or lab sign, becomes a room label.
 
 Positions are in the model frame; ``to_map`` carries them into M.
 """
@@ -23,6 +25,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -79,6 +82,95 @@ def classify(text_norm: str, cfg: TextAnchorConfig) -> m.TextKind:
     if text_norm in cfg.generic_words:
         return m.TextKind.GENERIC
     return m.TextKind.NAME
+
+
+def _is_name(text: str) -> bool:
+    words = text.replace(".", " ").split()
+    return 1 <= len(words) <= 5 and all(w.isalpha() for w in words)
+
+
+def _tidy(text: str, titles: tuple[str, ...]) -> str:
+    """ "Rashmi .K.B" becomes "Rashmi K B"; "Dr.Sheela SV" becomes
+    "Dr. Sheela SV"."""
+    words = [w for w in re.split(r"[.\s]+", text.strip()) if w]
+    if words and words[0].upper() in titles:
+        words[0] += "."
+    return " ".join(words)
+
+
+def nameplates(
+    anchors: list[m.TextAnchor], cfg: TextAnchorConfig
+) -> list[dict[str, Any]]:
+    """Room labels from plates: one entry per plate with the floor, the
+    position, the label and the anchors read on it."""
+    names = [a for a in anchors if a.kind == m.TextKind.NAME]
+    out: list[dict[str, Any]] = []
+    for f in sorted({a.floor for a in names}):
+        on = [a for a in names if a.floor == f]
+        pts = np.array([[a.xyz[0], a.xyz[2]] for a in on])
+        for idx in components(pts, cfg.nameplate_cluster_m):
+            group = [on[i] for i in idx]
+            words = {
+                a.id: set(a.text_raw.upper().replace(".", " ").split()) for a in group
+            }
+            has_designation = any(
+                w.startswith(d)
+                for ws in words.values()
+                for w in ws
+                for d in cfg.nameplate_designations
+            )
+            picked: list[m.TextAnchor] = []
+            for a in sorted(group, key=lambda a: (-a.n_obs, -a.ocr_conf)):
+                upper = a.text_raw.upper()
+                first = upper.replace(".", " ").split()[0]
+                titled = first in cfg.nameplate_titles and _is_name(a.text_raw)
+                room = any(w in upper for w in cfg.nameplate_room_words)
+                designation = any(
+                    w.startswith(d)
+                    for w in words[a.id]
+                    for d in cfg.nameplate_designations
+                )
+                stop = cfg.nameplate_not_names + cfg.nameplate_designations
+                plain = (
+                    has_designation
+                    and not designation
+                    and _is_name(a.text_raw)
+                    and not any(w in stop for w in words[a.id])
+                    and not any(a.text_norm in w for w in stop)
+                )
+                if not (titled or room or plain):
+                    continue
+                # Of two readings of one name keep the longer ("Dr. ANITHA
+                # H M" over "Dr. ANI").
+                same = [
+                    b
+                    for b in picked
+                    if a.text_norm in b.text_norm or b.text_norm in a.text_norm
+                ]
+                if same:
+                    if len(a.text_norm) > len(same[0].text_norm):
+                        picked[picked.index(same[0])] = a
+                    continue
+                picked.append(a)
+            if not picked:
+                continue
+            picked = picked[: cfg.nameplate_max_names]
+            xz = np.median(pts[idx], axis=0)
+            out.append(
+                {
+                    "floor": f,
+                    "xyz": [
+                        float(xz[0]),
+                        float(np.median([a.xyz[1] for a in group])),
+                        float(xz[1]),
+                    ],
+                    "label": ", ".join(
+                        _tidy(a.text_raw, cfg.nameplate_titles) for a in picked
+                    ),
+                    "anchor_ids": sorted(a.id for a in group),
+                }
+            )
+    return out
 
 
 # OCR (GPU).

@@ -201,6 +201,28 @@ def to_map(proposals: list[dict], t: np.ndarray) -> list[dict]:
     return [{**p, "xyz": (r @ np.asarray(p["xyz"]) + s).tolist()} for p in proposals]
 
 
+def drop_plates(
+    proposals: list[dict], anchors: list[dict], cfg: PoiProposalConfig
+) -> tuple[list[dict], int]:
+    """Proposals of a look-alike class that sit on a text anchor not
+    reading EXIT are wall plates; they are dropped."""
+    kept, dropped = [], 0
+    for p in proposals:
+        if p["label"] in cfg.plate_lookalikes:
+            on = [
+                a
+                for a in anchors
+                if a["floor"] == p["floor"]
+                and np.hypot(a["xyz"][0] - p["xyz"][0], a["xyz"][2] - p["xyz"][2])
+                <= cfg.plate_radius_m
+            ]
+            if on and not any("EXIT" in a["text_norm"] for a in on):
+                dropped += 1
+                continue
+        kept.append(p)
+    return kept, dropped
+
+
 def recall(proposals: list[dict], taps: list[dict], cfg: PoiProposalConfig) -> dict:
     """``taps``: {"note", "floor", "xyz"} in M. A tap whose note contains a
     key of ``tap_classes`` is found when a proposal of one of its classes on

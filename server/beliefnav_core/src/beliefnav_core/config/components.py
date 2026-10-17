@@ -557,6 +557,35 @@ class TextAnchorConfig(Config):
     # a few metres; v1 had one at 116 m with 5.3 m letters), not a sign.
     max_reader_distance_m: float = 30.0
     max_char_height_m: float = 1.0
+    # Name plates (cabins, offices, labs): readings of one plate are grouped
+    # within this distance. A reading names the room when it starts with a
+    # title, or names a kind of room; plain names count when a designation
+    # was read on the same plate.
+    nameplate_cluster_m: float = 1.2
+    nameplate_titles: tuple[str, ...] = (
+        "DR",
+        "PROF",
+        "SMT",
+        "SRI",
+        "SHRI",
+        "MR",
+        "MRS",
+        "MS",
+    )
+    nameplate_designations: tuple[str, ...] = (
+        "PROFESSOR", "ASSISTANT", "ASSOCIATE", "FACULTY", "HEAD", "HOD", "LECTURER",
+    )  # fmt: skip
+    nameplate_room_words: tuple[str, ...] = (
+        "OFFICE", "LAB", "HALL", "TUTORIAL", "RESTROOM", "REST ROOM", "TOILET",
+        "CLUB", "LIBRARY", "CABIN",
+    )  # fmt: skip
+    # Words that are never a person's name, and of which a plain reading
+    # may be only a fragment ("RING" of "ENGINEERING").
+    nameplate_not_names: tuple[str, ...] = (
+        "INFORMATION", "ENGINEERING", "SCIENCE", "DEPARTMENT", "ROOM", "ROOMS",
+        "CLASS", "FLOOR", "OFFICE", "HOURS", "PROFESSOR",
+    )  # fmt: skip
+    nameplate_max_names: int = 3
     # Classification (docs/08 §5 step 5).
     room_code_pattern: str = r"[A-Z]{1,6}\d{3}[A-Z]?$"
     generic_words: tuple[str, ...] = (
@@ -673,6 +702,10 @@ class PoiProposalConfig(Config):
     max_ray_residual_m: float = 0.5
     cluster_eps_m: float = 1.0
     min_views: int = 2
+    # The detector takes any wall plate for these classes; a proposal this
+    # close to a text anchor that does not read EXIT is a plate, not a sign.
+    plate_lookalikes: tuple[str, ...] = ("exit sign",)
+    plate_radius_m: float = 0.6
     # Recall against the operator's POI taps: a tap whose note contains a
     # key counts as found by a proposal of a listed class within recall_m.
     recall_m: float = 3.0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections import Counter
 from dataclasses import replace
@@ -221,7 +222,9 @@ def run_anchors(ctx: Context, cfg: TextAnchorConfig, out: Path) -> dict[str, Any
 def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]:
     import pycolmap
 
+    from beliefnav_core.schemas import maps as m
     from beliefnav_core.schemas.maps import NavNodeKind, TextKind
+    from beliefnav_core.text import normalise_text
 
     kfs = keyframes.read(ctx.stage_dir("keyframes") / "keyframes.jsonl")
     _, names = features.image_names(kfs)
@@ -319,6 +322,36 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
         if nid is not None:
             labels[nid] = a["text_raw"]
             doors += 1
+    # Cabin, office and lab plates without a room code. A plate beside a
+    # room code names that room ("Dr. P Jayarekha (S-502)").
+    plates = anchors.nameplates(
+        [m.TextAnchor.model_validate(a) for a in anchor_rows], TextAnchorConfig()
+    )
+    named = 0
+    for pl in plates:
+        if pl["floor"] not in graphs:
+            continue
+        g = graphs[pl["floor"]]
+        xz = np.array([pl["xyz"][0], pl["xyz"][2]])
+        code = next(
+            (
+                nid
+                for nid, lab in labels.items()
+                if nid in g.nodes
+                and g.nodes[nid]["kind"] == NavNodeKind.DOOR
+                and np.linalg.norm(g.nodes[nid]["xz"] - xz) <= cfg.attach_max_m
+                and re.search(TextAnchorConfig().room_code_pattern, normalise_text(lab))
+            ),
+            None,
+        )
+        if code is not None:
+            labels[code] = f"{pl['label']} ({labels[code]})"
+        else:
+            nid = navgraph.attach(g, xz, NavNodeKind.DOOR, cfg)
+            if nid is None:
+                continue
+            labels[nid] = pl["label"]
+        named += 1
     floors = [graphs[f] for f in sorted(graphs)]
     joined = sum(navgraph.join_pieces(g, cfg) for g in floors)
     nav = navgraph.to_schema(floors, stairs, "draft", "draft", cfg)
@@ -341,10 +374,12 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
         "walk_m": walk,
         "stairs_edges": len(stairs),
         "doors": doors,
+        "nameplates": named,
         "taps_not_attached": dropped,
         "pieces_joined": joined,
         "summary": f"{len(nav.nodes)} nodes, {len(nav.edges)} edges, {walk:.0f} m of "
         f"corridor on {len(floors)} floors, {len(stairs)} stairs edges, {doors} doors, "
+        f"{named} name plates, "
         f"{len(dropped)} taps not attached",
     }
 
@@ -500,6 +535,10 @@ def run_pois(ctx: Context, cfg: PoiProposalConfig, out: Path) -> dict[str, Any]:
     )
     (out / "detections.jsonl").write_text(pois.as_rows(dets))
     proposals = pois.to_map(pois.cluster(dets, cfg), t)
+    anchor_rows = json.loads(
+        (ctx.stage_dir("anchors") / "text_anchors.json").read_text()
+    )["anchors"]
+    proposals, plates = pois.drop_plates(proposals, anchor_rows, cfg)
     taps = []
     for s in (session.load(d) for d in ctx.sessions if d.is_dir()):
         fl = session.floor_labels(s)
@@ -513,7 +552,7 @@ def run_pois(ctx: Context, cfg: PoiProposalConfig, out: Path) -> dict[str, Any]:
             taps.append({"note": a.note, "floor": fl[k], "xyz": p.tolist()})
     rec_ = pois.recall(proposals, taps, cfg)
     by_label = dict(Counter(p["label"] for p in proposals))
-    summary = {"by_label": by_label, "recall": rec_}
+    summary = {"by_label": by_label, "recall": rec_, "plates_dropped": plates}
     (out / "pois.json").write_text(
         json.dumps({"status": pois.PROPOSED, "proposals": proposals}, indent=1) + "\n"
     )
@@ -642,13 +681,14 @@ def default_stages() -> list[Stage]:
             run_navgraph,
             NavGraphConfig(),
             deps=("keyframes", "reconstruct", "frame", "anchors"),
-            version=2,  # cut-off pieces joined
+            version=3,  # name plates become rooms
         ),
         Stage(
             "pois",
             run_pois,
             PoiProposalConfig(),
-            deps=("keyframes", "reconstruct", "frame"),
+            deps=("keyframes", "reconstruct", "frame", "anchors"),
+            version=2,  # proposals on wall plates dropped
         ),
         Stage(
             "localizability",

@@ -301,6 +301,52 @@
       "legibility_percentile": 90.0,
       "max_reader_distance_m": 30.0,
       "max_char_height_m": 1.0,
+      "nameplate_cluster_m": 1.2,
+      "nameplate_titles": [
+        "DR",
+        "PROF",
+        "SMT",
+        "SRI",
+        "SHRI",
+        "MR",
+        "MRS",
+        "MS"
+      ],
+      "nameplate_designations": [
+        "PROFESSOR",
+        "ASSISTANT",
+        "ASSOCIATE",
+        "FACULTY",
+        "HEAD",
+        "HOD",
+        "LECTURER"
+      ],
+      "nameplate_room_words": [
+        "OFFICE",
+        "LAB",
+        "HALL",
+        "TUTORIAL",
+        "RESTROOM",
+        "REST ROOM",
+        "TOILET",
+        "CLUB",
+        "LIBRARY",
+        "CABIN"
+      ],
+      "nameplate_not_names": [
+        "INFORMATION",
+        "ENGINEERING",
+        "SCIENCE",
+        "DEPARTMENT",
+        "ROOM",
+        "ROOMS",
+        "CLASS",
+        "FLOOR",
+        "OFFICE",
+        "HOURS",
+        "PROFESSOR"
+      ],
+      "nameplate_max_names": 3,
       "room_code_pattern": "[A-Z]{1,6}\\d{3}[A-Z]?$",
       "generic_words": [
         "EXIT",
@@ -393,6 +439,10 @@
       "max_ray_residual_m": 0.5,
       "cluster_eps_m": 1.0,
       "min_views": 2,
+      "plate_lookalikes": [
+        "exit sign"
+      ],
+      "plate_radius_m": 0.6,
       "recall_m": 3.0,
       "tap_classes": {
         "notice board": [
@@ -512,11 +562,11 @@
     "reconstruction": "435531aa972041d48252a04563e073cca3cc6c99e2a78c5b703c2706e882a563",
     "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
-    "text_anchors": "15ffa55fc17e6fb607fa61e168c8aecd49b8d715e8b65bdcb08ea993e487c553",
+    "text_anchors": "a4daa8af3c9b36d2f866f686917923358fb52895d3d24bd72f8881dfca645bc1",
     "nav_graph": "d46e724bcd5869c3e4e080315857d0390d142570d138467be9da6f2ab1559926",
     "publish": "5c8685047cb707a4672867bb5cc02d654388fdc1461e8ce7ada79bc97ee12ae7",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
-    "pois": "6f7f201510781fa2363c3d31865ebcdcde2b86a37174c5b6d2b4102b9244337d",
+    "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",

@@ -75,3 +75,20 @@ def test_to_map_moves_positions():
     t = fr.se3(fr.rot_y(math.pi / 2), [1.0, 0.0, 0.0])
     (p,) = pois.to_map([{"xyz": [1.0, 2.0, 0.0]}], t)
     assert p["xyz"] == pytest.approx((t[:3, :3] @ [1.0, 2.0, 0.0] + t[:3, 3]).tolist())
+
+
+def test_exit_sign_proposals_on_name_plates_are_dropped():
+    cfg = PoiProposalConfig()
+    props = [
+        {"label": "exit sign", "floor": 5, "xyz": [5.5, 1.8, 22.9]},
+        {"label": "exit sign", "floor": 5, "xyz": [10.0, 2.2, 0.0]},
+        {"label": "exit sign", "floor": 5, "xyz": [20.0, 2.2, 0.0]},
+        {"label": "notice board", "floor": 5, "xyz": [5.5, 1.5, 22.9]},
+    ]
+    rows = [
+        {"floor": 5, "xyz": [5.5, 1.7, 22.8], "text_norm": "DRMAMATHAKR"},
+        {"floor": 5, "xyz": [10.1, 2.2, 0.1], "text_norm": "EMERGENCYEXIT"},
+    ]
+    kept, dropped = pois.drop_plates(props, rows, cfg)
+    assert dropped == 1
+    assert [p["xyz"][0] for p in kept] == [10.0, 20.0, 5.5]

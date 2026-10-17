@@ -128,3 +128,56 @@ def test_anchors_read_from_far_away_or_with_giant_letters_are_dropped():
     assert [a.text_norm for a in out] == ["ISEUGCR504"]
     tall = TextAnchorConfig(max_char_height_m=0.05)
     assert anchors.build(near, tall) == []
+
+
+def plate(text, x, z, floor=5, n=1, kind=TextKind.NAME):
+    return anchors.m.TextAnchor(
+        id=f"ta_{anchors.normalise_text(text)}_{x}",
+        text_raw=text,
+        text_norm=anchors.normalise_text(text),
+        kind=kind,
+        floor=floor,
+        xyz=[x, 1.6, z],
+        normal=[0.0, 0.0, 1.0],
+        n_obs=n,
+        legibility_m=2.0,
+        char_height_m=0.03,
+        ocr_conf=0.95,
+    )
+
+
+def test_nameplates_group_one_plate_and_pick_the_names():
+    rows = [
+        plate("Dr. ROOPA R", 7.4, 12.1, n=2),
+        plate("Dz BOOPA R", 7.5, 12.3),
+        plate("ROOPA R", 7.2, 12.2),
+        plate("Rajeshwari K", 24.0, 11.8, n=4),
+        plate("Dr. ANITHA H M", 24.0, 11.4),
+        plate("Assistant Professor", 23.9, 11.8, n=3),
+        plate("ISE-SEMINAR HALL", 26.4, 14.1, n=3),
+        plate("STICK NO BILLS", 0.0, -3.9, n=2),
+        plate("SIXTH FLOOR", 6.2, -32.5, n=9),
+    ]
+    got = {p["label"] for p in anchors.nameplates(rows, CFG)}
+    assert got == {"Dr. ROOPA R", "Rajeshwari K, Dr. ANITHA H M", "ISE-SEMINAR HALL"}
+
+
+def test_plain_names_need_a_designation_on_the_plate():
+    alone = [plate("Shobana .T S", -1.3, 4.3)]
+    assert anchors.nameplates(alone, CFG) == []
+    with_title = [*alone, plate("Professor", -1.2, 4.4)]
+    (p,) = anchors.nameplates(with_title, CFG)
+    assert p["label"] == "Shobana T S"
+
+
+def test_nameplates_skip_word_fragments_and_keep_the_longer_reading():
+    rows = [
+        plate("Dr. ANI", 24.0, 11.5),
+        plate("Dr. ANITHA H M", 24.0, 11.4),
+        plate("PROFESSOR", 30.6, -2.0),
+        plate("RING", 30.1, -1.9),
+        plate("INFORMATION", 30.1, -1.9),
+        plate("Dr. SUDHAMANI MV", 30.6, -2.0),
+    ]
+    got = sorted(p["label"] for p in anchors.nameplates(rows, CFG))
+    assert got == ["Dr. ANITHA H M", "Dr. SUDHAMANI MV"]
