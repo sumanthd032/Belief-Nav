@@ -205,6 +205,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0134 | Locked doors are knowledge of the place, not a graph state | Decision | Minor | 8 | Accepted |
 | D-0135 | Timetables are a server file of the map version, imported from CSV | Decision | Minor | 8 | Accepted |
 | D-0136 | Claude makes the floor 5 fixes of map v1; the timed review checks them | Decision | Minor | 8 | Accepted |
+| D-0137 | Name plates become rooms; exit sign proposals on plates are dropped | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3101,3 +3102,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice. P2.5 still counts the graph fixes a floor needs: 1 on floor 5.
 **Consequences.** The S8.8 time measures a review of prepared fixes, not fixing from scratch. Plan names may differ from the plates (CR 513, LAB 504); the plan rooms stay unverified until someone checks the plates. The stray anchor stays in v1 and its next draft.
 **Affects.** Draft `decf695f0b397`, `server/mapping/src/beliefnav_map/anchors.py`, `TextAnchorConfig`.
+
+### D-0137: Name plates become rooms; exit sign proposals on plates are dropped
+| Field | Value |
+|---|---|
+| Date | 2026-10-17 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (after the team's review of draft `decf695f0b397`) |
+
+**Context.** Sumantha found that almost all teacher cabins were missing from map v1: their plates were read (194 name readings) but only room codes became rooms, and OWLv2 proposed 60 of its 89 "exit sign" detections on plates. The fire escape plan also disagrees with several plates (tutorial rooms, seminar hall, rest rooms, CR 513).
+**Options considered.** Add the cabins by hand in Map Studio only; derive rooms from plates in the pipeline as well; leave plates as anchors and rely on search over anchor text.
+**Decision.** In the draft, Claude added 39 rooms and places from the plates (24 faculty cabins named after the teachers, five staff rooms with a code plate renamed "names (S-5xx)", offices, labs, tutorial rooms, the ISE seminar hall, rest rooms, department signs, a restricted area), each unverified with the caption "From the name plate read by the camera; check the spelling"; removed nine rooms from the plan that the plates contradict; and rejected 49 exit sign proposals that sit on a plate. A backup of the draft before these edits is in `$BELIEFNAV_DATA/studio/backups/`. The pipeline now does the same: `anchors.nameplates` groups the readings of one plate (1.2 m) and keeps a reading that starts with a title (Dr., Prof., Smt.), names a kind of room (office, lab, hall, tutorial, rest room), or is a plain name on a plate that also carries a designation; the navigation graph stage attaches each plate as a door, or names the room code door beside it; the POI stage drops look-alike proposals (exit sign) within 0.6 m of a text anchor that does not read EXIT. Thresholds are in `TextAnchorConfig` and `PoiProposalConfig`.
+**Reasons.** Teachers' names are what visitors search for; plates are what is on the walls, the plan is not always current.
+**Consequences.** On the v1 readings the pipeline finds 38 plates; OCR spellings still need a person (Map Studio). Plates read only at grazing angles are still missed; the college-day plate pass (D-0128) covers them. The navgraph stage is version 3 and the POI stage version 2.
+**Affects.** Draft `decf695f0b397`, `server/mapping/src/beliefnav_map/anchors.py`, `pois.py`, `stages.py`, `TextAnchorConfig`, `PoiProposalConfig`.
