@@ -343,3 +343,18 @@ def test_timetable_import_matches_rooms_and_reports_the_rest(studio):
         "published_version"
     ]
     assert (maps.version_dir("b", v2) / "timetables.json").exists()
+
+
+def test_studio_page_is_revalidated_and_assets_are_kept(tmp_path):
+    from fastapi import FastAPI
+
+    from beliefnav_api.studio.web import StudioFiles
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html>")
+    (tmp_path / "assets" / "app-1a2b.js").write_text("1")
+    app = FastAPI()
+    app.mount("/studio", StudioFiles(directory=tmp_path, html=True))
+    c = TestClient(app)
+    assert c.get("/studio/").headers["cache-control"] == "no-cache"
+    assert "immutable" in c.get("/studio/assets/app-1a2b.js").headers["cache-control"]

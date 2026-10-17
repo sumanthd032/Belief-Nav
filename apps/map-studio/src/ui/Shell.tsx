@@ -16,6 +16,7 @@ export interface Layers {
   graph: boolean;
   anchors: boolean;
   places: boolean;
+  proposals: boolean;
   cloud: boolean;
 }
 
@@ -53,6 +54,7 @@ export function Shell({
     graph: true,
     anchors: true,
     places: true,
+    proposals: false,
     cloud: false,
   });
   const [inspector, setInspector] = useState<ReactNode>(null);
@@ -208,7 +210,8 @@ export function Shell({
             [
               ["graph", "Navigation graph (G)"],
               ["anchors", "Text anchors"],
-              ["places", "Places"],
+              ["places", "Rooms and places"],
+              ["proposals", "All proposals to review"],
               ["cloud", "3D point cloud"],
             ] as const
           ).map(([k, label]) => (
@@ -243,7 +246,15 @@ export function Shell({
             </button>
           )}
           <h2>Review queue</h2>
-          <p>{queue} to check</p>
+          <p>{queue} proposals to check</p>
+          {queue > 0 && view === "map" && draft && (
+            <button
+              className="primary"
+              onClick={() => childAction.current?.("next")}
+            >
+              Review next proposal (N)
+            </button>
+          )}
           <p className="muted">
             Keys: <kbd>A</kbd> accept, <kbd>R</kbd> reject, <kbd>E</kbd> edit,{" "}
             <kbd>N</kbd> next, <kbd>G</kbd> graph, <kbd>1</kbd> to <kbd>9</kbd>{" "}

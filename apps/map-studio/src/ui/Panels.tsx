@@ -111,28 +111,34 @@ export function PlacePanel({
   canEdit,
   canRemove,
   onSave,
-  onHidden,
   onKnowledge,
   onRemove,
+  onSelectNode,
 }: {
   place: SceneNode;
   canEdit: boolean;
   canRemove: boolean;
   onSave: (label: string, aliases: string[]) => void;
-  onHidden: (hidden: boolean) => void;
   onKnowledge: (k: Partial<Knowledge>) => void;
   onRemove: () => void;
+  onSelectNode: () => void;
 }) {
   const [label, setLabel] = useState(place.label);
   const [aliases, setAliases] = useState((place.aliases ?? []).join(", "));
-  const hidden = place.knowledge?.access === "RESTRICTED";
   return (
     <div>
       <p>
         <strong>{place.kind === "ROOM" ? "Room" : "Place"}</strong>
-        {place.verified_by && (
+        {place.verified_by ? (
           <span className="muted"> checked by {place.verified_by}</span>
+        ) : (
+          <span className="muted"> not checked yet</span>
         )}
+      </p>
+      {place.caption && <p className="muted">{place.caption}</p>}
+      <p className="muted">
+        Floor {place.floor}, at graph node {place.nav_node}{" "}
+        <button onClick={onSelectNode}>Select the node</button>
       </p>
       <label>
         Name
@@ -160,17 +166,6 @@ export function PlacePanel({
         >
           Apply name
         </button>
-      </div>
-      <div className="row">
-        <label>
-          <input
-            type="checkbox"
-            checked={hidden}
-            disabled={!canEdit}
-            onChange={(e) => onHidden(e.target.checked)}
-          />{" "}
-          Hidden from visitors
-        </label>
       </div>
       <KnowledgeEditor
         knowledge={place.knowledge ?? {}}

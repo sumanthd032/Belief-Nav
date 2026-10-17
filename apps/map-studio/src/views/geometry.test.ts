@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { toMetres, toPixel, zoomAbout } from "./geometry";
+import {
+  fitView,
+  toMetres,
+  toPixel,
+  turnedSize,
+  turnPoint,
+  unturnPoint,
+  zoomAbout,
+} from "./geometry";
 
 const r = {
   floor: 5,
@@ -21,5 +29,42 @@ describe("floor raster geometry", () => {
   it("zooms about a fixed point", () => {
     const v = zoomAbout({ x: 0, y: 0, w: 100, h: 50 }, 0.5, 50, 25);
     expect(v).toEqual({ x: 25, y: 12.5, w: 50, h: 25 });
+  });
+});
+
+describe("turned views", () => {
+  it("turns and unturns every corner", () => {
+    for (const t of [0, 1, 2, 3] as const) {
+      const [tw, th] = turnedSize(t, 600, 700);
+      for (const [px, py] of [
+        [0, 0],
+        [600, 0],
+        [0, 700],
+        [120, 333],
+      ] as const) {
+        const [vx, vy] = turnPoint(t, 600, 700, px, py);
+        expect(vx).toBeGreaterThanOrEqual(0);
+        expect(vx).toBeLessThanOrEqual(tw);
+        expect(vy).toBeLessThanOrEqual(th);
+        expect(unturnPoint(t, 600, 700, vx, vy)).toEqual([px, py]);
+      }
+    }
+  });
+
+  it("puts +z to the right and +x up with one turn", () => {
+    const [x0, y0] = turnPoint(1, 600, 700, 100, 100);
+    const [xz, yz] = turnPoint(1, 600, 700, 100, 200); // +z
+    const [xx, yx] = turnPoint(1, 600, 700, 200, 100); // +x
+    expect(xz).toBeGreaterThan(x0);
+    expect(yz).toBe(y0);
+    expect(yx).toBeLessThan(y0);
+    expect(xx).toBe(x0);
+  });
+
+  it("fits a tall area into a wide box", () => {
+    const v = fitView(100, 200, 2, 0);
+    expect(v.h).toBe(200);
+    expect(v.w).toBe(400);
+    expect(v.x).toBe(-150);
   });
 });

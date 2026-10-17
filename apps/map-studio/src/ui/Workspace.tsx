@@ -141,12 +141,10 @@ export function Workspace(p: WorkspaceProps) {
   );
 
   const undo = useCallback(() => {
-    setHistory((h) => {
-      if (!h.length) return h;
-      setWork(h[h.length - 1]);
-      return h.slice(0, -1);
-    });
-  }, []);
+    if (!history.length) return;
+    setWork(history[history.length - 1]);
+    setHistory(history.slice(0, -1));
+  }, [history]);
 
   const queue = useMemo(
     () =>
@@ -156,6 +154,23 @@ export function Workspace(p: WorkspaceProps) {
     [saved],
   );
   useEffect(() => setQueue(queue.length), [queue, setQueue]);
+
+  // A floor change drops a selection that belongs to another floor.
+  const [shownFloor, setShownFloor] = useState(floor);
+  if (shownFloor !== floor) {
+    setShownFloor(floor);
+    const on =
+      selection?.kind === "node"
+        ? work?.nav.nodes.find((n) => n.id === selection.id)?.floor
+        : selection?.kind === "place"
+          ? work?.scene.nodes.find((n) => n.id === selection.id)?.floor
+          : selection?.kind === "proposal"
+            ? saved?.proposals.find((q) => q.id === selection.id)?.floor
+            : selection?.kind === "anchor"
+              ? saved?.anchors.anchors.find((a) => a.id === selection.id)?.floor
+              : undefined;
+    if (selection && on !== floor) setSelection(null);
+  }
 
   const decide = useCallback(
     async (
@@ -331,6 +346,8 @@ export function Workspace(p: WorkspaceProps) {
           <NodeDetails
             node={n}
             edges={nav.edges.filter((e) => e.u === n.id || e.v === n.id).length}
+            placesHere={scene.nodes.filter((s) => s.nav_node === n.id)}
+            onSelectPlace={(id) => setSelection({ kind: "place", id })}
             canEdit={canGraph}
             onKind={(k) => change({ nav: edit.setNodeKind(nav, n.id, k) })}
             onDelete={removeSelected}
@@ -371,13 +388,16 @@ export function Workspace(p: WorkspaceProps) {
           onSave={(label, aliases) =>
             change({ scene: places.rename(scene, s.id, label, aliases) })
           }
-          onHidden={(h) => change({ scene: places.setHidden(scene, s.id, h) })}
           onKnowledge={(k) =>
             change({ scene: places.setKnowledge(scene, s.id, k) })
           }
           onRemove={() => {
             change({ scene: places.removePlace(scene, s.id) });
             setSelection(null);
+          }}
+          onSelectNode={() => {
+            setFloor(s.floor);
+            setSelection({ kind: "node", id: s.nav_node });
           }}
         />,
       );
@@ -428,6 +448,7 @@ export function Workspace(p: WorkspaceProps) {
     decide,
     me.user,
     setInspector,
+    setFloor,
   ]);
 
   if (error && !onFloor)
@@ -442,6 +463,21 @@ export function Workspace(p: WorkspaceProps) {
         Loading the draft
       </p>
     );
+
+  const focus = ((): [number, number] | null => {
+    if (!selection || !saved || !work) return null;
+    const xyz =
+      selection.kind === "node"
+        ? work.nav.nodes.find((n) => n.id === selection.id)?.xyz
+        : selection.kind === "place"
+          ? work.scene.nodes.find((n) => n.id === selection.id)?.xyz
+          : selection.kind === "proposal"
+            ? saved.proposals.find((q) => q.id === selection.id)?.xyz
+            : selection.kind === "anchor"
+              ? saved.anchors.anchors.find((a) => a.id === selection.id)?.xyz
+              : undefined;
+    return xyz ? [xyz[0], xyz[2]] : null;
+  })();
 
   const toolbar = (canGraph || canPlaces) && !layers.cloud && (
     <div className="toolbar" role="toolbar" aria-label="Editing">
@@ -505,58 +541,66 @@ export function Workspace(p: WorkspaceProps) {
   );
 
   return (
-    <>
+    <div className="workspace">
       {toolbar}
-      {layers.cloud ? (
-        <Suspense fallback={<p className="muted">Loading the 3D view</p>}>
-          <CloudView
-            draftId={draft.id}
-            floor={floor}
-            nodes={onFloor.nodes}
-            edges={onFloor.edges}
-            showGraph={layers.graph}
+      <div className="mapbox">
+        {layers.cloud ? (
+          <Suspense fallback={<p className="muted">Loading the 3D view</p>}>
+            <CloudView
+              draftId={draft.id}
+              floor={floor}
+              nodes={onFloor.nodes}
+              edges={onFloor.edges}
+              showGraph={layers.graph}
+            />
+          </Suspense>
+        ) : (
+          <FloorView
+            raster={raster.raster}
+            imageUrl={raster.url}
+            {...onFloor}
+            layers={layers}
+            selection={selection}
+            onSelect={select}
+            focus={focus}
+            onMapClick={
+              canGraph && mode === "add" && work
+                ? (x, z) => {
+                    const added = edit.addNode(work.nav, floor, x, z, floorY);
+                    change({ nav: added.graph });
+                    setSelection({ kind: "node", id: added.id });
+                  }
+                : undefined
+            }
+            onNodeMoved={
+              canGraph && mode === "select" && work
+                ? (id, x, z) =>
+                    change({ nav: edit.moveNode(work.nav, id, x, z) })
+                : undefined
+            }
           />
-        </Suspense>
-      ) : (
-        <FloorView
-          raster={raster.raster}
-          imageUrl={raster.url}
-          {...onFloor}
-          layers={layers}
-          selection={selection}
-          onSelect={select}
-          onMapClick={
-            canGraph && mode === "add" && work
-              ? (x, z) => {
-                  const added = edit.addNode(work.nav, floor, x, z, floorY);
-                  change({ nav: added.graph });
-                  setSelection({ kind: "node", id: added.id });
-                }
-              : undefined
-          }
-          onNodeMoved={
-            canGraph && mode === "select" && work
-              ? (id, x, z) => change({ nav: edit.moveNode(work.nav, id, x, z) })
-              : undefined
-          }
-        />
-      )}
-    </>
+        )}
+      </div>
+    </div>
   );
 }
 
 function NodeDetails({
   node: n,
   edges,
+  placesHere,
   canEdit,
   onKind,
   onDelete,
+  onSelectPlace,
 }: {
   node: NavGraph["nodes"][number];
   edges: number;
+  placesHere: { id: string; label: string }[];
   canEdit: boolean;
   onKind: (k: NavNodeKind) => void;
   onDelete: () => void;
+  onSelectPlace: (id: string) => void;
 }) {
   return (
     <div>
@@ -569,6 +613,18 @@ function NodeDetails({
         </dd>
         <dt>Edges</dt>
         <dd>{edges}</dd>
+        {placesHere.length > 0 && (
+          <>
+            <dt>Places on this node</dt>
+            <dd>
+              {placesHere.map((s) => (
+                <button key={s.id} onClick={() => onSelectPlace(s.id)}>
+                  {s.label}
+                </button>
+              ))}
+            </dd>
+          </>
+        )}
       </dl>
       <label>
         Kind{" "}

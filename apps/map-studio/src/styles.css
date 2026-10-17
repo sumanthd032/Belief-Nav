@@ -130,19 +130,13 @@ kbd {
   font-size: 12px;
 }
 .toolbar {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  z-index: 2;
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--md-outline);
   background: var(--md-surface);
-  border: 1px solid var(--md-outline);
 }
 .toolbar button[aria-pressed="true"] {
   border-color: var(--md-primary);
@@ -174,4 +168,104 @@ fieldset {
   border: 1px solid var(--md-outlineVariant, var(--md-outline));
   border-radius: 8px;
   margin: 12px 0;
+}
+button:hover:not(:disabled),
+label.button:hover {
+  border-color: var(--md-primary);
+  background: color-mix(in srgb, var(--md-primary) 8%, var(--md-surface));
+}
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--md-primary) 85%, black);
+}
+button:disabled,
+label.button:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button[aria-pressed="true"] {
+  border-color: var(--md-primary);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--md-primary) 14%, var(--md-surface));
+  font-weight: 600;
+}
+.workspace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mapbox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.floorview {
+  position: absolute;
+  inset: 0;
+}
+.floorview svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--md-surfaceVariant);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.floorview svg:active {
+  cursor: grabbing;
+}
+.floorview .hit {
+  cursor: pointer;
+}
+.floorview text {
+  pointer-events: none;
+}
+.floorview .hit.movable {
+  cursor: move;
+}
+.mapcontrols {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--md-surface) 88%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+.mapcontrols button {
+  min-width: 40px;
+  min-height: 36px;
+  font-size: 15px;
+}
+.legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--md-surface) 88%, transparent);
+  font-size: 12px;
+  pointer-events: none;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.legend .dot {
+  border-radius: 50%;
+}
+.legend .diamond {
+  transform: rotate(45deg) scale(0.8);
+}
+.pane button {
+  margin: 2px 0;
 }
