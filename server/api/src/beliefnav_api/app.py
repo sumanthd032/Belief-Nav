@@ -22,6 +22,8 @@ from pydantic import ValidationError
 from starlette.formparsers import MultiPartParser
 
 from beliefnav_api.keys import HEADER, KeyStore
+from beliefnav_api.localize.routes import LOCALIZE_PATH
+from beliefnav_api.localize.routes import router as localize_router
 from beliefnav_api.studio.routes import router as studio_router
 from beliefnav_core.config import ApiConfig
 from beliefnav_core.mapstore import MapStore
@@ -97,7 +99,10 @@ def create_app(
                 return _error(401, "a valid X-API-Key header is required")
         # Checked before the body is read, so an oversized image is never
         # spooled. Without a length the size is unknown until read: refuse.
-        if request.method == "POST" and request.url.path == VERIFY_PATH:
+        if request.method == "POST" and request.url.path in (
+            VERIFY_PATH,
+            LOCALIZE_PATH,
+        ):
             length = request.headers.get("content-length", "")
             if not length.isdigit():
                 return _error(411, "a Content-Length header is required")
@@ -219,4 +224,5 @@ def create_app(
         )
 
     app.include_router(studio_router)
+    app.include_router(localize_router, dependencies=[API_KEY])
     return app

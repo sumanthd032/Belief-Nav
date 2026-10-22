@@ -494,7 +494,21 @@
       "min_p_correct": 0.05,
       "min_inliers": 15,
       "low_texture_inliers": 30,
-      "low_texture_keyframes": 3
+      "low_texture_keyframes": 3,
+      "low_texture_keypoints": 200,
+      "merge_distance_m": 1.0,
+      "merge_angle_deg": 10.0,
+      "filter_stray_points": true,
+      "local_feature_cache": 4096,
+      "compile_matcher": true,
+      "matcher_static_lengths": [
+        512,
+        1024,
+        1536,
+        2048
+      ],
+      "prior_inliers_mid": 50.0,
+      "prior_inliers_width": 15.0
     },
     "aliasing": {
       "query_spacing_m": 2.0,
@@ -590,7 +604,7 @@
     "publish": "51bd9ca46bec86fd224232787e540d00e0a81f216a41274e14e7e9fcffe81044",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
     "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",
-    "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",
+    "localization": "2a2294e33f22b95a2d40c9959f81bad7d78094533f6b125c6f3349b447979cf1",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",

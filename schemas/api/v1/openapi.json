@@ -29,6 +29,27 @@
         "title": "BeliefPlace",
         "type": "object"
       },
+      "Body_localize_v1_localize_post": {
+        "properties": {
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "description": "JPEG frame",
+            "title": "Image",
+            "type": "string"
+          },
+          "meta": {
+            "description": "LocalizeMeta as JSON",
+            "title": "Meta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "meta",
+          "image"
+        ],
+        "title": "Body_localize_v1_localize_post",
+        "type": "object"
+      },
       "Body_verify_v1_verify_post": {
         "properties": {
           "image": {
@@ -270,6 +291,14 @@
         "title": "DraftInfo",
         "type": "object"
       },
+      "EmptyReason": {
+        "enum": [
+          "LOW_TEXTURE",
+          "NO_OVERLAP"
+        ],
+        "title": "EmptyReason",
+        "type": "string"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -328,6 +357,163 @@
         ],
         "title": "HealthStatus",
         "type": "string"
+      },
+      "LocalizeHypothesis": {
+        "additionalProperties": false,
+        "properties": {
+          "T_M_Ccv": {
+            "description": "camera pose in the map, T_{M<-C_cv}",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 16,
+            "title": "T M Ccv",
+            "type": "array"
+          },
+          "alias_margin": {
+            "title": "Alias Margin",
+            "type": "number"
+          },
+          "cov6": {
+            "description": "covariance of (x, y, z, rx, ry, rz): camera position in M and a small rotation of the camera about the M axes, row by row",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 36,
+            "minItems": 36,
+            "title": "Cov6",
+            "type": "array"
+          },
+          "floor": {
+            "title": "Floor",
+            "type": "integer"
+          },
+          "inlier_ratio": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Inlier Ratio",
+            "type": "number"
+          },
+          "inliers": {
+            "minimum": 0.0,
+            "title": "Inliers",
+            "type": "integer"
+          },
+          "p_correct": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Correct",
+            "type": "number"
+          },
+          "place_node": {
+            "minLength": 1,
+            "title": "Place Node",
+            "type": "string"
+          },
+          "reproj_px": {
+            "minimum": 0.0,
+            "title": "Reproj Px",
+            "type": "number"
+          },
+          "retrieval_sim": {
+            "title": "Retrieval Sim",
+            "type": "number"
+          }
+        },
+        "required": [
+          "T_M_Ccv",
+          "cov6",
+          "floor",
+          "place_node",
+          "inliers",
+          "inlier_ratio",
+          "retrieval_sim",
+          "alias_margin",
+          "reproj_px",
+          "p_correct"
+        ],
+        "title": "LocalizeHypothesis",
+        "type": "object"
+      },
+      "LocalizeLatency": {
+        "additionalProperties": false,
+        "properties": {
+          "matching": {
+            "minimum": 0.0,
+            "title": "Matching",
+            "type": "number"
+          },
+          "pnp": {
+            "minimum": 0.0,
+            "title": "Pnp",
+            "type": "number"
+          },
+          "retrieval": {
+            "minimum": 0.0,
+            "title": "Retrieval",
+            "type": "number"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "retrieval",
+          "matching",
+          "pnp",
+          "total"
+        ],
+        "title": "LocalizeLatency",
+        "type": "object"
+      },
+      "LocalizeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/LocalizeHypothesis"
+            },
+            "maxItems": 5,
+            "title": "Hypotheses",
+            "type": "array"
+          },
+          "latency_ms": {
+            "$ref": "#/components/schemas/LocalizeLatency"
+          },
+          "map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Map Version",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmptyReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "map_version",
+          "latency_ms",
+          "hypotheses"
+        ],
+        "title": "LocalizeResponse",
+        "type": "object"
       },
       "LoginRequest": {
         "properties": {
@@ -1049,6 +1235,68 @@
           }
         ],
         "summary": "Bundle"
+      }
+    },
+    "/v1/localize": {
+      "post": {
+        "operationId": "localize_v1_localize_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_localize_v1_localize_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalizeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
+          "404": {
+            "description": "Unknown map version"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVersionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "description": "Replaced by a newer NORMAL request of the same device"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Localize"
       }
     },
     "/v1/need": {

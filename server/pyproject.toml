@@ -12,6 +12,9 @@ dev = [
     "jsonschema==4.26.0",
     "ruff==0.17.0",
     "httpx==0.28.1",
+    # The localization pipeline's tests run PnP and read features on CPU in CI.
+    "pycolmap==4.2.1",
+    "h5py==3.16.0",
 ]
 llm = [
     "torch==2.14.1",

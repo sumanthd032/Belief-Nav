@@ -112,6 +112,7 @@ version = "0.1.0"
 source = { editable = "api" }
 dependencies = [
     { name = "beliefnav-core" },
+    { name = "beliefnav-map" },
     { name = "beliefnav-need" },
     { name = "beliefnav-sim" },
     { name = "fastapi" },
@@ -122,6 +123,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "beliefnav-map", editable = "mapping" },
     { name = "beliefnav-need", editable = "need" },
     { name = "beliefnav-sim", editable = "sim" },
     { name = "fastapi", specifier = "==0.143.0" },
@@ -208,9 +210,11 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "h5py" },
     { name = "httpx" },
     { name = "hypothesis" },
     { name = "jsonschema" },
+    { name = "pycolmap" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -244,9 +248,11 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "h5py", specifier = "==3.16.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "hypothesis", specifier = "==6.168.5" },
     { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "pycolmap", specifier = "==4.2.1" },
     { name = "pytest", specifier = "==9.1.1" },
     { name = "ruff", specifier = "==0.17.0" },
 ]

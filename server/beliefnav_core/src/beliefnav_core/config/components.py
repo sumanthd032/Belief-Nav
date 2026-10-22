@@ -774,6 +774,25 @@ class LocalizationConfig(Config):
     min_inliers: int = 15
     low_texture_inliers: int = 30
     low_texture_keyframes: int = 3
+    # An empty answer is LOW_TEXTURE when the query has fewer keypoints than
+    # this, else NO_OVERLAP.
+    low_texture_keypoints: int = 200
+    # Two hypotheses on one floor closer than this are one pose.
+    merge_distance_m: float = 1.0
+    merge_angle_deg: float = 10.0
+    # Points far from every camera or weakly supported are not matched
+    # (beliefnav_core.points, D-0142).
+    filter_stray_points: bool = True
+    # Keyframes whose local features stay in memory.
+    local_feature_cache: int = 4096
+    # LightGlue compiled with CUDA graphs for these padded lengths: about
+    # half the time per pair, the same matches (S9.1).
+    compile_matcher: bool = True
+    matcher_static_lengths: tuple[int, ...] = (512, 1024, 1536, 2048)
+    # Until the calibrator is fitted (S9.5): p_correct rises with the inlier
+    # count, a logistic with this midpoint and width. Not a calibrated value.
+    prior_inliers_mid: float = 50.0
+    prior_inliers_width: float = 15.0
 
 
 class AliasingConfig(Config):

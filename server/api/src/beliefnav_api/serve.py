@@ -26,6 +26,8 @@ from pathlib import Path
 
 from beliefnav_api.app import create_app
 from beliefnav_api.keys import DEFAULT_PATH, KeyStore
+from beliefnav_api.localize.models import GpuModels
+from beliefnav_api.localize.routes import LocalizeService
 from beliefnav_api.studio.accounts import AccountStore
 from beliefnav_api.studio.drafts import DraftStore
 from beliefnav_api.studio.routes import Studio
@@ -179,6 +181,13 @@ def main() -> None:
         app.mount(
             "/studio", StudioFiles(directory=studio_web, html=True), name="studio"
         )
+    app.state.localize = LocalizeService(app.state.maps, GpuModels)
+    try:
+        t0 = time.time()
+        warmed = app.state.localize.warm()
+        log.info("localization ready for %s in %.0f s", warmed, time.time() - t0)
+    except Exception:  # the API still serves maps, need and Studio
+        log.exception("localization could not be loaded")
     app.state.studio = Studio(
         accounts=AccountStore(Path.home() / ".config/beliefnav/studio-accounts.json"),
         drafts=DraftStore(

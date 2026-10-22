@@ -1,10 +1,12 @@
 [project]
 name = "beliefnav-api"
 version = "0.1.0"
-description = "BeliefNav server API (FastAPI): need, verify and health endpoints"
+description = "BeliefNav server API (FastAPI): localize, need, verify and health endpoints"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "beliefnav-core",
+    # Feature extraction shared with mapping, so query and map features agree.
+    "beliefnav-map",
     "beliefnav-need",
     # The place data of the simulated need world until Step 6 maps the PJ block.
     "beliefnav-sim",
@@ -15,6 +17,7 @@ dependencies = [
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }
+beliefnav-map = { workspace = true }
 beliefnav-need = { workspace = true }
 beliefnav-sim = { workspace = true }
 

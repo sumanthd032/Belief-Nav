@@ -76,7 +76,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | CUDA libraries bundled by the cu130 wheel | runtime 13.0.96, cuBLAS 13.1.1.3, cuDNN 9.24.0.43, NCCL 2.30.7, cuSPARSELt 0.8.1, nvJitLink 13.4.92 | PyPI (nvidia-*) | Step 5 |
 | transformers (optional `gpu` group) | 5.19.0, as in `llm` | PyPI | Step 5 |
 | torchvision (`gpu` group) | 0.29.1+cu130 | download.pytorch.org/whl/cu130 | Step 5 |
-| pycolmap (`gpu` group, CPU build: the pipeline uses learned features, so COLMAP's CUDA SIFT and MVS are not needed yet) | 4.2.1 | PyPI | Step 5 |
+| pycolmap (`gpu` group, CPU build: the pipeline uses learned features, so COLMAP's CUDA SIFT and MVS are not needed yet; also in `dev` so CI runs the localization tests, Step 9) | 4.2.1 | PyPI | Step 5 |
 | PyAV (`gpu` group; reads the recording-path MP4: video frames and the custom pose track) | 19.0.1 | PyPI | Step 6 |
 | scikit-image (`beliefnav-map`; walkable mask cleaning and skeleton of the navigation graph, S7.7) | 0.26.0 | PyPI | Step 7 |
 | tifffile, imageio, lazy-loader (scikit-image dependencies; tifffile and imageio held by a workspace constraint to releases at least two weeks old) | 2026.9.20, 2.38.0, 0.6 | PyPI | Step 7 |
@@ -86,7 +86,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | LightGlue with ALIKED (`gpu` group) | git commit `eb42fee2d71449efb0aa5c10549752b5d75384d8` | github.com/cvg/LightGlue | Step 5 |
 | docTR (`gpu` group, D-0083) | 1.1.1a0, git commit `434145cdd7dc475a6d642e11300d38c9fbc5248b` | github.com/mindee/doctr | Step 5 |
 | MegaLoc code (loaded through torch.hub) | git commit `5fe0dd697c4a70ba3e23607f6716ab3c606b16db` | github.com/gmberton/MegaLoc | Step 5 |
-| OpenCV, h5py, onnx (through hloc and docTR) | opencv-python 5.0.0.93, h5py 3.16.0, onnx 1.23.2 | PyPI | Step 5 |
+| OpenCV, h5py, onnx (through hloc and docTR; h5py also in `dev` for the localization tests, Step 9) | opencv-python 5.0.0.93, h5py 3.16.0, onnx 1.23.2 | PyPI | Step 5 |
 | vLLM (own environment `server/vllm-env`, D-0084) | 0.31.0 with torch 2.13.0+cu130, torchvision 0.28.0, triton 3.7.1, transformers 5.17.0, flashinfer-python 0.7.0.post1, huggingface-hub 1.33.0 (full tree in `server/vllm-env/uv.lock`) | PyPI (CUDA 13.0 wheels) | Step 5 |
 
 ## Kotlin and Android

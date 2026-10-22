@@ -72,60 +72,75 @@ def image_names(keyframes: list[Keyframe]) -> tuple[Path, list[str]]:
     return root, [str(Path(k.image).relative_to(root)) for k in keyframes]
 
 
+def load_local_model(cfg: FeatureConfig, device: str):
+    from lightglue import ALIKED
+
+    return ALIKED(max_num_keypoints=cfg.local_max_keypoints).eval().to(device)
+
+
+def local_features(
+    model, rgb: np.ndarray, k: int, cfg: FeatureConfig, device: str
+) -> dict[str, np.ndarray]:
+    """ALIKED keypoints of an image turned upright by ``k`` quarter turns,
+    returned in the original image's pixels (keypoints N x 2, scores N,
+    descriptors N x D, image_size [w, h]). Used by mapping and by the
+    localization service, so both see the same features."""
+    import torch
+    from PIL import Image
+
+    h, w = rgb.shape[:2]
+    img = np.array(np.rot90(rgb, k))  # a writable copy for torch
+    th, tw = img.shape[:2]
+    scale = min(1.0, cfg.local_resize_max / max(th, tw))
+    if scale < 1.0:
+        img = np.array(
+            Image.fromarray(img).resize(
+                (round(tw * scale), round(th * scale)), Image.BILINEAR
+            )
+        )
+    x = torch.from_numpy(img).permute(2, 0, 1).float().div(255.0)[None].to(device)
+    with torch.inference_mode():
+        f = model.extract(x)
+    kp = f["keypoints"][0].cpu().numpy().astype(np.float64)
+    # Back to the turned image at full size, then to the original image.
+    kp = (kp + 0.5) / scale - 0.5
+    kp = unrotate_points(kp + 0.5, k, w, h) - 0.5
+    return {
+        "keypoints": kp.astype(np.float32),
+        "keypoint_scores": f["keypoint_scores"][0].cpu().numpy(),
+        "descriptors": f["descriptors"][0].cpu().numpy(),
+        "image_size": np.array([w, h]),
+        "uncertainty": 1.0 / scale,
+    }
+
+
 def extract_local(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> dict:
     import h5py
     import torch
-    from lightglue import ALIKED
     from PIL import Image
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = ALIKED(max_num_keypoints=cfg.local_max_keypoints).eval().to(device)
+    model = load_local_model(cfg, device)
     root, names = image_names(keyframes)
     counts, turns = [], {0: 0, 1: 0, 2: 0, 3: 0}
-    with (
-        h5py.File(out / "local.h5", "w", libver="latest") as fd,
-        torch.inference_mode(),
-    ):
+    with h5py.File(out / "local.h5", "w", libver="latest") as fd:
         for kf, name in zip(keyframes, names, strict=True):
             with Image.open(kf.image) as im:
                 rgb = np.asarray(im.convert("RGB"))
-            h, w = rgb.shape[:2]
             k = turns_for(kf, cfg)
             turns[k] += 1
-            img = np.array(np.rot90(rgb, k))  # a writable copy for torch
-            th, tw = img.shape[:2]
-            scale = min(1.0, cfg.local_resize_max / max(th, tw))
-            if scale < 1.0:
-                img = np.array(
-                    Image.fromarray(img).resize(
-                        (round(tw * scale), round(th * scale)), Image.BILINEAR
-                    )
-                )
-            x = (
-                torch.from_numpy(img)
-                .permute(2, 0, 1)
-                .float()
-                .div(255.0)[None]
-                .to(device)
-            )
-            f = model.extract(x)
-            kp = f["keypoints"][0].cpu().numpy().astype(np.float64)
-            # Back to the turned image at full size, then to the original image.
-            kp = (kp + 0.5) / scale - 0.5
-            kp = unrotate_points(kp + 0.5, k, w, h) - 0.5
+            f = local_features(model, rgb, k, cfg, device)
             grp = fd.create_group(name)
-            grp.create_dataset("keypoints", data=kp.astype(np.float32))
+            grp.create_dataset("keypoints", data=f["keypoints"])
             grp.create_dataset(
-                "keypoint_scores",
-                data=f["keypoint_scores"][0].cpu().numpy().astype(np.float16),
+                "keypoint_scores", data=f["keypoint_scores"].astype(np.float16)
             )
             grp.create_dataset(
-                "descriptors",
-                data=f["descriptors"][0].cpu().numpy().T.astype(np.float16),
+                "descriptors", data=f["descriptors"].T.astype(np.float16)
             )
-            grp.create_dataset("image_size", data=np.array([w, h]))
-            grp["keypoints"].attrs["uncertainty"] = 1.0 / scale
-            counts.append(len(kp))
+            grp.create_dataset("image_size", data=f["image_size"])
+            grp["keypoints"].attrs["uncertainty"] = f["uncertainty"]
+            counts.append(len(f["keypoints"]))
     return {
         "root": str(root),
         "keypoints_median": float(np.median(counts)),
@@ -134,14 +149,11 @@ def extract_local(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> d
     }
 
 
-def extract_global(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> dict:
+def load_global_model(cfg: FeatureConfig, device: str):
     import torch
     import torchvision.transforms as tv
-    from PIL import Image
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
     model = torch.hub.load(cfg.megaloc_hub, "get_trained_model", trust_repo=True)
-    model = model.eval().to(device)
     tf = tv.Compose(
         [
             tv.Resize((cfg.megaloc_size, cfg.megaloc_size)),
@@ -149,16 +161,40 @@ def extract_global(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> 
             tv.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
         ]
     )
-    rows = []
+    return model.eval().to(device), tf
+
+
+def global_descriptors(model, tf, images: list, turns: list[int], device: str):
+    """Unit MegaLoc descriptors (N x D, float32) of PIL images turned upright."""
+    import torch
+
+    batch = [
+        tf(im.convert("RGB").rotate(90 * k, expand=True))
+        for im, k in zip(images, turns, strict=True)
+    ]
     with torch.inference_mode():
-        for i in range(0, len(keyframes), cfg.batch):
-            batch = []
-            for kf in keyframes[i : i + cfg.batch]:
-                with Image.open(kf.image) as im:
-                    k = turns_for(kf, cfg)
-                    batch.append(tf(im.convert("RGB").rotate(90 * k, expand=True)))
-            d = model(torch.stack(batch).to(device))
-            rows.append(torch.nn.functional.normalize(d, dim=-1).cpu().numpy())
+        d = model(torch.stack(batch).to(device))
+    return torch.nn.functional.normalize(d, dim=-1).cpu().numpy()
+
+
+def extract_global(keyframes: list[Keyframe], cfg: FeatureConfig, out: Path) -> dict:
+    import torch
+    from PIL import Image
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, tf = load_global_model(cfg, device)
+    rows = []
+    for i in range(0, len(keyframes), cfg.batch):
+        part = keyframes[i : i + cfg.batch]
+        images = []
+        for kf in part:
+            with Image.open(kf.image) as im:
+                images.append(im.convert("RGB"))
+        rows.append(
+            global_descriptors(
+                model, tf, images, [turns_for(kf, cfg) for kf in part], device
+            )
+        )
     desc = np.concatenate(rows).astype(np.float16)
     np.save(out / "global.npy", desc)
     (out / "global_ids.json").write_text(json.dumps([k.id for k in keyframes]))
