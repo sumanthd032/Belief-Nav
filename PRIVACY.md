@@ -33,6 +33,7 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 - Logs never contain raw images, names, phone numbers or email addresses. Participant IDs are random codes; the code-to-person sheet is paper only.
 - Secrets (API keys, tokens, certificates) live in `.env` files or the system keyring on the machine that needs them, never in git. The pre-commit hook blocks common key patterns.
 - The phone authenticates with a per-device API key; Map Studio users with personal accounts. Studio passwords are kept only as salted scrypt hashes in `~/.config/beliefnav/studio-accounts.json` (mode 600); one-time passwords are written once to a mode-600 file on the server and changed at first sign-in; sign-in tokens are held in memory only (D-0133).
+- Room labels name the staff on each door plate. Their designation, qualification and areas of expertise come from the college's public faculty pages (`$BELIEFNAV_DATA/building/<building_id>/faculty_<date>.json`, with the source URLs). No e-mail addresses, phone numbers or photographs of staff are stored in the map (D-0140).
 
 ## 4. Scanning days
 - Scan with the college's permission, in public and common areas.

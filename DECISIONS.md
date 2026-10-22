@@ -208,6 +208,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0137 | Name plates become rooms; exit sign proposals on plates are dropped | Decision | Minor | 8 | Accepted |
 | D-0138 | Door plates are read by the vision-language model; draft rooms rebuilt from the plates | Decision | Minor | 8 | Accepted |
 | D-0139 | Tapped places sit on the object the camera faced | Decision | Minor | 8 | Accepted |
+| D-0140 | Faculty details from the college's public pages go on the cabins | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3155,3 +3156,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Places should be where a visitor sees them; the operator does not have to change how they tap.
 **Consequences.** The navgraph stage is version 4. A tap made while the camera pointed away from the object lands on whatever it faced; the reviewer moves such a place in Map Studio. Rooms stay at their plates.
 **Affects.** `server/mapping/src/beliefnav_map/frame.py`, `stages.py`, `publish.py`, `NavGraphConfig`, draft `decf695f0b397`.
+
+### D-0140: Faculty details from the college's public pages go on the cabins
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha gave the pages); the matching rule by Claude |
+
+**Context.** Sumantha asked to add more about the professors from the ISE and CSE faculty pages on bmsce.ac.in. The ISE page lists 8 people and the CSE page 123; many cabins on the ISE floor belong to people listed under CSE.
+**Options considered.** Copy every field of the pages; copy the public professional details only; only link to the pages.
+**Decision.** A person on a door plate gets the designation, qualification and areas of expertise of the page entry with the same name (initials in either order: "Dr. M K Nalini" is "Dr. Nalini M K"), in the room's caption after the plate note; heads of department get the alias "HOD ISE" or "HOD CSE". No contact details. Names that do not match with confidence are left alone (the plate "Dr. Vanishri Arun", associate professor, against the listed "Vanishree", assistant professor). Two plates read once on the walk and confirmed by the list were added: Monisha H M (a new room) and Manjula S (sharing Sreevidya B S's cabin). The page names Dr. M K Nalini as head of ISE, so the ISE HOD office carries her name as an alias. 25 people matched; the list is kept at `$BELIEFNAV_DATA/building/bmsce_pj/faculty_20261022.json`. The details are in a new draft `dc182dd55a2da` from v2 (the empty draft `de5b420d4859c` was made from v1 and is not used).
+**Reasons.** Visitors look for a teacher by name or by subject; the details are public and professional.
+**Consequences.** Captions now say what a person works on; the need service (Step 12) can use them. The pages change over time: re-read them when the map is rebuilt.
+**Affects.** Draft `dc182dd55a2da`, `PRIVACY.md`.
