@@ -22,6 +22,8 @@ from pydantic import BaseModel, Field
 from beliefnav_api.studio.accounts import CAN, AccountStore, Role, Session
 from beliefnav_api.studio.drafts import PRODUCT_MODELS, DraftStore
 from beliefnav_core import mapstore
+from beliefnav_core import points as point_filter
+from beliefnav_core.config import PublishConfig
 from beliefnav_core.mapstore import MapStore
 
 PREFIX = "/v1/studio"
@@ -473,10 +475,17 @@ def points(draft_id: str, floor: int, request: Request, s: Active):
         if str(floor) not in levels:
             raise HTTPException(404, f"no floor {floor}")
         rec = pycolmap.Reconstruction(str(vdir / "sfm"))
-        xyz = np.array([p.xyz for p in rec.points3D.values()], dtype=np.float32)
-        rgb = np.array([p.color for p in rec.points3D.values()], dtype=np.uint8)
+        pts = list(rec.points3D.values())
+        xyz = np.array([p.xyz for p in pts], dtype=np.float32).reshape(-1, 3)
+        rgb = np.array([p.color for p in pts], dtype=np.uint8).reshape(-1, 3)
+        track = np.array([p.track.length() for p in pts])
+        error = np.array([p.error for p in pts])
+        cams = np.array(
+            [rec.image(i).projection_center() for i in rec.reg_image_ids()]
+        ).reshape(-1, 3)
         y0 = levels[str(floor)]
         keep = (xyz[:, 1] > y0 - 0.5) & (xyz[:, 1] < y0 + 3.0)
+        keep &= point_filter.keep_mask(xyz, cams, track, error, PublishConfig())
         xyz, rgb = xyz[keep], rgb[keep]
         if len(xyz) > MAX_POINTS_PER_FLOOR:
             idx = np.random.default_rng(0).choice(

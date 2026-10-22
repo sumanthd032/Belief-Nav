@@ -409,6 +409,9 @@
     },
     "publish": {
       "calibrator_version": "prior-v0",
+      "points_max_camera_m": 8.0,
+      "points_min_track": 2,
+      "points_max_error_px": 2.0,
       "ocr_eps_read": 0.05,
       "ocr_eps_mis": 0.01,
       "floor_answer_reliability": 0.95,
@@ -584,7 +587,7 @@
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "797a323d103faf00bf51315ae9ee6b7797007b10e337efd240985b4241ea8183",
     "nav_graph": "8bae93c6a49c921a3f3d498e9cef6eb129510f5dda4eb60bac9df823bc7c2e17",
-    "publish": "5c8685047cb707a4672867bb5cc02d654388fdc1461e8ce7ada79bc97ee12ae7",
+    "publish": "51bd9ca46bec86fd224232787e540d00e0a81f216a41274e14e7e9fcffe81044",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
     "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",
     "localization": "25eb507a8f5afc14cd22356e998ee0ce7333a4e2b38680061155dc70740c96ce",

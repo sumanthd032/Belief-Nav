@@ -60,8 +60,9 @@ export function CloudView({
             new THREE.PointsMaterial({ size: 0.05, vertexColors: true }),
           ),
         );
-        g.computeBoundingSphere();
-        const s = g.boundingSphere!;
+        // Frame the bulk of the points: a few stray ones far away must not
+        // shrink the building to a dot.
+        const s = robustSphere(xyz);
         controls.target.copy(s.center);
         camera.position
           .copy(s.center)
@@ -127,4 +128,29 @@ export function CloudView({
       </p>
     </div>
   );
+}
+
+/** Centre (per-axis median) and radius (95th percentile distance) of the
+ * points, so outliers do not set the view. */
+export function robustSphere(xyz: Float32Array): {
+  center: THREE.Vector3;
+  radius: number;
+} {
+  const n = xyz.length / 3;
+  if (n === 0) return { center: new THREE.Vector3(), radius: 1 };
+  const median = (axis: number) => {
+    const v = Array.from({ length: n }, (_, i) => xyz[3 * i + axis]).sort(
+      (a, b) => a - b,
+    );
+    return v[Math.floor(n / 2)];
+  };
+  const center = new THREE.Vector3(median(0), median(1), median(2));
+  const d = Array.from({ length: n }, (_, i) =>
+    Math.hypot(
+      xyz[3 * i] - center.x,
+      xyz[3 * i + 1] - center.y,
+      xyz[3 * i + 2] - center.z,
+    ),
+  ).sort((a, b) => a - b);
+  return { center, radius: Math.max(d[Math.floor(n * 0.95)], 1) };
 }

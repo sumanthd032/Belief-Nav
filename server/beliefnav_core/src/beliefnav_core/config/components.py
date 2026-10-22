@@ -664,6 +664,13 @@ class PublishConfig(Config):
     building (docs/07 §9)."""
 
     calibrator_version: str = "prior-v0"
+    # Stray 3D points (bad matches, things seen through windows) shown in
+    # Map Studio's 3D view are dropped: farther than this sideways from every
+    # camera, or seen in at most min_track images with a reprojection error
+    # above max_error_px.
+    points_max_camera_m: float = 8.0
+    points_min_track: int = 2
+    points_max_error_px: float = 2.0
     ocr_eps_read: float = 0.05
     ocr_eps_mis: float = 0.01
     floor_answer_reliability: float = 0.95
