@@ -1,0 +1,5 @@
+{
+  "matches": {"seed_matches": "mapping_runs/s7_pj_join_matches_seed.h5"},
+  "reconstruct": {"mapper": "arcore", "floor_plane_prior": true},
+  "qa": {"floor_height_m": 3.57, "floor_extent_m": [64.0, 54.0]}
+}
