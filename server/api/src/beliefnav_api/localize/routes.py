@@ -14,7 +14,12 @@ from pydantic import ValidationError
 
 from beliefnav_api.localize.index import MapIndex
 from beliefnav_api.localize.models import Models
-from beliefnav_api.localize.pipeline import Localizer, PCorrect
+from beliefnav_api.localize.pipeline import (
+    Localizer,
+    PCorrect,
+    calibrator_dir,
+    cov_inflation,
+)
 from beliefnav_api.localize.service import LocalizeQueue, Superseded
 from beliefnav_core.config import LocalizationConfig
 from beliefnav_core.mapstore import MapStore
@@ -32,8 +37,10 @@ class LocalizeService:
         maps: MapStore,
         models: Callable[[], Models],
         cfg: LocalizationConfig | None = None,
+        data_root: Path | None = None,
     ):
         self.maps = maps
+        self.data_root = data_root
         self._models_factory = models
         self._models: Models | None = None
         self.cfg = cfg or LocalizationConfig()
@@ -56,11 +63,13 @@ class LocalizeService:
                     if warm is not None:
                         warm()
                 vdir = self.maps.version_dir(building, version)
+                cal = calibrator_dir(version, self.data_root)
                 self._loaded[version] = Localizer(
                     MapIndex.load(Path(vdir), self.cfg),
                     self._models,
                     self.cfg,
-                    PCorrect(self.cfg, Path(vdir) / "calibrators" / "p_correct.json"),
+                    PCorrect(self.cfg, cal / "p_correct.json"),
+                    cov_inflation(cal / "cov_inflation.json"),
                 )
             return self._loaded[version]
 

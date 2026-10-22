@@ -168,6 +168,16 @@ def evaluate(results: list[dict]) -> dict:
         if nees
         else None
     )
+    n4 = [
+        t["nees4"]
+        for t in answered
+        if t["right_floor"] and t["err_m"] <= d and "nees4" in t
+    ]
+    out["nees4"] = (
+        {"median": float(np.median(n4)), "mean": float(np.mean(n4)), "n": len(n4)}
+        if n4
+        else None
+    )
     if answered:
         p = np.array([t["p_correct"] for t in answered])
         y = np.array(
@@ -194,7 +204,12 @@ def run(
 ) -> dict:
     from beliefnav_api.localize.index import MapIndex
     from beliefnav_api.localize.models import GpuModels
-    from beliefnav_api.localize.pipeline import Localizer, PCorrect
+    from beliefnav_api.localize.pipeline import (
+        Localizer,
+        PCorrect,
+        calibrator_dir,
+        cov_inflation,
+    )
 
     rows = [
         json.loads(line)
@@ -223,8 +238,13 @@ def run(
         if cfg.filter_stray_points not in indexes:
             indexes[cfg.filter_stray_points] = MapIndex.load(map_dir, cfg)
         ix = indexes[cfg.filter_stray_points]
+        cal = calibrator_dir(ix.map_version)
         loc = Localizer(
-            ix, models, cfg, PCorrect(cfg, map_dir / "calibrators" / "p_correct.json")
+            ix,
+            models,
+            cfg,
+            PCorrect(cfg, cal / "p_correct.json"),
+            cov_inflation(cal / "cov_inflation.json"),
         )
         results = []
         t0 = time.time()
@@ -322,13 +342,29 @@ def judge(
         "p_correct": p,
     }
     if cov is not None:
-        c = (
-            np.asarray(cov).reshape(6, 6)[:3, :3]
-            + np.eye(3) * gt_sigma[truth["id"]] ** 2
-        )
+        c6 = np.asarray(cov).reshape(6, 6)
+        g2 = gt_sigma[truth["id"]] ** 2
         dv = t_m[:3, 3] - t_gt[:3, 3]
-        j["nees_pos"] = float(dv @ np.linalg.solve(c, dv))
+        j["nees_pos"] = float(dv @ np.linalg.solve(c6[:3, :3] + np.eye(3) * g2, dv))
+        # Position and heading, the four the phone's filter uses (docs/07
+        # §2.2); the heading error is the turn about M's +y axis.
+        e4 = np.array([*dv, yaw_error_rad(t_m, t_gt)])
+        c4 = c6[np.ix_(YAW4, YAW4)]
+        g4 = [g2, g2, g2, math.radians(truth.get("sigma_rot_deg", 0.0)) ** 2]
+        j["nees4"] = float(e4 @ np.linalg.solve(c4 + np.diag(g4), e4))
+        j["e4"] = e4.tolist()
+        j["cov4"] = c4.tolist()
+        j["gt4"] = g4
     return j
+
+
+YAW4 = [0, 1, 2, 4]  # x, y, z and the rotation about +y in cov6
+
+
+def yaw_error_rad(t_est: np.ndarray, t_gt: np.ndarray) -> float:
+    """Turn about M's +y axis taking the true camera to the estimate."""
+    r = t_est[:3, :3] @ t_gt[:3, :3].T
+    return math.atan2(r[0, 2] - r[2, 0], r[0, 0] + r[2, 2])
 
 
 def replace_cfg(cfg: LocalizationConfig, changes: dict) -> LocalizationConfig:

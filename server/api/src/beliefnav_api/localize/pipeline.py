@@ -64,6 +64,20 @@ class PCorrect:
         return float(1.0 / (1.0 + math.exp(-z)))
 
 
+def calibrator_dir(map_version: str, root: Path | None = None) -> Path:
+    """Where the fitted calibrators of a map version live (S9.5)."""
+    from beliefnav_core.paths import data_root
+
+    return (root or data_root()) / "localization" / map_version / "calibrators"
+
+
+def cov_inflation(path: Path | None) -> float:
+    """The fitted covariance inflation factor (1 until one is fitted)."""
+    if path is None or not path.exists():
+        return 1.0
+    return float(json.loads(path.read_text())["factor"])
+
+
 class Localizer:
     def __init__(
         self,
@@ -71,11 +85,13 @@ class Localizer:
         models: Models,
         cfg: LocalizationConfig | None = None,
         p_correct: PCorrect | None = None,
+        inflation: float = 1.0,
     ):
         self.index = index
         self.models = models
         self.cfg = cfg or LocalizationConfig()
         self.p_correct = p_correct or PCorrect(self.cfg)
+        self.inflation = inflation
 
     def localize(
         self, jpeg: bytes, meta: api.LocalizeMeta
@@ -189,7 +205,9 @@ class Localizer:
             hyps.append(
                 api.LocalizeHypothesis(
                     T_M_Ccv=fr.to_row_major(c.t_m_ccv),
-                    cov6=[float(v) for v in c.extra["cov6"].reshape(36)],
+                    cov6=[
+                        float(v) for v in (self.inflation * c.extra["cov6"]).reshape(36)
+                    ],
                     floor=c.floor,
                     place_node=c.extra["place"],
                     inliers=c.inliers,

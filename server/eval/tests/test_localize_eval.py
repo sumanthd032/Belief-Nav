@@ -111,3 +111,16 @@ def test_retrieval_recall_needs_a_near_camera_looking_the_same_way():
     assert model_bench.view_angle_deg(
         cam(0)[:3, :3], cam(0, 30.0)[:3, :3]
     ) == pytest.approx(30.0)
+
+
+def test_inflation_finds_the_factor_of_too_tight_covariances():
+    from beliefnav_eval import localize_calib
+
+    p = np.diag([0.01, 0.01, 0.01, 1e-4])
+    rows = []
+    for _ in range(4000):
+        e = RNG.multivariate_normal(np.zeros(4), 4.0 * p)
+        rows.append({"e4": e.tolist(), "cov4": p.tolist(), "gt4": [0.0, 0.0, 0.0, 0.0]})
+    k = localize_calib.inflation(rows)
+    assert k == pytest.approx(4.0, rel=0.05)
+    assert np.mean(localize_calib.nees_with(rows, k)) == pytest.approx(4.0, rel=1e-3)
