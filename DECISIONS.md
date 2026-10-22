@@ -211,6 +211,10 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0140 | Faculty details from the college's public pages go on the cabins | Decision | Minor | 8 | Accepted |
 | D-0141 | Step 8 report: Map Studio | Step report | Major | 8 | Accepted |
 | D-0142 | Plan change after Step 8: harness checks for point cleaning, floor height and plate text | Plan change | Minor | 9, 12 | Accepted |
+| D-0143 | The campus Wi-Fi latency study is carried to a college day | Decision | Minor | 9 | Accepted |
+| D-0144 | BeliefNav is an educational project; evaluation models with non-commercial or copyleft licences may be used | Decision | Minor | 9 | Accepted |
+| D-0145 | The public benchmark is the LaMAR CAB subset already on the server | Decision | Minor | 9 | Accepted |
+| D-0146 | Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration | Decision | Minor | 9 | Accepted |
 
 ---
 
@@ -3236,3 +3240,71 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The map products changed under Step 9's inputs; the checks are cheap.
 **Consequences.** Two more rows in the Step 9 report.
 **Affects.** `STEPS.md` Steps 9 and 12.
+
+### D-0143: The campus Wi-Fi latency study is carried to a college day
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P3.6 measures round trips over campus Wi-Fi on the mapped floors (D-0081); nobody can go to college now.
+**Options considered.** Carry it to a college day; keep Step 9 open until then; drop it.
+**Decision.** Server-side and local latency are measured in S9.1 and S9.3 now; the campus round trips run on the next college day with the other carried tests. Step 9 may close with P3.6 carried.
+**Reasons.** Like the phone download in Step 8 (D-0132), it needs only the campus, not new code.
+**Consequences.** The college-day list gains the P3.6 walk (with the T5 logger).
+**Affects.** `STEPS.md` S9.6, `HANDOFF.md`.
+
+### D-0144: BeliefNav is an educational project; evaluation models with non-commercial or copyleft licences may be used
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P3.4 compares MegaLoc with SALAD (GPL-3.0 code) and BoQ (MIT), and ALIKED with SuperPoint (weights for non-commercial use). The team states that the project is for education only, with no commercial use.
+**Options considered.** Benchmark them only and never ship them; use only permissive models; use them freely in this educational project.
+**Decision.** All three are downloaded and may be used in this educational project, including the pipeline if they win P3.4. `THIRD_PARTY.md` records each licence and that this use relies on the project being non-commercial.
+**Reasons.** The team's statement of purpose; the comparison is part of the paper's RQ1 (docs/09 §3.2).
+**Consequences.** `PRODUCT.md` describes a possible product: before any commercial use, every component's licence is checked again.
+**Affects.** `THIRD_PARTY.md`, `versions.md`, S9.4.
+
+### D-0145: The public benchmark is the LaMAR CAB subset already on the server
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** P3.4 asks for a public benchmark subset (LaMAR or InLoc).
+**Options considered.** LaMAR CAB (1.1 GB, already in `$BELIEFNAV_DATA/datasets/lamar_cab`); LaMAR CAB plus InLoc (tens of GB more).
+**Decision.** S9.4 and the RQ1 comparison use the LaMAR CAB subset only.
+**Reasons.** No new download; enough to compare models off our building.
+**Consequences.** InLoc numbers in docs/09 §3.2 are not produced in Step 9.
+**Affects.** S9.4.
+
+### D-0146: Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Floor 6 has no held-out walk, and only S1 segment 2 is mapped (D-0126, D-0127, D-0130).
+**Options considered.** Wait for a floor 6 rescan; hold out stair-bridge clips; evaluate floor 5 only.
+**Decision.** Step 9 evaluates floor 5 only. Floor 6 stays in the map as it is, so the MVP can show a stairs transition to another floor; it is not rescanned now. Because the map holds both floors, the floor 5 queries still report the wrong-floor rate.
+**Reasons.** The team's decision: the MVP is one floor plus the stairs showcase.
+**Consequences.** The floor 6 rescan (S1 and S2) leaves the carried college-day list (D-0128); recall on floor 6 is not measured. Step 11's multi-floor work revisits this.
+**Affects.** `STEPS.md` Step 9 goal, `HANDOFF.md` carried items.

@@ -9,7 +9,7 @@ Last updated: 2026-10-22 (Step 8 closed, D-0141)
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 8 closed 2026-10-22 (D-0141). Next: Step 9 (localization service and evaluation harness), waiting for `/step-start 9`.** Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details) |
+| Current step | **Step 9 (localization service and evaluation harness), started 2026-10-22** (D-0143 to D-0146): floor 5 is the evaluation floor, campus latency carried, LaMAR CAB as the public benchmark, evaluation models allowed (educational project). Step 8 closed (D-0141). Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details) |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -17,6 +17,8 @@ Last updated: 2026-10-22 (Step 8 closed, D-0141)
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Step 9 started 2026-10-22.** Order: S9.1 endpoint, S9.2 pseudo ground truth (floor 5 S1 and S2, S2 held out), S9.3 harness, S9.4 model benchmark (MegaLoc, SALAD, BoQ; ALIKED, SuperPoint; S2 and LaMAR CAB), S9.5 calibrators, S9.7 fallbacks (RoMa v2, doppelganger score); S9.6 (campus Wi-Fi latency) carried to a college day (D-0143). Floor 6 is not rescanned (D-0146): drop it from the carried list.
+
 **Step 8 closed 2026-10-22 (report D-0141, teaching note `docs/notes/step-08.md`, plan change D-0142).** Next: `/step-start 9`. Map v3 `bmsce_pj_v3-ccfe7001` is current (published by Claude at Sumantha's request after the faculty details; v2 was published by Sumantha in Map Studio). Draft `de5b420d4859c` (empty, from v1) was discarded. Carried: the phone download of v3 on the next college day (D-0132), the D-0128 college-day items (floor 6 rescan S1 and S2, longer bridges, plate pass, tape spans, G1 tests), hours and timetables for S8.6 knowledge when the team has them, and whether S10.6 keeps step-free routing while wheelchair mode is out of the MVP. Step 9 notes (D-0142): text anchors are now vision readings; check recall with and without the stray-point filter and the floor height (about 0.15 m above the floor points).
 
 History of Step 8 (kept for reference):

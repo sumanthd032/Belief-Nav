@@ -83,7 +83,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
 | 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
 | 8 | Done | 2026-10-16 | 2026-10-22 | D-0141 |
-| 9 | Not started | | | |
+| 9 | In progress (D-0143 to D-0146) | 2026-10-22 | | |
 | 10 | Not started | | | |
 | 11 | Not started | | | |
 | 12 | Not started | | | |
@@ -499,7 +499,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Claims** | Foundation for C1 |
 | **Rough size** | 2 to 3 weeks |
 
-**Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness. On map v1, floor 6 is evaluated on S1 segment 2's area only (D-0130).
+**Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness. Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration (D-0146).
 
 **Sub-tasks.**
 - **S9.1 Endpoint (P3.1).** Retrieval, place clustering that keeps every floor's best cluster, LightGlue, gravity-checked PnP, covariance, features, priority queue and coalescing; p50 at most 150 ms server-side.
@@ -507,7 +507,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report. Also recall with and without the stray-point filter, and the floor height against the floor points (D-0142).
 - **S9.4 Model benchmark (P3.4).** MegaLoc versus SALAD versus BoQ, ALIKED versus SuperPoint, on S2 and a public subset; decision recorded with numbers.
 - **S9.5 Fix calibrator (P3.5).** The OCR evidence parameters are fitted against the vision-read text anchors (D-0142). `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
-- **S9.6 Latency study (P3.6).** Campus Wi-Fi on every mapped floor (D-0081); p50 and p95.
+- **S9.6 Latency study (P3.6).** Campus Wi-Fi on every mapped floor (D-0081); p50 and p95. Carried to a college day (D-0143).
 - **S9.7 Fallbacks.** RoMa v2 dense fallback with stored depth; doppelganger score as a feature.
 
 **Outcome.** A calibrated localization service and the evaluation harness.
