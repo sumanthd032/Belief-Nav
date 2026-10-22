@@ -207,6 +207,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0136 | Claude makes the floor 5 fixes of map v1; the timed review checks them | Decision | Minor | 8 | Accepted |
 | D-0137 | Name plates become rooms; exit sign proposals on plates are dropped | Decision | Minor | 8 | Accepted |
 | D-0138 | Door plates are read by the vision-language model; draft rooms rebuilt from the plates | Decision | Minor | 8 | Accepted |
+| D-0139 | Tapped places sit on the object the camera faced | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3137,3 +3138,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The model reads angled and blurred plates that docTR misses, needs no new install and keeps images on the server; two views keep out the text it invents on single blurred frames.
 **Consequences.** The anchors stage is version 3 and takes about 9 minutes on the PJ block with the GPU shared. The model gives no confidence; `ocr_conf` of these anchors is 1.0 and is not used as evidence anywhere (the phone reads but does not use it). Plates seen in one view only still need the college-day plate pass or a person in Map Studio.
 **Affects.** `server/mapping/src/beliefnav_map/anchors.py`, `stages.py`, `TextAnchorConfig`, `mapping/configs/pj_block.json`, draft `decf695f0b397`.
+
+### D-0139: Tapped places sit on the object the camera faced
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (after Sumantha reported S-519 and the lift placed wrongly) |
+
+**Context.** Sumantha reported that S-519 is right in front of the lift but the map shows it elsewhere. The reconstruction and the phone's tracking agree within 0.1 to 0.3 m on floor 5 (median offset under 0.05 m), so the map is not warped; but every tapped place (lift, stairs, notice board, idol) was placed where the operator stood, on the corridor centre line, 1.2 to 3.8 m from the object, while plates sit on their walls. In the top lobby the lifts therefore sat in the corridor instead of on the wall facing S-519 and S-520.
+**Options considered.** Leave taps at the operator; ask operators to tap standing at the object; put each tapped place where the camera's forward axis meets the nearest 3D surface at the tap.
+**Decision.** `frame.tap_target` takes the camera pose at the tap and the model's 3D points 0.3 to 2.5 m above the floor within an 8 degree cone ahead (0.4 to 6 m), and puts the place at the 20th percentile distance; with fewer than 5 points the place stays at the tap. The navigation graph stage writes these positions (`positions.json`) and publish uses them for points of interest; the place is still reached through its graph node. In draft `decf695f0b397` 28 tapped places on floors 5 and 6 were moved this way (the two top lifts by 1.7 and 2.3 m onto the lift wall), and the HPE tap merged with the HPE Incubation Centre plate.
+**Reasons.** Places should be where a visitor sees them; the operator does not have to change how they tap.
+**Consequences.** The navgraph stage is version 4. A tap made while the camera pointed away from the object lands on whatever it faced; the reviewer moves such a place in Map Studio. Rooms stay at their plates.
+**Affects.** `server/mapping/src/beliefnav_map/frame.py`, `stages.py`, `publish.py`, `NavGraphConfig`, draft `decf695f0b397`.
