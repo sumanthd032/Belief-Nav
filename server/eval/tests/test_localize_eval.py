@@ -84,3 +84,30 @@ def test_evaluate_counts_recall_floors_and_places():
     assert m["wrong_place_rate"] == pytest.approx(0.25)
     assert m["latency_ms"]["p50"] == 70
     assert m["nees_pos"]["n"] == 2
+
+
+def cam(x, yaw_deg=0.0):
+    t = np.eye(4)
+    t[:3, :3] = fr.rot_y(math.radians(yaw_deg))
+    t[0, 3] = x
+    return t
+
+
+def test_retrieval_recall_needs_a_near_camera_looking_the_same_way():
+    from beliefnav_eval import model_bench
+
+    db_pose = np.array([cam(0.0), cam(10.0), cam(0.5, 90.0)])
+    q_pose = np.array([cam(1.0), cam(9.0)])
+    db_desc = np.eye(3)
+    # Query 0 ranks the turned camera first, then the right one; query 1
+    # ranks a far camera first and the right one second.
+    q_desc = np.array([[0.5, 0.0, 0.9], [0.9, 0.5, 0.0]])
+    r = model_bench.retrieval_recall(
+        q_desc, db_desc, q_pose, db_pose, np.array([5, 5]), np.array([5, 5, 6])
+    )
+    assert r["recall@1"] == 0.0
+    assert r["recall@5"] == 1.0
+    assert r["rank1_wrong_floor"] == 0.5
+    assert model_bench.view_angle_deg(
+        cam(0)[:3, :3], cam(0, 30.0)[:3, :3]
+    ) == pytest.approx(30.0)
