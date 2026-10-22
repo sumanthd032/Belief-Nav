@@ -82,7 +82,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 5 | Done (network test carried, D-0090) | 2026-10-12 | 2026-10-12 | D-0091 |
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
 | 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
-| 8 | In progress (D-0131 to D-0133) | 2026-10-16 | | |
+| 8 | Done | 2026-10-16 | 2026-10-22 | D-0141 |
 | 9 | Not started | | | |
 | 10 | Not started | | | |
 | 11 | Not started | | | |
@@ -485,7 +485,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Review and adapt.** *(filled at step close)*
 - Is review time per floor close to the 1 to 2 hour target? What slowed it down?
-- Result: *pending*
+- Result: the reviewer's pass took 16.5 minutes for 288 proposals on floors 5 and 6, inside the target, because the rooms had been prepared from the plates first. The data slowed the work down, not the tool: unread plates, rooms copied from a plan that does not match the building, tapped places at the operator's position, and a map view that was hard to click. Plates are now read by the vision-language model and tapped places sit on their objects (D-0137 to D-0140). Map v2 was published by the reviewer, v3 adds faculty details. Report D-0141; plan change D-0142.
 
 ---
 
@@ -504,9 +504,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Sub-tasks.**
 - **S9.1 Endpoint (P3.1).** Retrieval, place clustering that keeps every floor's best cluster, LightGlue, gravity-checked PnP, covariance, features, priority queue and coalescing; p50 at most 150 ms server-side.
 - **S9.2 Pseudo ground truth (P3.2).** Joint SfM of S1 and S2 with S2 excluded from the map; uncertainty estimate.
-- **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report.
+- **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report. Also recall with and without the stray-point filter, and the floor height against the floor points (D-0142).
 - **S9.4 Model benchmark (P3.4).** MegaLoc versus SALAD versus BoQ, ALIKED versus SuperPoint, on S2 and a public subset; decision recorded with numbers.
-- **S9.5 Fix calibrator (P3.5).** `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
+- **S9.5 Fix calibrator (P3.5).** The OCR evidence parameters are fitted against the vision-read text anchors (D-0142). `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
 - **S9.6 Latency study (P3.6).** Campus Wi-Fi on every mapped floor (D-0081); p50 and p95.
 - **S9.7 Fallbacks.** RoMa v2 dense fallback with stored depth; doppelganger score as a feature.
 
@@ -601,7 +601,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** "I need X" works end to end in the building: candidate sets with guarantees, a visiting order, checks on arrival and replanning.
 
 **Sub-tasks.**
-- **S12.1 Automatic place graph (P7.1).** Open-vocabulary detection, SAM 2 masks, 3D lifting, fusion, captions, suggested affordances.
+- **S12.1 Automatic place graph (P7.1).** Open-vocabulary detection, SAM 2 masks, 3D lifting, fusion, captions, suggested affordances. Starts from the vision plate reader and the staff details already in the place graph (D-0138, D-0140, D-0142).
 - **S12.2 Map Studio v1 (P7.2).** Objects, knowledge and timetables review; floor verification within 2 hours.
 - **S12.3 Need service on the real model (P7.3).** Expansion, retrieval, scoring, calibrator fitted on formative-study needs (at least 300), or, if the study has not run, on the synthetic set plus the team's phrasings with NeedQA as the real-needs test (D-0110); development-set AUROC.
 - **S12.4 Sets and plans (P7.4).** Mondrian conformal sets, clarification, availability, DP, explanations; coverage within `NFR-COV-01` on the development split.

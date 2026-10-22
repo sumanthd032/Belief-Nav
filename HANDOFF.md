@@ -2,21 +2,24 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-16 (Step 8 started, D-0131 to D-0133)
+Last updated: 2026-10-22 (Step 8 closed, D-0141)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 8 (Map Studio), started 2026-10-16** (D-0131 to D-0133): developed on the server with a user-local Node.js; used over remote desktop off campus; four admin accounts. Step 7 closed (D-0129) |
+| Current step | **Step 8 closed 2026-10-22 (D-0141). Next: Step 9 (localization service and evaluation harness), waiting for `/step-start 9`.** Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details) |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129) |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Step 8 closed 2026-10-22 (report D-0141, teaching note `docs/notes/step-08.md`, plan change D-0142).** Next: `/step-start 9`. Map v3 `bmsce_pj_v3-ccfe7001` is current (published by Claude at Sumantha's request after the faculty details; v2 was published by Sumantha in Map Studio). Draft `de5b420d4859c` (empty, from v1) was discarded. Carried: the phone download of v3 on the next college day (D-0132), the D-0128 college-day items (floor 6 rescan S1 and S2, longer bridges, plate pass, tape spans, G1 tests), hours and timetables for S8.6 knowledge when the team has them, and whether S10.6 keeps step-free routing while wheelchair mode is out of the MVP. Step 9 notes (D-0142): text anchors are now vision readings; check recall with and without the stray-point filter and the floor height (about 0.15 m above the floor points).
+
+History of Step 8 (kept for reference):
 **Step 8 started 2026-10-16.** S8.1 to S8.7 are done and pushed (`5d6e769` to `b959125`): Studio API, web app, floor and 3D views, graph editor, proposal review and rooms, knowledge and timetable CSV import (D-0135), publish view with diff, checks and roll back. Map Studio is live at `https://127.0.0.1:8443/studio/` on the server (remote desktop). Left: **S8.8**, the timed review of one floor by a teammate, then the Step 8 close. The team chooses who and when, and can send building knowledge (hours, timetables as CSV `room,day,start,end,label`, restricted rooms). The draft checks already show what the review should fix: the floor 6 graph is in two pieces (104 and 5 nodes), and two floor 5 places are both "ISE-UG-LAB 502".
 - **Faculty details (D-0140):** draft `dc182dd55a2da` (from v2) adds the designation, qualification and areas of expertise of 40 people from the college faculty pages (ISE, CSE, CSBS, AI and ML, CSE DS) to their cabins, plus Monisha H M and Manjula S; not published yet. Do not publish `de5b420d4859c`: it is empty and based on v1.
 - **Map v2 published by Sumantha through Map Studio (2026-10-22 20:37 UTC): `bmsce_pj_v2-c614dc66`**, now current. Live API check from the server: `GET /v1/buildings/bmsce_pj` and `/bundle` with a temporary device key (`e0a9a85a`, revoked right after), 165,672 bytes, sha256 `257c896f...` matches, HTTP 401 without a key; the Kotlin `BundleLoader` (replay runner) loads it and rejects a tampered copy. 78 rooms, 208 public places. S-519 left as it is (Sumantha). Step 8's done-when is met apart from the phone download on campus (D-0132). Next: `/step-close 8`. The empty draft `de5b420d4859c` is still open.

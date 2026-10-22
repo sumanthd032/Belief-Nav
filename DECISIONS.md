@@ -209,6 +209,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0138 | Door plates are read by the vision-language model; draft rooms rebuilt from the plates | Decision | Minor | 8 | Accepted |
 | D-0139 | Tapped places sit on the object the camera faced | Decision | Minor | 8 | Accepted |
 | D-0140 | Faculty details from the college's public pages go on the cabins | Decision | Minor | 8 | Accepted |
+| D-0141 | Step 8 report: Map Studio | Step report | Major | 8 | Accepted |
+| D-0142 | Plan change after Step 8: harness checks for point cleaning, floor height and plate text | Plan change | Minor | 9, 12 | Accepted |
 
 ---
 
@@ -3173,3 +3175,64 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Visitors look for a teacher by name or by subject; the details are public and professional.
 **Consequences.** Captions now say what a person works on; the need service (Step 12) can use them. The pages change over time: re-read them when the map is rebuilt.
 **Affects.** Draft `dc182dd55a2da`, `PRIVACY.md`.
+
+### D-0141: Step 8 report: Map Studio
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-16, closed 2026-10-22 |
+| Step | 8 |
+| Type | Step report |
+| Machine | GPU server (Studio API, web app built and served there, D-0131); headless Chrome on the server's Windows side for UI checks |
+
+**Planned versus done.**
+- S8.1 Studio API: done (`5d6e769`). Accounts with roles (admin, mapmaker, reviewer), drafts from a published version, product edits checked against the contracts, proposal decisions, diff, QA checks, floor raster and 3D points, publish and roll back (D-0131 to D-0133).
+- S8.2 Web app scaffold: done (`4d9f97d`). Vite 8, React 19, TypeScript 6, design tokens shared with the app, keyboard review (A, R, E, N, G, 1 to 9).
+- S8.3 Views: done (`7852fa6`); reworked for usability after the team's report (`063d95c`): click targets of 22 px, the floor turned like the wall plans, zoom buttons, the selection brought into view, proposals hidden until asked, page served with `no-cache`. 3D view drops stray points and frames the bulk (`9a29a5b`).
+- S8.4 Graph editor: done (`4663589`); door states are place knowledge (D-0134).
+- S8.5 Places review: done (`d301fb4`). Rooms from the fire-escape plan were tried (D-0136) and then removed: the plan's names and doors disagree with the plates (D-0138).
+- S8.6 Knowledge: done (`2c96566`): hours, services, access, priors, timetable CSV import (D-0135). No hours or timetables were provided yet.
+- S8.7 Publish: done (`b959125`): diff, checks, publish with bundle hash, roll back.
+- S8.8 Usability check: done. Sumantha reviewed floor 5 and 6 proposals in Map Studio (288 decisions: 97 accepted, 191 rejected, 16.5 minutes, 20:05 to 20:22 UTC on 2026-10-22) and published map v2. The room labels themselves were prepared by Claude, so the time measures a review of prepared data, not correction from scratch (D-0136).
+- Beyond the plan, after the team's review: rooms from door plates (D-0137), plates read by the server's vision-language model (D-0138, E-08-01), tapped places put on their objects (D-0139), faculty details from the college pages (D-0140).
+
+**What was built.** `server/api/src/beliefnav_api/studio/` (accounts, drafts, routes, web), `apps/map-studio/` (React app, 33 tests), `server/beliefnav_core/src/beliefnav_core/points.py`; mapping changes in `server/mapping/src/beliefnav_map/anchors.py` (anchor plausibility filter, name plates, vision reader), `pois.py` (plate look-alikes dropped), `frame.py` and `stages.py` (tap targets), `publish.py` (positions); `mapping/configs/pj_block.json` uses the vision reader. 24 commits from `2e74355` to `8a8b698`. Published versions: `bmsce_pj_v2-c614dc66` (Sumantha, Map Studio) and `bmsce_pj_v3-ccfe7001` (faculty details, Claude at Sumantha's request).
+
+**Tests and results.**
+- Done-when: floor 5 reviewed and published through Map Studio (v2, then v3); the server serves v3 (`GET /v1/buildings/bmsce_pj`: 167,298 bytes, sha256 `07f217de...`, HTTP 401 without a key); the Kotlin `BundleLoader` accepts the downloaded bundle and rejects a tampered copy. The phone download waits for campus (D-0132).
+- P2.5: graph edge fixes from v1 to v3: floor 5 one (`e381`, a 103 m detour reduced to 3.9 m), floor 6 none; target at most 10. Pass.
+- E-08-01: frame review of the floor 5 walk; vision reader 173 anchors (31 room codes) against docTR's 20 room codes; 15 of 15 checked moments right after the rebuild.
+- Map v3: 79 rooms (60 on floor 5, 18 on floor 6 plus one added), 28 with faculty details (40 people).
+- Suites: server 784 passed, 1 skipped; Map Studio 33 passed; ruff, Prettier, ESLint, `tsc` clean; `check_text` clean; CI (style, Python, Kotlin JVM, Android build, Map Studio) green on `8a8b698`.
+
+**Problems met and how they were solved.**
+- npm resolver crash: `legacy-peer-deps` in `.npmrc`. React Compiler lint rules: state derived during render, actions in refs.
+- The team could not click parts of the map: tiny targets, the toolbar over the map, places hiding nodes, shaky clicks moving nodes. Found with headless Chrome against a copy of the data; fixed in `063d95c`. A stale cached page: `no-cache` on `index.html`.
+- Missing teacher cabins and wrong rooms: docTR read few plates and the plan rooms were wrong; solved by the vision reader and a rebuild from the plates (D-0137, D-0138).
+- Places off their objects: taps placed at the operator; solved by tap targets (D-0139). The map itself was checked: reconstruction and ARCore agree within 0.1 to 0.3 m.
+- Stray 3D points up to 245 m away spoiled the 3D view; cleaned and framed robustly.
+- Draft writes by script while the reviewer worked: checked the edit log before each write; backups in `$BELIEFNAV_DATA/studio/backups/`.
+
+**System state.** Server sysmon at close: RAM 45.0 of 48.2 GB free, swap 41%, load 0.1, disk 162 GB free, GPU 16.0 of 32.6 GB used (vLLM resident), 35 C. Installed during the step: Node 22.23.3 user-local (`~/.local/opt/node-v22.23.3-linux-x64`, D-0131) and the Map Studio npm packages (`apps/map-studio/node_modules`); puppeteer-core 24.10.0 only in a scratch folder for the UI checks, removed afterwards. No new models: the plate reader uses the resident Qwen3-VL-8B (prompt plates-v1 in `versions.md`).
+
+**Decisions taken during the step.** D-0130 to D-0140.
+
+**Review and analysis.** Review time: the reviewer's own pass took 16.5 minutes for 288 proposals, well inside the 1 to 2 hour target, but only because the room list had been prepared; preparing it took several sessions of Claude's work and two rounds of the team's corrections. What slowed the review down was the data, not the tool: unread plates, rooms copied from a plan that does not match the building, taps placed at the operator, and a UI that was hard to click over remote desktop. Lessons: plates are the ground truth for names, never the plan; a vision-language reader with a two-view rule reads far more plates than docTR; a person still has to check names. For Step 9: text anchors are now vision readings, so the phone's OCR must be compared against them (the client calibration still holds priors); the point cleaning and a 0.15 m floor-height offset seen in the side view should be checked in the harness. For Step 12: captions now carry the staff's areas of expertise, a source for the need service.
+
+**Open questions for the team.** Opening hours and timetables (CSV) for S8.6 knowledge; whether Dr. Vanishri Arun's plate is current; the carried college-day items (D-0128) plus the phone download of v3 (D-0132); whether S10.6 keeps step-free routing while wheelchair mode is out of the MVP.
+
+### D-0142: Plan change after Step 8: harness checks for point cleaning, floor height and plate text
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 8 (affects 9 and 12) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (step close review) |
+
+**Context.** Step 8 replaced docTR plate readings with vision-language readings in the map, added a stray-point filter for the 3D view, and found the floor height estimate about 0.15 m above the floor points.
+**Options considered.** Leave Step 9 as planned; add the checks to the harness; change the localization design now.
+**Decision.** S9.3 also reports recall with and without the stray-point filter (`beliefnav_core.points`) and checks the floor height against the floor points; S9.5 fits the OCR evidence parameters (`ocr_eps_read`, `ocr_eps_mis`) against the vision-read anchors. S12.1 starts from the vision plate reader and the staff details already in the place graph.
+**Reasons.** The map products changed under Step 9's inputs; the checks are cheap.
+**Consequences.** Two more rows in the Step 9 report.
+**Affects.** `STEPS.md` Steps 9 and 12.
