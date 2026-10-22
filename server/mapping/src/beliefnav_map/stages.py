@@ -182,9 +182,13 @@ def run_anchors(ctx: Context, cfg: TextAnchorConfig, out: Path) -> dict[str, Any
     for i in order:
         if names[i] in registered:
             by_session.setdefault(kfs[i].session, []).append(i)
-    chosen = [i for idx in by_session.values() for i in idx[:: cfg.every_nth_keyframe]]
+    every = (
+        cfg.vlm_every_nth_keyframe if cfg.reader == "vlm" else cfg.every_nth_keyframe
+    )
+    chosen = [i for idx in by_session.values() for i in idx[::every]]
     turns = [features.upright_turns(np.asarray(kfs[i].T_A_Cgl)) for i in chosen]
-    found = anchors.ocr([str(root / names[i]) for i in chosen], cfg, turns)
+    read = anchors.vlm_read if cfg.reader == "vlm" else anchors.ocr
+    found = read([str(root / names[i]) for i in chosen], cfg, turns)
     lines = {names[i]: ls for i, ls in zip(chosen, found, strict=True)}
     anchors.write_lines(lines, out / "ocr.jsonl")
     obs = anchors.observations(rec, kfs, names, lines, cfg)
@@ -674,7 +678,7 @@ def default_stages() -> list[Stage]:
             run_anchors,
             TextAnchorConfig(),
             deps=("keyframes", "reconstruct", "frame"),
-            version=2,  # far and giant anchors dropped
+            version=3,  # the vision-language plate reader
         ),
         Stage(
             "navgraph",

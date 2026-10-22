@@ -181,3 +181,28 @@ def test_nameplates_skip_word_fragments_and_keep_the_longer_reading():
     ]
     got = sorted(p["label"] for p in anchors.nameplates(rows, CFG))
     assert got == ["Dr. ANITHA H M", "Dr. SUDHAMANI MV"]
+
+
+def test_vlm_answers_become_lines_in_stored_pixels():
+    answer = (
+        '```json\n[{"text": "Dr. ROOPA R\\nASSOCIATE PROFESSOR", '
+        '"bbox_2d": [100, 200, 500, 300]}, {"text": 5}, '
+        '{"text": "x", "bbox_2d": [1]}]\n```'
+    )
+    # Stored 1920 x 1080, shown upright with one quarter turn (1080 x 1920).
+    lines = anchors.parse_vlm(answer, 1920, 1080, 1)
+    assert [ln.text for ln in lines] == ["Dr. ROOPA R", "ASSOCIATE PROFESSOR"]
+    up = [108.0, 384.0, 540.0, 480.0]  # the first of two lines, upright
+    assert lines[0].box == pytest.approx(
+        anchors.upright_box(up, 1, 1920, 1080), abs=1e-6
+    )
+    assert lines[0].height_px == pytest.approx(96.0)
+    assert anchors.parse_vlm("no plates here", 1920, 1080, 1) == []
+
+
+def test_vlm_readings_need_two_views():
+    cfg = TextAnchorConfig(reader="vlm")
+    one = [obs([2, 1.4, 2.0], [2.0, 1.8, 0.0], text="Dr. GURURAJA H S")]
+    assert anchors.build(one, cfg) == []
+    two = [*one, obs([2, 1.4, 3.0], [2.0, 1.8, 0.0], text="Dr. GURURAJA H S")]
+    assert len(anchors.build(two, cfg)) == 1

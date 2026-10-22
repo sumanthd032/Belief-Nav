@@ -538,6 +538,30 @@ class TextAnchorConfig(Config):
     """Scene-text anchors from the mapping keyframes (docs/08 §5, S7.6)."""
 
     every_nth_keyframe: int = 2
+    # The plate reader: "doctr" (text detection and recognition) or "vlm"
+    # (the server's vision-language model through vLLM, D-0138), which reads
+    # plates that docTR misses at an angle or in motion blur.
+    reader: str = "doctr"
+    vlm_url: str = "http://127.0.0.1:8001/v1/chat/completions"
+    vlm_model: str = "need-model"
+    vlm_prompt_version: str = "plates-v1"
+    vlm_prompt: str = (
+        "Read every sign on a door or wall that names a room, a person or a "
+        "department: door plates, name plates, room number boards, toilet signs. "
+        "Ignore posters, notices, screens and exit signs. Copy the text exactly as "
+        "written, one entry per sign, keeping each person's title and designation "
+        "with their name. Answer only with JSON: "
+        '[{"text": "...", "bbox_2d": [x1, y1, x2, y2]}] with coordinates from 0 '
+        "to 1000. Answer [] if there is no such sign or it is not legible."
+    )
+    vlm_every_nth_keyframe: int = 1
+    vlm_concurrency: int = 8
+    vlm_max_tokens: int = 400
+    vlm_timeout_s: float = 120.0
+    vlm_jpeg_quality: int = 90
+    # A reading seen in fewer views is dropped (guards against a misread or an
+    # invented reading in one frame).
+    vlm_min_views: int = 2
     min_conf: float = 0.85
     min_box_px: float = 12.0
     min_chars: int = 2

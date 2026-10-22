@@ -1,7 +1,8 @@
 """Scene-text anchors (S7.6, P2.4; docs/08 §5).
 
-1. OCR (docTR) on every 2nd registered keyframe at full resolution; text
-   lines with confidence at least 0.85 and boxes at least 12 px high.
+1. Read the plates on the registered keyframes: docTR on every 2nd one
+   (lines with confidence at least 0.85 and boxes at least 12 px high), or
+   the server's vision-language model on every one (``reader="vlm"``).
 2. Normalise: upper case, letters and digits only (``normalise_text``).
 3. Lift to 3D: the median of the model's 3D points seen inside the box, or,
    with fewer than 5, the point nearest to the rays through the box centres
@@ -237,6 +238,90 @@ def ocr(
     return out
 
 
+def parse_vlm(text: str, w: int, h: int, k: int) -> list[Line]:
+    """Lines from the vision-language reader's JSON answer for an image of
+    ``w`` x ``h`` stored pixels shown turned by ``k``. A sign of several lines
+    ("Dr. ROOPA R" over "ASSOCIATE PROFESSOR") becomes one Line per text line,
+    splitting its box evenly, so a name and a designation are read apart."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.strip("`").removeprefix("json").strip()
+    try:
+        items = json.loads(t)
+    except json.JSONDecodeError:
+        return []
+    rw, rh = (h, w) if k % 2 else (w, h)
+    out: list[Line] = []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            continue
+        box, txt = it.get("bbox_2d"), it.get("text")
+        if not isinstance(txt, str) or not isinstance(box, list) or len(box) != 4:
+            continue
+        try:
+            x0, y0, x1, y1 = (float(v) for v in box)
+        except (TypeError, ValueError):
+            continue
+        x0, x1 = sorted((x0 * rw / 1000, x1 * rw / 1000))
+        y0, y1 = sorted((y0 * rh / 1000, y1 * rh / 1000))
+        rows = [r.strip() for r in txt.splitlines() if r.strip()]
+        for j, row in enumerate(rows):
+            ya = y0 + (y1 - y0) * j / len(rows)
+            yb = y0 + (y1 - y0) * (j + 1) / len(rows)
+            out.append(
+                Line(
+                    row, 1.0, upright_box([x0, ya, x1, yb], k, w, h), height_px=yb - ya
+                )
+            )
+    return out
+
+
+def vlm_read(
+    images: list[str], cfg: TextAnchorConfig, turns: list[int] | None = None
+) -> list[list[Line]]:
+    """Plate lines per image from the vision-language model served by vLLM
+    (``cfg.vlm_url``). Images are sent upright; boxes come back in the
+    stored image's pixels. The model gives no confidence: a reading counts
+    through the number of views that agree (``vlm_min_views``)."""
+    import base64
+    import io
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+    from PIL import Image
+
+    turns = turns or [0] * len(images)
+
+    def one(arg: tuple[str, int]) -> list[Line]:
+        path, k = arg
+        with Image.open(path) as im:
+            w, h = im.size
+            up = im.convert("RGB").rotate(90 * k, expand=True)
+        buf = io.BytesIO()
+        up.save(buf, "JPEG", quality=cfg.vlm_jpeg_quality)
+        url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+        body = {
+            "model": cfg.vlm_model,
+            "temperature": 0,
+            "max_tokens": cfg.vlm_max_tokens,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": url}},
+                        {"type": "text", "text": cfg.vlm_prompt},
+                    ],
+                }
+            ],
+        }
+        r = httpx.post(cfg.vlm_url, json=body, timeout=cfg.vlm_timeout_s)
+        r.raise_for_status()
+        return parse_vlm(r.json()["choices"][0]["message"]["content"], w, h, k)
+
+    with ThreadPoolExecutor(cfg.vlm_concurrency) as pool:
+        return list(pool.map(one, zip(images, turns, strict=True)))
+
+
 # Lifting and clustering (numpy only).
 
 
@@ -311,6 +396,8 @@ def build(obs: list[Obs], cfg: TextAnchorConfig) -> list[m.TextAnchor]:
         pts = np.array([o.xyz for o in group])
         for n, idx in enumerate(components(pts, cfg.cluster_eps_m)):
             mem = [group[i] for i in idx]
+            if cfg.reader == "vlm" and len(mem) < cfg.vlm_min_views:
+                continue
             floors = Counter(o.floor for o in mem if o.floor is not None)
             if not floors:
                 continue
