@@ -29,6 +29,7 @@
     "truth_session": "20261015T065300Z-SM-A566E"
   },
   "anchors": {
-    "every_nth_keyframe": 1
+    "every_nth_keyframe": 1,
+    "reader": "vlm"
   }
 }

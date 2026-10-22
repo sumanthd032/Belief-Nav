@@ -206,6 +206,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0135 | Timetables are a server file of the map version, imported from CSV | Decision | Minor | 8 | Accepted |
 | D-0136 | Claude makes the floor 5 fixes of map v1; the timed review checks them | Decision | Minor | 8 | Accepted |
 | D-0137 | Name plates become rooms; exit sign proposals on plates are dropped | Decision | Minor | 8 | Accepted |
+| D-0138 | Door plates are read by the vision-language model; draft rooms rebuilt from the plates | Decision | Minor | 8 | Accepted |
 
 ---
 
@@ -3119,3 +3120,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Teachers' names are what visitors search for; plates are what is on the walls, the plan is not always current.
 **Consequences.** On the v1 readings the pipeline finds 38 plates; OCR spellings still need a person (Map Studio). Plates read only at grazing angles are still missed; the college-day plate pass (D-0128) covers them. The navgraph stage is version 3 and the POI stage version 2.
 **Affects.** Draft `decf695f0b397`, `server/mapping/src/beliefnav_map/anchors.py`, `pois.py`, `stages.py`, `TextAnchorConfig`, `PoiProposalConfig`.
+
+### D-0138: Door plates are read by the vision-language model; draft rooms rebuilt from the plates
+| Field | Value |
+|---|---|
+| Date | 2026-10-22 |
+| Step | 8 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (after Sumantha reported many wrong rooms on floor 5) |
+
+**Context.** Sumantha found many mismappings on floor 5. Claude compared 128 frames of the floor 5 walk with the draft (E-08-01): the corridors are right, the names are not. docTR missed most teachers' plates and misread others (CR 513 for CR 503), and several rooms taken from the fire escape plan carry the wrong name or door (PG LAB 10 and 11 are ISE-PG-CR 02 and 01; the plan's "Cabin" is the HOD's office).
+**Options considered.** Fix the names by hand in Map Studio; tune docTR; read the plates with the vision-language model the server already runs (Qwen3-VL-8B-Instruct FP8, D-0086), with docTR kept as the default reader.
+**Decision.** `TextAnchorConfig.reader="vlm"` reads every registered keyframe through the resident vLLM with the prompt plates-v1 (`versions.md`): each sign comes back as text and a box, a sign of several lines is split into lines, boxes are mapped to the stored image and lifted and clustered as before, and a reading needs at least two views (`vlm_min_views`). The PJ block config uses it. In draft `decf695f0b397` every room was rebuilt from the plates: 60 rooms on floor 5 and 18 on floor 6, names and room codes joined ("Dr. Roopa R, Harini S (S-508)"), second doors marked, staff-only rest rooms marked staff; one-view readings only where Claude checked the frame or docTR agrees (caption "Seen on the walk video; check the spelling"); all rooms from the plan removed. Text anchors are the vision readings plus docTR readings with no vision reading within 1 m. Backup before the change: `$BELIEFNAV_DATA/studio/backups/decf695f0b397_20261022_before_vlm`.
+**Reasons.** The model reads angled and blurred plates that docTR misses, needs no new install and keeps images on the server; two views keep out the text it invents on single blurred frames.
+**Consequences.** The anchors stage is version 3 and takes about 9 minutes on the PJ block with the GPU shared. The model gives no confidence; `ocr_conf` of these anchors is 1.0 and is not used as evidence anywhere (the phone reads but does not use it). Plates seen in one view only still need the college-day plate pass or a person in Map Studio.
+**Affects.** `server/mapping/src/beliefnav_map/anchors.py`, `stages.py`, `TextAnchorConfig`, `mapping/configs/pj_block.json`, draft `decf695f0b397`.
