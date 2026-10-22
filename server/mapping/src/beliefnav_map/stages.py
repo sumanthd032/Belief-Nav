@@ -275,6 +275,10 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
         )
         graphs[f] = navgraph.floor_graph(grids[f], f, floor_y[f], cfg)
     labels: dict[str, str] = {}
+    # Where a tapped place really is: on the surface the camera faced.
+    positions: dict[str, list[float]] = {}
+    pts = np.array([p.xyz for p in rec.points3D.values()]).reshape(-1, 3)
+    pts = (t[:3, :3] @ pts.T).T + t[:3, 3]
     dropped = []
     stairs = []
     for s in loaded:
@@ -306,6 +310,11 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
                 dropped.append({"session": s.meta.session_id, "kind": a.kind.value})
                 continue
             labels[nid] = a.note or a.kind.value.replace("_", " ").lower()
+            target = frame.tap_target(
+                frame.tap_pose_in_map(s, a, kfs, alignment, t), pts, floor_y[f], cfg
+            )
+            if target is not None:
+                positions[nid] = target.tolist()
             if s.meta.session_id in bridges and kind == NavNodeKind.STAIRS:
                 ends[a.kind.value] = (nid, k, f)
         if "STAIRS_START" in ends and "STAIRS_END" in ends:
@@ -361,6 +370,7 @@ def run_navgraph(ctx: Context, cfg: NavGraphConfig, out: Path) -> dict[str, Any]
     nav = navgraph.to_schema(floors, stairs, "draft", "draft", cfg)
     (out / "nav_graph.json").write_text(nav.model_dump_json(indent=1) + "\n")
     (out / "labels.json").write_text(json.dumps(labels, indent=1) + "\n")
+    (out / "positions.json").write_text(json.dumps(positions, indent=1) + "\n")
     figs = navgraph.plot(floors, grids, labels)
     (out / "nav_graph.html").write_text(
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
@@ -685,7 +695,7 @@ def default_stages() -> list[Stage]:
             run_navgraph,
             NavGraphConfig(),
             deps=("keyframes", "reconstruct", "frame", "anchors"),
-            version=3,  # name plates become rooms
+            version=4,  # tapped places on the surface the camera faced
         ),
         Stage(
             "pois",

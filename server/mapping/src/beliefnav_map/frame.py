@@ -134,6 +134,49 @@ def apply(t: np.ndarray, p: np.ndarray) -> np.ndarray:
     return np.asarray(p) @ t[:3, :3].T + t[:3, 3]
 
 
+def tap_target(
+    camera_m: np.ndarray, points_m: np.ndarray, floor_y: float, cfg
+) -> np.ndarray | None:
+    """The point on the floor below the surface the camera faces: camera pose
+    ``camera_m`` (T_M_Cgl, 4 x 4, OpenGL camera looking along minus z),
+    ``points_m`` the model's 3D points in M (N x 3). None when too few points
+    lie ahead. ``cfg`` is a NavGraphConfig."""
+    c = camera_m[:3, 3]
+    f = -camera_m[:3, 2]
+    f = np.array([f[0], 0.0, f[2]])
+    n = float(np.linalg.norm(f))
+    if n < 1e-6:
+        return None
+    f /= n
+    lo, hi = cfg.tap_target_height_m
+    q = points_m[(points_m[:, 1] >= floor_y + lo) & (points_m[:, 1] <= floor_y + hi)]
+    v = q - c
+    v[:, 1] = 0.0
+    d = np.linalg.norm(v, axis=1)
+    ok = (d >= cfg.tap_target_min_m) & (d <= cfg.tap_target_max_m)
+    cos = (v[ok] @ f) / d[ok]
+    near = d[ok][cos >= math.cos(math.radians(cfg.tap_target_cone_deg))]
+    if len(near) < cfg.tap_target_min_points:
+        return None
+    r = float(np.percentile(near, cfg.tap_target_percentile))
+    return np.array([c[0] + f[0] * r, floor_y, c[2] + f[2] * r])
+
+
+def tap_pose_in_map(
+    s: Session,
+    a: capture.Annotation,
+    kfs: list[Keyframe],
+    alignment: dict,
+    t_m_from_model: np.ndarray,
+) -> np.ndarray:
+    """The camera pose T_M_Cgl at a tap."""
+    k = int(np.argmin(np.abs(s.t_ns - a.t_ns)))
+    pose = np.asarray(a.T_A_Cgl).reshape(4, 4) if a.T_A_Cgl is not None else s.poses[k]
+    frame = frame_key(s, k, kfs)
+    m_from_a = np.linalg.inv(np.asarray(alignment["sessions"][frame]["A_from_M"]))
+    return t_m_from_model @ m_from_a @ pose
+
+
 def tap_in_map(
     s: Session,
     a: capture.Annotation,

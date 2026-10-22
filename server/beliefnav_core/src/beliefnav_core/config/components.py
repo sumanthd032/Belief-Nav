@@ -639,6 +639,16 @@ class NavGraphConfig(Config):
     max_node_spacing_m: float = 5.0
     # Taps and room plates join the nearest corridor edge within this.
     attach_max_m: float = 4.0
+    # A tapped place (lift, stairs, notice board) is put on the surface the
+    # camera faced at the tap, not where the operator stood: the nearest
+    # 3D points within this cone around the camera's forward axis, between
+    # these heights above the floor and within this distance.
+    tap_target_cone_deg: float = 8.0
+    tap_target_min_points: int = 5
+    tap_target_max_m: float = 6.0
+    tap_target_min_m: float = 0.4
+    tap_target_height_m: tuple[float, float] = (0.3, 2.5)
+    tap_target_percentile: float = 20.0
     # A piece of graph cut off from the rest (a stair landing walked only
     # by a bridge) joins it by its closest node pair when this close.
     join_gap_m: float = 3.0

@@ -58,7 +58,11 @@ def place_graph(
     building_id: str,
     version: str,
     when: datetime,
+    positions: dict[str, list[float]] | None = None,
 ) -> tuple[m.SceneGraph, m.PublicPlaceSet]:
+    """The place graph. ``positions`` puts a tapped place on its object
+    (the navigation graph stage's ``positions.json``); it stays reached
+    through its graph node."""
     by_norm: dict[str, list[str]] = {}
     for a in anchors:
         by_norm.setdefault(a.text_norm, []).append(a.id)
@@ -99,7 +103,9 @@ def place_graph(
                 kind=kind,
                 parent=f"floor_{n.floor}",
                 floor=n.floor,
-                xyz=n.xyz,
+                xyz=(positions or {}).get(n.id, n.xyz)
+                if kind == m.SceneKind.POI
+                else n.xyz,
                 nav_node=n.id,
                 label=label,
                 aliases=aliases,
@@ -154,7 +160,11 @@ def bundle_files(
     ]
     head = {"schema_version": SCHEMA_VERSION, "map_version": version}
     anchor_set = m.TextAnchorSet(**head, building_id=building_id, anchors=anchors)
-    scene, places = place_graph(nav, labels, anchors, building_id, version, when)
+    pos_file = stages / "navgraph" / "positions.json"
+    positions = json.loads(pos_file.read_text()) if pos_file.exists() else {}
+    scene, places = place_graph(
+        nav, labels, anchors, building_id, version, when, positions
+    )
     cal = m.ClientCalibration(
         **head,
         calibrator_version=cfg.calibrator_version,

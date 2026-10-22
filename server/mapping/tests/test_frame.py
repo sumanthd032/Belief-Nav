@@ -61,3 +61,21 @@ def test_a_missing_poi_is_an_error(tmp_path):
             [s], kfs, alignment_for(kfs, np.eye(4)), {},
             FrameConfig(origin_poi_note="canteen"),
         )  # fmt: skip
+
+
+def test_tap_target_lands_on_the_wall_the_camera_faces():
+    from beliefnav_core.config import NavGraphConfig
+
+    cfg = NavGraphConfig()
+    # A wall at z = 2 (points 0.5 to 2 m high); a camera at the origin, 1.4 m
+    # up, looking along +z (OpenGL: minus z of the camera is +z of the world).
+    xs, ys = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(0.5, 2.0, 7))
+    wall = np.stack([xs.ravel(), ys.ravel(), np.full(xs.size, 2.0)], axis=1)
+    cam = np.eye(4)
+    cam[:3, :3] = np.diag([-1.0, 1.0, -1.0])
+    cam[:3, 3] = [0.0, 1.4, 0.0]
+    p = frame.tap_target(cam, wall, 0.0, cfg)
+    assert p == pytest.approx([0.0, 0.0, 2.0], abs=0.05)
+    # Looking the other way there is nothing to hit.
+    cam[:3, :3] = np.eye(3)
+    assert frame.tap_target(cam, wall, 0.0, cfg) is None

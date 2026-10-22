@@ -394,6 +394,15 @@
       "simplify_m": 0.3,
       "max_node_spacing_m": 5.0,
       "attach_max_m": 4.0,
+      "tap_target_cone_deg": 8.0,
+      "tap_target_min_points": 5,
+      "tap_target_max_m": 6.0,
+      "tap_target_min_m": 0.4,
+      "tap_target_height_m": [
+        0.3,
+        2.5
+      ],
+      "tap_target_percentile": 20.0,
       "join_gap_m": 3.0,
       "min_accessible_width_m": 0.9,
       "default_localizability": 0.5
@@ -574,7 +583,7 @@
     "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "797a323d103faf00bf51315ae9ee6b7797007b10e337efd240985b4241ea8183",
-    "nav_graph": "d46e724bcd5869c3e4e080315857d0390d142570d138467be9da6f2ab1559926",
+    "nav_graph": "8bae93c6a49c921a3f3d498e9cef6eb129510f5dda4eb60bac9df823bc7c2e17",
     "publish": "5c8685047cb707a4672867bb5cc02d654388fdc1461e8ce7ada79bc97ee12ae7",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
     "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",

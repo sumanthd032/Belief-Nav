@@ -61,6 +61,15 @@ def test_place_graph_rooms_and_places():
     assert any(n.kind == m.SceneKind.FLOOR for n in scene.nodes)
 
 
+def test_tapped_places_sit_on_their_object():
+    labels = {"d": "ISE - UG - CR 504", "l": "lift door"}
+    pos = {"l": [6.0, 0.0, 1.8], "d": [9.0, 0.0, 9.0]}
+    scene, _ = publish.place_graph(nav(), labels, [], "b", "v", WHEN, pos)
+    by = {n.nav_node: n for n in scene.nodes if n.kind != m.SceneKind.FLOOR}
+    assert by["l"].xyz == [6.0, 0.0, 1.8]  # on the lift door, reached through "l"
+    assert by["d"].xyz == [2.0, 0.0, 1.0]  # rooms stay at their door node
+
+
 def test_raster_frame():
     mask = np.zeros((30, 50), dtype=bool)
     mask[10:20, :] = True
