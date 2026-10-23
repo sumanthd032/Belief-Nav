@@ -950,6 +950,24 @@ class StudioConfig(Config):
     local_hosts: tuple[str, ...] = ("127.0.0.1", "::1")
 
 
+class RegistrationConfig(Config):
+    """AR registration checkpoints (S10.7, P4.5, NFR-ACC-02, D-0166)."""
+
+    tag_family: str = "tag36h11"
+    # Edge of the black square, as printed on A4.
+    tag_size_m: float = 0.16
+    # One tag per checkpoint, each placed by a floor 5 door plate: the sheet's
+    # side edge on the door frame, its top edge under the plate.
+    checkpoints: tuple[tuple[int, str], ...] = (
+        (0, "ta_f5_ISEUGLAB501_0"),
+        (1, "ta_f5_S511_0"),
+        (2, "ta_f5_S520_0"),
+        (3, "ta_f5_ISEUGCR501_0"),
+        (4, "ta_f5_ISEUGCR506_2"),
+    )
+    print_dpi: int = 300
+
+
 # Mirrored in Kotlin (core-contracts).
 PHONE_COMPONENTS: dict[str, type[Config]] = {
     "clock": ClockConfig,
@@ -974,6 +992,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "nav_graph": NavGraphConfig,
     "publish": PublishConfig,
     "studio": StudioConfig,
+    "registration": RegistrationConfig,
     "localizability": LocalizabilityConfig,
     "pois": PoiProposalConfig,
     "localization": LocalizationConfig,

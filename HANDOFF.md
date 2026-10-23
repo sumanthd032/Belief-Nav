@@ -17,7 +17,18 @@ Last updated: 2026-10-23 (Step 10 started; preparing the campus day of 2026-10-2
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 10 started 2026-10-23.** Next: prepare the campus day kit (tag PDF and placement sheet, checklist, `tools/latency-walk.sh`), then S10.1 on the server (scheduler and client as JVM code, the response's calibrator fields, the OCR fit in replay). After the campus day: the tag survey and the third walk are processed on the server; the device parts move to the laptop session.
+**Step 10 started 2026-10-23.** Next: S10.1 on the server (scheduler and client as JVM code, the response's calibrator fields, the OCR fit in replay) while the team is on campus; after the campus day, process the tag survey and the third walk on the server, then move the device parts to the laptop session.
+
+**Campus day 2026-10-24 checklist (D-0165).** Bring: the phone (charged, cool), the laptop (charged, this repository pulled), the 6 printed pages of `beliefnav_tags.pdf` (on the server's Windows Desktop; print at 100%, check the black square is 160 mm), a USB cable. Two people: one holds tags, one walks with the phone; the laptop can run P3.6 in parallel.
+1. **Tag survey (about 15 min, phone cool).** Capture mode, new Session on floor 5. At each of the 5 plates on page 1 (LAB 501, S-511, S-520, CR 501, CR 506): the holder puts the sheet flat on the wall, top edge just under the plate, side edge on the door frame; the phone films it from about 2 m for 5 s in a small arc, and taps a POI with the note `tag N`. Walk normally between plates.
+2. **Third floor 5 walk (about 25 min).** Capture mode, new Session, the same route as the S2 walk, phone held up at chest height, and at every door plate turn to face it for 2 s (this is also the carried plate pass). This walk stays out of the map: it is the clean calibrator test and the OCR fit (D-0158, D-0153).
+3. **T7 (5 min).** Capture mode, Test session: walk, lower the phone 10 s, pocket it 20 s and then 30 s, raising it after each.
+4. **T8 loop (10 min).** Capture mode, Test session from a floor 5 mark by an odd lift (D-0101): Lift door, ride to 7, Set floor 7, ride back, Set floor 5, end on the mark, all in one session.
+5. **TalkBack walk-through (10 min, seated).** Turn TalkBack on and go through the main flow: Home, search, results, guidance, settings; note anything that is not read out or cannot be reached.
+6. **T1 last (30 min, it heats the phone).** Developer, Soak test (T1), 30 min, walking the corridors with the phone up.
+7. **P3.6 on the laptop (any time, BMS_Students Wi-Fi).** On floors 5 and 6, at the lift lobby, both corridor ends and by the stairs: `python3 tools/latency_walk.py --floor 5 --spot "lift lobby"` (about 25 s each); at the end `python3 tools/latency_walk.py --summary`. Rows go to `~/bn-data/experiments/p36/rtt.csv` on the laptop.
+8. **Optional:** the two tape spans on floor 5 (G3 absolute scale, D-0102).
+Afterwards, on the laptop: `tools/pull-device-reports.sh` and `tools/pull-sessions.sh`, then upload the new sessions and `rtt.csv` to the server as before (D-0094). Claude then processes them: tag poses in M, the calibrator test on the third walk, T1, T7, T8 and the P3.6 report.
 
 **Step 9 closed 2026-10-23 (D-0157).** P3.1 to P3.5 pass, P3.6 carried (D-0143). Next: `/step-start 10` (Android runtime MVP on one floor) when the team agrees.
 - `/v1/localize` is live in `beliefnav-api` (map v3). Close re-run E-09-06: p50 108 ms, p95 153 ms; recall 93.8% within 0.25 m and 2 deg, 98.4% within 1 m, wrong floor 0% on reference-truth frames; on all 259 held-out queries 78% answered, 2% wrong floor (E-09-02).
