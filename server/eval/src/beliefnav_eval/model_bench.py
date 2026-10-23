@@ -7,11 +7,9 @@ camera lies within ``HIT_M`` and ``HIT_DEG`` of the query's true camera;
 on a multi-floor map also the rate of a rank-1 image on the wrong floor;
 the time per image.
 
-Local features: each feature's 3D points are triangulated at the same
-fixed database poses (hloc), the queries are localized against them with
-the same MegaLoc retrieval, and recall at the localization thresholds is
-reported with the extraction and matching times. Images are used as
-stored (no upright turn) for both features, so neither is favoured.
+Local features (S2 only): each feature's map of floor 5 is triangulated at
+the published map's fixed poses (``triangulate_tracks``) and the held-out
+queries go through the server's own Localizer, so only the feature differs.
 
 Run from ``server/`` with the GPU environment:
     uv run --group gpu python -m beliefnav_eval.model_bench s2 \\
@@ -32,7 +30,6 @@ from pathlib import Path
 import numpy as np
 
 from beliefnav_core.config import FeatureConfig
-from beliefnav_eval.localize_eval import THRESHOLDS, pose_error
 
 HIT_M = 3.0
 HIT_DEG = 30.0
@@ -184,123 +181,6 @@ def bench_global(
     return out
 
 
-def bench_local(
-    feature: str,
-    ref_model: Path,
-    image_root: Path,
-    db_names: list[str],
-    queries: list[dict],
-    retrieval: dict[str, list[str]],
-    out: Path,
-) -> dict:
-    """Triangulate ``feature`` at the fixed poses of ``ref_model`` (database
-    images only) and localize the queries; recall at THRESHOLDS."""
-    import pycolmap
-    from hloc import (
-        extract_features,
-        localize_sfm,
-        match_features,
-        pairs_from_covisibility,
-        triangulation,
-    )
-
-    fconf = dict(extract_features.confs[LOCAL[feature][0]])
-    fconf["model"] = {
-        **fconf["model"],
-        "max_num_keypoints"
-        if feature == "aliked"
-        else "max_keypoints": FeatureConfig().local_max_keypoints,
-    }
-    fconf["preprocessing"] = {
-        **fconf["preprocessing"],
-        "resize_max": FeatureConfig().local_resize_max,
-    }
-    mconf = match_features.confs[LOCAL[feature][1]]
-    work = out / feature
-    work.mkdir(parents=True, exist_ok=True)
-
-    ref = pycolmap.Reconstruction(str(ref_model))
-    keep = set(db_names)
-    for iid in list(ref.reg_image_ids()):
-        if ref.image(iid).name not in keep:
-            ref.deregister_image(iid)
-    ref_dir = work / "reference"
-    ref_dir.mkdir(exist_ok=True)
-    ref.write(str(ref_dir))
-
-    feats = work / "features.h5"
-    extract_features.main(fconf, image_root, feature_path=feats, image_list=db_names)
-    pairs_db = work / "pairs_db.txt"
-    pairs_from_covisibility.main(ref_dir, pairs_db, num_matched=10)
-    m_db = work / "matches_db.h5"
-    match_features.main(mconf, pairs_db, features=feats, matches=m_db)
-    sfm = work / "sfm"
-    triangulation.main(sfm, ref_dir, image_root, pairs_db, feats, m_db)
-
-    qdir = out / "queries"
-    q_names = [q["name"] for q in queries]
-    t = time.perf_counter()
-    extract_features.main(
-        fconf, qdir, feature_path=feats, image_list=q_names, overwrite=False
-    )
-    ms_extract = (time.perf_counter() - t) / max(len(q_names), 1) * 1000.0
-    pairs_q = work / "pairs_q.txt"
-    pairs_q.write_text("".join(f"{q} {d}\n" for q in q_names for d in retrieval[q]))
-    m_q = work / "matches_q.h5"
-    t = time.perf_counter()
-    match_features.main(mconf, pairs_q, features=feats, matches=m_q)
-    n_pairs = sum(len(retrieval[q]) for q in q_names)
-    ms_match = (time.perf_counter() - t) / max(n_pairs, 1) * 1000.0
-    qlist = work / "queries.txt"
-    qlist.write_text(
-        "".join(
-            f"{q['name']} PINHOLE {q['w']} {q['h']} "
-            f"{q['fx']} {q['fy']} {q['cx']} {q['cy']}\n"
-            for q in queries
-        )
-    )
-    res = work / "results.txt"
-    localize_sfm.main(
-        sfm, qlist, pairs_q, feats, m_q, res, covisibility_clustering=False
-    )
-
-    est = {}
-    for line in res.read_text().splitlines():
-        name, *v = line.split()
-        qw, qx, qy, qz, tx, ty, tz = map(float, v)
-        rot = pycolmap.Rotation3d(np.array([qx, qy, qz, qw])).matrix()
-        cfw = np.eye(4)
-        cfw[:3, :3] = rot
-        cfw[:3, 3] = [tx, ty, tz]
-        est[name] = np.linalg.inv(cfw)
-    recalls = {}
-    for d, a in THRESHOLDS:
-        ok = []
-        for q in queries:
-            e = est.get(q["name"])
-            if e is None:
-                ok.append(False)
-                continue
-            em, ea = pose_error(e, q["T_M_Ccv"])
-            ok.append(em <= d and ea <= a)
-        recalls[f"recall_{d}m_{a:g}deg"] = float(np.mean(ok))
-    out_d = {
-        **recalls,
-        "localized": len(est) / max(len(queries), 1),
-        "ms_extract_per_query": ms_extract,
-        "ms_match_per_pair": ms_match,
-        "db_points": sfm_points(sfm),
-    }
-    print("local", feature, json.dumps(out_d))
-    return out_d
-
-
-def sfm_points(sfm: Path) -> int:
-    import pycolmap
-
-    return pycolmap.Reconstruction(str(sfm)).num_points3D()
-
-
 def write_queries(rows: list[dict], qdir: Path, width: int) -> list[dict]:
     """Query JPEGs at the routine size with scaled intrinsics."""
     from PIL import Image
@@ -369,23 +249,8 @@ def run_s2(
         globals_, db_paths, q_paths, db_pose, q_pose, db_floor, q_floor
     )
     if locals_:
-        # Same MegaLoc retrieval for both features, top 10, on the query's floor.
-        model, tf = load_global("megaloc", "cuda")
-        db, _ = describe(model, tf, db_paths, "cuda")
-        q, _ = describe(model, tf, q_paths, "cuda")
-        top = np.argsort(-(q @ db.T), axis=1)[:, :10]
-        retrieval = {
-            qq["name"]: [kfs[j]["image"] for j in row]
-            for qq, row in zip(qs, top, strict=True)
-        }
-        db_names = [k["image"] for k in kfs if k["floor"] == 5]
-        retrieval = {
-            k: [n for n in v if n in set(db_names)] or v[:1]
-            for k, v in retrieval.items()
-        }
         report["local"] = {
-            f: bench_local(f, map_dir / "sfm", data_root, db_names, qs, retrieval, out)
-            for f in locals_
+            f: pipeline_local(f, map_dir, gt_dir, out, spacing_m) for f in locals_
         }
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     return report
@@ -454,18 +319,7 @@ def run_lamar(
     }
     report["global"] = bench_global(globals_, db_paths, q_paths, db_pose, q_pose)
     if locals_:
-        m, tf = load_global("megaloc", "cuda")
-        d_db, _ = describe(m, tf, db_paths, "cuda")
-        d_q, _ = describe(m, tf, q_paths, "cuda")
-        top = np.argsort(-(d_q @ d_db.T), axis=1)[:, :10]
-        retrieval = {
-            qq["name"]: [db[j].name for j in row]
-            for qq, row in zip(qs, top, strict=True)
-        }
-        report["local"] = {
-            f: bench_local(f, model, root, [i.name for i in db], qs, retrieval, out)
-            for f in locals_
-        }
+        report["local"] = "compared on S2 only, through the localization pipeline"
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     return report
 
@@ -495,6 +349,287 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(json.dumps(rep, indent=1))
     return 0
+
+
+# Local features inside the localization pipeline (S9.4): hloc's
+# triangulation produced empty models with pycolmap 4, so each feature's map
+# is triangulated here at the map's fixed poses and the queries go through
+# the server's own Localizer.
+
+
+class FeatureModels:
+    """The Localizer's model interface with one local feature type."""
+
+    def __init__(self, feature: str, device: str = "cuda"):
+        import torch
+        from lightglue import ALIKED, LightGlue, SuperPoint
+
+        from beliefnav_api.localize.models import GpuModels
+
+        torch.backends.cudnn.benchmark = False
+        base = GpuModels.__new__(GpuModels)
+        from beliefnav_map import features
+
+        base.cfg = FeatureConfig()
+        base.device = device
+        base._features = features
+        base.megaloc, base.tf = features.load_global_model(base.cfg, device)
+        n = FeatureConfig().local_max_keypoints
+        base.aliked = (
+            (
+                ALIKED(max_num_keypoints=n)
+                if feature == "aliked"
+                else SuperPoint(max_num_keypoints=n)
+            )
+            .eval()
+            .to(device)
+        )
+        base.matcher = LightGlue(features=feature).eval().to(device)
+        self.m = base
+
+    def describe(self, image, turns):
+        return self.m.describe(image, turns)
+
+    def local(self, rgb, turns):
+        return self.m.local(rgb, turns)
+
+    def match(self, query, keyframes):
+        return self.m.match(query, keyframes)
+
+
+def triangulate_tracks(
+    poses: list[np.ndarray],
+    intr: list[tuple],
+    kps: list[np.ndarray],
+    pairs: list[tuple[int, int, np.ndarray]],
+    max_px: float = 4.0,
+    min_angle_deg: float = 2.0,
+) -> tuple[list[np.ndarray], dict[int, np.ndarray]]:
+    """Tracks from pairwise matches (union-find) triangulated at fixed poses
+    (T_M_Ccv); a point is kept when it lies in front of every view and
+    reprojects within ``max_px`` in all of them. Returns per-image point
+    ids per keypoint (-1 for none) and the points."""
+    parent: dict[tuple[int, int], tuple[int, int]] = {}
+
+    def find(a):
+        while parent.get(a, a) != a:
+            parent[a] = parent.get(parent[a], parent[a])
+            a = parent[a]
+        return a
+
+    for i, j, m in pairs:
+        for a, b in m:
+            ra, rb = find((i, int(a))), find((j, int(b)))
+            if ra != rb:
+                parent[ra] = rb
+    tracks: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    for node in list(parent):
+        tracks.setdefault(find(node), []).append(node)
+    point_ids = [np.full(len(k), -1, dtype=np.int64) for k in kps]
+    xyz: dict[int, np.ndarray] = {}
+    pid = 0
+    for members in tracks.values():
+        views = {}
+        for i, a in members:
+            views.setdefault(i, a)  # one keypoint per image
+        if len(views) < 2:
+            continue
+        rows, cams = [], []
+        for i, a in views.items():
+            t = np.linalg.inv(poses[i])  # cam_from_world
+            fx, fy, cx, cy = intr[i][:4]
+            k = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+            p = k @ t[:3]
+            u, v = kps[i][a]
+            rows += [u * p[2] - p[0], v * p[2] - p[1]]
+            cams.append((i, a, p, poses[i][:3, 3]))
+        _, _, vt = np.linalg.svd(np.asarray(rows))
+        x = vt[-1]
+        if abs(x[3]) < 1e-12:
+            continue
+        x = x[:3] / x[3]
+        ok = True
+        dirs = []
+        for i, a, p, c in cams:
+            h = p @ np.append(x, 1.0)
+            if h[2] <= 0 or np.linalg.norm(h[:2] / h[2] - kps[i][a]) > max_px:
+                ok = False
+                break
+            dirs.append((x - c) / np.linalg.norm(x - c))
+        if not ok:
+            continue
+        ang = max(
+            math.degrees(math.acos(np.clip(d1 @ d2, -1, 1)))
+            for n1, d1 in enumerate(dirs)
+            for d2 in dirs[n1 + 1 :]
+        )
+        if ang < min_angle_deg:
+            continue
+        for i, a, _, _ in cams:
+            point_ids[i][a] = pid
+        xyz[pid] = x
+        pid += 1
+    return point_ids, xyz
+
+
+def pipeline_local(
+    feature: str,
+    map_dir: Path,
+    gt_dir: Path,
+    out: Path,
+    spacing_m: float,
+    floor: int = 5,
+) -> dict:
+    """``feature``'s map of ``floor`` triangulated at the map's poses, and the
+    held-out queries localized on it by the server pipeline."""
+    import pycolmap
+    from PIL import Image
+
+    from beliefnav_api.localize.index import MapIndex
+    from beliefnav_api.localize.pipeline import Localizer
+    from beliefnav_core.config import LocalizationConfig
+    from beliefnav_eval.localize_eval import evaluate, judge, query, spaced
+    from beliefnav_map.features import upright_turns
+
+    data_root = Path.home() / "bn-data"
+    base = MapIndex.load(map_dir, LocalizationConfig(preload_local_features=False))
+    run_kf = {}
+    for line in (
+        (data_root / "mapping_runs/s7_pj_join/stages/keyframes/keyframes.jsonl")
+        .read_text()
+        .splitlines()
+    ):
+        if line.strip():
+            k = json.loads(line)
+            run_kf[k["image"].split("stages/keyframes/images/")[-1]] = k
+    rows = {
+        json.loads(line)["image"]: json.loads(line)
+        for line in (map_dir / "keyframes.jsonl").read_text().splitlines()
+        if line.strip()
+    }
+    sel = [j for j, f in enumerate(base.floors) if f == floor]
+    models = FeatureModels(feature)
+    t0 = time.time()
+    feats, poses, intr = [], [], []
+    for j in sel:
+        name = base.names[j]
+        r = rows[name]
+        k = run_kf.get(name.split("stages/keyframes/images/")[-1])
+        turns = (
+            upright_turns(np.asarray(k["T_A_Cgl"]).reshape(4, 4))
+            if k and k.get("T_A_Cgl")
+            else 0
+        )
+        with Image.open(data_root / name) as im:
+            feats.append(models.local(np.asarray(im.convert("RGB")), turns))
+        poses.append(np.asarray(r["T_M_cam_cv"]).reshape(4, 4))
+        intr.append(tuple(r["intrinsics"]))
+    t_extract = time.time() - t0
+    # Covisible pairs from the map: the 10 keyframes sharing most points.
+    rec = pycolmap.Reconstruction(str(map_dir / "sfm"))
+    by_name = {img.name: img for img in rec.images.values()}
+    seen_by: dict[int, list[int]] = {}
+    for n, j in enumerate(sel):
+        for p in by_name[base.names[j]].points2D:
+            if p.has_point3D():
+                seen_by.setdefault(p.point3D_id, []).append(n)
+    from collections import Counter
+
+    pairs_idx = set()
+    for n in range(len(sel)):
+        cnt = Counter()
+        for p in by_name[base.names[sel[n]]].points2D:
+            if p.has_point3D():
+                cnt.update(m for m in seen_by[p.point3D_id] if m != n)
+        for m, _ in cnt.most_common(10):
+            pairs_idx.add((min(n, m), max(n, m)))
+    t0 = time.time()
+    pairs = []
+    by_first: dict[int, list[int]] = {}
+    for a, b in sorted(pairs_idx):
+        by_first.setdefault(a, []).append(b)
+    for a, bs in by_first.items():
+        for b, m in zip(
+            bs, models.match(feats[a], [feats[b] for b in bs]), strict=True
+        ):
+            pairs.append((a, b, m))
+    t_match = time.time() - t0
+    point_ids, xyz = triangulate_tracks(
+        poses, intr, [f["keypoints"] for f in feats], pairs
+    )
+    ix = MapIndex(
+        map_version=base.map_version,
+        names=[base.names[j] for j in sel],
+        desc=base.desc[sel],
+        floors=base.floors[sel],
+        places=[base.places[j] for j in sel],
+        centers=base.centers[sel],
+        point_ids=point_ids,
+        xyz=xyz,
+        nodes=base.nodes,
+        floor_y=base.floor_y,
+        local_h5=None,
+        cache_size=1,
+    )
+    ix._stored = {
+        n: (
+            f["keypoints"],
+            np.ascontiguousarray(f["descriptors"], np.float16),
+            f["image_size"],
+        )
+        for n, f in enumerate(feats)
+    }
+    loc = Localizer(ix, models, LocalizationConfig())
+    gt = [
+        json.loads(line)
+        for line in (gt_dir / "gt.jsonl").read_text().splitlines()
+        if line.strip()
+    ]
+    qs = spaced(gt, spacing_m)
+    sig = {r["id"]: r["sigma_m"] for r in qs}
+    results = []
+    for r in qs:
+        jpeg, meta = query(r, 640, 90)
+        resp, _ = loc.localize(
+            jpeg, meta.model_copy(update={"map_version": ix.map_version})
+        )
+        ret = [
+            judge(
+                np.asarray(h.T_M_Ccv).reshape(4, 4),
+                h.floor,
+                r,
+                sig,
+                h.cov6,
+                h.p_correct,
+            )
+            for h in resp.hypotheses
+        ]
+        results.append(
+            {
+                "query": r["id"],
+                "latency": resp.latency_ms.model_dump(),
+                "top": ret[0] if ret else None,
+                "returned": ret,
+            }
+        )
+    m = evaluate(results[1:])
+    m.update(
+        {
+            "feature": feature,
+            "map_points": len(xyz),
+            "keyframes": len(sel),
+            "pairs": len(pairs),
+            "extract_s": t_extract,
+            "match_s": t_match,
+        }
+    )
+    print(
+        "pipeline",
+        feature,
+        json.dumps({k: v for k, v in m.items() if k not in ("latency_ms",)}),
+        m["latency_ms"],
+    )
+    return m
 
 
 if __name__ == "__main__":

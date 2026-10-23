@@ -124,3 +124,30 @@ def test_inflation_finds_the_factor_of_too_tight_covariances():
     k = localize_calib.inflation(rows)
     assert k == pytest.approx(4.0, rel=0.05)
     assert np.mean(localize_calib.nees_with(rows, k)) == pytest.approx(4.0, rel=1e-3)
+
+
+def test_tracks_are_triangulated_at_fixed_poses():
+    from beliefnav_eval import model_bench
+
+    pts = np.array([[0.0, 1.5, 6.0], [1.0, 1.0, 7.0], [-1.0, 2.0, 5.5]])
+    poses = []
+    for x in (-1.0, 0.0, 1.0):
+        t = np.eye(4)
+        t[:3, :3] = np.diag([1.0, -1.0, 1.0]) @ np.diag([1.0, 1.0, 1.0])
+        t[:3, :3] = np.array([[1.0, 0, 0], [0, -1.0, 0], [0, 0, -1.0]]) @ np.diag(
+            [1, 1, -1]
+        )
+        t[:3, 3] = [x, 1.4, 0.0]
+        poses.append(t)
+    k = (500.0, 500.0, 320.0, 180.0)
+    kps = []
+    for t in poses:
+        xc = (pts - t[:3, 3]) @ t[:3, :3]
+        kps.append(xc[:, :2] / xc[:, 2:3] * 500.0 + [320.0, 180.0])
+    m = np.array([[0, 0], [1, 1], [2, 2]])
+    ids, xyz = model_bench.triangulate_tracks(
+        poses, [k] * 3, kps, [(0, 1, m), (1, 2, m)]
+    )
+    assert len(xyz) == 3
+    for i in range(3):
+        assert np.allclose(xyz[ids[0][i]], pts[i], atol=1e-6)

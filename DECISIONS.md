@@ -215,6 +215,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0144 | BeliefNav is an educational project; evaluation models with non-commercial or copyleft licences may be used | Decision | Minor | 9 | Accepted |
 | D-0145 | The public benchmark is the LaMAR CAB subset already on the server | Decision | Minor | 9 | Accepted |
 | D-0146 | Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration | Decision | Minor | 9 | Accepted |
+| D-0147 | MegaLoc and ALIKED stay; SALAD, BoQ and SuperPoint are not adopted | Decision | Minor | 9 | Accepted |
 
 ---
 
@@ -3308,3 +3309,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's decision: the MVP is one floor plus the stairs showcase.
 **Consequences.** The floor 6 rescan (S1 and S2) leaves the carried college-day list (D-0128); recall on floor 6 is not measured. Step 11's multi-floor work revisits this.
 **Affects.** `STEPS.md` Step 9 goal, `HANDOFF.md` carried items.
+
+### D-0147: MegaLoc and ALIKED stay; SALAD, BoQ and SuperPoint are not adopted
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical, from E-09-03) |
+
+**Context.** P3.4 asks for the model choice with numbers, on S2 and a public subset.
+**Options considered.** Retrieval: MegaLoc, SALAD, BoQ. Local features: ALIKED, SuperPoint.
+**Decision.** The pipeline keeps MegaLoc for retrieval and ALIKED with LightGlue for local features.
+**Reasons.** On the PJ floor 5 queries MegaLoc has the best recall at 1 (92.3% against 83.8% and 87.7%) and a quarter of the rank-1 wrong-floor rate (0.8% against 3.1%), at the same cost; on LaMAR CAB the three are within about one point. ALIKED beats SuperPoint on maps built the same way (51.2% against 32.6% within 1 m) and is faster (106 against 189 ms per request).
+**Consequences.** No change to maps or the server; SALAD, BoQ and SuperPoint stay evaluation-only (`THIRD_PARTY.md`).
+**Affects.** `server/eval/src/beliefnav_eval/model_bench.py`, E-09-03.
