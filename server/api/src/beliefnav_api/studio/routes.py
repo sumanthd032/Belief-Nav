@@ -186,7 +186,13 @@ Active = Annotated[Session, Depends(active)]
 def login(req: LoginRequest, request: Request):
     st = studio_of(request)
     host = client_host(request)
-    wait = st.guard.blocked_for(req.user, host)
+    # An editing role from the Wi-Fi is refused before the password is
+    # checked, with one answer whatever the password, and counted against
+    # the address only: guesses there neither probe the password nor lock
+    # the account on the server itself (D-0171).
+    account = st.accounts.users().get(req.user)
+    remote_editor = account is not None and local_only(st, Role(account["role"]), host)
+    wait = st.guard.blocked_for(None if remote_editor else req.user, host)
     if wait > 0:
         log.warning("Studio sign-in refused for %r from %s: locked", req.user, host)
         raise HTTPException(
@@ -194,6 +200,10 @@ def login(req: LoginRequest, request: Request):
             f"too many failed sign-ins; try again in {int(wait // 60) + 1} min",
             headers={"Retry-After": str(int(wait) + 1)},
         )
+    if remote_editor:
+        st.guard.failed(None, host)
+        log.warning("Studio sign-in for %r from %s refused: not local", req.user, host)
+        raise HTTPException(403, LOCAL_ONLY)
     got = st.accounts.sign_in(req.user, req.password)
     if got is None:
         st.guard.failed(req.user, host)
@@ -201,10 +211,6 @@ def login(req: LoginRequest, request: Request):
         raise HTTPException(401, "wrong user name or password")
     token, s = got
     st.guard.succeeded(req.user)
-    if local_only(st, s.role, host):
-        st.accounts.sign_out(token)
-        log.warning("Studio %s sign-in for %r from %s refused", s.role, s.user, host)
-        raise HTTPException(403, LOCAL_ONLY)
     return LoginResponse(
         token=token,
         user=s.user,

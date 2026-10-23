@@ -239,6 +239,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0168 | The query scheduler's values live in a new phone component; the routine period is 1.5 s everywhere | Decision | Minor | 10 | Accepted |
 | D-0169 | The phone's network client is a pure JVM module on OkHttp that trusts only the pinned server key | Decision | Minor | 10 | Accepted |
 | D-0170 | A Studio publish follows the roll-back rule for calibrators | Decision | Minor | 10 | Accepted |
+| D-0171 | Studio refuses editing roles from the Wi-Fi before the password check and counts it against the address | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3773,3 +3774,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Nothing should go live that localization refuses; one rule is easier to check than two.
 **Consequences.** Every test building is now calibrated; a test publishes from an uncalibrated base (takes the current version's) and from an uncalibrated reconstruction (refused, no version written).
 **Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `server/api/tests/test_studio.py`.
+
+### D-0171: Studio refuses editing roles from the Wi-Fi before the password check and counts it against the address
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement, laptop review), Claude (technical form) |
+
+**Context.** Under D-0163 an admin or mapmaker name from the Wi-Fi went through the password check first: a wrong password answered 401 and counted against the user name, so 5 guesses from the Wi-Fi locked the admin out on the server too, and a right password answered 403, which told a guesser the password was right.
+**Options considered.** Keep the order and answer 401 for both; refuse editing roles from non-local addresses before the password check with one answer.
+**Decision.** For a name whose role is in `StudioConfig.local_only_roles`, from an address outside `local_hosts`, the login answers 403 "admin and mapmaker accounts sign in only on the server itself" without checking the password, and `LoginGuard` counts the try against the address only (`user=None`). The lock check for such a try also looks at the address only.
+**Reasons.** The password is never tested from the Wi-Fi, so nothing about it leaks, and nobody on the Wi-Fi can lock an editing account. The answer does say that the name belongs to an editing role; the team accepted that to keep the message clear for its own members.
+**Consequences.** A test checks the same answer for right and wrong passwords, the address lock after 5 tries, and that the admin still signs in on the server.
+**Affects.** `server/api/src/beliefnav_api/studio/routes.py`, `accounts.py` (`LoginGuard`), `PRIVACY.md`.

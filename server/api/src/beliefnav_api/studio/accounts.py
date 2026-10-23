@@ -70,15 +70,21 @@ class LoginGuard:
         self._fails: dict[tuple[str, str], list[float]] = {}
         self._lock = threading.Lock()
 
-    def _keys(self, user: str, host: str) -> list[tuple[str, str]]:
-        return [("user", user.strip().lower()), ("host", host)]
+    def _keys(self, user: str | None, host: str) -> list[tuple[str, str]]:
+        """``user`` None counts against the address only (D-0171)."""
+        keys = [("host", host)]
+        if user is not None:
+            keys.insert(0, ("user", user.strip().lower()))
+        return keys
 
     def _prune(self, now: float) -> None:
         keep = self.cfg.login_window_s + self.cfg.login_lockout_s
         for k in [k for k, v in self._fails.items() if now - v[-1] > keep]:
             del self._fails[k]
 
-    def blocked_for(self, user: str, host: str, now: float | None = None) -> float:
+    def blocked_for(
+        self, user: str | None, host: str, now: float | None = None
+    ) -> float:
         """Seconds until sign-in is allowed again (0 when allowed)."""
         now = time.time() if now is None else now
         with self._lock:
@@ -91,7 +97,7 @@ class LoginGuard:
                     wait = max(wait, times[-1] + self.cfg.login_lockout_s - now)
             return max(wait, 0.0)
 
-    def failed(self, user: str, host: str, now: float | None = None) -> None:
+    def failed(self, user: str | None, host: str, now: float | None = None) -> None:
         now = time.time() if now is None else now
         with self._lock:
             for k in self._keys(user, host):

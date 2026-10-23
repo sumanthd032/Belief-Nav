@@ -572,3 +572,24 @@ def test_publish_takes_calibrators_of_the_same_reconstruction_or_refuses(studio)
     refused = publish_from(V1)
     assert refused.status_code == 409 and "refit" in refused.json()["detail"]
     assert maps.versions("b") == before and maps.current("b") == v3
+
+
+def test_editing_roles_from_the_wifi_get_one_answer_and_cannot_lock_the_server(
+    studio,
+):
+    client, pw, _ = studio
+    far = campus(client)
+    right = far.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    wrong = far.post("/v1/studio/login", json={"user": "ada", "password": "guess"})
+    # The same answer whatever the password: a guesser learns nothing.
+    assert (right.status_code, right.json()) == (wrong.status_code, wrong.json())
+    assert right.status_code == 403 and "on the server" in right.json()["detail"]
+    for _ in range(3):
+        far.post("/v1/studio/login", json={"user": "ada", "password": "guess"})
+    locked = far.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    assert locked.status_code == 429  # the address is locked after 5 tries
+    # The account is not: the admin still signs in on the server itself.
+    guard = client.app.state.studio.guard
+    assert ("user", "ada") not in guard._fails
+    here = client.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    assert here.status_code == 200
