@@ -11,6 +11,28 @@
       "title": "EmptyReason",
       "type": "string"
     },
+    "FixCalibrator": {
+      "additionalProperties": false,
+      "description": "The calibrator behind every ``p_correct`` of a response (D-0158): the\nphone compares ``p_correct`` with this base rate (docs/07 \u00a73.3).",
+      "properties": {
+        "p_correct_version": {
+          "title": "P Correct Version",
+          "type": "string"
+        },
+        "prior_correct": {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Prior Correct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "p_correct_version",
+        "prior_correct"
+      ],
+      "title": "FixCalibrator",
+      "type": "object"
+    },
     "LocalizeHypothesis": {
       "additionalProperties": false,
       "properties": {
@@ -139,6 +161,18 @@
     },
     "latency_ms": {
       "$ref": "#/$defs/LocalizeLatency"
+    },
+    "calibrator": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FixCalibrator"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "absent when p_correct is the uncalibrated prior"
     },
     "hypotheses": {
       "items": {

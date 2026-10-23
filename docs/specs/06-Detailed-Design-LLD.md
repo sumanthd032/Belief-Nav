@@ -86,7 +86,11 @@ LocalizeResponse:
         floor: i32, place_node: str,
         inliers: i32, inlier_ratio: f64, retrieval_sim: f64, alias_margin: f64,
         reproj_px: f64, p_correct: f64 } ]  (≤5, sorted by p_correct),
-    reason: enum{LOW_TEXTURE, NO_OVERLAP}? }   # given when hypotheses is empty (§3.4)
+    reason: enum{LOW_TEXTURE, NO_OVERLAP}?,    # given when hypotheses is empty (§3.4)
+    calibrator: { p_correct_version: str, prior_correct: f64 }? }
+        # the fitted p_correct calibrator and the base rate of its training data;
+        # the belief reads p_correct against that rate (docs/07 §3.3, D-0158).
+        # Absent when p_correct is the uncalibrated prior.
 ```
 
 ### 2.3 Scene graph node (server; public subset ships in the bundle)

@@ -395,3 +395,19 @@ def test_healthz_reports_localization(service, tmp_path):
     svc.warm()
     [h] = api.HealthResponse.model_validate(c.get("/healthz").json()).localization
     assert h.loaded and h.calibrated and h.p_correct_version == "logistic-v1"
+
+
+def test_responses_name_their_calibrator(tmp_path, client):
+    from beliefnav_api.localize.pipeline import PCorrect
+
+    write_calibrators(tmp_path, "v")
+    path = tmp_path / "localization" / "v" / "calibrators" / "p_correct.json"
+    assert PCorrect(LocalizationConfig(), path).info() is None  # no base rate
+    d = json.loads(path.read_text())
+    path.write_text(json.dumps({**d, "prior_correct": 0.746}))
+    info = PCorrect(LocalizationConfig(), path).info()
+    assert (info.p_correct_version, info.prior_correct) == ("logistic-v1", 0.746)
+    assert PCorrect(LocalizationConfig()).info() is None  # the inlier prior
+    c, hdr = client
+    body = api.LocalizeResponse.model_validate(post(c, hdr, meta()).json())
+    assert body.calibrator is None  # the test localizer runs on the prior

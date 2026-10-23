@@ -577,7 +577,10 @@ class BeliefEngine(
             tidy()
             return
         }
-        updateWithFixes(ms, pose, e.tNs)
+        // The base rate of the calibrator that produced these p_correct
+        // values (D-0158); the config default only for uncalibrated answers.
+        val prior = response.calibrator?.priorCorrect ?: cfg.mixture.fixPriorCorrect
+        updateWithFixes(ms, pose, e.tNs, prior)
     }
 
     /**
@@ -593,9 +596,9 @@ class BeliefEngine(
         ms: List<FixMeasurement>,
         pose: Se3,
         tNs: Long,
+        prior: Double,
     ) {
         val mix = cfg.mixture
-        val prior = mix.fixPriorCorrect
         val gatedAny = BooleanArray(ms.size)
         val bestFor = arrayOfNulls<Ekf4.Update>(comps.size)
         val logLik = DoubleArray(comps.size)

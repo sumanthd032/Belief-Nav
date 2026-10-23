@@ -107,10 +107,21 @@ class EmptyReason(StrEnum):
     NO_OVERLAP = "NO_OVERLAP"
 
 
+class FixCalibrator(Schema):
+    """The calibrator behind every ``p_correct`` of a response (D-0158): the
+    phone compares ``p_correct`` with this base rate (docs/07 §3.3)."""
+
+    p_correct_version: str
+    prior_correct: float = Field(gt=0.0, lt=1.0)
+
+
 class LocalizeResponse(Schema):
     request_id: UUID
     map_version: MapVersion
     latency_ms: LocalizeLatency
+    calibrator: FixCalibrator | None = Field(
+        default=None, description="absent when p_correct is the uncalibrated prior"
+    )
     hypotheses: Annotated[
         list[LocalizeHypothesis],
         Field(max_length=LocalizationConfig().max_hypotheses),

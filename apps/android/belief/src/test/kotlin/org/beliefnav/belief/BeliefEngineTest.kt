@@ -1,5 +1,6 @@
 package org.beliefnav.belief
 
+import org.beliefnav.contracts.api.FixCalibrator
 import org.beliefnav.contracts.api.LocalizeHypothesis
 import org.beliefnav.contracts.api.LocalizeLatency
 import org.beliefnav.contracts.api.LocalizeResponse
@@ -8,6 +9,7 @@ import org.beliefnav.contracts.api.Priority
 import org.beliefnav.contracts.api.WifiObservation
 import org.beliefnav.contracts.belief.HypothesisSource
 import org.beliefnav.contracts.belief.IntegrityFlag
+import org.beliefnav.contracts.config.BeliefConfig
 import org.beliefnav.contracts.eventlog.ArPose
 import org.beliefnav.contracts.eventlog.LocalizeResult
 import org.beliefnav.contracts.eventlog.LocalizeSent
@@ -101,7 +103,12 @@ class BeliefEngineTest {
             )
         }
 
-        fun fix(vararg hyps: LocalizeHypothesis) {
+        fun fix(vararg hyps: LocalizeHypothesis) = fixWith(null, *hyps)
+
+        fun fixWith(
+            calibrator: FixCalibrator?,
+            vararg hyps: LocalizeHypothesis,
+        ) {
             val id = "req-${req++}"
             engine.onEvent(LocalizeSent(t, id, Priority.NORMAL, t, camAr().toRowMajor().toList()))
             t += 300_000_000L
@@ -113,7 +120,7 @@ class BeliefEngineTest {
                     id,
                     200,
                     300.0,
-                    LocalizeResponse(id, map.mapVersion, LocalizeLatency(1.0, 1.0, 1.0, 3.0), sorted, reason),
+                    LocalizeResponse(id, map.mapVersion, LocalizeLatency(1.0, 1.0, 1.0, 3.0), sorted, reason, calibrator),
                 ),
             )
         }
@@ -144,6 +151,27 @@ class BeliefEngineTest {
         assertNotNull(c)
         assertEquals(5, c!!.view!!.floor)
         assertEquals(IntegrityFlag.OK, s.engine.summary().integrityFlag)
+    }
+
+    @Test
+    fun `p_correct is read against the base rate of its calibrator`() {
+        // The same answers count for more when the calibrator says right
+        // answers are rare; without a calibrator the config default applies.
+        fun run(calibrator: FixCalibrator?): Double {
+            val s = Script()
+            s.step()
+            s.fixWith(calibrator, s.hyp(0, 0.6), s.hyp(1, 0.4))
+            repeat(3) {
+                repeat(5) { s.step(0.24) }
+                s.fixWith(calibrator, s.hyp(0, 0.8))
+            }
+            return s.floorP(5)
+        }
+        val rare = run(FixCalibrator("logistic-v1", 0.3))
+        val usual = run(FixCalibrator("logistic-v1", 0.9))
+        val default = run(null)
+        assertTrue(rare > default && default > usual, "rare $rare, default $default, usual $usual")
+        assertEquals(default, run(FixCalibrator("logistic-v1", BeliefConfig().mixture.fixPriorCorrect)), 1e-12)
     }
 
     @Test

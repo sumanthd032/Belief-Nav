@@ -111,6 +111,9 @@ def _localize_response() -> api.LocalizeResponse:
         latency_ms=api.LocalizeLatency(
             retrieval=12.5, matching=41.0, pnp=14.2, total=88.4
         ),
+        calibrator=api.FixCalibrator(
+            p_correct_version="logistic-v1", prior_correct=0.746
+        ),
         hypotheses=[
             _hypothesis(3, "F3-C-07", 0.62, 212),
             _hypothesis(2, "F2-C-07", 0.31, 187),

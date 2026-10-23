@@ -50,12 +50,23 @@ class PCorrect:
         self.cfg = cfg
         self.model: LogisticCalibrator | None = None
         self.version = "prior-v0"
+        self.prior_correct: float | None = None
         if path is not None and path.exists():
             d = json.loads(path.read_text())
             self.model = LogisticCalibrator(
                 tuple(d["mean"]), tuple(d["scale"]), tuple(d["coef"]), d["intercept"]
             )
             self.version = d.get("version", "fitted")
+            self.prior_correct = d.get("prior_correct")
+
+    def info(self) -> api.FixCalibrator | None:
+        """What the phone needs to read ``p_correct`` (D-0158); None for the
+        prior or a fit written before the base rate was recorded."""
+        if self.model is None or self.prior_correct is None:
+            return None
+        return api.FixCalibrator(
+            p_correct_version=self.version, prior_correct=self.prior_correct
+        )
 
     def __call__(self, h: dict) -> float:
         if self.model is not None:
@@ -287,6 +298,7 @@ class Localizer:
                 pnp=ms(t2, t3),
                 total=ms(t0, time.perf_counter()),
             ),
+            calibrator=self.p_correct.info(),
             hypotheses=hyps,
             reason=reason,
         )

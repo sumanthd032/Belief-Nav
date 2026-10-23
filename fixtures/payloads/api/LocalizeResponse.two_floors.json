@@ -7,6 +7,10 @@
     "pnp": 14.2,
     "total": 88.4
   },
+  "calibrator": {
+    "p_correct_version": "logistic-v1",
+    "prior_correct": 0.746
+  },
   "hypotheses": [
     {
       "T_M_Ccv": [

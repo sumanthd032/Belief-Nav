@@ -90,6 +90,13 @@ data class LocalizeHypothesis(
 @Serializable
 enum class EmptyReason { LOW_TEXTURE, NO_OVERLAP }
 
+/** The calibrator behind every p_correct of a response; the belief compares p_correct with this base rate. */
+@Serializable
+data class FixCalibrator(
+    @SerialName("p_correct_version") val pCorrectVersion: String,
+    @SerialName("prior_correct") val priorCorrect: Double,
+)
+
 @Serializable
 data class LocalizeResponse(
     @SerialName("request_id") val requestId: String,
@@ -98,6 +105,8 @@ data class LocalizeResponse(
     /** Sorted by p_correct, best first. */
     val hypotheses: List<LocalizeHypothesis>,
     val reason: EmptyReason? = null,
+    /** Absent when p_correct is the uncalibrated prior. */
+    val calibrator: FixCalibrator? = null,
 )
 
 /** Body of an HTTP 409: the phone must download the current bundle. */
