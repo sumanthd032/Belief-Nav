@@ -778,6 +778,15 @@ class LocalizationConfig(Config):
     # An empty answer is LOW_TEXTURE when the query has fewer keypoints than
     # this, else NO_OVERLAP.
     low_texture_keypoints: int = 200
+    # The RoMa v2 fallback (S9.7) when no candidate reaches
+    # low_texture_inliers: off until it earns its cost (about 0.6 s per
+    # keyframe on the server). "snap" lifts a match to the nearest keyframe
+    # keypoint with a 3D point, "depth" through the keyframe's ARCore depth.
+    fallback_enabled: bool = False
+    fallback_method: str = "snap"
+    fallback_samples: int = 2000
+    fallback_snap_px: float = 3.0
+    fallback_depth_min_conf: int = 64
     # Two hypotheses on one floor closer than this are one pose.
     merge_distance_m: float = 1.0
     merge_angle_deg: float = 10.0

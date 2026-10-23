@@ -77,6 +77,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | transformers (optional `gpu` group) | 5.19.0, as in `llm` | PyPI | Step 5 |
 | torchvision (`gpu` group) | 0.29.1+cu130 | download.pytorch.org/whl/cu130 | Step 5 |
 | pycolmap (`gpu` group, CPU build: the pipeline uses learned features, so COLMAP's CUDA SIFT and MVS are not needed yet; also in `dev` so CI runs the localization tests, Step 9) | 4.2.1 | PyPI | Step 5 |
+| romav2, fused-local-corr, einops (`gpu` group) | 2.0.1, 0.2.4, 0.8.2 | PyPI | Step 9 |
 | PyAV (`gpu` group; reads the recording-path MP4: video frames and the custom pose track) | 19.0.1 | PyPI | Step 6 |
 | scikit-image (`beliefnav-map`; walkable mask cleaning and skeleton of the navigation graph, S7.7) | 0.26.0 | PyPI | Step 7 |
 | tifffile, imageio, lazy-loader (scikit-image dependencies; tifffile and imageio held by a workspace constraint to releases at least two weeks old) | 2026.9.20, 2.38.0, 0.6 | PyPI | Step 7 |
@@ -151,6 +152,7 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 | ALIKED n16 | local features (mapping and localization) | LightGlue release `v0.1_arxiv`, `aliked-n16.pth` | 5be8704840ed662d9d8c561bf7279c222092674e7eb05fd0feab94899e9d82f2 | BSD-3-Clause | Step 5 |
 | LightGlue for ALIKED | feature matching | LightGlue release `v0.1_arxiv`, `aliked_lightglue.pth` | d975e965b105311a6143194852297dff4f02aea5cc2e10cecfed966ca0e22503 | Apache-2.0 | Step 5 |
 | MegaLoc | image retrieval | `gberton/MegaLoc` @ `a0f34722c4297ff787e022433799250180860af7` | `model.safetensors` d4f9f2bcb60018f91eb6a8e061ed054fd55654e10c2569cf13841ea986ffb4f8 | MIT | Step 5 |
+| RoMa v2 (installed, off, D-0151) | dense matching fallback | `romav2` 2.0.1 from PyPI, weights `romav2.0.1.pt` from release v2.0.1 | 1557dec0d21b62366465f7ff4d5fdf228cc695d0582e196ad2b80e05230828b7 | MIT | Step 9 |
 | SALAD (evaluation only, D-0147) | retrieval comparison | `serizba/salad` @ `6aede13a3f6c25750bf7fde10209c06cb73060bb`, `dino_salad.ckpt` | 6b3f1720954293e83da6966c5cfcfc6713200d7fefadcca76fc51aeb80b3cada | GPL-3.0 | Step 9 |
 | BoQ DINOv2 12288 (evaluation only) | retrieval comparison | `amaralibey/Bag-of-Queries` @ `1a4965ea7dfd9bd0dd846adf7a0e430f68101d12`, `dinov2_12288.pth` | d72ee0ce899e2790be6cf6d1d57f75dfad0c76475bd2198e6dc0c3f0221b3583 | MIT | Step 9 |
 | DINOv2 ViT-B/14 (evaluation only) | backbone of SALAD and BoQ | `facebookresearch/dinov2` @ `7764ea0f912e53c92e82eb78a2a1631e92725fc8`, `dinov2_vitb14_pretrain.pth` | 0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73 | Apache-2.0 | Step 9 |

@@ -45,6 +45,8 @@ VARIANTS: dict[str, dict] = {
     "two_per_cluster": {"keyframes_per_cluster": 2},
     "one_per_cluster": {"keyframes_per_cluster": 1},
     "four_clusters_two": {"max_clusters": 4, "keyframes_per_cluster": 2},
+    "fallback_snap": {"fallback_enabled": True, "fallback_method": "snap"},
+    "fallback_depth": {"fallback_enabled": True, "fallback_method": "depth"},
 }
 
 
@@ -141,6 +143,7 @@ def evaluate(results: list[dict]) -> dict:
     )
     answered = [t for t in top if t is not None]
     out["answered"] = len(answered) / n if n else 0.0
+    out["fallback_used"] = sum(1 for r in results if r.get("fallback"))
     out["wrong_floor_rate"] = (
         float(np.mean([not t["right_floor"] for t in answered])) if answered else 0.0
     )
@@ -246,6 +249,17 @@ def run(
             PCorrect(cfg, cal / "p_correct.json"),
             cov_inflation(cal / "cov_inflation.json"),
         )
+        if cfg.fallback_enabled:
+            from beliefnav_api.localize.fallback import DenseFallback, Roma
+
+            if "roma" not in indexes:
+                indexes["roma"] = Roma()
+            loc.fallback = DenseFallback(
+                map_dir,
+                indexes["roma"],
+                cal.parent / "depth",
+                Path.home() / "bn-data",
+            )
         results = []
         t0 = time.time()
         for r, (jpeg, meta) in zip(qs, queries, strict=True):
@@ -301,6 +315,7 @@ def run(
                     "reason": resp.reason,
                     "top": returned[0] if returned else None,
                     "returned": returned,
+                    "fallback": any(d.get("fallback") for d in debug),
                 }
             )
         m = evaluate(

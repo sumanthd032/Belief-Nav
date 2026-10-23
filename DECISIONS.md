@@ -216,6 +216,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0145 | The public benchmark is the LaMAR CAB subset already on the server | Decision | Minor | 9 | Accepted |
 | D-0146 | Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration | Decision | Minor | 9 | Accepted |
 | D-0147 | MegaLoc and ALIKED stay; SALAD, BoQ and SuperPoint are not adopted | Decision | Minor | 9 | Accepted |
+| D-0148 | The truth for held-out queries is registered on the reference map | Decision | Minor | 9 | Accepted |
+| D-0149 | Localization latency: 4 places by 2 keyframes, one batched LightGlue call, features in memory, no cuDNN autotuning | Decision | Minor | 9 | Accepted |
+| D-0150 | p_correct is a logistic calibrator fitted on easy and hard frames; covariances are inflated to a mean NEES of 4 | Decision | Minor | 9 | Accepted |
+| D-0151 | The RoMa v2 dense fallback and the doppelganger score stay off | Decision | Minor | 9 | Accepted |
+| D-0152 | A replaced routine request gets HTTP 410; server-side localization files live per map version in the data root | Decision | Minor | 9 | Accepted |
 
 ---
 
@@ -3326,3 +3331,88 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** On the PJ floor 5 queries MegaLoc has the best recall at 1 (92.3% against 83.8% and 87.7%) and a quarter of the rank-1 wrong-floor rate (0.8% against 3.1%), at the same cost; on LaMAR CAB the three are within about one point. ALIKED beats SuperPoint on maps built the same way (51.2% against 32.6% within 1 m) and is faster (106 against 189 ms per request).
 **Consequences.** No change to maps or the server; SALAD, BoQ and SuperPoint stay evaluation-only (`THIRD_PARTY.md`).
 **Affects.** `server/eval/src/beliefnav_eval/model_bench.py`, E-09-03.
+
+### D-0148: The truth for held-out queries is registered on the reference map
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** P3.2 asks for pseudo ground truth with its uncertainty. A joint reconstruction of S1 and S2 carried into M by a similarity fitted on the shared S1 cameras still bends about 1 m away from the map (E-09-01): its poses reproject the map's points with a 44 px median error.
+**Options considered.** The joint-model poses; the joint-model poses with local alignment; each held-out frame registered on the map's own points at full resolution, the joint pose only choosing nearby keyframes and bounding the result.
+**Decision.** The truth is the reference-map registration (`ground_truth --refine`): up to 8 keyframes within 8 m and 60 deg of the joint-model pose, full resolution, at least 80 inliers, within 3 m and 10 deg of the prior. Its uncertainty adds the PnP covariance and the per-frame noise measured against ARCore's relative motion (2.4 cm, 0.15 deg). Frames without such a truth count for floor metrics only, with the joint-model truth.
+**Reasons.** The phone's fixes live in the map's frame; a truth that does not fit the map's points measures the joint model's bend, not the localizer.
+**Consequences.** 887 of 1,962 frames have a reference truth; they lean towards easy frames, so recall on them is reported with the all-frames floor metrics beside it.
+**Affects.** `server/eval/src/beliefnav_eval/ground_truth.py`, E-09-01.
+
+### D-0149: Localization latency: 4 places by 2 keyframes, one batched LightGlue call, features in memory, no cuDNN autotuning
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** P3.1 asks for a server-side p50 of at most 150 ms; the first pipeline took 313 ms (E-09-02).
+**Options considered.** Fewer places or keyframes; compiled LightGlue; batching the pairs; reading features per request.
+**Decision.** `max_clusters = 4`, `keyframes_per_cluster = 2` (the best recall among the variants); all pairs of a request in one LightGlue call, each item masked at its own length (LightGlue's padded path, with a per-item mask that broadcasts over attention heads, `localize/models.py`); every keyframe's features read into memory at load (about 0.9 GB); `torch.compile` off and cuDNN autotuning off. Result p50 107 to 111 ms, p95 156 to 159 ms.
+**Reasons.** Compiled graphs and cuDNN autotuning only pay off on repeated shapes, and every photo brings new keypoint counts (autotuning cost about 80 ms per photo); HDF5 opens and per-item tensors cost 30 to 100 ms.
+**Consequences.** The API needs about 3 GB more RAM; LightGlue's pad function is replaced during the call (a lock keeps it to one call at a time); an upgrade of LightGlue must keep the batched matches equal to the single ones within the harness.
+**Affects.** `server/api/src/beliefnav_api/localize/`, `LocalizationConfig`, E-09-02.
+
+### D-0150: p_correct is a logistic calibrator fitted on easy and hard frames; covariances are inflated to a mean NEES of 4
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** P3.5 asks for a calibrated p_correct (ECE reported) and covariance inflation with NEES near 4 on held-out data.
+**Options considered.** Fit on reference-truth frames only; add hard frames with coarse labels; inflate by the mean or the median NEES, or add a floor.
+**Decision.** A logistic calibrator on (log inliers, inlier ratio, retrieval similarity, alias margin, reprojection, gravity error), fitted on reference-truth candidates with exact labels and on the other frames' candidates with coarse labels (correct within 3 m and 10 deg, wrong beyond 5 m or on the other floor). The covariance is multiplied by k = 229, which makes the cross-validated mean 4-DoF NEES 4.00. Both files live in `$BELIEFNAV_DATA/localization/<map_version>/calibrators` and are loaded by the server.
+**Reasons.** Easy frames alone left 8.8% of all queries confidently wrong; with hard frames 0.4% (E-09-05). The errors are heavy-tailed: no Gaussian fits both the bulk and the tail, and P3.5 names the mean.
+**Consequences.** Typical fixes report a wider covariance than their real error (median NEES 0.17); the phone's filter then trusts single fixes less, the safe side. Step 11 revisits this with the live belief.
+**Affects.** `server/eval/src/beliefnav_eval/localize_calib.py`, E-09-05.
+
+### D-0151: The RoMa v2 dense fallback and the doppelganger score stay off
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** S9.7 plans a RoMa v2 fallback for low-texture queries and a doppelganger score as a feature.
+**Options considered.** Enable the fallback with depth or snap lifting; leave it off; add the doppelganger score.
+**Decision.** Both are implemented or evaluated and stay off: `fallback_enabled = false`; no doppelganger feature.
+**Reasons.** The fallback rescued 2 of 15 new answers within 3 m, raised wrong floors and took about 2 s (E-09-04); the failures are retrieval and overlap, not texture. The doppelganger score did not beat the inlier count (E-06-07).
+**Consequences.** RoMa v2 2.0.1 stays installed in the `gpu` group (1.05 GB weights in the torch cache) for later study; the depth export per map version is `localize.fallback.export_depth`.
+**Affects.** `server/api/src/beliefnav_api/localize/fallback.py`, `LocalizationConfig`, E-09-04.
+
+### D-0152: A replaced routine request gets HTTP 410; server-side localization files live per map version in the data root
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** docs/06 §3.2 coalesces NORMAL requests of one device but does not say what the replaced one receives; the calibrators and depth are made after a version is published.
+**Options considered.** Drop the replaced request silently; answer it with an empty result; answer HTTP 410. Store the files in the version folder or beside it.
+**Decision.** A NORMAL request replaced by a newer one of the same device gets HTTP 410 ("replaced by a newer request of this device"); COLD and ACTIVE requests go first. Calibrators and keyframe depth go to `$BELIEFNAV_DATA/localization/<map_version>/`, so published, hashed versions stay unchanged.
+**Reasons.** The phone must not wait for an answer that will never come, and an empty result would read as no overlap; published versions are content-named and must not change.
+**Consequences.** The phone's network client (S10.1) treats 410 as superseded, not as an error.
+**Affects.** `server/api/src/beliefnav_api/localize/service.py`, `routes.py`, `pipeline.py`.

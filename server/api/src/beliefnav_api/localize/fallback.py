@@ -23,7 +23,7 @@ def export_depth(
 ) -> dict:
     """Depth (metres, float16) and confidence (uint8) of every keyframe of a
     map version, from the sessions' ARCore depth images, in ``out`` as one
-    ``<keyframe index>.npz`` per keyframe with depth."""
+    file per keyframe with depth (``depth_name``)."""
     from PIL import Image
 
     out.mkdir(parents=True, exist_ok=True)
@@ -34,7 +34,7 @@ def export_depth(
     ]
     names: dict[str, np.ndarray] = {}
     found = 0
-    for i, r in enumerate(rows):
+    for r in rows:
         d = sessions / f"session_{r['session']}" / "depth"
         if r["session"] not in names:
             t = (
@@ -49,16 +49,19 @@ def export_depth(
         j = int(np.argmin(np.abs(ts - r["t_ns"])))
         if abs(int(ts[j]) - r["t_ns"]) > max_dt_ms * 1e6:
             continue
+        if not (d / f"{ts[j]}_conf.png").exists():
+            continue  # no confidence: the depth cannot be trusted
         depth = np.asarray(Image.open(d / f"{ts[j]}.png"), dtype=np.float32) / 1000.0
         conf = np.asarray(Image.open(d / f"{ts[j]}_conf.png"), dtype=np.uint8)
         np.savez_compressed(
-            out / f"{i}.npz",
-            depth=depth.astype(np.float16),
-            conf=conf,
-            image=r["image"],
+            out / depth_name(r["image"]), depth=depth.astype(np.float16), conf=conf
         )
         found += 1
     return {"keyframes": len(rows), "with_depth": found}
+
+
+def depth_name(image: str) -> str:
+    return image.replace("/", "__") + ".npz"
 
 
 def lift_depth(
@@ -104,6 +107,52 @@ def lift_snap(
     return pts, ok
 
 
+class DenseFallback:
+    """Correspondences for the pipeline's fallback (``Localizer.fallback``):
+    RoMa matches between the query and keyframe ``j``, the keyframe side
+    lifted by ``fallback_method``."""
+
+    def __init__(self, vdir: Path, roma: Roma, depth_dir: Path | None, data_root: Path):
+        self.roma = roma
+        self.depth_dir = depth_dir
+        self.data_root = data_root
+        self.rows = {
+            r["image"]: r
+            for r in (
+                json.loads(line)
+                for line in (vdir / "keyframes.jsonl").read_text().splitlines()
+                if line.strip()
+            )
+        }
+
+    def correspondences(
+        self, query, j: int, index: MapIndex, cfg
+    ) -> tuple[np.ndarray, np.ndarray]:
+        from PIL import Image
+
+        name = index.names[j]
+        r = self.rows[name]
+        with Image.open(self.data_root / name) as im:
+            kf = im.convert("RGB")
+        kq, kk, _ = self.roma.match(query, kf, cfg.fallback_samples)
+        if cfg.fallback_method == "depth":
+            path = self.depth_dir / depth_name(name) if self.depth_dir else None
+            if path is None or not path.exists():
+                return np.zeros((0, 2)), np.zeros((0, 3))
+            d = np.load(path)
+            p3, ok = lift_depth(
+                kk,
+                d["depth"],
+                d["conf"],
+                tuple(r["intrinsics"]),
+                np.asarray(r["T_M_cam_cv"]).reshape(4, 4),
+                cfg.fallback_depth_min_conf,
+            )
+        else:
+            p3, ok = lift_snap(kk, index, j, cfg.fallback_snap_px)
+        return kq[ok].astype(float), p3[ok].astype(float)
+
+
 class Roma:
     """RoMa v2 on the GPU: matches sampled from its dense warp, in pixels."""
 
@@ -117,10 +166,19 @@ class Roma:
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         import torch
 
-        with torch.inference_mode():
-            preds = self.model.match(image_a, image_b)
-            m, certainty, *_ = self.model.sample(preds, n)
-            ka, kb = self.model.to_pixel_coordinates(
-                m, image_a.height, image_a.width, image_b.height, image_b.width
-            )
+        # RoMa v2 refuses TF32 matmuls, which the matcher turns on.
+        prev = torch.get_float32_matmul_precision()
+        prev_tf32 = torch.backends.cuda.matmul.allow_tf32
+        torch.set_float32_matmul_precision("highest")
+        torch.backends.cuda.matmul.allow_tf32 = False
+        try:
+            with torch.inference_mode():
+                preds = self.model.match(image_a, image_b)
+                m, certainty, *_ = self.model.sample(preds, n)
+                ka, kb = self.model.to_pixel_coordinates(
+                    m, image_a.height, image_a.width, image_b.height, image_b.width
+                )
+        finally:
+            torch.set_float32_matmul_precision(prev)
+            torch.backends.cuda.matmul.allow_tf32 = prev_tf32
         return ka.cpu().numpy(), kb.cpu().numpy(), certainty.cpu().numpy()

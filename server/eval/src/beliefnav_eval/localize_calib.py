@@ -42,6 +42,23 @@ def load(path: Path, variant: str) -> list[dict]:
     return [r for r in rows if r["variant"] == variant and r.get("gravity_ok")]
 
 
+def coarse(rows: list[dict], skip: set[str], ok_m: float, bad_m: float) -> list[dict]:
+    """Candidates of frames without a reference truth, labelled against the
+    joint-model truth (about 1 m off the map, E-09-01): correct within
+    ``ok_m`` and 10 deg on the right floor, wrong beyond ``bad_m`` or on the
+    wrong floor, left out in between. Without them the calibrator sees only
+    frames that registered well and is overconfident on hard ones."""
+    out = []
+    for r in rows:
+        if r["query"] in skip:
+            continue
+        good = r["right_floor"] and r["err_m"] <= ok_m and r["err_deg"] <= 10.0
+        bad = (not r["right_floor"]) or r["err_m"] > bad_m
+        if good or bad:
+            out.append({**r, "correct": bool(good), "coarse": True})
+    return out
+
+
 def session_of(row: dict) -> str:
     return row["query"].split("/")[0]
 
@@ -108,7 +125,7 @@ def fit(rows: list[dict]) -> dict:
             }
         )
     model = LogisticCalibrator.fit(x, y)
-    correct = [r for r in rows if r["correct"] and "e4" in r]
+    correct = [r for r in rows if r["correct"] and "e4" in r and not r.get("coarse")]
     k_all = inflation(correct) if correct else 1.0
     nees_cv = []
     for s in sessions:
@@ -143,8 +160,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--variant", default="default")
     ap.add_argument("--map-version", required=True)
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--coarse-candidates", type=Path, default=None)
+    ap.add_argument("--coarse-variant", default="default")
+    ap.add_argument("--ok-m", type=float, default=3.0)
+    ap.add_argument("--bad-m", type=float, default=5.0)
     a = ap.parse_args(argv)
-    res = fit(load(a.candidates, a.variant))
+    rows = load(a.candidates, a.variant)
+    if a.coarse_candidates is not None:
+        skip = {r["query"] for r in rows}
+        extra = coarse(
+            load(a.coarse_candidates, a.coarse_variant), skip, a.ok_m, a.bad_m
+        )
+        rows = rows + extra
+        print(
+            f"{len(extra)} coarse-labelled candidates from frames"
+            " without a reference truth"
+        )
+    res = fit(rows)
     out = a.out or data_root() / "localization" / a.map_version / "calibrators"
     out.mkdir(parents=True, exist_ok=True)
     (out / "p_correct.json").write_text(json.dumps(res["p_correct"], indent=1) + "\n")

@@ -228,6 +228,7 @@ gpu = [
     { name = "poselib" },
     { name = "pycolmap" },
     { name = "python-doctr" },
+    { name = "romav2" },
     { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" } },
     { name = "torchvision" },
     { name = "transformers" },
@@ -266,6 +267,7 @@ gpu = [
     { name = "poselib", specifier = "==2.0.5" },
     { name = "pycolmap", specifier = "==4.2.1" },
     { name = "python-doctr", git = "https://github.com/mindee/doctr?rev=434145cdd7dc475a6d642e11300d38c9fbc5248b" },
+    { name = "romav2", specifier = "==2.0.1" },
     { name = "torch", specifier = "==2.14.1", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "beliefnav-server", group = "gpu" } },
     { name = "torchvision", specifier = "==0.29.1", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "beliefnav-server", group = "gpu" } },
     { name = "transformers", specifier = "==5.19.0" },
@@ -461,6 +463,15 @@ wheels = [
 ]
 
 [[package]]
+name = "einops"
+version = "0.8.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/77/850bef8d72ffb9219f0b1aac23fbc1bf7d038ee6ea666f331fa273031aa2/einops-0.8.2.tar.gz", hash = "sha256:609da665570e5e265e27283aab09e7f279ade90c4f01bcfca111f3d3e13f2827", size = 56261, upload-time = "2026-01-26T04:13:17.638Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2a/09/f8d8f8f31e4483c10a906437b4ce31bdf3d6d417b73fe33f1a8b59e34228/einops-0.8.2-py3-none-any.whl", hash = "sha256:54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193", size = 65638, upload-time = "2026-01-26T04:13:18.546Z" },
+]
+
+[[package]]
 name = "fastapi"
 version = "0.143.0"
 source = { registry = "https://pypi.org/simple" }
@@ -510,6 +521,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/77/cd/9be253869fc42e764de7f3dedd6969af7d44ff9c3375214a3442a6f3fc08/fsspec-2026.9.0.tar.gz", hash = "sha256:0f08147951c8cb31d844c3547d631053b127863b60be04cf06e121333ee0e2fe", size = 333545, upload-time = "2026-09-18T17:50:42.825Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl", hash = "sha256:8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f", size = 221738, upload-time = "2026-09-18T17:50:41.341Z" },
+]
+
+[[package]]
+name = "fused-local-corr"
+version = "0.2.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" } },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/5d/345beb67dad4f6ec5c854db0439a0269468da244abfb84962af801ff9acd/fused_local_corr-0.2.4-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:94b498d6580abaa35a3d50be26c2ea8c7711b8c425e89871430e930046cf6d1e", size = 273590, upload-time = "2025-11-20T22:07:10.257Z" },
 ]
 
 [[package]]
@@ -1615,6 +1638,24 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+]
+
+[[package]]
+name = "romav2"
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "einops" },
+    { name = "fused-local-corr", marker = "sys_platform == 'linux'" },
+    { name = "pillow" },
+    { name = "rich" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" } },
+    { name = "torchvision" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e5/b3/f3688a9b3355ed29c23dd921d46af09a31169539d55e470ac052e1196a26/romav2-2.0.1.tar.gz", hash = "sha256:30f53039db047c6b46244824ea79c06b65945d7633d6a4905de02a539f2ac80e", size = 37098, upload-time = "2026-08-30T23:55:17.852Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e9/25/6a5c0e37d34a80ba6ee7ad9fa9d1d2c5b5e11d3800e1faf2a4cbad57e916/romav2-2.0.1-py3-none-any.whl", hash = "sha256:4acdc8fed7ba212cefc7f31e9fa4ee46bd7a38901445a92b7f7f59259c2f6783", size = 50619, upload-time = "2026-08-30T23:55:16.828Z" },
 ]
 
 [[package]]
