@@ -141,7 +141,13 @@ def fit(rows: list[dict], l2: float | None = None) -> dict:
         "positives": int(y.sum()),
         "l2": l2,
         "features": list(FEATURES),
-        "p_correct": {**model.to_dict(), "version": "logistic-v1"},
+        # The phone's MixtureConfig.fix_prior_correct must equal this base
+        # rate of the fit it calibrates against (docs/07 §3.3).
+        "p_correct": {
+            **model.to_dict(),
+            "version": "logistic-v1",
+            "prior_correct": float(y.mean()),
+        },
         "held_out": held,
         "cov_inflation": {
             "factor": k_all,

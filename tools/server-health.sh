@@ -100,6 +100,39 @@ if [ -r "$tls/server.crt" ]; then
 else
   fail api "no certificate at $tls/server.crt"
 fi
+
+# Localization: every current map version loaded with fitted calibrators
+if [ -n "${health:-}" ]; then
+  loc=$(python3 - "$health" <<'PY' 2>/dev/null
+import json, sys
+entries = json.loads(sys.argv[1]).get("localization", [])
+cur = [e for e in entries if e["current"]]
+bad = [e["map_version"] for e in cur if not e["calibrated"]]
+cold = [e["map_version"] for e in cur if not e["loaded"]]
+stale = [e["map_version"] for e in entries if e["loaded"] and not e["current"]]
+desc = "; ".join(
+    f"{e['map_version']} {e['p_correct_version']} k={e['cov_inflation']:.0f}"
+    + (f" (from {e['calibrators_from']})" if e.get("calibrators_from") else "")
+    for e in cur
+)
+if not cur:
+    print("FAIL no current map version is known to localization")
+elif bad:
+    print("FAIL no calibrators for " + ", ".join(bad) + " (requests get 503)")
+elif cold or stale:
+    print("WARN " + desc + (" | not loaded: " + ", ".join(cold) if cold else "")
+          + (" | stale loaded: " + ", ".join(stale) if stale else ""))
+else:
+    print("PASS " + desc)
+PY
+)
+  case "$loc" in
+    PASS*) pass localization "${loc#PASS }" ;;
+    WARN*) warn localization "${loc#WARN }" ;;
+    FAIL*) fail localization "${loc#FAIL }" ;;
+    *) fail localization "no localization section in /healthz" ;;
+  esac
+fi
 served=$(curl -s -m 5 "$vllm/v1/models" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["root"])' 2>/dev/null)
 if [ -n "$served" ]; then pass vllm "serving $served"; else fail vllm "no answer from $vllm/v1/models"; fi
 

@@ -111,8 +111,9 @@ class MixtureConfig(Config):
     max_lookalikes: int = 5
     lookalike_exclusion_m: float = 10.0
     # Base rate of correct fixes in the p_correct calibrator's training data,
-    # used to turn p_correct into a likelihood ratio.
-    fix_prior_correct: float = 0.5
+    # used to turn p_correct into a likelihood ratio: positives / n of the
+    # logistic-v1 fit of bmsce_pj_v3-ccfe7001, 863 / 1157 (E-09-05, D-0156).
+    fix_prior_correct: float = 0.746
 
 
 class TextEvidenceConfig(Config):
@@ -812,6 +813,10 @@ class LocalizationConfig(Config):
     # The near-unpenalised fit saturated near 1 and was overconfident on the
     # walk it did not see; 0.02 keeps every held-out bin calibrated (E-09-05).
     p_correct_l2: float = 0.02
+    # Without fitted calibrators p_correct would be the uncalibrated inlier
+    # prior (rule 6): the server refuses such a version with HTTP 503 unless
+    # this is false, and /healthz reports it DEGRADED either way (D-0155).
+    require_calibrators: bool = True
 
 
 class AliasingConfig(Config):

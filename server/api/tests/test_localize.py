@@ -295,3 +295,103 @@ def test_route_is_in_the_openapi_document(client):
     paths = c.app.openapi()["paths"]
     assert "/v1/localize" in paths
     assert json.dumps(paths["/v1/localize"]).count("LocalizeResponse") >= 1
+
+
+class FakeMaps:
+    def __init__(self):
+        self.cur = {"b": "b_v1-aaaa"}
+
+    def buildings(self):
+        return ["b"]
+
+    def versions(self, b):
+        return ["b_v1-aaaa", "b_v2-bbbb"]
+
+    def current(self, b):
+        return self.cur[b]
+
+    def version_dir(self, b, v):
+        return v
+
+
+def write_calibrators(root, version):
+    d = root / "localization" / version / "calibrators"
+    d.mkdir(parents=True)
+    (d / "p_correct.json").write_text(
+        json.dumps(
+            {
+                "mean": [0.0] * 6,
+                "scale": [1.0] * 6,
+                "coef": [1.0] + [0.0] * 5,
+                "intercept": -3.0,
+                "version": "logistic-v1",
+            }
+        )
+    )
+    (d / "cov_inflation.json").write_text(json.dumps({"factor": 239.0}))
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    monkeypatch.setattr(MapIndex, "load", lambda vdir, cfg: make_index())
+    maps = FakeMaps()
+    return LocalizeService(maps, FakeModels, data_root=tmp_path), maps, tmp_path
+
+
+def test_a_version_without_calibrators_is_refused_and_reported(service):
+    from beliefnav_api.localize.routes import Uncalibrated
+
+    svc, _, _ = service
+    with pytest.raises(Uncalibrated):
+        svc.localizer("b", "b_v1-aaaa")
+    assert svc.warm() == []
+    [h] = svc.status()
+    assert (h.map_version, h.current, h.loaded, h.calibrated) == (
+        "b_v1-aaaa",
+        True,
+        False,
+        False,
+    )
+    assert h.p_correct_version == "prior-v0" and h.cov_inflation == 1.0
+    lax = LocalizeService(
+        svc.maps,
+        FakeModels,
+        LocalizationConfig(require_calibrators=False),
+        svc.data_root,
+    )
+    assert lax.localizer("b", "b_v1-aaaa").p_correct.version == "prior-v0"
+
+
+def test_versions_that_are_no_longer_current_are_unloaded(service):
+    from beliefnav_api.localize.pipeline import carry_calibrators
+
+    svc, maps, root = service
+    write_calibrators(root, "b_v1-aaaa")
+    loc = svc.localizer("b", "b_v1-aaaa")
+    assert loc.inflation == 239.0 and loc.p_correct.version == "logistic-v1"
+    assert carry_calibrators("b_v1-aaaa", "b_v2-bbbb", root, {"draft": "d1"})
+    maps.cur["b"] = "b_v2-bbbb"
+    [new] = svc.status()  # the health poll already frees the old version
+    assert new.map_version == "b_v2-bbbb" and svc._loaded == {}
+    assert new.current and not new.loaded and new.calibrated
+    assert new.calibrators_from == "b_v1-aaaa"
+    svc.localizer("b", "b_v2-bbbb")
+    assert set(svc._loaded) == {"b_v2-bbbb"}
+    maps.cur["b"] = "b_v1-aaaa"  # roll back
+    assert svc.evict_stale() == ["b_v2-bbbb"] and svc._loaded == {}
+
+
+def test_healthz_reports_localization(service, tmp_path):
+    svc, _, root = service
+    app = create_app(keys=KeyStore(tmp_path / "keys.json"))
+    app.state.localize = svc
+    c = TestClient(app)
+    body = api.HealthResponse.model_validate(c.get("/healthz").json())
+    assert body.status == api.HealthStatus.DEGRADED
+    assert [(h.map_version, h.calibrated) for h in body.localization] == [
+        ("b_v1-aaaa", False)
+    ]
+    write_calibrators(root, "b_v1-aaaa")
+    svc.warm()
+    [h] = api.HealthResponse.model_validate(c.get("/healthz").json()).localization
+    assert h.loaded and h.calibrated and h.p_correct_version == "logistic-v1"

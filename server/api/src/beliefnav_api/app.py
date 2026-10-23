@@ -114,6 +114,10 @@ def create_app(
 
     @app.get("/healthz", response_model=api.HealthResponse)
     def healthz(request: Request) -> JSONResponse:
+        loc = getattr(request.app.state, "localize", None)
+        localization = loc.status() if loc is not None else []
+        # An uncalibrated current map is refused or uncalibrated: DEGRADED.
+        loc_ok = all(e.calibrated for e in localization if e.current)
         svc = need_service(request)
         if svc is None:
             return _json(
@@ -121,6 +125,7 @@ def create_app(
                     status=api.HealthStatus.DEGRADED,
                     server_version=SERVER_VERSION,
                     map_versions={},
+                    localization=localization,
                 )
             )
         hashes = {"need_model": svc.pipe.model.name}
@@ -129,10 +134,11 @@ def create_app(
             hashes[f"prompt_{name}_{t.version}"] = t.sha256
         return _json(
             api.HealthResponse(
-                status=api.HealthStatus.OK,
+                status=api.HealthStatus.OK if loc_ok else api.HealthStatus.DEGRADED,
                 server_version=SERVER_VERSION,
                 map_versions={svc.nav.building_id: svc.map_version},
                 model_hashes=hashes,
+                localization=localization,
             )
         )
 

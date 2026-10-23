@@ -73,3 +73,17 @@ def test_the_server_loads_the_fitted_calibrator(rows, tmp_path):
     p = np.array([pc(r) for r in rows])
     y = np.array([r["correct"] for r in rows], float)
     assert ece(p, y) <= MAX_CV_ECE
+
+
+def test_the_phone_prior_is_the_base_rate_of_the_fit(rows):
+    """docs/07 §3.3: o_i compares p_correct with the base rate of the
+    calibrator's training data, so the phone's prior must be that rate."""
+    from beliefnav_core.config import MixtureConfig
+
+    res = localize_calib.fit(rows)
+    assert res["p_correct"]["prior_correct"] == pytest.approx(
+        res["positives"] / res["n"]
+    )
+    assert MixtureConfig().fix_prior_correct == pytest.approx(
+        res["p_correct"]["prior_correct"], abs=5e-4
+    )

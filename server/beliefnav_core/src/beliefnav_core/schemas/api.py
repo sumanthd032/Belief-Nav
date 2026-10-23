@@ -142,11 +142,27 @@ class HealthStatus(StrEnum):
     DEGRADED = "DEGRADED"
 
 
+class LocalizationHealth(Schema):
+    """One map version known to the localization service (``/healthz``)."""
+
+    building_id: str
+    map_version: MapVersion
+    current: bool
+    loaded: bool
+    calibrated: bool = Field(description="p_correct and covariance files exist")
+    p_correct_version: str = Field(description="prior-v0 when not fitted")
+    cov_inflation: float = Field(gt=0)
+    calibrators_from: MapVersion | None = Field(
+        default=None, description="version the calibrators were carried from"
+    )
+
+
 class HealthResponse(Schema):
     status: HealthStatus
     server_version: str
     map_versions: dict[str, MapVersion] = Field(description="building id to version")
     model_hashes: dict[str, str] = {}
+    localization: list[LocalizationHealth] = []
 
 
 class BuildingInfo(Schema):

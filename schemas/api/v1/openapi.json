@@ -315,6 +315,14 @@
       "HealthResponse": {
         "additionalProperties": false,
         "properties": {
+          "localization": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LocalizationHealth"
+            },
+            "title": "Localization",
+            "type": "array"
+          },
           "map_versions": {
             "additionalProperties": {
               "maxLength": 128,
@@ -357,6 +365,72 @@
         ],
         "title": "HealthStatus",
         "type": "string"
+      },
+      "LocalizationHealth": {
+        "additionalProperties": false,
+        "description": "One map version known to the localization service (``/healthz``).",
+        "properties": {
+          "building_id": {
+            "title": "Building Id",
+            "type": "string"
+          },
+          "calibrated": {
+            "description": "p_correct and covariance files exist",
+            "title": "Calibrated",
+            "type": "boolean"
+          },
+          "calibrators_from": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "version the calibrators were carried from",
+            "title": "Calibrators From"
+          },
+          "cov_inflation": {
+            "exclusiveMinimum": 0.0,
+            "title": "Cov Inflation",
+            "type": "number"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Map Version",
+            "type": "string"
+          },
+          "p_correct_version": {
+            "description": "prior-v0 when not fitted",
+            "title": "P Correct Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "building_id",
+          "map_version",
+          "current",
+          "loaded",
+          "calibrated",
+          "p_correct_version",
+          "cov_inflation"
+        ],
+        "title": "LocalizationHealth",
+        "type": "object"
       },
       "LocalizeHypothesis": {
         "additionalProperties": false,
@@ -1289,6 +1363,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Localization not loaded, or no calibrators for the map"
           }
         },
         "security": [

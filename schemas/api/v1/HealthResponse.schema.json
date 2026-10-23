@@ -10,6 +10,73 @@
       ],
       "title": "HealthStatus",
       "type": "string"
+    },
+    "LocalizationHealth": {
+      "additionalProperties": false,
+      "description": "One map version known to the localization service (``/healthz``).",
+      "properties": {
+        "building_id": {
+          "title": "Building Id",
+          "type": "string"
+        },
+        "map_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Map Version",
+          "type": "string"
+        },
+        "current": {
+          "title": "Current",
+          "type": "boolean"
+        },
+        "loaded": {
+          "title": "Loaded",
+          "type": "boolean"
+        },
+        "calibrated": {
+          "description": "p_correct and covariance files exist",
+          "title": "Calibrated",
+          "type": "boolean"
+        },
+        "p_correct_version": {
+          "description": "prior-v0 when not fitted",
+          "title": "P Correct Version",
+          "type": "string"
+        },
+        "cov_inflation": {
+          "exclusiveMinimum": 0,
+          "title": "Cov Inflation",
+          "type": "number"
+        },
+        "calibrators_from": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "version the calibrators were carried from",
+          "title": "Calibrators From"
+        }
+      },
+      "required": [
+        "building_id",
+        "map_version",
+        "current",
+        "loaded",
+        "calibrated",
+        "p_correct_version",
+        "cov_inflation"
+      ],
+      "title": "LocalizationHealth",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -39,6 +106,14 @@
       "default": {},
       "title": "Model Hashes",
       "type": "object"
+    },
+    "localization": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LocalizationHealth"
+      },
+      "title": "Localization",
+      "type": "array"
     }
   },
   "required": [

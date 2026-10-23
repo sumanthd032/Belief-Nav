@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -14,12 +16,7 @@ from pydantic import ValidationError
 
 from beliefnav_api.localize.index import MapIndex
 from beliefnav_api.localize.models import Models
-from beliefnav_api.localize.pipeline import (
-    Localizer,
-    PCorrect,
-    calibrator_dir,
-    cov_inflation,
-)
+from beliefnav_api.localize.pipeline import Calibration, Localizer
 from beliefnav_api.localize.service import LocalizeQueue, Superseded
 from beliefnav_core.config import LocalizationConfig
 from beliefnav_core.mapstore import MapStore
@@ -27,6 +24,12 @@ from beliefnav_core.schemas import api
 
 LOCALIZE_PATH = "/v1/localize"
 JPEG_MAGIC = b"\xff\xd8"
+
+log = logging.getLogger("beliefnav.localize")
+
+
+class Uncalibrated(RuntimeError):
+    """The map version has no fitted calibrators and the config requires them."""
 
 
 class LocalizeService:
@@ -56,31 +59,93 @@ class LocalizeService:
 
     def localizer(self, building: str, version: str) -> Localizer:
         with self._lock:
+            self._evict_stale(keep=version)
             if version not in self._loaded:
+                cal = Calibration(version, self.cfg, self.data_root)
+                if not cal.fitted:
+                    msg = (
+                        f"map version {version} has no localization calibrators"
+                        " (fit them with beliefnav_eval.localize_calib)"
+                    )
+                    if self.cfg.require_calibrators:
+                        log.error("%s: refusing to localize", msg)
+                        raise Uncalibrated(msg)
+                    log.warning("%s: using the uncalibrated inlier prior", msg)
                 if self._models is None:
                     self._models = self._models_factory()
                     warm = getattr(self._models, "warm_up", None)
                     if warm is not None:
                         warm()
                 vdir = self.maps.version_dir(building, version)
-                cal = calibrator_dir(version, self.data_root)
                 self._loaded[version] = Localizer(
                     MapIndex.load(Path(vdir), self.cfg),
                     self._models,
                     self.cfg,
-                    PCorrect(self.cfg, cal / "p_correct.json"),
-                    cov_inflation(cal / "cov_inflation.json"),
+                    cal.p_correct,
+                    cal.inflation,
                 )
             return self._loaded[version]
 
+    def _current(self) -> set[str]:
+        return {v for b in self.maps.buildings() if (v := self.maps.current(b))}
+
+    def _evict_stale(self, keep: str | None = None) -> list[str]:
+        """Drop the localizers of versions that are no longer current (after a
+        publish or a roll-back), so their index leaves GPU and host memory.
+        Requests already running keep their own reference."""
+        current = self._current()
+        stale = [v for v in self._loaded if v not in current and v != keep]
+        for v in stale:
+            del self._loaded[v]
+            log.info("unloaded localization of %s (no longer current)", v)
+        torch = sys.modules.get("torch")
+        if stale and torch is not None and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        return stale
+
+    def evict_stale(self) -> list[str]:
+        with self._lock:
+            return self._evict_stale()
+
     def warm(self) -> list[str]:
-        """Load the current version of every building (at server start)."""
+        """Load the current version of every building (at server start). A
+        version without calibrators is logged and skipped, not fatal."""
         out = []
         for b in self.maps.buildings():
             v = self.maps.current(b)
-            if v is not None:
+            if v is None:
+                continue
+            try:
                 self.localizer(b, v)
-                out.append(v)
+            except Uncalibrated:
+                continue
+            out.append(v)
+        return out
+
+    def status(self) -> list[api.LocalizationHealth]:
+        """Every current or loaded version with its calibrators (``/healthz``)."""
+        with self._lock:
+            self._evict_stale()
+            loaded = set(self._loaded)
+        current = {}
+        for b in self.maps.buildings():
+            if v := self.maps.current(b):
+                current[v] = b
+        out = []
+        for v in sorted(current.keys() | loaded):
+            cal = Calibration(v, self.cfg, self.data_root)
+            out.append(
+                api.LocalizationHealth(
+                    building_id=current.get(v) or self.building_of(v) or "",
+                    map_version=v,
+                    current=v in current,
+                    loaded=v in loaded,
+                    calibrated=cal.fitted,
+                    p_correct_version=cal.p_correct.version,
+                    cov_inflation=cal.inflation,
+                    calibrators_from=cal.carried_from,
+                )
+            )
         return out
 
 
@@ -98,6 +163,7 @@ router = APIRouter()
         404: {"description": "Unknown map version"},
         409: {"model": api.MapVersionConflict},
         410: {"description": "Replaced by a newer NORMAL request of the same device"},
+        503: {"description": "Localization not loaded, or no calibrators for the map"},
         401: {"description": "No valid X-API-Key header"},
     },
 )
@@ -134,4 +200,6 @@ async def localize(
         resp = await asyncio.wrap_future(fut)
     except Superseded:
         return _error(410, "replaced by a newer request of this device")
+    except Uncalibrated as e:
+        return _error(503, str(e))
     return JSONResponse(resp.model_dump(mode="json"))

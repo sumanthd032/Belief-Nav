@@ -223,6 +223,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0152 | A replaced routine request gets HTTP 410; server-side localization files live per map version in the data root | Decision | Minor | 9 | Accepted |
 | D-0153 | The OCR evidence fit moves from S9.5 to Step 10 | Plan change | Minor | 9 (affects 10) | Accepted |
 | D-0154 | The p_correct logistic is fitted with an L2 penalty of 0.02 | Decision | Minor | 9 | Accepted |
+| D-0155 | Studio publishes carry the localization calibrators; uncalibrated versions are refused; stale versions are unloaded | Decision | Minor | 9 | Accepted |
+| D-0156 | The phone's fix prior is the base rate of the p_correct fit | Decision | Minor | 9 | Accepted |
 
 ---
 
@@ -3452,3 +3454,41 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Cross-validated ECE fell from 0.044 to 0.025 and Brier from 0.068 to 0.065 on the refit (E-09-05); the penalty stops the fit from saturating near 1 on features it has seen only on one walk. With two walks the penalty is chosen on the same folds it is scored on, so the numbers are optimistic by a small amount; the third walk of Step 10 is the clean test.
 **Consequences.** Right answers report a slightly lower `p_correct` (median 0.98 instead of 0.99). The refit, from the harness files `s9_harness_rerun` and `s9_allframes_v2`, also moved the covariance factor from 229 to 239 (cross-validated mean NEES 4.00). Confidently wrong answers stay at 1 query.
 **Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `server/eval/src/beliefnav_eval/localize_calib.py`, the calibrators of `bmsce_pj_v3-ccfe7001`, E-09-05, D-0150.
+
+### D-0155: Studio publishes carry the localization calibrators; uncalibrated versions are refused; stale versions are unloaded
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement), Claude (technical form) |
+
+**Context.** Calibrators live per map version (D-0152). A Map Studio publish creates a new version, which had none, so the server silently fell back to the uncalibrated inlier prior (`prior-v0`) and an inflation of 1. Replaced versions also stayed loaded in GPU and host memory until a restart, and `/healthz` said nothing about localization.
+**Options considered.** Carry the calibrators on every publish or refit them; on a missing calibrator, warn and serve the prior, or refuse; unload replaced versions on the next load, on a timer, or on a health poll.
+**Decision.**
+- `DraftStore.publish` copies `localization/<base>/calibrators` to the new version before it goes live and writes `carried_from.json` (base version, the version they were fitted on, draft). This is valid because a Studio publish keeps the base's keyframes and points.
+- `LocalizationConfig.require_calibrators = true`: a version without both files is refused with HTTP 503 and an error in the log; with the flag off it is served on the prior with a warning.
+- `LocalizeService` drops the localizers of versions that are no longer current whenever a localizer is requested or `/healthz` is polled, then frees the CUDA cache.
+- `/healthz` gains `localization` (per current or loaded version: loaded, calibrated, `p_correct` version, inflation, carried from) and is `DEGRADED` when a current version is uncalibrated. `tools/server-health.sh` reports it as a `localization` check.
+**Reasons.** Rule 6: a probability the phone acts on must be calibrated, so a missing calibrator is an error, not a default. A pipeline publish (`beliefnav-map publish`) builds new keyframes, so its calibrators cannot be carried and must be refitted (`beliefnav_eval.localize_calib`); refusing makes that visible at once.
+**Consequences.** After a new mapping run, localization answers 503 until the calibrators are fitted. Requests already running on a replaced version finish on their own reference.
+**Affects.** `server/api/src/beliefnav_api/localize/pipeline.py`, `routes.py`, `app.py`, `studio/drafts.py`, `HealthResponse` (Python and Kotlin), `tools/server-health.sh`, `docs/06 §3.1` and §9.
+
+### D-0156: The phone's fix prior is the base rate of the p_correct fit
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement), Claude (technical form) |
+
+**Context.** The belief engine turns `p_correct` into odds relative to the base rate of the calibrator's training data (`docs/07 §3.3`, `MixtureConfig.fix_prior_correct`), which was a placeholder of 0.5.
+**Options considered.** Keep 0.5; set the measured base rate in the config; send it per map version from the server.
+**Decision.** `fix_prior_correct = 0.746`, the positives over candidates of the logistic-v1 fit of `bmsce_pj_v3-ccfe7001` (863 of 1,157, E-09-05), in `components.py`, `PhoneConfigs.kt` and `fixtures/config/defaults.json`. The fit now writes the same rate as `prior_correct` into `p_correct.json`, next to its `version`, and a test checks that the config matches the fit.
+**Reasons.** With 0.5 every fix with `p_correct` above 0.5 counted as evidence for its pose, although 75% of the training candidates were correct, so the phone over-trusted fixes by a factor of about 3 in odds.
+**Consequences.** The simulated event logs and the replay traces were regenerated: 7 of 129 (lift) and 2 of 97 (stairs) decisions change, all in commit timing, and every belief and gate test passes. The simulator's own `p_correct` is fitted on simulated fixes with a different base rate, so its sessions now use a slightly mismatched prior; Step 11 should send the prior with the calibrator version per map instead of a config default.
+**Affects.** `MixtureConfig` (Python and Kotlin), `fixtures/config/defaults.json`, `fixtures/eventlogs/`, `server/eval/src/beliefnav_eval/localize_calib.py`.

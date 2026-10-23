@@ -75,8 +75,8 @@ data class MixtureConfig(
     @SerialName("lookalike_min_similarity") val lookalikeMinSimilarity: Double = 0.85,
     @SerialName("max_lookalikes") val maxLookalikes: Int = 5,
     @SerialName("lookalike_exclusion_m") val lookalikeExclusionM: Double = 10.0,
-    /** Base rate of correct fixes in the p_correct calibrator's training data. */
-    @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.5,
+    /** Base rate of correct fixes in the p_correct calibrator's training data: logistic-v1, 863 / 1157 (D-0156). */
+    @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.746,
 )
 
 /** Scene-text evidence (docs/07 §3.4a). */

@@ -78,6 +78,52 @@ def cov_inflation(path: Path | None) -> float:
     return float(json.loads(path.read_text())["factor"])
 
 
+CARRIED = "carried_from.json"
+
+
+class Calibration:
+    """The calibrators of one map version: ``p_correct``, the covariance
+    inflation, whether both files exist, and the version they were carried
+    from when a Studio publish copied them (``carry_calibrators``)."""
+
+    def __init__(self, map_version: str, cfg: LocalizationConfig, root=None):
+        d = calibrator_dir(map_version, root)
+        self.p_correct = PCorrect(cfg, d / "p_correct.json")
+        self.inflation = cov_inflation(d / "cov_inflation.json")
+        self.fitted = (d / "p_correct.json").exists() and (
+            d / "cov_inflation.json"
+        ).exists()
+        carried = d / CARRIED
+        self.carried_from = (
+            json.loads(carried.read_text())["map_version"] if carried.exists() else None
+        )
+
+
+def carry_calibrators(
+    base: str, version: str, root: Path, note: dict | None = None
+) -> bool:
+    """Copy the calibrators of ``base`` to ``version``. Valid only when the
+    new version keeps the base's keyframes and points (a Studio publish edits
+    the map products, not the reconstruction). False when ``base`` has none."""
+    import shutil
+
+    src = calibrator_dir(base, root)
+    if not src.is_dir():
+        return False
+    dst = calibrator_dir(version, root)
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in src.iterdir():
+        if f.is_file() and f.name != CARRIED:
+            shutil.copy2(f, dst / f.name)
+    origin = base
+    if (src / CARRIED).exists():  # keep the version that was actually fitted
+        origin = json.loads((src / CARRIED).read_text()).get("fitted_on", base)
+    (dst / CARRIED).write_text(
+        json.dumps({"map_version": base, "fitted_on": origin, **(note or {})}) + "\n"
+    )
+    return True
+
+
 class Localizer:
     def __init__(
         self,

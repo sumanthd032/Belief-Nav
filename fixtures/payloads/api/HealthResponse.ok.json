@@ -6,5 +6,16 @@
   },
   "model_hashes": {
     "megaloc": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-  }
+  },
+  "localization": [
+    {
+      "building_id": "bmsce_ise",
+      "map_version": "bmsce_ise-v0.1-0f3a9c21",
+      "current": true,
+      "loaded": true,
+      "calibrated": true,
+      "p_correct_version": "logistic-v1",
+      "cov_inflation": 239.3
+    }
+  ]
 }

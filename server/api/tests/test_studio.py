@@ -200,10 +200,21 @@ def test_draft_edit_accept_diff_publish_and_roll_back(studio):
     diff = client.get(f"/v1/studio/drafts/{did}/diff/summary", headers=tok).json()
     assert diff["scene_graph"]["places"]["changed"] == ["s_n1"]
     assert diff["scene_graph"]["places"]["added"] == ["s_poi_f5_0"]
+    cal = maps.root.parent / "localization" / V1 / "calibrators"
+    cal.mkdir(parents=True)
+    (cal / "p_correct.json").write_text('{"version": "logistic-v1"}')
+    (cal / "cov_inflation.json").write_text('{"factor": 239.0}')
     pub = client.post(f"/v1/studio/drafts/{did}/publish", headers=tok)
     assert pub.status_code == 200
     v2 = pub.json()["published_version"]
     assert maps.current("b") == v2
+    carried = maps.root.parent / "localization" / v2 / "calibrators"
+    assert (carried / "p_correct.json").read_text() == '{"version": "logistic-v1"}'
+    assert json.loads((carried / "carried_from.json").read_text()) == {
+        "map_version": V1,
+        "fitted_on": V1,
+        "draft": did,
+    }
     files = mapstore.unzip_bundle(maps.bundle_path("b", v2).read_bytes())
     assert mapstore.validate_bundle(files) == []
     names = [p["name"] for p in json.loads(files["poi_public.json"])["places"]]

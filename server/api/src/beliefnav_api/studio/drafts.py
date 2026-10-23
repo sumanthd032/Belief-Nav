@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+from beliefnav_api.localize.pipeline import carry_calibrators
 from beliefnav_core import mapstore
 from beliefnav_core.schemas import maps as m
 from beliefnav_core.text import normalise_text
@@ -367,12 +368,19 @@ class DraftStore:
             now(),
             {**extra, "studio.json": mapstore.json_bytes(studio)},
         )
+        # The keyframes and points are the base's, so its localization
+        # calibrators stay valid; copy them before the version goes live.
+        carried = carry_calibrators(
+            meta["base_version"], version, self.data_root, {"draft": draft_id}
+        )
         self.maps.set_current(b, version)
         meta.update(
             {"status": PUBLISHED, "published_version": version, "published_by": user}
         )
         self._meta_write(draft_id, meta)
-        self._log(draft_id, user, "publish", {"version": version})
+        self._log(
+            draft_id, user, "publish", {"version": version, "calibrators": carried}
+        )
         return version
 
 

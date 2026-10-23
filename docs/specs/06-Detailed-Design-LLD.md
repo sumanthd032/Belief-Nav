@@ -146,7 +146,7 @@ Every route except `/healthz` requires the header `X-API-Key: bn_<key id>_<secre
 ## 3. Server: Localization Service
 
 ### 3.1 Startup
-Load for each published map version: the global descriptor matrix (`[K x D]` fp16 on GPU), keyframe metadata, the local features of every keyframe (preloaded into memory as fp16, `preload_local_features`), the 3D point table (stray points removed, `beliefnav_core.points`), the LightGlue model, the calibrators and the floor and place index. Calibrators live in `$BELIEFNAV_DATA/localization/<map_version>/calibrators` (`p_correct.json`, `cov_inflation.json`); without them the server uses the inlier prior and no inflation. The models run one warm-up query before the service reports ready.
+Load for each published map version: the global descriptor matrix (`[K x D]` fp16 on GPU), keyframe metadata, the local features of every keyframe (preloaded into memory as fp16, `preload_local_features`), the 3D point table (stray points removed, `beliefnav_core.points`), the LightGlue model, the calibrators and the floor and place index. Calibrators live in `$BELIEFNAV_DATA/localization/<map_version>/calibrators` (`p_correct.json`, `cov_inflation.json`); a version without both files is refused with HTTP 503 (`require_calibrators`, D-0155). A Map Studio publish copies the base version's calibrators to the new version, because it keeps the base's keyframes; a new mapping run needs a fresh fit. Versions that are no longer current are unloaded. `/healthz` lists every current or loaded version with its calibrators. The models run one warm-up query before the service reports ready.
 
 ### 3.2 Pipeline per request (target at most 150 ms server-side at p50)
 1. **Decode and undistort** if the device reports distortion (ARCore intrinsics are pinhole for the CPU image).
@@ -317,6 +317,7 @@ This is the recorder of docs/08 §3. **First-run duty:** enumerate the ARCore `C
 | Verification unsure | `UNSURE` | Keep p; ask the user one tap: "Is it open?" |
 | Bundle/map mismatch | HTTP 409 | Download the new bundle (diff if available) |
 | Routine query replaced | HTTP 410 | Drop the old request; the newer query of the same device answers instead |
+| Map version without calibrators | HTTP 503, `/healthz` DEGRADED | Treat as server unreachable; the operator fits the calibrators |
 
 ---
 

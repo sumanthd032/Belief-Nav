@@ -607,6 +607,17 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         server_version="0.1.0",
         map_versions={BUILDING: VERSION},
         model_hashes={"megaloc": SHA_B},
+        localization=[
+            api.LocalizationHealth(
+                building_id=BUILDING,
+                map_version=VERSION,
+                current=True,
+                loaded=True,
+                calibrated=True,
+                p_correct_version="logistic-v1",
+                cov_inflation=239.3,
+            )
+        ],
     ),
     ("api", "BuildingInfo", "current"): api.BuildingInfo(
         building_id=BUILDING,

@@ -117,6 +117,23 @@ data class HealthResponse(
     /** Building id to map version. */
     @SerialName("map_versions") val mapVersions: Map<String, String>,
     @SerialName("model_hashes") val modelHashes: Map<String, String> = emptyMap(),
+    val localization: List<LocalizationHealth> = emptyList(),
+)
+
+/** One map version known to the localization service. */
+@Serializable
+data class LocalizationHealth(
+    @SerialName("building_id") val buildingId: String,
+    @SerialName("map_version") val mapVersion: String,
+    val current: Boolean,
+    val loaded: Boolean,
+    /** p_correct and covariance files exist. */
+    val calibrated: Boolean,
+    /** prior-v0 when not fitted. */
+    @SerialName("p_correct_version") val pCorrectVersion: String,
+    @SerialName("cov_inflation") val covInflation: Double,
+    /** Version the calibrators were carried from. */
+    @SerialName("calibrators_from") val calibratorsFrom: String? = null,
 )
 
 /** The current map of a building and its client bundle (docs/08 §9). */
