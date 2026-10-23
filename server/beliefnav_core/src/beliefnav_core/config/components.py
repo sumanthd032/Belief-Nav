@@ -935,6 +935,21 @@ class ApiConfig(Config):
     max_upload_bytes: int = 2_097_152
 
 
+class StudioConfig(Config):
+    """Map Studio sign-in protection (D-0163). Studio is reachable from the
+    campus Wi-Fi, so failed sign-ins are limited and the roles that edit or
+    publish sign in only on the server itself (Chrome Remote Desktop)."""
+
+    # At this many failed sign-ins within the window, for one user name or one
+    # client address, further tries are refused (HTTP 429) for the lockout.
+    login_max_failures: int = 5
+    login_window_s: float = 900.0
+    login_lockout_s: float = 900.0
+    # Roles that may sign in and work only from these client addresses.
+    local_only_roles: tuple[str, ...] = ("admin", "mapmaker")
+    local_hosts: tuple[str, ...] = ("127.0.0.1", "::1")
+
+
 # Mirrored in Kotlin (core-contracts).
 PHONE_COMPONENTS: dict[str, type[Config]] = {
     "clock": ClockConfig,
@@ -958,6 +973,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "text_anchors": TextAnchorConfig,
     "nav_graph": NavGraphConfig,
     "publish": PublishConfig,
+    "studio": StudioConfig,
     "localizability": LocalizabilityConfig,
     "pois": PoiProposalConfig,
     "localization": LocalizationConfig,

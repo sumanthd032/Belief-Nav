@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import io
 import json
-from dataclasses import dataclass
+import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -19,11 +20,11 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from beliefnav_api.studio.accounts import CAN, AccountStore, Role, Session
+from beliefnav_api.studio.accounts import CAN, AccountStore, LoginGuard, Role, Session
 from beliefnav_api.studio.drafts import PRODUCT_MODELS, CalibratorsMissing, DraftStore
 from beliefnav_core import mapstore
 from beliefnav_core import points as point_filter
-from beliefnav_core.config import PublishConfig
+from beliefnav_core.config import PublishConfig, StudioConfig
 from beliefnav_core.mapstore import MapStore
 
 PREFIX = "/v1/studio"
@@ -36,6 +37,32 @@ class Studio:
     accounts: AccountStore
     drafts: DraftStore
     maps: MapStore
+    config: StudioConfig = field(default_factory=StudioConfig)
+    guard: LoginGuard | None = None
+
+    def __post_init__(self):
+        if self.guard is None:
+            self.guard = LoginGuard(self.config)
+
+
+log = logging.getLogger("beliefnav.studio")
+
+
+def client_host(request: Request) -> str:
+    return request.client.host if request.client else ""
+
+
+def local_only(st: Studio, role: Role, host: str) -> bool:
+    """Whether this role may not work from this client address (D-0163)."""
+    return role.value in st.config.local_only_roles and host not in (
+        st.config.local_hosts
+    )
+
+
+LOCAL_ONLY = (
+    "admin and mapmaker accounts sign in only on the server itself"
+    " (Chrome Remote Desktop, https://127.0.0.1:8443/studio/)"
+)
 
 
 class LoginRequest(BaseModel):
@@ -118,9 +145,12 @@ def signed_in(
     request: Request,
     cred: Annotated[HTTPAuthorizationCredentials | None, Depends(BEARER)],
 ) -> Session:
-    s = studio_of(request).accounts.session(cred.credentials if cred else None)
+    st = studio_of(request)
+    s = st.accounts.session(cred.credentials if cred else None)
     if s is None:
         raise HTTPException(401, "sign in first")
+    if local_only(st, s.role, client_host(request)):
+        raise HTTPException(403, LOCAL_ONLY)
     return s
 
 
@@ -155,10 +185,26 @@ Active = Annotated[Session, Depends(active)]
 @router.post("/login", response_model=LoginResponse)
 def login(req: LoginRequest, request: Request):
     st = studio_of(request)
+    host = client_host(request)
+    wait = st.guard.blocked_for(req.user, host)
+    if wait > 0:
+        log.warning("Studio sign-in refused for %r from %s: locked", req.user, host)
+        raise HTTPException(
+            429,
+            f"too many failed sign-ins; try again in {int(wait // 60) + 1} min",
+            headers={"Retry-After": str(int(wait) + 1)},
+        )
     got = st.accounts.sign_in(req.user, req.password)
     if got is None:
+        st.guard.failed(req.user, host)
+        log.warning("failed Studio sign-in for %r from %s", req.user, host)
         raise HTTPException(401, "wrong user name or password")
     token, s = got
+    st.guard.succeeded(req.user)
+    if local_only(st, s.role, host):
+        st.accounts.sign_out(token)
+        log.warning("Studio %s sign-in for %r from %s refused", s.role, s.user, host)
+        raise HTTPException(403, LOCAL_ONLY)
     return LoginResponse(
         token=token,
         user=s.user,

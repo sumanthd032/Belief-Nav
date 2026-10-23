@@ -231,6 +231,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0160 | A Studio roll-back carries calibrators within one reconstruction and is refused otherwise | Decision | Minor | 9 (after close) | Accepted |
 | D-0161 | Map Studio draft writes are serialised per draft, and one proposal decision is in flight at a time | Decision | Minor | 9 (after close) | Accepted |
 | D-0162 | Studio secret files are created with mode 600 | Decision | Minor | 9 (after close) | Accepted |
+| D-0163 | Map Studio sign-in: lockout after failed tries; admin and mapmaker only on the server | Decision | Minor | 9 (after close) | Accepted |
 
 ---
 
@@ -3629,3 +3630,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The mode is part of the creation, not a second step; a process-wide umask would affect other threads of the API.
 **Consequences.** A test runs with umask 0 and `chmod` disabled and checks both files end with mode 600.
 **Affects.** `server/api/src/beliefnav_api/studio/accounts.py`, `server/api/tests/test_studio.py`.
+
+### D-0163: Map Studio sign-in: lockout after failed tries; admin and mapmaker only on the server
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (after close) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha chose the option), Claude (technical form) |
+
+**Context.** `/v1/studio/login` had no limit on failed tries, and Studio is reachable from all of the BMS_Students Wi-Fi (D-0081, D-0132) with admin accounts that can publish the map the phones use.
+**Options considered.** A lockout after N failed tries per user and per address; the lockout plus admin and mapmaker accounts only from the server itself; Studio on 127.0.0.1 only; no change.
+**Decision.** The lockout plus local-only editing roles. `StudioConfig`: after 5 failed sign-ins within 15 minutes for one user name or one client address, sign-in is refused with HTTP 429 and `Retry-After` for 15 minutes after the last failure, and each failure and refusal is logged (`beliefnav.studio`). Admin and mapmaker accounts sign in only from 127.0.0.1 or ::1 and their tokens are refused from other addresses (HTTP 403); reviewers may sign in from the Wi-Fi. A correct password clears only that user's count.
+**Reasons.** The team uses Studio on the server over Chrome Remote Desktop, which reaches the API as 127.0.0.1 (seen in the API log), so the editing roles lose nothing; reviewers keep laptop access with guessing limited to 5 tries per 15 minutes. Counts live in memory: the API is one process.
+**Consequences.** A restart of the API clears the counts. A reviewer typing the wrong password 5 times waits 15 minutes.
+**Affects.** `server/api/src/beliefnav_api/studio/accounts.py` (`LoginGuard`), `routes.py`, `StudioConfig` in `server/beliefnav_core/src/beliefnav_core/config/components.py`, `PRIVACY.md`.

@@ -124,7 +124,7 @@ def studio(tmp_path):
     app.state.studio = Studio(
         accounts, DraftStore(data / "studio" / "drafts", maps, data), maps
     )
-    return TestClient(app), pw, maps
+    return TestClient(app, client=("127.0.0.1", 50000)), pw, maps
 
 
 def sign_in(client, user, password, new="a-long-new-password"):
@@ -486,3 +486,55 @@ def test_account_files_are_private_from_creation(tmp_path, monkeypatch):
         assert stat.S_IMODE(p.stat().st_mode) == 0o600, p
     assert pw.read_text().startswith("ada\tadmin\t")
     assert not store.with_suffix(".tmp").exists()
+
+
+def campus(client):
+    """The same app seen from a laptop on the campus Wi-Fi."""
+    return TestClient(client.app, client=("10.100.4.7", 50000))
+
+
+def test_admin_and_mapmaker_sign_in_only_on_the_server(studio):
+    client, pw, _ = studio
+    far = campus(client)
+    r = far.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    assert r.status_code == 403 and "on the server" in r.json()["detail"]
+    rev = far.post("/v1/studio/login", json={"user": "rev", "password": pw["rev"]})
+    assert rev.status_code == 200  # reviewers may work from a laptop
+    # A token made on the server does not work from the Wi-Fi either.
+    tok = sign_in(client, "ada", pw["ada"])
+    assert client.get("/v1/studio/buildings", headers=tok).status_code == 200
+    assert far.get("/v1/studio/buildings", headers=tok).status_code == 403
+
+
+def test_failed_sign_ins_lock_the_user_and_the_address(studio):
+    client, pw, _ = studio
+    far = campus(client)
+    for _ in range(5):
+        r = far.post("/v1/studio/login", json={"user": "rev", "password": "wrong"})
+        assert r.status_code == 401
+    locked = far.post("/v1/studio/login", json={"user": "rev", "password": pw["rev"]})
+    assert locked.status_code == 429 and int(locked.headers["retry-after"]) > 800
+    # The user name is locked from every address, the address for every user.
+    here = client.post("/v1/studio/login", json={"user": "rev", "password": pw["rev"]})
+    assert here.status_code == 429
+    other = far.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    assert other.status_code == 429
+
+
+def test_login_guard_window_and_lockout():
+    from beliefnav_api.studio.accounts import LoginGuard
+    from beliefnav_core.config import StudioConfig
+
+    g = LoginGuard(
+        StudioConfig(login_max_failures=3, login_window_s=60, login_lockout_s=120)
+    )
+    for t in (0, 10, 20):
+        assert g.blocked_for("rev", "h", t) == 0
+        g.failed("Rev", "h", t)
+    assert g.blocked_for("rev", "other", 30) == 110  # by user name
+    assert g.blocked_for("x", "h", 30) == 110  # by address
+    assert g.blocked_for("rev", "other", 141) == 0  # lockout over
+    g.failed("rev", "h", 200)  # older failures left the window
+    assert g.blocked_for("rev", "h", 201) == 0
+    g.succeeded("rev")
+    assert g._fails.get(("user", "rev")) is None

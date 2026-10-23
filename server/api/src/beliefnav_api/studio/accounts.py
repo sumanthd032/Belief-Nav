@@ -20,10 +20,13 @@ import hmac
 import json
 import os
 import secrets
+import threading
 import time
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+
+from beliefnav_core.config import StudioConfig
 
 
 class Role(StrEnum):
@@ -55,6 +58,50 @@ def hash_password(password: str, salt: bytes | None = None) -> tuple[str, str]:
 def check_password(password: str, salt_hex: str, hash_hex: str) -> bool:
     _, h = hash_password(password, bytes.fromhex(salt_hex))
     return hmac.compare_digest(h, hash_hex)
+
+
+class LoginGuard:
+    """Failed sign-ins per user name and per client address (D-0163). When
+    either reaches ``login_max_failures`` within ``login_window_s``, sign-in
+    is refused until ``login_lockout_s`` after the last failure."""
+
+    def __init__(self, cfg: StudioConfig | None = None):
+        self.cfg = cfg or StudioConfig()
+        self._fails: dict[tuple[str, str], list[float]] = {}
+        self._lock = threading.Lock()
+
+    def _keys(self, user: str, host: str) -> list[tuple[str, str]]:
+        return [("user", user.strip().lower()), ("host", host)]
+
+    def _prune(self, now: float) -> None:
+        keep = self.cfg.login_window_s + self.cfg.login_lockout_s
+        for k in [k for k, v in self._fails.items() if now - v[-1] > keep]:
+            del self._fails[k]
+
+    def blocked_for(self, user: str, host: str, now: float | None = None) -> float:
+        """Seconds until sign-in is allowed again (0 when allowed)."""
+        now = time.time() if now is None else now
+        with self._lock:
+            self._prune(now)
+            wait = 0.0
+            for k in self._keys(user, host):
+                times = self._fails.get(k, [])
+                recent = [t for t in times if now - t <= self.cfg.login_window_s]
+                if len(recent) >= self.cfg.login_max_failures:
+                    wait = max(wait, times[-1] + self.cfg.login_lockout_s - now)
+            return max(wait, 0.0)
+
+    def failed(self, user: str, host: str, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        with self._lock:
+            for k in self._keys(user, host):
+                self._fails.setdefault(k, []).append(now)
+
+    def succeeded(self, user: str) -> None:
+        # Only the user's count: a correct password for one account must not
+        # clear the failures an address collected against others.
+        with self._lock:
+            self._fails.pop(self._keys(user, "")[0], None)
 
 
 @dataclass
