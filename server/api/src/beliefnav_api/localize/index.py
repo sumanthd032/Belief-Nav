@@ -35,6 +35,7 @@ class MapIndex:
     def __post_init__(self) -> None:
         self._cache: OrderedDict[int, dict] = OrderedDict()
         self._lock = threading.Lock()
+        self._stored: dict[int, tuple] = {}
 
     @classmethod
     def load(
@@ -107,7 +108,7 @@ class MapIndex:
                 else f"floor_{r['floor']}"
             )
         frame = json.loads((vdir / "frame.json").read_text())
-        return cls(
+        out = cls(
             map_version=manifest["map_version"],
             names=[r["image"] for r in rows],
             desc=desc,
@@ -121,12 +122,33 @@ class MapIndex:
             local_h5=vdir / "features" / "local.h5",
             cache_size=cfg.local_feature_cache,
         )
+        if cfg.preload_local_features:
+            out.preload()
+        return out
+
+    def preload(self) -> None:
+        """Every keyframe's local features in memory (float16), read in one
+        pass over the HDF5 file."""
+        import h5py
+
+        with h5py.File(self.local_h5, "r") as fd:
+            for j, name in enumerate(self.names):
+                g = fd[name]
+                self._stored[j] = (
+                    g["keypoints"][()].astype(np.float32),
+                    np.ascontiguousarray(g["descriptors"][()].T, dtype=np.float16),
+                    g["image_size"][()],
+                )
 
     def local(self, j: int) -> dict:
         """Local features of keyframe ``j`` (keypoints, descriptors N x D,
         image_size), kept in a small LRU cache."""
         import h5py
 
+        stored = self._stored.get(j)
+        if stored is not None:
+            kp, desc, size = stored
+            return {"keypoints": kp, "descriptors": desc, "image_size": size}
         with self._lock:
             if j in self._cache:
                 self._cache.move_to_end(j)

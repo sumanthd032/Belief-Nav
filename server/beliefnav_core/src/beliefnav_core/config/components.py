@@ -764,8 +764,9 @@ class LocalizationConfig(Config):
     """Server localization pipeline (docs/06 §3.2 to §3.4)."""
 
     retrieval_top_k: int = 30
-    max_clusters: int = 6
-    keyframes_per_cluster: int = 3
+    # 4 places x 2 keyframes: the best recall at under 150 ms (E-09-02).
+    max_clusters: int = 4
+    keyframes_per_cluster: int = 2
     reprojection_px_at_640: float = 4.0
     ransac_max_iterations: int = 1000
     gravity_gate_deg: float = 4.0
@@ -785,9 +786,14 @@ class LocalizationConfig(Config):
     filter_stray_points: bool = True
     # Keyframes whose local features stay in memory.
     local_feature_cache: int = 4096
-    # LightGlue compiled with CUDA graphs for these padded lengths: about
-    # half the time per pair, the same matches (S9.1).
-    compile_matcher: bool = True
+    # Read every keyframe's local features into memory at load (about 0.9 GB
+    # for the PJ block as float16): opening the HDF5 file per read doubled
+    # the matching time until the cache was warm (E-09-02).
+    preload_local_features: bool = True
+    # LightGlue compiled with CUDA graphs for these padded lengths. Off: a new
+    # photo brings new keypoint counts and the compiled graphs do not help
+    # (E-09-02); all pairs of a request go through one batched call instead.
+    compile_matcher: bool = False
     matcher_static_lengths: tuple[int, ...] = (512, 1024, 1536, 2048)
     # Until the calibrator is fitted (S9.5): p_correct rises with the inlier
     # count, a logistic with this midpoint and width. Not a calibrated value.

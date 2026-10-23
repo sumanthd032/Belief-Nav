@@ -86,12 +86,14 @@ class Localizer:
         cfg: LocalizationConfig | None = None,
         p_correct: PCorrect | None = None,
         inflation: float = 1.0,
+        fallback=None,
     ):
         self.index = index
         self.models = models
         self.cfg = cfg or LocalizationConfig()
         self.p_correct = p_correct or PCorrect(self.cfg)
         self.inflation = inflation
+        self.fallback = fallback
 
     def localize(
         self, jpeg: bytes, meta: api.LocalizeMeta
@@ -151,44 +153,43 @@ class Localizer:
                     seen.add(int(qi))
                     p2.append(q["keypoints"][qi])
                     p3.append(ix.xyz[int(pid[ki])])
-            if len(p2) < cfg.min_inliers:
-                continue
-            p2a = np.asarray(p2, float)
-            p3a = np.asarray(p3, float)
-            ret = pycolmap.estimate_and_refine_absolute_pose(p2a, p3a, cam, est)
-            if ret is None or int(ret["num_inliers"]) < cfg.min_inliers:
-                continue
-            cfw = ret["cam_from_world"].matrix()
-            t_ccv_m = np.vstack([cfw, [0, 0, 0, 1]])
-            t_m_ccv = fr.se3_inverse(t_ccv_m)
-            g_err = geo.gravity_error_deg(t_m_ccv[:3, :3], meta.gravity_Cgl)
-            mask = np.asarray(ret["inlier_mask"], bool)
-            cov, sigma = geo.pose_covariance(t_m_ccv, p3a[mask], p2a[mask], intr)
-            proj = _reproj(t_m_ccv, p3a[mask], p2a[mask], intr)
-            floor = ix.floor_of(float(t_m_ccv[1, 3]), c.floor)
-            h = {
-                "inliers": int(mask.sum()),
-                "inlier_ratio": float(mask.mean()),
-                "retrieval_sim": c.best_sim,
-                "alias_margin": geo.alias_margin(sims, top_floors, floor),
-                "reproj_px": float(np.median(proj)),
-                "gravity_err_deg": g_err,
-                "cluster_floor": c.floor,
-                "gravity_ok": g_err <= cfg.gravity_gate_deg,
-            }
-            cands.append(
-                geo.Candidate(
-                    t_m_ccv,
-                    floor,
-                    h["inliers"],
-                    {
-                        **h,
-                        "cov6": cov,
-                        "sigma_px": sigma,
-                        "place": ix.nearest_node(floor, t_m_ccv[:3, 3]),
-                    },
-                )
+            cand = self._solve(
+                np.asarray(p2, float).reshape(-1, 2),
+                np.asarray(p3, float).reshape(-1, 3),
+                cam,
+                est,
+                intr,
+                meta,
+                c.floor,
+                c.best_sim,
+                sims,
+                top_floors,
             )
+            if cand is not None:
+                cands.append(cand)
+        good = [
+            c
+            for c in cands
+            if c.extra["gravity_ok"] and c.inliers >= cfg.low_texture_inliers
+        ]
+        if self.fallback is not None and not good and len(top):
+            for j in top[: cfg.low_texture_keyframes]:
+                p2a, p3a = self.fallback.correspondences(image, int(j), self.index, cfg)
+                cand = self._solve(
+                    p2a,
+                    p3a,
+                    cam,
+                    est,
+                    intr,
+                    meta,
+                    int(ix.floors[j]),
+                    float(sims_all[j]),
+                    sims,
+                    top_floors,
+                )
+                if cand is not None:
+                    cand.extra["fallback"] = True
+                    cands.append(cand)
         t3 = time.perf_counter()
 
         kept = geo.merge_duplicates(
@@ -250,6 +251,48 @@ class Localizer:
             for c in cands
         ]
         return resp, debug
+
+    def _solve(
+        self, p2a, p3a, cam, est, intr, meta, cluster_floor, best_sim, sims, top_floors
+    ) -> geo.Candidate | None:
+        """Gravity-checked PnP on 2D-3D correspondences, with the covariance
+        and the fix features of one candidate."""
+        import pycolmap
+
+        cfg, ix = self.cfg, self.index
+        if len(p2a) < cfg.min_inliers:
+            return None
+        ret = pycolmap.estimate_and_refine_absolute_pose(p2a, p3a, cam, est)
+        if ret is None or int(ret["num_inliers"]) < cfg.min_inliers:
+            return None
+        cfw = ret["cam_from_world"].matrix()
+        t_m_ccv = fr.se3_inverse(np.vstack([cfw, [0, 0, 0, 1]]))
+        g_err = geo.gravity_error_deg(t_m_ccv[:3, :3], meta.gravity_Cgl)
+        mask = np.asarray(ret["inlier_mask"], bool)
+        cov, sigma = geo.pose_covariance(t_m_ccv, p3a[mask], p2a[mask], intr)
+        proj = _reproj(t_m_ccv, p3a[mask], p2a[mask], intr)
+        floor = ix.floor_of(float(t_m_ccv[1, 3]), cluster_floor)
+        h = {
+            "inliers": int(mask.sum()),
+            "inlier_ratio": float(mask.mean()),
+            "retrieval_sim": best_sim,
+            "alias_margin": geo.alias_margin(sims, top_floors, floor),
+            "reproj_px": float(np.median(proj)),
+            "gravity_err_deg": g_err,
+            "cluster_floor": cluster_floor,
+            "gravity_ok": g_err <= cfg.gravity_gate_deg,
+        }
+        return geo.Candidate(
+            t_m_ccv,
+            floor,
+            h["inliers"],
+            {
+                **h,
+                "cov6": cov,
+                "sigma_px": sigma,
+                "place": ix.nearest_node(floor, t_m_ccv[:3, 3]),
+            },
+        )
 
 
 def _upright_turns(t_a_cgl) -> int:
