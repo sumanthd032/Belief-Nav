@@ -241,6 +241,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0170 | A Studio publish follows the roll-back rule for calibrators | Decision | Minor | 10 | Accepted |
 | D-0171 | Studio refuses editing roles from the Wi-Fi before the password check and counts it against the address | Decision | Minor | 10 | Accepted |
 | D-0172 | Studio user names compare without case and surrounding spaces | Decision | Minor | 10 | Accepted |
+| D-0173 | A Developer live localization test runs the S10.1 query path on the phone before the belief uses it | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3809,3 +3810,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** With one comparison the Wi-Fi rule of D-0171 holds for every spelling of an editing name; case-insensitive user names are also what people expect.
 **Consequences.** "Ada", "ada" and " ADA" sign in to the same account. Tests cover a case variant from the Wi-Fi and the store's lookups. The server picks this up at its next `git pull` and `systemctl --user restart beliefnav-api`.
 **Affects.** `server/api/src/beliefnav_api/studio/accounts.py`, `routes.py`, `server/api/tests/test_studio.py`.
+
+### D-0173: A Developer live localization test runs the S10.1 query path on the phone before the belief uses it
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (do it tonight for the campus day), Claude (technical form) |
+
+**Context.** The campus day of 2026-10-24 (D-0165) is the first time the phone can reach the server (D-0081), but the app had no way to send a query: no internet permission, no stored key, no query loop. The belief on real fixes (S10.2) and the AR view (S10.4) come later.
+**Options considered.** Wait for the full S10.1 to S10.4 path; a Developer test that runs only the query path and records it; queries from the capture recorder.
+**Decision.** Developer, "Live localization (S10.1)": it downloads the current bundle of `bmsce_pj` (`GET /v1/buildings/{id}` and `/bundle`, size and SHA-256 checked) and installs it through `BundleArchive` (unpacked to a staging folder, every file hash checked by `BundleLoader`, entries outside the folder refused), then sends frames as `QueryScheduler` decides. New pieces: `net.FrameGate` (angular speed from the change of view heading and pitch between frames, roll left out; distance walked while tracking), `net.QueryLoop` (tickets taken on the GL thread, the frame's own pose and intrinsics in the request, one request in flight, 409 installs the current map and asks for a cold query, 410 and errors recorded), `ar.QueryCapture` (the CPU image of the frame, scaled to 640 px and encoded on the frame worker), `app.settings.DeviceKeyStore` (the key encrypted with an AES-GCM key in the Android Keystore), and the `INTERNET` permission. Each run writes `reports/live-*.json`: every request without its image, every answer, a summary with round trips and server times. Answers are not fed to the belief yet.
+**Reasons.** One campus day tests the whole path (Wi-Fi, pinned TLS, key, map download of D-0132, request format, server answers) on the real phone, and its report can be replayed when S10.2 wires fixes into the belief. The angular speed uses the shared view heading and pitch (`core-frames`), so no new frame math is added.
+**Consequences.** Off campus every request ends as "unavailable" after the client's retries. The key is issued on the server (`beliefnav_api.keys issue`) and typed in once. The offline queue and the belief stay for the rest of S10.1 and S10.2.
+**Affects.** `apps/android/net` (`FrameGate`, `QueryLoop`), `core-map` (`BundleArchive`), `ar` (`QueryCapture`), `app` (`live/LiveLocalization`, `ui/screens/LiveTestScreen`, `settings/DeviceKeyStore`, manifest), `PRIVACY.md`.

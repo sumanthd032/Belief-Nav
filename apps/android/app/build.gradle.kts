@@ -93,6 +93,9 @@ dependencies {
     implementation(project(":ar"))
     // Capture mode: the mapping-session recorder (S4.7).
     implementation(project(":capture"))
+    // Server client and map bundles (S10.1).
+    implementation(project(":net"))
+    implementation(project(":core-map"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

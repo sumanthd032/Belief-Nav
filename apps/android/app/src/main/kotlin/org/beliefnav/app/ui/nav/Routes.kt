@@ -45,3 +45,6 @@ object OcrTestRoute
 
 @Serializable
 object SoakTestRoute
+
+@Serializable
+object LiveTestRoute

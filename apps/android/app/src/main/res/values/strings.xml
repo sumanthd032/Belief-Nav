@@ -342,4 +342,21 @@
     <string name="t1_result_jank">Main-thread janky frames: %1$.2f%%.</string>
     <string name="t1_result_pass">Pass: %1$s</string>
     <string name="diag_rate_simple">%1$.1f fps</string>
+    <string name="title_live">Live localization (S10.1)</string>
+    <string name="live_note">Needs BMS_Students Wi-Fi. Camera images are never saved.</string>
+    <string name="live_key_label">Server key</string>
+    <string name="live_key_save">Save key</string>
+    <string name="live_key_saved">Server key saved on this phone</string>
+    <string name="live_key_forget">Forget key</string>
+    <string name="live_key_unreadable">The saved key cannot be read. Enter it again.</string>
+    <string name="live_start">Start</string>
+    <string name="live_stop">Stop and save</string>
+    <string name="live_map_loading">Map: downloading</string>
+    <string name="live_map">Map %1$s: %2$d KB, floors %3$s, %4$d places</string>
+    <string name="live_map_failed">Map download failed: %1$s</string>
+    <string name="live_counts">Sent %1$d, answered %2$d, located %3$d, unreachable %4$d</string>
+    <string name="live_rtt">Round trip p50 %1$.0f ms, server p50 %2$.0f ms</string>
+    <string name="live_last_fix">Last: floor %1$d, p %2$.2f, %3$d inliers, %4$.0f ms</string>
+    <string name="live_last_empty">Last: no place found (%1$s)</string>
+    <string name="live_last_other">Last: %1$s %2$s</string>
 </resources>

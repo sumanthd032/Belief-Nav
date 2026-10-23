@@ -72,7 +72,7 @@ fun SoakTestScreen(onBack: () -> Unit) {
 
 /** Opens the AR session and its camera view, then shows [content] over it once resumed. */
 @Composable
-private fun WithAr(content: @Composable (ArSession) -> Unit) {
+internal fun WithAr(content: @Composable (ArSession) -> Unit) {
     val opened = rememberArSession()
     val ar = opened.getOrNull()
     if (ar == null) {

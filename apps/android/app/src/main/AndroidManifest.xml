@@ -4,6 +4,8 @@
     <!-- Only for speaking a need; recognised on the phone (D-0064). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Localization and the map bundle from the BeliefNav server (docs/06 §2). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".BeliefNavApplication"
