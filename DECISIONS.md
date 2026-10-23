@@ -238,6 +238,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0167 | Step-free routing leaves the MVP with wheelchair mode | Plan change | Minor | 10 | Accepted |
 | D-0168 | The query scheduler's values live in a new phone component; the routine period is 1.5 s everywhere | Decision | Minor | 10 | Accepted |
 | D-0169 | The phone's network client is a pure JVM module on OkHttp that trusts only the pinned server key | Decision | Minor | 10 | Accepted |
+| D-0170 | A Studio publish follows the roll-back rule for calibrators | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3755,3 +3756,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The same code runs in CI, in the replay runner and on the phone; the pin works without installing a certificate on the phone.
 **Consequences.** A new server key needs an app update with the new pin (both pins can ship during a change). Tests: 11 against a local HTTPS fake server; one opt-in test against the live server passed on 2026-10-23 (bundle `bmsce_pj_v3-ccfe7001`, 167,298 bytes, hash matched; 409 for an old version), with a temporary key revoked straight after.
 **Affects.** `apps/android/net/`, `settings.gradle.kts`, `libs.versions.toml`, `versions.md`, `THIRD_PARTY.md`.
+
+### D-0170: A Studio publish follows the roll-back rule for calibrators
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement, laptop review), Claude (technical form) |
+
+**Context.** `DraftStore._publish` copied calibrators only from the draft's base version. A draft based on v1 or v2, which have none of their own, would publish a current version without them, and `/v1/localize` would answer 503 (D-0155).
+**Options considered.** Copy from the base only; apply the roll-back rule of D-0160; publish anyway and warn.
+**Decision.** One rule for both, `DraftStore.calibrator_source`: a version uses its own calibrators, else the current version's when both come from the same reconstruction; otherwise `CalibratorsMissing`. A publish checks this before writing anything and is refused with HTTP 409 and the refit message.
+**Reasons.** Nothing should go live that localization refuses; one rule is easier to check than two.
+**Consequences.** Every test building is now calibrated; a test publishes from an uncalibrated base (takes the current version's) and from an uncalibrated reconstruction (refused, no version written).
+**Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `server/api/tests/test_studio.py`.

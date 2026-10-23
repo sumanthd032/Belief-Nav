@@ -380,6 +380,9 @@ class DraftStore:
     def _publish(self, draft_id: str, user: str) -> str:
         meta = self._require_open(draft_id)
         b = meta["building_id"]
+        # Checked before anything is written: a version that would answer
+        # localization with 503 is not published.
+        source = self.calibrator_source(b, meta["base_version"])
         label = f"v{len(self.maps.versions(b)) + 1}"
         replace = {
             f"{name}.json": (self.dir(draft_id) / f"{name}.json").read_bytes()
@@ -404,10 +407,10 @@ class DraftStore:
             now(),
             {**extra, "studio.json": mapstore.json_bytes(studio)},
         )
-        # The keyframes and points are the base's, so its localization
-        # calibrators stay valid; copy them before the version goes live.
+        # The keyframes and points are the base's, so calibrators of the same
+        # reconstruction stay valid; copy them before the version goes live.
         carried = carry_calibrators(
-            meta["base_version"], version, self.data_root, {"draft": draft_id}
+            source, version, self.data_root, {"draft": draft_id}
         )
         self.maps.set_current(b, version)
         meta.update(
@@ -446,24 +449,31 @@ class DraftStore:
     def _roll_to(self, building_id: str, version: str, user: str) -> bool:
         if version not in self.maps.versions(building_id):
             raise FileNotFoundError(f"no version {version} of {building_id}")
-        carried = False
-        if not has_calibrators(version, self.data_root):
-            cur = self.maps.current(building_id)
-            same = cur is not None and self.reconstruction_of(
-                building_id, cur
-            ) == self.reconstruction_of(building_id, version)
-            if not (same and has_calibrators(cur, self.data_root)):
-                raise CalibratorsMissing(
-                    f"{version} has no localization calibrators and does not"
-                    f" share the reconstruction of the current version {cur};"
-                    " refit them (localization harness, then"
-                    " beliefnav_eval.localize_calib) before making it current"
-                )
-            carried = carry_calibrators(
-                cur, version, self.data_root, {"rolled_back_by": user}
-            )
+        source = self.calibrator_source(building_id, version)
+        carried = source != version and carry_calibrators(
+            source, version, self.data_root, {"rolled_back_by": user}
+        )
         self.maps.set_current(building_id, version)
         return carried
+
+    def calibrator_source(self, building_id: str, version: str) -> str:
+        """The version whose localization calibrators serve ``version``
+        (D-0160, D-0170): its own, else the current version's when both come
+        from the same reconstruction. Raises ``CalibratorsMissing`` otherwise,
+        so nothing goes live that localization would answer with 503."""
+        if has_calibrators(version, self.data_root):
+            return version
+        cur = self.maps.current(building_id)
+        same = cur is not None and self.reconstruction_of(
+            building_id, cur
+        ) == self.reconstruction_of(building_id, version)
+        if same and has_calibrators(cur, self.data_root):
+            return cur
+        raise CalibratorsMissing(
+            f"{version} has no localization calibrators and does not share the"
+            f" reconstruction of the current version {cur}; refit them"
+            " (localization harness, then beliefnav_eval.localize_calib) first"
+        )
 
 
 def _by_id(items) -> dict:

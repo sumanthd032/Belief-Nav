@@ -114,6 +114,7 @@ def studio(tmp_path):
     )
     maps = mapstore.MapStore(data / "maps")
     maps.write("b", V1, bundle, server, man)
+    write_calibrators(data, V1)  # every published version is calibrated
     accounts = AccountStore(tmp_path / "accounts.json")
     pw = {
         "ada": accounts.create("ada", Role.ADMIN),
@@ -201,7 +202,7 @@ def test_draft_edit_accept_diff_publish_and_roll_back(studio):
     assert diff["scene_graph"]["places"]["changed"] == ["s_n1"]
     assert diff["scene_graph"]["places"]["added"] == ["s_poi_f5_0"]
     cal = maps.root.parent / "localization" / V1 / "calibrators"
-    cal.mkdir(parents=True)
+    cal.mkdir(parents=True, exist_ok=True)
     (cal / "p_correct.json").write_text('{"version": "logistic-v1"}')
     (cal / "cov_inflation.json").write_text('{"factor": 239.0}')
     pub = client.post(f"/v1/studio/drafts/{did}/publish", headers=tok)
@@ -373,7 +374,7 @@ def test_studio_page_is_revalidated_and_assets_are_kept(tmp_path):
 
 def write_calibrators(data, version):
     cal = data / "localization" / version / "calibrators"
-    cal.mkdir(parents=True)
+    cal.mkdir(parents=True, exist_ok=True)
     (cal / "p_correct.json").write_text('{"version": "logistic-v1"}')
     (cal / "cov_inflation.json").write_text('{"factor": 239.0}')
     return cal
@@ -538,3 +539,36 @@ def test_login_guard_window_and_lockout():
     assert g.blocked_for("rev", "h", 201) == 0
     g.succeeded("rev")
     assert g._fails.get(("user", "rev")) is None
+
+
+def test_publish_takes_calibrators_of_the_same_reconstruction_or_refuses(studio):
+    import shutil
+
+    client, pw, maps = studio
+    data = maps.root.parent
+    tok = sign_in(client, "ada", pw["ada"])
+
+    def publish_from(base):
+        d = client.post(
+            "/v1/studio/buildings/b/drafts", json={"base_version": base}, headers=tok
+        ).json()
+        return client.post(f"/v1/studio/drafts/{d['id']}/publish", headers=tok)
+
+    v2 = publish_from(V1).json()["published_version"]
+    # The base lost its calibrators; the current version (v2) shares its
+    # reconstruction, so v3 takes v2's.
+    shutil.rmtree(data / "localization" / V1)
+    r = publish_from(V1)
+    assert r.status_code == 200, r.text
+    v3 = r.json()["published_version"]
+    carried = json.loads(
+        (data / "localization" / v3 / "calibrators" / "carried_from.json").read_text()
+    )
+    assert carried["map_version"] == v2 and carried["fitted_on"] == V1
+    # No calibrated version of that reconstruction left: refused, nothing new.
+    for v in (v2, v3):
+        shutil.rmtree(data / "localization" / v)
+    before = maps.versions("b")
+    refused = publish_from(V1)
+    assert refused.status_code == 409 and "refit" in refused.json()["detail"]
+    assert maps.versions("b") == before and maps.current("b") == v3

@@ -556,6 +556,6 @@ def publish(draft_id: str, request: Request, s: Active):
     _draft(st, draft_id)
     try:
         st.drafts.publish(draft_id, s.user)
-    except PermissionError as e:
+    except (PermissionError, CalibratorsMissing) as e:
         raise HTTPException(409, str(e)) from None
     return _draft_info(st.drafts.meta(draft_id))
