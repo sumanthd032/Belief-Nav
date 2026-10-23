@@ -242,6 +242,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0171 | Studio refuses editing roles from the Wi-Fi before the password check and counts it against the address | Decision | Minor | 10 | Accepted |
 | D-0172 | Studio user names compare without case and surrounding spaces | Decision | Minor | 10 | Accepted |
 | D-0173 | A Developer live localization test runs the S10.1 query path on the phone before the belief uses it | Decision | Minor | 10 | Accepted |
+| D-0174 | The campus day also records route walks across floors and a live run through stairs and a lift | Plan change | Minor | 10, 11 | Accepted |
 
 ---
 
@@ -3827,3 +3828,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One campus day tests the whole path (Wi-Fi, pinned TLS, key, map download of D-0132, request format, server answers) on the real phone, and its report can be replayed when S10.2 wires fixes into the belief. The angular speed uses the shared view heading and pitch (`core-frames`), so no new frame math is added.
 **Consequences.** Off campus every request ends as "unavailable" after the client's retries. The key is issued on the server (`beliefnav_api.keys issue`) and typed in once. The offline queue and the belief stay for the rest of S10.1 and S10.2.
 **Affects.** `apps/android/net` (`FrameGate`, `QueryLoop`), `core-map` (`BundleArchive`), `ar` (`QueryCapture`), `app` (`live/LiveLocalization`, `ui/screens/LiveTestScreen`, `settings/DeviceKeyStore`, manifest), `PRIVACY.md`.
+
+### D-0174: The campus day also records route walks across floors and a live run through stairs and a lift
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 (affects 11) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha chose the items), Claude (content) |
+
+**Context.** The team wants the campus day of 2026-10-24 (D-0165) to collect everything later steps need from the building, so that most of Steps 10 to 13 can run on recordings. Features that do not exist yet (the guided walk, live prompts, needs end to end, the user study) still need later visits.
+**Options considered.** Route walks across floors; the live test through a stairwell and a lift; photos of posted timetables and office hours; a held-out floor 6 walk.
+**Decision.** Add route walks across floors (three held-out capture sessions: floor 5 to a floor 6 room by the stairs, back by lift to CR 506, and LAB 501 to S-520 on floor 5) and a live localization run through a stairwell and a lift ride, with the times written down. The timetable photos and the floor 6 held-out walk are not done now (D-0146 stands).
+**Reasons.** Server fixes on the route walks' frames, replayed through the belief, test S10.2 and the Step 11 floor logic without a visit; the live run covers the carried T5 dead-zone walk (D-0090) with the app's own client instead of the USB logger.
+**Consequences.** About 40 more minutes on campus and several GB more of sessions to upload. The checklist in `HANDOFF.md` has 12 items.
+**Affects.** `HANDOFF.md` campus checklist, Step 10 and 11 evaluation inputs.
