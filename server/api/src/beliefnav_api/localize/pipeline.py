@@ -90,13 +90,16 @@ class Calibration:
         d = calibrator_dir(map_version, root)
         self.p_correct = PCorrect(cfg, d / "p_correct.json")
         self.inflation = cov_inflation(d / "cov_inflation.json")
-        self.fitted = (d / "p_correct.json").exists() and (
-            d / "cov_inflation.json"
-        ).exists()
+        self.fitted = has_calibrators(map_version, root)
         carried = d / CARRIED
         self.carried_from = (
             json.loads(carried.read_text())["map_version"] if carried.exists() else None
         )
+
+
+def has_calibrators(map_version: str, root: Path | None = None) -> bool:
+    d = calibrator_dir(map_version, root)
+    return (d / "p_correct.json").exists() and (d / "cov_inflation.json").exists()
 
 
 def carry_calibrators(

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from beliefnav_api.localize.pipeline import carry_calibrators
+from beliefnav_api.localize.pipeline import carry_calibrators, has_calibrators
 from beliefnav_core import mapstore
 from beliefnav_core.schemas import maps as m
 from beliefnav_core.text import normalise_text
@@ -54,6 +54,11 @@ def run_dir_of(version_dir: Path, data_root: Path) -> Path | None:
             v = cmd[cmd.index(flag) + 1]
             return Path(v) if base is None else base / v
     return None
+
+
+class CalibratorsMissing(RuntimeError):
+    """A roll-back target without localization calibrators that cannot take
+    the current version's, because it comes from another reconstruction."""
 
 
 class DraftStore:
@@ -382,6 +387,48 @@ class DraftStore:
             draft_id, user, "publish", {"version": version, "calibrators": carried}
         )
         return version
+
+    def reconstruction_of(self, building_id: str, version: str) -> str:
+        """The pipeline publish a version comes from: Studio publishes record
+        their base in ``studio.json`` and keep its keyframes and points."""
+        versions = set(self.maps.versions(building_id))
+        seen = set()
+        v = version
+        while v not in seen:
+            seen.add(v)
+            p = self.maps.version_dir(building_id, v) / "studio.json"
+            base = json.loads(p.read_text()).get("base_version") if p.exists() else None
+            if base not in versions:
+                return v
+            v = base
+        return v
+
+    def roll_to(self, building_id: str, version: str, user: str) -> bool:
+        """Make a published version current again (roll back or forward).
+        A target without calibrators takes the current version's when both
+        come from the same reconstruction; otherwise it is refused, because
+        localization would answer 503 until a refit. Returns whether
+        calibrators were carried."""
+        if version not in self.maps.versions(building_id):
+            raise FileNotFoundError(f"no version {version} of {building_id}")
+        carried = False
+        if not has_calibrators(version, self.data_root):
+            cur = self.maps.current(building_id)
+            same = cur is not None and self.reconstruction_of(
+                building_id, cur
+            ) == self.reconstruction_of(building_id, version)
+            if not (same and has_calibrators(cur, self.data_root)):
+                raise CalibratorsMissing(
+                    f"{version} has no localization calibrators and does not"
+                    f" share the reconstruction of the current version {cur};"
+                    " refit them (localization harness, then"
+                    " beliefnav_eval.localize_calib) before making it current"
+                )
+            carried = carry_calibrators(
+                cur, version, self.data_root, {"rolled_back_by": user}
+            )
+        self.maps.set_current(building_id, version)
+        return carried
 
 
 def _by_id(items) -> dict:

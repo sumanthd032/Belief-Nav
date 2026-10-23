@@ -369,3 +369,50 @@ def test_studio_page_is_revalidated_and_assets_are_kept(tmp_path):
     c = TestClient(app)
     assert c.get("/studio/").headers["cache-control"] == "no-cache"
     assert "immutable" in c.get("/studio/assets/app-1a2b.js").headers["cache-control"]
+
+
+def write_calibrators(data, version):
+    cal = data / "localization" / version / "calibrators"
+    cal.mkdir(parents=True)
+    (cal / "p_correct.json").write_text('{"version": "logistic-v1"}')
+    (cal / "cov_inflation.json").write_text('{"factor": 239.0}')
+    return cal
+
+
+def test_roll_back_carries_calibrators_within_one_reconstruction(studio):
+    import shutil
+
+    client, pw, maps = studio
+    data = maps.root.parent
+    tok = sign_in(client, "ada", pw["ada"])
+    v1_cal = write_calibrators(data, V1)
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()
+    v2 = client.post(f"/v1/studio/drafts/{did['id']}/publish", headers=tok).json()[
+        "published_version"
+    ]
+    shutil.rmtree(v1_cal)  # v1 lost its files; v2 has the carried copy
+    roll = client.post(
+        "/v1/studio/buildings/b/current", json={"map_version": V1}, headers=tok
+    )
+    assert roll.status_code == 204 and maps.current("b") == V1
+    carried = json.loads((v1_cal / "carried_from.json").read_text())
+    assert carried["map_version"] == v2 and carried["rolled_back_by"] == "ada"
+    assert carried["fitted_on"] == V1
+    # A pipeline publish of its own: another reconstruction, refused.
+    other = "b_v9-99999999"
+    shutil.copytree(maps.version_dir("b", V1), maps.version_dir("b", other))
+    refused = client.post(
+        "/v1/studio/buildings/b/current", json={"map_version": other}, headers=tok
+    )
+    assert refused.status_code == 409 and "refit" in refused.json()["detail"]
+    assert maps.current("b") == V1
+    write_calibrators(data, other)  # once fitted, it may go live
+    assert (
+        client.post(
+            "/v1/studio/buildings/b/current", json={"map_version": other}, headers=tok
+        ).status_code
+        == 204
+    )
+    st = client.app.state.studio.drafts
+    assert st.reconstruction_of("b", v2) == V1
+    assert st.reconstruction_of("b", other) == other

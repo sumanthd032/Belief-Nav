@@ -228,6 +228,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0157 | Step 9 report: localization service and evaluation harness | Step report | Major | 9 | Accepted |
 | D-0158 | Plan change after Step 9: fixes carry their calibrator, uncalibrated maps are refitted | Plan change | Minor | 9 (affects 10, 11) | Accepted |
 | D-0159 | The WSL keep-alive task is checked every 5 minutes and runs one loop | Decision | Minor | 9 (after close) | Accepted |
+| D-0160 | A Studio roll-back carries calibrators within one reconstruction and is refused otherwise | Decision | Minor | 9 (after close) | Accepted |
 
 ---
 
@@ -3575,3 +3576,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A dead loop returns within 5 minutes without anyone signing in, and duplicates cannot start. The signed-in session already exists (Chrome Remote Desktop keeps it), so S4U is not needed.
 **Consequences.** After a reboot someone still signs in once (`docs/11 §2.4`).
 **Affects.** `server/deploy/windows/keepalive-task.ps1`, `tools/server-health.sh`, setup skill F4, `docs/11 §2.4`.
+
+### D-0160: A Studio roll-back carries calibrators within one reconstruction and is refused otherwise
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (after close) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement, laptop review), Claude (technical form) |
+
+**Context.** `POST /v1/studio/buildings/{b}/current` only moved the current pointer. Rolling back from v3 (calibrated) to v2 or v1 (no calibrators) made `/v1/localize` answer 503 (D-0155), although all three share one reconstruction.
+**Options considered.** Copy calibrators to every version at publish time; carry them at roll-back from the current version when both come from the same reconstruction; refit on roll-back.
+**Decision.** `DraftStore.reconstruction_of` follows `studio.json` `base_version` back to the version without one (the pipeline publish). `DraftStore.roll_to` makes a version current; a target without calibrators takes the current version's (`carry_calibrators`, noting `rolled_back_by`) when both share the reconstruction and the current one is calibrated, and is refused with HTTP 409 and a message to refit otherwise. A calibrated target is always accepted.
+**Reasons.** Studio publishes keep the base's keyframes and points, so its calibrators stay valid; a pipeline publish builds new keyframes and needs its own fit.
+**Consequences.** On the server v1, v2 and v3 all trace back to `bmsce_pj_v1-11ea271f`, so any roll-back among them keeps localization working.
+**Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `localize/pipeline.py` (`has_calibrators`), `docs/06 §3.1`.

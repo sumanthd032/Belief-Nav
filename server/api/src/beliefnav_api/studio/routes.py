@@ -20,7 +20,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from beliefnav_api.studio.accounts import CAN, AccountStore, Role, Session
-from beliefnav_api.studio.drafts import PRODUCT_MODELS, DraftStore
+from beliefnav_api.studio.drafts import PRODUCT_MODELS, CalibratorsMissing, DraftStore
 from beliefnav_core import mapstore
 from beliefnav_core import points as point_filter
 from beliefnav_core.config import PublishConfig
@@ -234,9 +234,11 @@ def set_current(building_id: str, req: CurrentRequest, request: Request, s: Acti
     """Roll back (or forward) to a published version."""
     allowed(s, "publish")
     try:
-        studio_of(request).maps.set_current(building_id, req.map_version)
+        studio_of(request).drafts.roll_to(building_id, req.map_version, s.user)
     except FileNotFoundError as e:
         raise HTTPException(404, str(e)) from None
+    except CalibratorsMissing as e:
+        raise HTTPException(409, str(e)) from None
     return Response(status_code=204)
 
 
