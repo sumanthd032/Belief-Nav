@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { api, ApiError } from "../api/client";
@@ -19,6 +20,7 @@ import type {
 import * as edit from "../edit/graph";
 import * as places from "../edit/places";
 import { FloorView, type Selection } from "../views/FloorView";
+import { once } from "./inflight";
 import type { KeyAction } from "./keys";
 import { PlacePanel, ProposalPanel, RoomAdder } from "./Panels";
 import type { WorkspaceProps } from "./Shell";
@@ -172,6 +174,9 @@ export function Workspace(p: WorkspaceProps) {
     if (selection && on !== floor) setSelection(null);
   }
 
+  // One proposal decision at a time: key presses arrive faster than the
+  // server answers.
+  const deciding = useRef(false);
   const decide = useCallback(
     async (
       q: Proposal,
@@ -185,22 +190,25 @@ export function Workspace(p: WorkspaceProps) {
         return;
       }
       try {
-        await api.decide(draft.id, q.id, decision, name, target);
-        const [scene, proposals] = await Promise.all([
-          api.sceneGraph(draft.id),
-          api.proposals(draft.id),
-        ]);
-        setSaved({ ...saved, scene, proposals });
-        setWork({ ...work, scene });
-        const i = queue.findIndex((x) => x.id === q.id);
-        const next = queue[i + 1];
-        if (next) {
-          setFloor(next.floor);
-          setSelection({ kind: "proposal", id: next.id });
-        }
-        setNote(
-          `${q.label}: ${decision === "accept" ? "accepted" : decision === "merge" ? "merged" : "rejected"}`,
-        );
+        const ran = await once(deciding, async () => {
+          await api.decide(draft.id, q.id, decision, name, target);
+          const [scene, proposals] = await Promise.all([
+            api.sceneGraph(draft.id),
+            api.proposals(draft.id),
+          ]);
+          setSaved({ ...saved, scene, proposals });
+          setWork({ ...work, scene });
+          const i = queue.findIndex((x) => x.id === q.id);
+          const next = queue[i + 1];
+          if (next) {
+            setFloor(next.floor);
+            setSelection({ kind: "proposal", id: next.id });
+          }
+          setNote(
+            `${q.label}: ${decision === "accept" ? "accepted" : decision === "merge" ? "merged" : "rejected"}`,
+          );
+        });
+        if (!ran) setNote("Still saving the last decision");
       } catch (e) {
         setError(message(e));
       }

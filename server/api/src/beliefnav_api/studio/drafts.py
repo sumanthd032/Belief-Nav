@@ -14,10 +14,12 @@ text_anchors.json, proposals.json, edits.jsonl}``.
 from __future__ import annotations
 
 import csv
+import functools
 import io
 import json
 import re
 import secrets
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -56,6 +58,18 @@ def run_dir_of(version_dir: Path, data_root: Path) -> Path | None:
     return None
 
 
+def _locked(fn):
+    """Run a draft write under that draft's lock: FastAPI runs these routes in
+    a thread pool, and each one reads, changes and writes the draft's files."""
+
+    @functools.wraps(fn)
+    def run(self, draft_id, *args, **kwargs):
+        with self._draft_lock(draft_id):
+            return fn(self, draft_id, *args, **kwargs)
+
+    return run
+
+
 class CalibratorsMissing(RuntimeError):
     """A roll-back target without localization calibrators that cannot take
     the current version's, because it comes from another reconstruction."""
@@ -66,6 +80,15 @@ class DraftStore:
         self.root = Path(root)
         self.maps = maps
         self.data_root = data_root
+        self._locks: dict[str, threading.RLock] = {}
+        self._locks_guard = threading.Lock()
+        # Publish and roll-back both change the building's current version
+        # and version numbering.
+        self._maps_lock = threading.RLock()
+
+    def _draft_lock(self, draft_id: str) -> threading.RLock:
+        with self._locks_guard:
+            return self._locks.setdefault(draft_id, threading.RLock())
 
     # Reading.
 
@@ -162,6 +185,7 @@ class DraftStore:
         (d / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
         return meta
 
+    @_locked
     def put_product(self, draft_id: str, name: str, doc: dict, user: str) -> None:
         """Replace a product file after checking it against its contract and
         the draft's building and base version."""
@@ -185,6 +209,7 @@ class DraftStore:
         (self.dir(draft_id) / f"{name}.json").write_bytes(mapstore.dump(model))
         self._log(draft_id, user, f"put_{name}", summary_diff(name, before, model))
 
+    @_locked
     def decide(
         self,
         draft_id: str,
@@ -260,6 +285,7 @@ class DraftStore:
             Timetable.model_validate(t) for t in json.loads(p.read_text())["timetables"]
         ]
 
+    @_locked
     def import_timetables(self, draft_id: str, text: str, user: str) -> dict:
         """Class timetables from CSV with the columns room, day, start, end
         and label (``docs/08 §6``). A room is matched by its name or an
@@ -346,7 +372,12 @@ class DraftStore:
             out[name] = summary_diff(name, base, self.product(draft_id, name))
         return out
 
+    @_locked
     def publish(self, draft_id: str, user: str) -> str:
+        with self._maps_lock:
+            return self._publish(draft_id, user)
+
+    def _publish(self, draft_id: str, user: str) -> str:
         meta = self._require_open(draft_id)
         b = meta["building_id"]
         label = f"v{len(self.maps.versions(b)) + 1}"
@@ -409,6 +440,10 @@ class DraftStore:
         come from the same reconstruction; otherwise it is refused, because
         localization would answer 503 until a refit. Returns whether
         calibrators were carried."""
+        with self._maps_lock:
+            return self._roll_to(building_id, version, user)
+
+    def _roll_to(self, building_id: str, version: str, user: str) -> bool:
         if version not in self.maps.versions(building_id):
             raise FileNotFoundError(f"no version {version} of {building_id}")
         carried = False

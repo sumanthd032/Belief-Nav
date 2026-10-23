@@ -416,3 +416,42 @@ def test_roll_back_carries_calibrators_within_one_reconstruction(studio):
     st = client.app.state.studio.drafts
     assert st.reconstruction_of("b", v2) == V1
     assert st.reconstruction_of("b", other) == other
+
+
+def test_concurrent_decisions_on_one_draft_keep_both(studio, monkeypatch):
+    """Two reviewers deciding at once: each decision reads, changes and writes
+    proposals.json, so without the draft lock one of them is lost."""
+    import threading
+    import time
+
+    from beliefnav_api.studio.drafts import DraftStore
+
+    client, pw, _ = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    store = client.app.state.studio.drafts
+    path = store.dir(did) / "proposals.json"
+    props = json.loads(path.read_text())["proposals"]
+    props.append({**props[0], "id": "poi_f5_1"})
+    path.write_text(json.dumps({"proposals": props}))
+    read = DraftStore.proposals
+
+    def slow(self, draft_id):
+        out = read(self, draft_id)
+        time.sleep(0.2)  # widen the read-to-write window
+        return out
+
+    monkeypatch.setattr(DraftStore, "proposals", slow)
+    threads = [
+        threading.Thread(target=store.decide, args=(did, pid, "reject", "ada"))
+        for pid in ("poi_f5_0", "poi_f5_1")
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    monkeypatch.setattr(DraftStore, "proposals", read)
+    assert [p["status"] for p in store.proposals(did)] == ["rejected", "rejected"]
+    assert len(store.edits(did)) == 2 and store.meta(did)["edits"] == 2

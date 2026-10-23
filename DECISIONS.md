@@ -229,6 +229,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0158 | Plan change after Step 9: fixes carry their calibrator, uncalibrated maps are refitted | Plan change | Minor | 9 (affects 10, 11) | Accepted |
 | D-0159 | The WSL keep-alive task is checked every 5 minutes and runs one loop | Decision | Minor | 9 (after close) | Accepted |
 | D-0160 | A Studio roll-back carries calibrators within one reconstruction and is refused otherwise | Decision | Minor | 9 (after close) | Accepted |
+| D-0161 | Map Studio draft writes are serialised per draft, and one proposal decision is in flight at a time | Decision | Minor | 9 (after close) | Accepted |
 
 ---
 
@@ -3593,3 +3594,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Studio publishes keep the base's keyframes and points, so its calibrators stay valid; a pipeline publish builds new keyframes and needs its own fit.
 **Consequences.** On the server v1, v2 and v3 all trace back to `bmsce_pj_v1-11ea271f`, so any roll-back among them keeps localization working.
 **Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `routes.py`, `localize/pipeline.py` (`has_calibrators`), `docs/06 §3.1`.
+
+### D-0161: Map Studio draft writes are serialised per draft, and one proposal decision is in flight at a time
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (after close) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement, laptop review), Claude (technical form) |
+
+**Context.** `DraftStore.decide`, `put_product`, `import_timetables` and `publish` read, change and write the draft's JSON files without a lock, and FastAPI runs these routes in a thread pool, so two writers can lose an edit. In the web app a second key press could send a second decision before the first returned.
+**Options considered.** A file lock (`fcntl`) per draft; an in-process lock per draft (the API is one process); optimistic versions with a retry.
+**Decision.** An in-process re-entrant lock per draft wraps those four methods (`_locked`); publish and roll-back also take one store-wide lock, because both change the building's current version and the next version label. In `apps/map-studio/src/ui/Workspace.tsx` `decide()` runs through `once()` (`src/ui/inflight.ts`), which drops a call while the previous one is in flight and says "Still saving the last decision".
+**Reasons.** The API runs as one uvicorn process, so a thread lock is enough and costs nothing; a test with two concurrent decisions loses one without the lock and keeps both with it.
+**Consequences.** Running the API with several worker processes would need a file lock instead.
+**Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `apps/map-studio/src/ui/Workspace.tsx`, `src/ui/inflight.ts`.
