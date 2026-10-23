@@ -232,6 +232,10 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0161 | Map Studio draft writes are serialised per draft, and one proposal decision is in flight at a time | Decision | Minor | 9 (after close) | Accepted |
 | D-0162 | Studio secret files are created with mode 600 | Decision | Minor | 9 (after close) | Accepted |
 | D-0163 | Map Studio sign-in: lockout after failed tries; admin and mapmaker only on the server | Decision | Minor | 9 (after close) | Accepted |
+| D-0164 | Step 10 work is split: JVM parts on the server, device parts on the laptop | Decision | Minor | 10 | Accepted |
+| D-0165 | Campus day 2026-10-24: G1 tests, a third floor 5 walk, the tag survey and the Wi-Fi latency study | Plan change | Minor | 10 | Accepted |
+| D-0166 | AprilTag checkpoints are held by hand at marked spots | Decision | Minor | 10 | Accepted |
+| D-0167 | Step-free routing leaves the MVP with wheelchair mode | Plan change | Minor | 10 | Accepted |
 
 ---
 
@@ -3647,3 +3651,71 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team uses Studio on the server over Chrome Remote Desktop, which reaches the API as 127.0.0.1 (seen in the API log), so the editing roles lose nothing; reviewers keep laptop access with guessing limited to 5 tries per 15 minutes. Counts live in memory: the API is one process.
 **Consequences.** A restart of the API clears the counts. A reviewer typing the wrong password 5 times waits 15 minutes.
 **Affects.** `server/api/src/beliefnav_api/studio/accounts.py` (`LoginGuard`), `routes.py`, `StudioConfig` in `server/beliefnav_core/src/beliefnav_core/config/components.py`, `PRIVACY.md`.
+
+### D-0164: Step 10 work is split: JVM parts on the server, device parts on the laptop
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Step 10 needs the phone on USB, which only the laptop has; Claude currently runs on the GPU server.
+**Options considered.** Hybrid (pure JVM parts and the server contract on the server, device parts on the laptop); everything on the laptop; everything on the server with APKs sideloaded.
+**Decision.** Hybrid. On the server: S10.1 scheduler and client logic as JVM code, the response contract change, the alignment filter on real fixes in replay, routing and search, the OCR fit in the replay runner, the AprilTag survey. On the laptop with Android Studio and the phone over USB: the AR, rendering, glance mode and on-device tests. One session works at a time (D-0031); `HANDOFF.md` says which machine holds the step.
+**Reasons.** Most of the logic is pure Kotlin and tested in CI; only the device layers need the phone.
+**Consequences.** The switch to the laptop is a handoff point; `git pull` there first.
+**Affects.** Step 10 order of work.
+
+### D-0165: Campus day 2026-10-24: G1 tests, a third floor 5 walk, the tag survey and the Wi-Fi latency study
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (date), Claude (content) |
+
+**Context.** The team can be on campus with the phone on 2026-10-24, before the app can guide live. Due items: the G1 field tests (D-0110), the third floor 5 walk for the clean calibrator test and the OCR fit (D-0153, D-0158), the AprilTag checkpoints (S10.7), the campus Wi-Fi latency study (P3.6, D-0143), the plate pass and tape spans (D-0128).
+**Options considered.** Spend the day on the items that need no new app code; wait until the live app is ready and do everything in one later day.
+**Decision.** Use the day for what the installed app already supports: T1, T7, the T8 loop and the TalkBack walk-through; a third floor 5 capture walk facing the plates (held out of the map); a tag survey walk (each tag held at its marked spot and filmed); and P3.6 from a laptop on BMS_Students on floors 5 and 6 (`tools/latency-walk.sh`). The OCR fit uses the third walk's frames re-read on the phone by the same ML Kit reader, so no live OCR logging is needed. The live guidance tests, the S10.7 registration walk, the phone's bundle download, T5 and the demo need a second campus day once the app is ready.
+**Reasons.** Every item done tomorrow removes a blocker for the live walk; none needs code that cannot be ready by then.
+**Consequences.** P3.6 is measured from a laptop, not the phone; the phone's own round trips come with the live app (S10.1 logs them).
+**Affects.** `STEPS.md` Step 10, `HANDOFF.md` (campus day checklist).
+
+### D-0166: AprilTag checkpoints are held by hand at marked spots
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** S10.7 measures AR registration error at five AprilTag checkpoints (NFR-ACC-02: median at most 0.35 m, p90 at most 0.8 m).
+**Options considered.** Tape printed tags on the walls; ask the department first; hold the tags by hand.
+**Decision.** A teammate holds each printed tag (tag36h11, 16 cm square on A4) flat against the wall at a spot fixed by a landmark (a door frame edge, the tag's lower edge at a fixed height), in the survey walk and again in the registration walk. Tag poses in M come from the survey: tag detection plus the frame's pose localized on the map.
+**Reasons.** Nothing is put on the walls. Placing the tag by a landmark repeats within a few centimetres, small against the 0.35 m target.
+**Consequences.** The report states the placement spread as part of the measurement uncertainty.
+**Affects.** S10.7.
+
+### D-0167: Step-free routing leaves the MVP with wheelchair mode
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Wheelchair mode is outside the MVP (D-0112); S10.6 listed step-free routes.
+**Options considered.** Keep step-free routing as a routing option; drop it from the MVP.
+**Decision.** S10.6 covers low-vision audio-first guidance and high-contrast AR; step-free routing returns with wheelchair mode.
+**Reasons.** The MVP guides on one floor, where no route uses stairs.
+**Consequences.** None for floor 5; the routing cost model keeps its stair and lift costs.
+**Affects.** `STEPS.md` S10.6.

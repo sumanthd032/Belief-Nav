@@ -84,7 +84,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
 | 8 | Done | 2026-10-16 | 2026-10-22 | D-0141 |
 | 9 | Done (P3.6 carried, D-0143) | 2026-10-22 | 2026-10-23 | D-0157 |
-| 10 | Not started | | | |
+| 10 | In progress (D-0164 to D-0167) | 2026-10-23 | | |
 | 11 | Not started | | | |
 | 12 | Not started | | | |
 | 13 | Not started | | | |
@@ -537,15 +537,15 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
 - **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.
 - **S10.5 Glance mode.** Voice and haptic cues between decision points; phone-down tolerance (T7 re-run with live localization).
-- **S10.6 Accessibility modes live.** Step-free routes, low-vision audio-first guidance, high-contrast AR.
-- **S10.7 Registration measurement (P4.5).** AprilTag checkpoints; median and p90 error at five tags.
+- **S10.6 Accessibility modes live.** Low-vision audio-first guidance, high-contrast AR. Step-free routing returns with wheelchair mode (D-0167).
+- **S10.7 Registration measurement (P4.5).** AprilTag checkpoints, held by hand at marked spots (D-0166): a survey walk gives each tag's pose in M, a registration walk with the app gives the error; median and p90 at five tags.
 - **S10.8 MVP demo.** Demo video; T5 re-run on device.
 
 **Outcome.** Milestone M1.
 
 **Done when.** The MVP gate in `docs/10` passes and `NFR-ACC-02` is measured.
 
-**What I need from you.** Printed AprilTags mounted at five checkpoints; a few hours of walking tests.
+**What I need from you.** Five printed AprilTags held at marked spots (D-0166); campus day 2026-10-24 for the G1 tests, the third floor 5 walk, the tag survey and P3.6 (D-0165); a second campus day for the live walks and the demo. Work is split between the server and the laptop (D-0164).
 
 **Review and adapt.** *(filled at step close)*
 - What did real walking reveal about glance mode, prompts and comfort?

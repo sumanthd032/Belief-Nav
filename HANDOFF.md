@@ -2,14 +2,14 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (Step 9 closed; laptop review fixes D-0160 to D-0163 done; starting Step 10)
+Last updated: 2026-10-23 (Step 10 started; preparing the campus day of 2026-10-24)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 9 closed 2026-10-23 (report D-0157, teaching note `docs/notes/step-09.md`, plan change D-0158).** Next: `/step-start 10` when the team is ready. Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details), localization live with calibrators logistic-v1 (L2 0.02) and k = 239 |
+| Current step | **Step 10 (Android runtime MVP on one floor), started 2026-10-23 (D-0164 to D-0167).** Work is split: JVM parts and the server on the GPU server, device parts on the laptop with the phone (D-0164). Campus day **2026-10-24** (D-0165): G1 tests, a third floor 5 walk, the AprilTag survey (tags held by hand, D-0166), P3.6 from a laptop. Step-free routing is out of the MVP (D-0167). Step 9 closed (D-0157). Published map: `bmsce_pj_v3-ccfe7001` |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141), Step 9 (D-0157) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -17,6 +17,8 @@ Last updated: 2026-10-23 (Step 9 closed; laptop review fixes D-0160 to D-0163 do
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Step 10 started 2026-10-23.** Next: prepare the campus day kit (tag PDF and placement sheet, checklist, `tools/latency-walk.sh`), then S10.1 on the server (scheduler and client as JVM code, the response's calibrator fields, the OCR fit in replay). After the campus day: the tag survey and the third walk are processed on the server; the device parts move to the laptop session.
+
 **Step 9 closed 2026-10-23 (D-0157).** P3.1 to P3.5 pass, P3.6 carried (D-0143). Next: `/step-start 10` (Android runtime MVP on one floor) when the team agrees.
 - `/v1/localize` is live in `beliefnav-api` (map v3). Close re-run E-09-06: p50 108 ms, p95 153 ms; recall 93.8% within 0.25 m and 2 deg, 98.4% within 1 m, wrong floor 0% on reference-truth frames; on all 259 held-out queries 78% answered, 2% wrong floor (E-09-02).
 - Calibrators (D-0150, D-0154): `p_correct` logistic-v1 with L2 0.02, cross-validated ECE 0.025, base rate 0.746 (now the phone's `fix_prior_correct`, D-0156); covariance factor 239, cross-validated mean NEES 4.00. In `$BELIEFNAV_DATA/localization/bmsce_pj_v3-ccfe7001/calibrators` with keyframe depth beside them.
