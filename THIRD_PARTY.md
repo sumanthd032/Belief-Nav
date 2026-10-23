@@ -48,6 +48,7 @@ Every library, model, dataset, font and piece of adapted code that BeliefNav use
 | ARCore SDK | 1.56.0 | developers.google.com/ar | ARCore Additional Terms of Service (proprietary, free to use); the app must disclose ARCore use, done on the About screen | `ar` module, app | Step 4 | AR session, tracking, camera configs |
 | kotlinx.coroutines (core) | 1.11.0 | github.com/Kotlin/kotlinx.coroutines | Apache-2.0 | `ar` module | Step 4 | Pose display state flow |
 | ML Kit text recognition (bundled Latin model) | 16.0.1 | developers.google.com/ml-kit | ML Kit Terms of Service (proprietary, free to use) | `ar` module | Step 4 | On-device OCR for tests T1 and T3, later the text evidence of docs/06 6.1 |
+| OkHttp, okhttp-tls and mockwebserver3 | 5.5.0 | github.com/square/okhttp | Apache-2.0 | app (OkHttp); tests (okhttp-tls, mockwebserver3) | Step 10 | `net` module: the localize and bundle client with the pinned server key |
 | kotlinx.coroutines (test) | 1.11.0 | github.com/Kotlin/kotlinx.coroutines | Apache-2.0 | tooling | Step 4 | App unit tests |
 | PyTorch (CPU) | 2.14.1 | pytorch.org | BSD-3-Clause (wheel bundles Apache-2.0, BSD-2-Clause, BSL-1.0, MIT parts) | tooling (optional `llm` group) | Step 3 | Runs the development models on the laptop CPU |
 | PyTorch (CUDA 13.0) with the NVIDIA CUDA libraries it bundles | 2.14.1+cu130 | pytorch.org, PyPI (nvidia-*) | BSD-3-Clause; NVIDIA libraries under the NVIDIA CUDA Toolkit EULA (redistributable runtime) | tooling and server runtime (optional `gpu` group) | Step 5 | Runs models on the server GPU (D-0082) |

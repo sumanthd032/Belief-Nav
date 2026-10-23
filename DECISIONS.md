@@ -237,6 +237,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0166 | AprilTag checkpoints are held by hand at marked spots | Decision | Minor | 10 | Accepted |
 | D-0167 | Step-free routing leaves the MVP with wheelchair mode | Plan change | Minor | 10 | Accepted |
 | D-0168 | The query scheduler's values live in a new phone component; the routine period is 1.5 s everywhere | Decision | Minor | 10 | Accepted |
+| D-0169 | The phone's network client is a pure JVM module on OkHttp that trusts only the pinned server key | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3737,3 +3738,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One value for one quantity: the decision layer's estimate of what walking on gives must match how often the phone really asks.
 **Consequences.** The simulated event logs and replay traces were regenerated; all belief, decision and simulator tests pass. Experiments before this date (E-02 to E-06) ran with 2 s and stay as recorded.
 **Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `PhoneConfigs.kt`, `ConfigComponent.kt`, `server/sim/src/beliefnav_sim/session.py`, `fixtures/`.
+
+### D-0169: The phone's network client is a pure JVM module on OkHttp that trusts only the pinned server key
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** S10.1 needs a scheduler and a network client that run on the phone and are tested without it (rule 11, D-0023). The server certificate is self-signed (D-0088), and the app must reach it only with that key.
+**Options considered.** The client inside the Android `app` module; a pure JVM module (OkHttp runs on both); Android's network security config with the certificate, or a trust manager that accepts only the pinned public key.
+**Decision.** A new pure JVM module `net` (OkHttp 5.5.0): `QueryScheduler` (docs/06 §6.2 on a fake clock), `LocalizeClient` (localize, building, bundle with size and SHA-256 check), `OfflineQueue` (one fresh query) and `pinnedClient`. Its `PinnedTrustManager` accepts a chain only when the leaf's SubjectPublicKeyInfo hash is in `ServerEndpoint.spkiPins` (the campus pin of `tools/server-health.sh`) and the certificate is in date; hostname checking stays on. Retries cover timeouts and HTTP 503 (3 times, backoff 0.5, 1, 2 s); 409, 410 and other refusals are final. Server answers are decoded leniently (unknown fields ignored) so an installed app survives new server fields.
+**Reasons.** The same code runs in CI, in the replay runner and on the phone; the pin works without installing a certificate on the phone.
+**Consequences.** A new server key needs an app update with the new pin (both pins can ship during a change). Tests: 11 against a local HTTPS fake server; one opt-in test against the live server passed on 2026-10-23 (bundle `bmsce_pj_v3-ccfe7001`, 167,298 bytes, hash matched; 409 for an old version), with a temporary key revoked straight after.
+**Affects.** `apps/android/net/`, `settings.gradle.kts`, `libs.versions.toml`, `versions.md`, `THIRD_PARTY.md`.

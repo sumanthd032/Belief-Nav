@@ -92,7 +92,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 
 ## Kotlin and Android
 
-The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 10 adds OkHttp (the network client) and SceneView.
+The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 10 adds SceneView.
 
 | Component | Version | Since |
 |---|---|---|
@@ -112,6 +112,7 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | AndroidX DataStore Preferences | 1.2.1 | Step 4 |
 | Compose Material Icons Core | 1.7.8 (from the Compose BOM) | Step 4 |
 | kotlinx-coroutines-test (app unit tests) | 1.11.0 | Step 4 |
+| OkHttp (`net` module: localize and bundle client), with `okhttp-tls` and `mockwebserver3` for tests | 5.5.0 | Step 10 |
 | Compose UI test, JUnit 4 and accessibility checks (device tests) | 1.12.1 (from the Compose BOM) | Step 4 |
 | AndroidX Test runner | 1.7.0 | Step 4 |
 | AndroidX Test JUnit extension | 1.3.0 | Step 4 |

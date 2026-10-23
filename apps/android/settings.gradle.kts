@@ -30,6 +30,7 @@ include(":belief")
 include(":routing")
 include(":active")
 include(":decision")
+include(":net")
 include(":replay")
 
 // Android modules need the Android SDK: a local.properties with sdk.dir on a
