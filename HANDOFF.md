@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (Step 10: server part of S10.1 done; the laptop session takes over tonight; campus day 2026-10-24)
+Last updated: 2026-10-23 (Step 10: server part of S10.1 and the review follow-ups done; Step 10 handed back to the laptop session; campus day 2026-10-24)
 
 ---
 
@@ -23,7 +23,9 @@ Last updated: 2026-10-23 (Step 10: server part of S10.1 done; the laptop session
 - New pure JVM module `apps/android/net` (D-0169, `7e956a4`): `QueryScheduler` (docs/06 §6.2), `LocalizeClient` (localize, building, bundle with hash check; retries on timeouts and 503; 409, 410 final; lenient decoding), `OfflineQueue`, `pinnedClient` with `ServerEndpoint.CAMPUS` (trusts only the pinned key). 11 tests plus an opt-in live test that passed against the real server (`BELIEFNAV_LIVE_KEY_FILE`).
 - Routing on map v3 (`a23ec05`): an opt-in test (`BELIEFNAV_MAP_BUNDLE_DIR`) routes all 22,590 pairs of floor 5 places (longest 117 m) and finds rooms by code and staff name.
 
-**Next, on the laptop (D-0164), tonight.** Start with `git pull`, then `cd apps/android && ./gradlew check`. **Do not install a new build on the phone tonight unless capture mode still works afterwards**: tomorrow's walks need the installed app (Capture mode, Developer tests). In order:
+**Review follow-ups, done on the server 2026-10-23 and live in `beliefnav-api`:** a Studio publish takes calibrators by the roll-back rule and is refused (409, nothing written) when its reconstruction has none (D-0170, `d587747`); admin and mapmaker names from the Wi-Fi are refused before the password check with one fixed answer, counted against the address only, so the Wi-Fi cannot lock them out on the server (D-0171, `b134ecf`). A live try from the server's own campus address (10.127.10.230, WSL shares it) was refused as expected; the laptop check on campus (checklist item 8) is the real test. Health: 0 failed.
+
+**Step 10 is with the laptop session now.** **Next, on the laptop (D-0164), tonight.** Start with `git pull`, then `cd apps/android && ./gradlew check`. **Do not install a new build on the phone tonight unless capture mode still works afterwards**: tomorrow's walks need the installed app (Capture mode, Developer tests). In order:
 1. S10.1 device side in `app`: a Settings field for the device key, kept with the Android Keystore (never in the APK or logs); a query loop on a worker thread: `FrameRing` frame of the same `t_ns`, frame check, `QueryScheduler.due`, JPEG of the CPU image (`ar/Jpeg.kt`, `Yuv.kt`), `LocalizeMeta` (intrinsics, `T_A_Cgl`, gravity), `LocalizeClient.localize`, then `LocalizeSent` and `LocalizeResult` into the `BeliefEngine`; `OfflineQueue` when unavailable; 409 downloads the bundle (`LocalizeClient.building` and `bundle`, unzip, `BundleLoader`); 410 is ignored. Logged events go to the study log as today.
 2. A Developer screen "Re-read session text": runs the app's ML Kit `TextReader` over a capture session's frames and writes `ocr.jsonl` beside it, for the OCR fit of D-0153 (the third walk of tomorrow).
 3. The phone's key: on the server run `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys issue --device galaxy-a56-team > ~/.config/beliefnav/phone-key.txt && chmod 600 ~/.config/beliefnav/phone-key.txt`, read it over remote desktop and type it into the app once.
@@ -37,7 +39,8 @@ Then S10.2 (live alignment on real fixes), S10.4 (SceneView) and S10.5 on the la
 5. **TalkBack walk-through (10 min, seated).** Turn TalkBack on and go through the main flow: Home, search, results, guidance, settings; note anything that is not read out or cannot be reached.
 6. **T1 last (30 min, it heats the phone).** Developer, Soak test (T1), 30 min, walking the corridors with the phone up.
 7. **P3.6 on the laptop (any time, BMS_Students Wi-Fi).** On floors 5 and 6, at the lift lobby, both corridor ends and by the stairs: `python3 tools/latency_walk.py --floor 5 --spot "lift lobby"` (about 25 s each); at the end `python3 tools/latency_walk.py --summary`. Rows go to `~/bn-data/experiments/p36/rtt.csv` on the laptop.
-8. **Optional:** the two tape spans on floor 5 (G3 absolute scale, D-0102).
+8. **Studio check from the Wi-Fi (D-0163, D-0171, 2 min).** On the laptop on BMS_Students, open `https://10.127.10.230:8443/studio/` (accept the certificate warning) and sign in once as an admin with the **correct** password. It must be refused with "admin and mapmaker accounts sign in only on the server itself". If it signs you in, the API sees campus clients as 127.0.0.1 and D-0163 protects nothing: sign out at once and report it.
+9. **Optional:** the two tape spans on floor 5 (G3 absolute scale, D-0102).
 Afterwards, on the laptop: `tools/pull-device-reports.sh` and `tools/pull-sessions.sh`, then upload the new sessions and `rtt.csv` to the server as before (D-0094). Claude then processes them: tag poses in M, the calibrator test on the third walk, T1, T7, T8 and the P3.6 report.
 
 **Step 9 closed 2026-10-23 (D-0157).** P3.1 to P3.5 pass, P3.6 carried (D-0143). Next: `/step-start 10` (Android runtime MVP on one floor) when the team agrees.
