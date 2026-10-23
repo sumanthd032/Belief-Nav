@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (Step 10 started; preparing the campus day of 2026-10-24)
+Last updated: 2026-10-23 (Step 10: server part of S10.1 done; the laptop session takes over tonight; campus day 2026-10-24)
 
 ---
 
@@ -17,7 +17,17 @@ Last updated: 2026-10-23 (Step 10 started; preparing the campus day of 2026-10-2
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 10 started 2026-10-23.** Next: S10.1 on the server (scheduler and client as JVM code, the response's calibrator fields, the OCR fit in replay) while the team is on campus; after the campus day, process the tag survey and the third walk on the server, then move the device parts to the laptop session.
+**Step 10 started 2026-10-23.** Done on the server (all pushed, CI-tested):
+- `/v1/localize` answers carry `calibrator` (`p_correct_version`, `prior_correct`), and the belief reads `p_correct` against that base rate (D-0158, `2121ddf`).
+- `QueryConfig` (phone component `query`) and the 1.5 s routine period, also in the simulator (D-0168, `b19bc7b`).
+- New pure JVM module `apps/android/net` (D-0169, `7e956a4`): `QueryScheduler` (docs/06 §6.2), `LocalizeClient` (localize, building, bundle with hash check; retries on timeouts and 503; 409, 410 final; lenient decoding), `OfflineQueue`, `pinnedClient` with `ServerEndpoint.CAMPUS` (trusts only the pinned key). 11 tests plus an opt-in live test that passed against the real server (`BELIEFNAV_LIVE_KEY_FILE`).
+- Routing on map v3 (`a23ec05`): an opt-in test (`BELIEFNAV_MAP_BUNDLE_DIR`) routes all 22,590 pairs of floor 5 places (longest 117 m) and finds rooms by code and staff name.
+
+**Next, on the laptop (D-0164), tonight.** Start with `git pull`, then `cd apps/android && ./gradlew check`. **Do not install a new build on the phone tonight unless capture mode still works afterwards**: tomorrow's walks need the installed app (Capture mode, Developer tests). In order:
+1. S10.1 device side in `app`: a Settings field for the device key, kept with the Android Keystore (never in the APK or logs); a query loop on a worker thread: `FrameRing` frame of the same `t_ns`, frame check, `QueryScheduler.due`, JPEG of the CPU image (`ar/Jpeg.kt`, `Yuv.kt`), `LocalizeMeta` (intrinsics, `T_A_Cgl`, gravity), `LocalizeClient.localize`, then `LocalizeSent` and `LocalizeResult` into the `BeliefEngine`; `OfflineQueue` when unavailable; 409 downloads the bundle (`LocalizeClient.building` and `bundle`, unzip, `BundleLoader`); 410 is ignored. Logged events go to the study log as today.
+2. A Developer screen "Re-read session text": runs the app's ML Kit `TextReader` over a capture session's frames and writes `ocr.jsonl` beside it, for the OCR fit of D-0153 (the third walk of tomorrow).
+3. The phone's key: on the server run `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys issue --device galaxy-a56-team > ~/.config/beliefnav/phone-key.txt && chmod 600 ~/.config/beliefnav/phone-key.txt`, read it over remote desktop and type it into the app once.
+Then S10.2 (live alignment on real fixes), S10.4 (SceneView) and S10.5 on the laptop; after the campus day the server processes the tag survey, the third walk (calibrator test, OCR fit) and P3.6.
 
 **Campus day 2026-10-24 checklist (D-0165).** Bring: the phone (charged, cool), the laptop (charged, this repository pulled), the 6 printed pages of `beliefnav_tags.pdf` (on the server's Windows Desktop; print at 100%, check the black square is 160 mm), a USB cable. Two people: one holds tags, one walks with the phone; the laptop can run P3.6 in parallel.
 1. **Tag survey (about 15 min, phone cool).** Capture mode, new Session on floor 5. At each of the 5 plates on page 1 (LAB 501, S-511, S-520, CR 501, CR 506): the holder puts the sheet flat on the wall, top edge just under the plate, side edge on the door frame; the phone films it from about 2 m for 5 s in a small arc, and taps a POI with the note `tag N`. Walk normally between plates.
