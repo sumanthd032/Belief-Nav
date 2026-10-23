@@ -506,7 +506,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S9.2 Pseudo ground truth (P3.2).** Joint SfM of S1 and S2 with S2 excluded from the map; uncertainty estimate.
 - **S9.3 Harness (P3.3).** Recall at thresholds with the correct floor, wrong-floor rate, latency; one command, one report. Also recall with and without the stray-point filter, and the floor height against the floor points (D-0142).
 - **S9.4 Model benchmark (P3.4).** MegaLoc versus SALAD versus BoQ, ALIKED versus SuperPoint, on S2 and a public subset; decision recorded with numbers.
-- **S9.5 Fix calibrator (P3.5).** The OCR evidence parameters are fitted against the vision-read text anchors (D-0142). `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
+- **S9.5 Fix calibrator (P3.5).** `p_correct` calibrator and covariance inflation; ECE reported; NEES near 4.
 - **S9.6 Latency study (P3.6).** Campus Wi-Fi on every mapped floor (D-0081); p50 and p95. Carried to a college day (D-0143).
 - **S9.7 Fallbacks.** RoMa v2 dense fallback with stored depth; doppelganger score as a feature.
 
@@ -532,7 +532,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** A visitor can be guided on one floor to a named destination with stable world-locked AR, in every accessibility mode.
 
 **Sub-tasks.**
-- **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing.
+- **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing (HTTP 410 means the request was replaced, D-0152). The app logs its on-device OCR readings with the query frames, and the replay runner fits `ocr_eps_read` and `ocr_eps_mis` against the map's text anchors and the reference truth (D-0153).
 - **S10.2 Live alignment (P4.2).** The Step 2 EKF on real fixes; no visible jumps above 0.3 m per frame.
 - **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
 - **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.

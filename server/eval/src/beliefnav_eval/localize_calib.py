@@ -101,11 +101,13 @@ def nees_with(rows: list[dict], k: float) -> np.ndarray:
     )
 
 
-def fit(rows: list[dict]) -> dict:
+def fit(rows: list[dict], l2: float | None = None) -> dict:
     x = np.array([phi(r) for r in rows])
     y = np.array([r["correct"] for r in rows], dtype=float)
     sessions = sorted({session_of(r) for r in rows})
-    prior = PCorrect(LocalizationConfig())
+    cfg = LocalizationConfig()
+    l2 = cfg.p_correct_l2 if l2 is None else l2
+    prior = PCorrect(cfg)
     p_prior = np.array([prior(r) for r in rows])
     held = {
         "prior_ece": float(ece(p_prior, y)),
@@ -115,7 +117,7 @@ def fit(rows: list[dict]) -> dict:
         p_cv = np.zeros(len(rows))
         for s in sessions:
             test = np.array([session_of(r) == s for r in rows])
-            m = LogisticCalibrator.fit(x[~test], y[~test])
+            m = LogisticCalibrator.fit(x[~test], y[~test], l2=l2)
             p_cv[test] = m.predict(x[test])
         held.update(
             {
@@ -124,7 +126,7 @@ def fit(rows: list[dict]) -> dict:
                 "folds": sessions,
             }
         )
-    model = LogisticCalibrator.fit(x, y)
+    model = LogisticCalibrator.fit(x, y, l2=l2)
     correct = [r for r in rows if r["correct"] and "e4" in r and not r.get("coarse")]
     k_all = inflation(correct) if correct else 1.0
     nees_cv = []
@@ -137,6 +139,7 @@ def fit(rows: list[dict]) -> dict:
     return {
         "n": len(rows),
         "positives": int(y.sum()),
+        "l2": l2,
         "features": list(FEATURES),
         "p_correct": {**model.to_dict(), "version": "logistic-v1"},
         "held_out": held,

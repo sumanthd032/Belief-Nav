@@ -146,24 +146,24 @@ Every route except `/healthz` requires the header `X-API-Key: bn_<key id>_<secre
 ## 3. Server: Localization Service
 
 ### 3.1 Startup
-Load for the active map version: the global descriptor matrix (`[K×D]` fp16 on GPU), keyframe metadata, local features (memory-mapped HDF5), the 3D point table, the LightGlue model, the calibrators, and the floor/place index.
+Load for each published map version: the global descriptor matrix (`[K x D]` fp16 on GPU), keyframe metadata, the local features of every keyframe (preloaded into memory as fp16, `preload_local_features`), the 3D point table (stray points removed, `beliefnav_core.points`), the LightGlue model, the calibrators and the floor and place index. Calibrators live in `$BELIEFNAV_DATA/localization/<map_version>/calibrators` (`p_correct.json`, `cov_inflation.json`); without them the server uses the inlier prior and no inflation. The models run one warm-up query before the service reports ready.
 
-### 3.2 Pipeline per request (target ≤ 150 ms server-side at p50)
+### 3.2 Pipeline per request (target at most 150 ms server-side at p50)
 1. **Decode and undistort** if the device reports distortion (ARCore intrinsics are pinhole for the CPU image).
-2. **Global descriptor** of the query (~10 ms), cosine scores against all K keyframes (exact matmul on GPU, < 2 ms), top-30.
-3. **Place clustering.** Group the top-30 by (floor, place_node) cluster and keep the best ≤ 6 clusters, **always including the best cluster of every floor that appears in the top-30**. This keeps the alternative-floor hypothesis alive by design.
-4. **Local matching.** Per cluster, LightGlue between the query (ALIKED-2048) and that cluster's best 2-3 keyframes, batched across clusters (~5-8 ms per pair). Collect 2D-3D correspondences through the keyframes' point3D IDs.
-5. **Gravity-checked PnP.** PoseLib LO-RANSAC with the P3P minimal solver, because PoseLib 2.0.5's Python API exposes no upright absolute-pose solver (a custom upright 2-point solver is an optional later speed-up). The result is then checked against `gravity_C` from the request with the docs/07 §2.4 tilt gate (tilt > 4° → reject). *Verified:* with 40% outliers, 0.006° / 0.4 mm error in 14 ms (`feasibility-lab/vision_blocks_check.py`). Reprojection threshold 4 px at 640 px (scaled with image size), max 1,000 iterations. Non-linear refinement on inliers.
-6. **Covariance.** `cov6 = σ²_px (JᵀJ)⁻¹` from the final refinement, with σ_px = median absolute residual × 1.4826.
-7. **Features and calibration.** Compute `φ` (docs/07 §3.2) per hypothesis, including `alias_margin` = best same-floor score minus best other-floor score. Then `p_correct = calibrator(φ)`.
-8. **Return** the hypotheses with `p_correct ≥ 0.05` (≤ 5), plus timings.
+2. **Global descriptor** of the query (MegaLoc), cosine scores against all K keyframes (exact matmul on GPU), top 30 (`retrieval_top_k`).
+3. **Place clustering.** Group the top 30 by (floor, place node) and keep the best 4 clusters (`max_clusters`), **always including the best cluster of every floor that appears in the top 30**. This keeps the alternative-floor hypothesis alive by design.
+4. **Local matching.** ALIKED features of the query against the best 2 keyframes of each cluster (`keyframes_per_cluster`). All pairs go through LightGlue in one batched call, padded to the longest keypoint list with a per-pair mask. Shapes change with every photo, so the matcher is not compiled and cuDNN autotuning is off (E-09-02). Correspondences become 2D-3D through the keyframes' point IDs.
+5. **Gravity-checked PnP.** pycolmap `estimate_and_refine_absolute_pose` (LO-RANSAC with P3P, then non-linear refinement on the inliers), reprojection threshold 4 px at 640 px width (scaled with image size), at most 1,000 iterations. The result is checked against `gravity_C` from the request with the docs/07 §2.4 tilt gate (tilt above 4 deg: reject).
+6. **Covariance.** `cov6 = sigma^2 (J^T J)^-1` from the refined pose, with sigma = median absolute residual x 1.4826, then multiplied by the fitted inflation factor `k` (mean held-out 4-DoF NEES of 4, E-09-05).
+7. **Features and calibration.** Compute `phi` (docs/07 §3.2) per hypothesis: log inliers, inlier ratio, retrieval similarity, `alias_margin` (best same-floor score minus best other-floor score), median reprojection error and gravity error. Then `p_correct = calibrator(phi)`, a logistic fitted per map version (D-0150, D-0154).
+8. **Merge and return.** Hypotheses within 1 m and 10 deg are merged. Return those with `p_correct` at least 0.05 (at most 5), plus timings.
 
-**Priority handling.** `COLD` and `ACTIVE` requests jump the queue. `NORMAL` requests from the same device are coalesced (only the latest is processed).
+**Priority handling.** `COLD` and `ACTIVE` requests go first. `NORMAL` requests from the same device are coalesced: only the latest is processed, and a replaced request is answered with **HTTP 410** ("replaced by a newer request of this device"), so the phone stops waiting for it and does not read it as an empty result (D-0152).
 
 ### 3.3 Verification add-ons and low-texture fallback
-- **Doppelganger score:** each query↔map hypothesis gets a score from a doppelganger classifier (Doppelgangers, MIT) on the query and its best keyframe. This is a feature in `φ`.
+- **Doppelganger score:** evaluated as a feature of `phi` and not used, because it did not beat the inlier count (E-06-07, D-0151).
 - **VIO-consistency score:** consecutive fixes from the same device must agree with the ARCore relative motion (Mahalanobis). This is computed on the phone, but the server also receives the previous fix's id so it can report consistency.
-- **Low-texture fallback** (triggered when the best cluster has < 30 inliers and the belief is ambiguous): dense matching with **RoMa v2** (MIT) against the top-3 keyframes. Matches are lifted to 3D through stored mapping depth (confident ARCore depth, or COLMAP MVS depth computed offline only for low-texture segments; docs/08) and fed to the same gravity-checked PnP. Expected cost is +0.3-0.6 s. Line features (LIMAP/UPAL class) are an optional second fallback. *Evidence:* on InLoc, RoMa v2 reaches 94.4% at 1 m on DUC1, against 79-86% for sparse SP+LG.
+- **Low-texture fallback** (`fallback_enabled`, off by default, D-0151): when the best cluster has fewer than 30 inliers, dense matching with **RoMa v2** (MIT) against the top 3 keyframes. Matches are lifted to 3D through the keyframes' stored ARCore depth (`fallback_method = "depth"`, depth exported per map version into `$BELIEFNAV_DATA/localization/<map_version>/depth`) or by snapping to the nearest keyframe keypoint with a 3D point (`"snap"`), then fed to the same gravity-checked PnP. On our floor it rescued 2 of 15 answers and cost about 2 s per request (E-09-04).
 
 ### 3.4 Edge cases
 - No cluster has ≥ 15 inliers even after the fallback: return an empty list with `reason` set to `LOW_TEXTURE` or `NO_OVERLAP`. The phone then down-weights per `p_D` (docs/07 §3.3) and may trigger an active prompt.
@@ -316,6 +316,7 @@ This is the recorder of docs/08 §3. **First-run duty:** enumerate the ARCore `C
 | Empty conformal set | `|C| = 0` | Route to help desk; ask to rephrase |
 | Verification unsure | `UNSURE` | Keep p; ask the user one tap: "Is it open?" |
 | Bundle/map mismatch | HTTP 409 | Download the new bundle (diff if available) |
+| Routine query replaced | HTTP 410 | Drop the old request; the newer query of the same device answers instead |
 
 ---
 

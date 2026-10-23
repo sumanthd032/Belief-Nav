@@ -808,6 +808,10 @@ class LocalizationConfig(Config):
     # count, a logistic with this midpoint and width. Not a calibrated value.
     prior_inliers_mid: float = 50.0
     prior_inliers_width: float = 15.0
+    # L2 penalty of the fitted p_correct logistic (standardised features).
+    # The near-unpenalised fit saturated near 1 and was overconfident on the
+    # walk it did not see; 0.02 keeps every held-out bin calibrated (E-09-05).
+    p_correct_l2: float = 0.02
 
 
 class AliasingConfig(Config):

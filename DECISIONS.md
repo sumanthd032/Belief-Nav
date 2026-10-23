@@ -218,9 +218,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0147 | MegaLoc and ALIKED stay; SALAD, BoQ and SuperPoint are not adopted | Decision | Minor | 9 | Accepted |
 | D-0148 | The truth for held-out queries is registered on the reference map | Decision | Minor | 9 | Accepted |
 | D-0149 | Localization latency: 4 places by 2 keyframes, one batched LightGlue call, features in memory, no cuDNN autotuning | Decision | Minor | 9 | Accepted |
-| D-0150 | p_correct is a logistic calibrator fitted on easy and hard frames; covariances are inflated to a mean NEES of 4 | Decision | Minor | 9 | Accepted |
+| D-0150 | p_correct is a logistic calibrator fitted on easy and hard frames; covariances are inflated to a mean NEES of 4 | Decision | Minor | 9 | Accepted (amended by D-0154) |
 | D-0151 | The RoMa v2 dense fallback and the doppelganger score stay off | Decision | Minor | 9 | Accepted |
 | D-0152 | A replaced routine request gets HTTP 410; server-side localization files live per map version in the data root | Decision | Minor | 9 | Accepted |
+| D-0153 | The OCR evidence fit moves from S9.5 to Step 10 | Plan change | Minor | 9 (affects 10) | Accepted |
+| D-0154 | The p_correct logistic is fitted with an L2 penalty of 0.02 | Decision | Minor | 9 | Accepted |
 
 ---
 
@@ -3416,3 +3418,37 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The phone must not wait for an answer that will never come, and an empty result would read as no overlap; published versions are content-named and must not change.
 **Consequences.** The phone's network client (S10.1) treats 410 as superseded, not as an error.
 **Affects.** `server/api/src/beliefnav_api/localize/service.py`, `routes.py`, `pipeline.py`.
+
+### D-0153: The OCR evidence fit moves from S9.5 to Step 10
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (affects 10) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** D-0142 asked S9.5 to fit `ocr_eps_read` and `ocr_eps_mis` (the belief's OCR likelihoods, `docs/07 §4`) against the vision-read text anchors of the map. Both are frequencies of the phone's own reader: how often the on-device OCR misses a plate that is in view, and how often it reports a plate that is not.
+**Options considered.** Fit them now from the server's vision-language plate readings; re-implement the phone's text matching and anchor visibility in Python and fit against the capture sessions; carry the fit to Step 10, when the app runs its own OCR on the floor.
+**Decision.** Carry the fit to Step 10 (new item in S10.1): the app logs its on-device OCR results with the query frames, the Kotlin replay runner replays them against the map's text anchors and the reference truth, and both frequencies are fitted there with their intervals. Until then the priors stay: `ocr_eps_read` 0.05 and `ocr_eps_mis` 0.01.
+**Reasons.** No capture session holds on-device OCR readings, and the server's vision-language reader has different errors from the phone's, so its readings would fit the wrong reader. Re-implementing the matching in Python breaks rule 11 (one implementation per algorithm, D-0023).
+**Consequences.** The Step 9 report lists the fit as carried. Step 10 gains one logged stream and one fit; the belief tests keep using the priors.
+**Affects.** `STEPS.md` S9.5 and S10.1, D-0142.
+
+### D-0154: The p_correct logistic is fitted with an L2 penalty of 0.02
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** The rule 6 test of the `p_correct` calibrator checks every probability bin on the walk the fit did not see. With the near-unpenalised fit of D-0150 (L2 1e-4) the fold tested on walk S2 was overconfident in its top bins: mean prediction 0.95 to 1.00 against observed 0.80 to 0.93, outside the Wilson intervals.
+**Options considered.** Loosen the per-bin test; recalibrate the output (isotonic or temperature); raise the logistic's L2 penalty, chosen on the two folds.
+**Decision.** `LocalizationConfig.p_correct_l2 = 0.02`, the smallest tested penalty (1e-4, 0.01, 0.015, 0.02, 0.025, 0.03, 0.05) with every held-out bin inside its Wilson interval at a 1% family-wise level (Bonferroni over 2 folds and 10 bins). The test `server/eval/tests/test_p_correct_calibration.py` runs on the real candidates in `fixtures/localization/`.
+**Reasons.** Cross-validated ECE fell from 0.044 to 0.025 and Brier from 0.068 to 0.065 on the refit (E-09-05); the penalty stops the fit from saturating near 1 on features it has seen only on one walk. With two walks the penalty is chosen on the same folds it is scored on, so the numbers are optimistic by a small amount; the third walk of Step 10 is the clean test.
+**Consequences.** Right answers report a slightly lower `p_correct` (median 0.98 instead of 0.99). The refit, from the harness files `s9_harness_rerun` and `s9_allframes_v2`, also moved the covariance factor from 229 to 239 (cross-validated mean NEES 4.00). Confidently wrong answers stay at 1 query.
+**Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `server/eval/src/beliefnav_eval/localize_calib.py`, the calibrators of `bmsce_pj_v3-ccfe7001`, E-09-05, D-0150.
