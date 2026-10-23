@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 evening (Step 10 on the laptop: the live localization test is built and installed on the phone; campus day 2026-10-24)
+Last updated: 2026-10-23 (server checked for the campus day of 2026-10-24; Step 10 stays with the laptop session)
 
 ---
 
@@ -34,6 +34,8 @@ Last updated: 2026-10-23 evening (Step 10 on the laptop: the live localization t
 2. A Developer screen "Re-read session text": runs the app's ML Kit `TextReader` over a capture session's frames and writes `ocr.jsonl` beside it, for the OCR fit of D-0153 (the third walk of tomorrow).
 3. The phone's key: on the server run `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_api.keys issue --device galaxy-a56-team > ~/.config/beliefnav/phone-key.txt && chmod 600 ~/.config/beliefnav/phone-key.txt`, read it over remote desktop and type it into the app once.
 Then S10.2 (live alignment on real fixes), S10.4 (SceneView) and S10.5 on the laptop; after the campus day the server processes the tag survey, the third walk (calibrator test, OCR fit) and P3.6.
+
+**Server checked for the campus day (2026-10-23, 10:35 UTC).** After pulling D-0172 to D-0174 and restarting `beliefnav-api`: `tools/server-health.sh` 20 of 20 PASS (localization `bmsce_pj_v3-ccfe7001` current, calibrated, loaded; keep-alive running; 0 active device keys). Over the campus address `https://10.127.10.230:8443` with a temporary key (revoked straight after): `/healthz` OK, `/v1/buildings/bmsce_pj` 200, `/bundle` 167,298 bytes with the matching sha256 `07f217de...`, 401 without a key; an admin sign-in to Studio from 10.127.10.230 is refused (403, also with the name in upper case). 154 GB free on the WSL disk (sessions use 19 GB). `beliefnav_tags.pdf` is on the Windows Desktop (same file as `$BELIEFNAV_DATA/experiments/s10_tags`). Until tomorrow evening: no map version change, no long GPU run, services stay up. The phone's key is issued by the team in its own terminal (command in the summary of this session), never through Claude.
 
 **Campus day 2026-10-24 checklist (D-0165).** Bring: the phone (charged, cool), the laptop (charged, this repository pulled), the 6 printed pages of `beliefnav_tags.pdf` (on the server's Windows Desktop; print at 100%, check the black square is 160 mm), a USB cable. Two people: one holds tags, one walks with the phone; the laptop can run P3.6 in parallel.
 1. **Tag survey (about 15 min, phone cool).** Capture mode, new Session on floor 5. At each of the 5 plates on page 1 (LAB 501, S-511, S-520, CR 501, CR 506): the holder puts the sheet flat on the wall, top edge just under the plate, side edge on the door frame; the phone films it from about 2 m for 5 s in a small arc, and taps a POI with the note `tag N`. Walk normally between plates.
