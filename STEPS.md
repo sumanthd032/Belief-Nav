@@ -83,7 +83,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 6 | Done (G1 field tests and the formative study carried, D-0110) | 2026-10-15 | 2026-10-16 | D-0111 |
 | 7 | Done (G3 misses and P2.4 carried, D-0128) | 2026-10-12 | 2026-10-16 | D-0129 |
 | 8 | Done | 2026-10-16 | 2026-10-22 | D-0141 |
-| 9 | In progress (D-0143 to D-0146) | 2026-10-22 | | |
+| 9 | Done (P3.6 carried, D-0143) | 2026-10-22 | 2026-10-23 | D-0157 |
 | 10 | Not started | | | |
 | 11 | Not started | | | |
 | 12 | Not started | | | |
@@ -514,9 +514,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **Done when.** The P3.1 to P3.6 acceptance tests pass.
 
-**Review and adapt.** *(filled at step close)*
-- Are the calibrated hypotheses informative enough for the belief, or must the server return more features?
-- Result: *pending*
+**Review and adapt.** Report D-0157.
+- Are the calibrated hypotheses informative enough for the belief, or must the server return more features? Informative enough: on reference-truth frames the top hypothesis is right 98% of the time within 1 m, wrong floor 0%, and only 1 of 233 answered held-out queries was confidently wrong. No new features are needed. Two caveats go to the belief: `p_correct` was fitted on two walks only (the third walk of Step 10 is its first clean test), and fix errors are heavy-tailed (a covariance inflated to a mean NEES of 4 is wide for typical fixes), so one fix must never be decisive.
+- Result: P3.1 to P3.5 pass (p50 108 ms, recall 93.8% within 0.25 m and 2 deg, ECE 0.025, NEES 4.00); P3.6 carried (D-0143). Plan changes: OCR fit to Step 10 (D-0153); fixes carry their calibrator and new maps are refitted (D-0158).
 
 ---
 
@@ -532,7 +532,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** A visitor can be guided on one floor to a named destination with stable world-locked AR, in every accessibility mode.
 
 **Sub-tasks.**
-- **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing (HTTP 410 means the request was replaced, D-0152). The app logs its on-device OCR readings with the query frames, and the replay runner fits `ocr_eps_read` and `ocr_eps_mis` against the map's text anchors and the reference truth (D-0153).
+- **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing (HTTP 410 means the request was replaced, D-0152). The response carries the `p_correct` version and its base rate, which the belief uses for the fix odds; calibrators are refitted after any new mapping run before it goes live (D-0158). The app logs its on-device OCR readings with the query frames, and the replay runner fits `ocr_eps_read` and `ocr_eps_mis` against the map's text anchors and the reference truth (D-0153).
 - **S10.2 Live alignment (P4.2).** The Step 2 EKF on real fixes; no visible jumps above 0.3 m per frame.
 - **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
 - **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.
@@ -569,7 +569,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S11.1 Mixture belief live (P5.3).** With `p_D` from the localizability map; scripted replay scenarios from real logs. The PJ block has two lifts per floor: the lift re-initialisation must start at the lift actually ridden, while `BuildingMap.liftNodes` keeps one lift per floor today (D-0076).
 - **S11.2 Text evidence (P5.4).** ML Kit on device against anchors; read-rate versus distance curve on the A56.
 - **S11.3 Wi-Fi and motion (P5.5).** Floor-change detection precision and recall on recorded rides and climbs.
-- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051; localizability v0 is a near-constant until the v2 rebuild, D-0130), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
+- **S11.4 Calibration from field data.** Cue weights, fused-posterior recalibration (fitted on field sessions as in E-02-07 and applied on the phone in Kotlin, checked on shared fixtures, D-0076), OCR error rates, the confuser share and spread, `p_D` from localizability against a constant (D-0051; localizability v0 is a near-constant until the v2 rebuild, D-0130), `p_correct` refitted with the third walk and the field sessions, with per-walk reliability (D-0158), Learn-then-Test `tau_commit` on held-out sessions with a tick-level loss and a dependence-aware bound (per-session bounds certified only tau 0.999 in simulation).
 - **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor and committed-wrong-place rates on the aliased-start protocol, including look-alike spots within a floor (G2, D-0109).
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.

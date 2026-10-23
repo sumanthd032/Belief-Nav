@@ -2,29 +2,29 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (Step 9 sub-tasks done, waiting for the close)
+Last updated: 2026-10-23 (Step 9 closed, waiting for the team before Step 10)
 
 ---
 
 ## 1. Where we are
 | Item | State |
 |---|---|
-| Current step | **Step 9 (localization service and evaluation harness), started 2026-10-22**: every sub-task but the carried S9.6 is done (D-0143 to D-0152); waiting for the close. Step 8 closed (D-0141). Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details) |
+| Current step | **Step 9 closed 2026-10-23 (report D-0157, teaching note `docs/notes/step-09.md`, plan change D-0158).** Next: `/step-start 10` when the team is ready. Published map: `bmsce_pj_v3-ccfe7001` (floors 5 and 6, 79 rooms, 40 staff with faculty details), localization live with calibrators logistic-v1 (L2 0.02) and k = 239 |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
-| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141) |
+| Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141), Step 9 (D-0157) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
 | Repositories | GitHub `sumanthd032/Belief-Nav` (private); research archive `sumanthd032/BeliefNav-research` (private, read-only), cloned on the server at `~/beliefnav-research` |
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 9: S9.1 to S9.5 and S9.7 done and pushed (`9304737` to `74184c9`); S9.6 carried to a college day (D-0143). Next: `/step-close 9` when the team agrees.**
-- `/v1/localize` is live in `beliefnav-api` (map v3): server p50 107 to 111 ms, p95 about 159 ms; recall 93.8 to 94.6% within 0.25 m and 2 deg, 98.4 to 99.2% within 1 m, wrong floor 0 to 0.8% on reference-truth frames; on all 259 held-out queries 78% answered, 2% wrong floor (E-09-02).
-- Truth: reference-map registration (D-0148, E-09-01) in `$BELIEFNAV_DATA/experiments/s9_gt_ref`; joint run `mapping_runs/s9_gt_f5`.
-- Models: MegaLoc and ALIKED stay (D-0147, E-09-03); RoMa v2 installed but off (D-0151, E-09-04).
-- Calibrators (D-0150, E-09-05) and keyframe depth in `$BELIEFNAV_DATA/localization/bmsce_pj_v3-ccfe7001/`; refit them after a new map version with the harness and `localize_calib`.
+**Step 9 closed 2026-10-23 (D-0157).** P3.1 to P3.5 pass, P3.6 carried (D-0143). Next: `/step-start 10` (Android runtime MVP on one floor) when the team agrees.
+- `/v1/localize` is live in `beliefnav-api` (map v3). Close re-run E-09-06: p50 108 ms, p95 153 ms; recall 93.8% within 0.25 m and 2 deg, 98.4% within 1 m, wrong floor 0% on reference-truth frames; on all 259 held-out queries 78% answered, 2% wrong floor (E-09-02).
+- Calibrators (D-0150, D-0154): `p_correct` logistic-v1 with L2 0.02, cross-validated ECE 0.025, base rate 0.746 (now the phone's `fix_prior_correct`, D-0156); covariance factor 239, cross-validated mean NEES 4.00. In `$BELIEFNAV_DATA/localization/bmsce_pj_v3-ccfe7001/calibrators` with keyframe depth beside them.
+- A version without calibrators is refused with HTTP 503; Studio publishes copy them; versions that are no longer current are unloaded; `/healthz` and `tools/server-health.sh` show localization (D-0155). After a new mapping run, refit: harness, then `localize_calib`.
+- Truth: reference-map registration (D-0148, E-09-01) in `$BELIEFNAV_DATA/experiments/s9_gt_ref`. Models: MegaLoc and ALIKED stay (D-0147); RoMa v2 installed but off (D-0151).
+- Step 10 inherits (D-0153, D-0158): log on-device OCR and fit `ocr_eps_read` and `ocr_eps_mis` with the replay runner; the localize response carries the `p_correct` version and base rate; treat HTTP 410 as superseded and 503 as unreachable; a third floor 5 walk gives the clean calibrator test.
+- **Team action:** `tools/server-health.sh` fails `keep-alive`: the Windows task "BeliefNav WSL keep-alive" is Ready but no `sleep infinity` runs in WSL. Start the task again in Task Scheduler (or ask Claude to look into it), otherwise WSL may stop when no session holds it.
 - Carried to a college day: P3.6 campus Wi-Fi round trips, the phone download of v3, T1, T7, the T5 walk, the T8 loop, TalkBack, plate pass, tape spans. Floor 6 is not rescanned (D-0146).
-
-**Step 9 started 2026-10-22.** Order: S9.1 endpoint, S9.2 pseudo ground truth (floor 5 S1 and S2, S2 held out), S9.3 harness, S9.4 model benchmark (MegaLoc, SALAD, BoQ; ALIKED, SuperPoint; S2 and LaMAR CAB), S9.5 calibrators, S9.7 fallbacks (RoMa v2, doppelganger score); S9.6 (campus Wi-Fi latency) carried to a college day (D-0143). Floor 6 is not rescanned (D-0146): drop it from the carried list.
 
 **Step 8 closed 2026-10-22 (report D-0141, teaching note `docs/notes/step-08.md`, plan change D-0142).** Next: `/step-start 9`. Map v3 `bmsce_pj_v3-ccfe7001` is current (published by Claude at Sumantha's request after the faculty details; v2 was published by Sumantha in Map Studio). Draft `de5b420d4859c` (empty, from v1) was discarded. Carried: the phone download of v3 on the next college day (D-0132), the D-0128 college-day items (floor 6 rescan S1 and S2, longer bridges, plate pass, tape spans, G1 tests), hours and timetables for S8.6 knowledge when the team has them, and whether S10.6 keeps step-free routing while wheelchair mode is out of the MVP. Step 9 notes (D-0142): text anchors are now vision readings; check recall with and without the stray-point filter and the floor height (about 0.15 m above the floor points).
 

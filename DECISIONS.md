@@ -225,6 +225,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0154 | The p_correct logistic is fitted with an L2 penalty of 0.02 | Decision | Minor | 9 | Accepted |
 | D-0155 | Studio publishes carry the localization calibrators; uncalibrated versions are refused; stale versions are unloaded | Decision | Minor | 9 | Accepted |
 | D-0156 | The phone's fix prior is the base rate of the p_correct fit | Decision | Minor | 9 | Accepted |
+| D-0157 | Step 9 report: localization service and evaluation harness | Step report | Major | 9 | Accepted |
+| D-0158 | Plan change after Step 9: fixes carry their calibrator, uncalibrated maps are refitted | Plan change | Minor | 9 (affects 10, 11) | Accepted |
 
 ---
 
@@ -3492,3 +3494,66 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** With 0.5 every fix with `p_correct` above 0.5 counted as evidence for its pose, although 75% of the training candidates were correct, so the phone over-trusted fixes by a factor of about 3 in odds.
 **Consequences.** The simulated event logs and the replay traces were regenerated: 7 of 129 (lift) and 2 of 97 (stairs) decisions change, all in commit timing, and every belief and gate test passes. The simulator's own `p_correct` is fitted on simulated fixes with a different base rate, so its sessions now use a slightly mismatched prior; Step 11 should send the prior with the calibrator version per map instead of a config default.
 **Affects.** `MixtureConfig` (Python and Kotlin), `fixtures/config/defaults.json`, `fixtures/eventlogs/`, `server/eval/src/beliefnav_eval/localize_calib.py`.
+
+### D-0157: Step 9 report: localization service and evaluation harness
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-22, closed 2026-10-23 |
+| Step | 9 |
+| Type | Step report |
+| Machine | GPU server (RTX PRO 4500, WSL2); no phone or building visit |
+
+**Planned versus done.**
+- S9.1 Endpoint (P3.1): done (`9304737`, `3ccc746`). `POST /v1/localize` in `beliefnav-api`: MegaLoc top 30, place clusters that keep every floor's best (4 places x 2 keyframes), ALIKED with one batched LightGlue call, pycolmap LO-RANSAC PnP with the 4 deg gravity gate, inflated covariance, `p_correct`, duplicate merge, COLD and ACTIVE first, a replaced NORMAL request answered with HTTP 410 (D-0149, D-0152).
+- S9.2 Pseudo ground truth (P3.2): done (`17e56c2`). The joint S1+S2 model sits about 1 m off the map, so the truth is a registration on the reference map (D-0148): 887 of 1,962 frames, noise 2.4 cm and 0.15 deg (E-09-01).
+- S9.3 Harness (P3.3): done (`17e56c2`). One command, one report, with the stray-point filter and floor height checks of D-0142 (E-09-02).
+- S9.4 Model benchmark (P3.4): done (`d409048`, `aea0784`). MegaLoc and ALIKED stay (D-0147, E-09-03); LaMAR CAB is the public subset (D-0145).
+- S9.5 Fix calibrator (P3.5): done (`c597de3`, `74184c9`, `dde407c`, `cac9cb6`). Logistic `p_correct` with L2 0.02 and covariance inflation k = 239 (D-0150, D-0154, E-09-05); rule 6 test on real candidates; calibrators carried by Studio publishes, missing calibrators refused, stale versions unloaded, localization in `/healthz` (D-0155); the phone's fix prior set to the fit's base rate (D-0156). The OCR evidence fit moved to Step 10 (D-0153).
+- S9.6 Latency study (P3.6): carried to a college day (D-0143), as the team decided at step start.
+- S9.7 Fallbacks: done (`74184c9`). RoMa v2 with depth or snap lifting and the doppelganger score are built or evaluated and stay off (D-0151, E-09-04).
+
+**What was built.** `server/api/src/beliefnav_api/localize/` (`geometry.py`, `index.py`, `models.py`, `pipeline.py`, `service.py`, `routes.py`, `fallback.py`); `server/eval/src/beliefnav_eval/` (`ground_truth.py`, `localize_eval.py`, `localize_calib.py`, `model_bench.py`); `server/beliefnav_core/src/beliefnav_core/points.py`; `LocalizationConfig` and `HealthResponse.localization` (Python and Kotlin); `tools/server-health.sh` localization check; fixture `fixtures/localization/p_correct_candidates.jsonl`. Server data: `$BELIEFNAV_DATA/localization/bmsce_pj_v3-ccfe7001/` (calibrators, 3,034 keyframe depth files, 75 MB) and `$BELIEFNAV_DATA/experiments/s9_*`.
+
+**Tests and results.**
+- Re-run at close on the final state (`localize_eval --variants default`, `s9_close`, 129 reference-truth queries of floor 5 S2): **p50 108 ms, p95 153 ms** server-side (retrieval 12, matching 81, PnP 13); recall 93.8% (0.25 m, 2 deg), 97.7% (0.5 m, 5 deg), 98.4% (1 m, 10 deg); wrong floor 0%, wrong place 0.8%; every query answered. P3.1 pass.
+- P3.2: truth noise 2.4 cm and 0.15 deg (E-09-01). Pass.
+- P3.3: one command writes `report.md` and `report.json`. Pass.
+- P3.4: D-0147 with numbers (MegaLoc recall@1 92.3% against SALAD 83.8% and BoQ 87.7% on our floor; ALIKED 51.2% against SuperPoint 32.6% within 1 m on equally built maps). Pass.
+- P3.5: cross-validated ECE 0.025 (prior 0.080), every held-out bin inside its Wilson interval at a 1% family-wise level; cross-validated mean 4-DoF NEES 4.00 (3.74 to 4.27), median 0.17 (heavy tail). Pass. On the easy reference frames alone the fit is underconfident (mean 0.91 against 98% correct, ECE 0.073): the price of the penalty (D-0154).
+- P3.6: carried (D-0143).
+- Suites: server 807 passed, 1 skipped (Java from `server.env`); Kotlin `./gradlew check` (JVM modules, ktlint) passed on the server; Map Studio 33 passed; ruff and `check_text` clean; CI green on `74184c9` and `4128665`, run on `cac9cb6` in progress at the time of writing.
+
+**Problems met and how they were solved.**
+- The joint ground truth was about 1 m off the map; shown by reprojection (44 px against 1.3 px) and replaced by the reference-map registration (D-0148).
+- Latency 313 ms at first: compiled matchers and cuDNN autotuning only help on repeated shapes (each photo has its own keypoint count), per-keyframe HDF5 reads and per-item tensors cost 30 to 100 ms. Fixed by one padded LightGlue batch, preloaded features and autotuning off (D-0149).
+- pycolmap 4 API changes, an empty hloc triangulation (own track triangulation instead), SALAD's training-only imports, a throttled 1.1 GB RoMa download (parallel ranges, sha256 checked), RoMa needing full float32 precision.
+- The calibrator was overconfident on hard frames when fitted on easy ones (coarse labels added, D-0150), and one held-out walk was overconfident in its top bins (L2 penalty, D-0154).
+- Studio publishes left new versions without calibrators, so the server silently used the prior (D-0155).
+
+**System state.** Server sysmon at close: RAM 42.0 of 48.2 GB free, swap 23%, disk 154 GB free of 295 GB (`$BELIEFNAV_DATA` 103 GB), GPU 17.7 of 32.6 GB used (vLLM and the localizer resident), 39 C. Installed during the step: `romav2` 2.0.1 with `fused-local-corr` 0.2.4 and `einops` 0.8.2 in the `gpu` group, RoMa v2 weights (1.05 GB), SALAD, BoQ, DINOv2 ViT-B/14 and SuperPoint weights for evaluation only (rows in `versions.md` and `THIRD_PARTY.md`). Services `beliefnav-api` (localization warm in 13 s) and `beliefnav-vllm` running. `tools/server-health.sh`: everything passes except `keep-alive` (no `sleep infinity` in WSL; the Windows task is Ready, not Running).
+
+**Decisions taken during the step.** D-0143 to D-0156; plan change D-0158.
+
+**Review and analysis.** The server answers well inside its budget and almost never on the wrong floor where the map has coverage; on all 259 held-out queries 78% are answered and 2% land on the wrong floor, so the belief's floor logic still matters. The failures are retrieval and missing overlap, not texture, which is why dense matching did not help. `p_correct` separates right from wrong (1 confidently wrong answer of 233) but is not a single well-calibrated number across walks: two walks are too few to fit and test it cleanly, so the third walk of Step 10 is the first clean test. The covariance tail is heavy: no single inflation fits both the 2.6 cm bulk and the 61 cm p99, and the belief must not treat one fix as decisive. Calibrators belong to a reconstruction, not a map version, so anything that rebuilds keyframes must refit them.
+
+**Open questions for the team.**
+- The WSL keep-alive: please start the Windows task "BeliefNav WSL keep-alive" again (Task Scheduler, Run), or tell Claude to look into it; without it WSL may stop when no session holds it.
+- Whether the next college day can also capture a third floor 5 walk with the app's OCR logging on (Step 10), which gives the clean calibrator test and the OCR fit (D-0153).
+- The carried college-day items: P3.6 campus Wi-Fi round trips, the phone download of v3, T1, T7, the T5 walk, the T8 loop, TalkBack, a plate pass and the tape spans.
+
+### D-0158: Plan change after Step 9: fixes carry their calibrator, uncalibrated maps are refitted
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (affects 10, 11) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (step close review) |
+
+**Context.** The phone's fix prior is a config default (D-0156) while the calibrator is fitted per reconstruction; the simulator's own calibrator has another base rate. A new mapping run has no calibrators and is refused (D-0155).
+**Options considered.** Keep the config default and update it by hand; send the prior with each answer; send it in the bundle.
+**Decision.** S10.1: the localize response carries the `p_correct` version and its base rate, and the phone's belief uses that rate for the odds of docs/07 §3.3, falling back to `MixtureConfig.fix_prior_correct`; the simulator writes its own rate in its fixes. S10.1 also refits the calibrators after any new mapping run (harness, then `localize_calib`) before the version goes live. S11.4 refits `p_correct` with the third walk and the field sessions and reports per-walk reliability.
+**Reasons.** The prior must match the calibrator that produced each `p_correct`; refits must not wait for a manual config change.
+**Consequences.** One contract change in Step 10 (two optional response fields).
+**Affects.** `STEPS.md` S10.1 and S11.4.
