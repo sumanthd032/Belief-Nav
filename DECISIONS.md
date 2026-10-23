@@ -240,6 +240,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0169 | The phone's network client is a pure JVM module on OkHttp that trusts only the pinned server key | Decision | Minor | 10 | Accepted |
 | D-0170 | A Studio publish follows the roll-back rule for calibrators | Decision | Minor | 10 | Accepted |
 | D-0171 | Studio refuses editing roles from the Wi-Fi before the password check and counts it against the address | Decision | Minor | 10 | Accepted |
+| D-0172 | Studio user names compare without case and surrounding spaces | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3791,3 +3792,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The password is never tested from the Wi-Fi, so nothing about it leaks, and nobody on the Wi-Fi can lock an editing account. The answer does say that the name belongs to an editing role; it is the fixed answer the team asked for, because it tells a teammate on the Wi-Fi to use the server instead.
 **Consequences.** A test checks the same answer for right and wrong passwords, the address lock after 5 tries, and that the admin still signs in on the server.
 **Affects.** `server/api/src/beliefnav_api/studio/routes.py`, `accounts.py` (`LoginGuard`), `PRIVACY.md`.
+
+### D-0172: Studio user names compare without case and surrounding spaces
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical, laptop review of D-0171) |
+
+**Context.** After D-0171 the account lookup matched names exactly, while `LoginGuard` counted failures under the name in lower case. "ADA" from the Wi-Fi was therefore not seen as the admin "ada", went through the password check and counted against "ada": 5 tries locked the admin out on the server for 15 minutes (checked with a test on the laptop).
+**Options considered.** Make `LoginGuard` count exact names; compare names the same way everywhere, without case and surrounding spaces.
+**Decision.** `accounts.user_key` (strip, lower case) is the one comparison. `AccountStore.name_of` finds the stored account a typed name refers to; `sign_in` and the login route use it, `LoginGuard` keys by it, and `create` refuses a name that differs from an existing one only in case or spaces. Stored names keep their spelling.
+**Reasons.** With one comparison the Wi-Fi rule of D-0171 holds for every spelling of an editing name; case-insensitive user names are also what people expect.
+**Consequences.** "Ada", "ada" and " ADA" sign in to the same account. Tests cover a case variant from the Wi-Fi and the store's lookups. The server picks this up at its next `git pull` and `systemctl --user restart beliefnav-api`.
+**Affects.** `server/api/src/beliefnav_api/studio/accounts.py`, `routes.py`, `server/api/tests/test_studio.py`.

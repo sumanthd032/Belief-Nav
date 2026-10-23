@@ -189,8 +189,10 @@ def login(req: LoginRequest, request: Request):
     # An editing role from the Wi-Fi is refused before the password is
     # checked, with one answer whatever the password, and counted against
     # the address only: guesses there neither probe the password nor lock
-    # the account on the server itself (D-0171).
-    account = st.accounts.users().get(req.user)
+    # the account on the server itself (D-0171). Names compare as the account
+    # store does, so "ADA" is the admin "ada" here too (D-0172).
+    name = st.accounts.name_of(req.user)
+    account = st.accounts.users().get(name) if name is not None else None
     remote_editor = account is not None and local_only(st, Role(account["role"]), host)
     wait = st.guard.blocked_for(None if remote_editor else req.user, host)
     if wait > 0:

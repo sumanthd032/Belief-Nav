@@ -593,3 +593,24 @@ def test_editing_roles_from_the_wifi_get_one_answer_and_cannot_lock_the_server(
     assert ("user", "ada") not in guard._fails
     here = client.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
     assert here.status_code == 200
+
+
+def test_another_case_of_an_editor_name_cannot_lock_the_server(studio):
+    client, pw, _ = studio
+    far = campus(client)
+    for _ in range(5):
+        r = far.post("/v1/studio/login", json={"user": " ADA", "password": "guess"})
+        assert r.status_code in (403, 429)
+    assert ("user", "ada") not in client.app.state.studio.guard._fails
+    here = client.post("/v1/studio/login", json={"user": "ada", "password": pw["ada"]})
+    assert here.status_code == 200
+
+
+def test_user_names_ignore_case_and_spaces(tmp_path):
+    store = AccountStore(tmp_path / "accounts.json")
+    pw = store.create("Ada", Role.ADMIN)
+    with pytest.raises(ValueError, match="exists"):
+        store.create("ada ", Role.REVIEWER)
+    assert store.name_of(" ADA") == "Ada"
+    got = store.sign_in("ada", pw)
+    assert got is not None and got[1].user == "Ada"

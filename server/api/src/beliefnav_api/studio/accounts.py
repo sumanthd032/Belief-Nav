@@ -60,6 +60,12 @@ def check_password(password: str, salt_hex: str, hash_hex: str) -> bool:
     return hmac.compare_digest(h, hash_hex)
 
 
+def user_key(user: str) -> str:
+    """How user names compare: without surrounding spaces and ignoring case,
+    in the account store and in ``LoginGuard`` alike (D-0172)."""
+    return user.strip().lower()
+
+
 class LoginGuard:
     """Failed sign-ins per user name and per client address (D-0163). When
     either reaches ``login_max_failures`` within ``login_window_s``, sign-in
@@ -74,7 +80,7 @@ class LoginGuard:
         """``user`` None counts against the address only (D-0171)."""
         keys = [("host", host)]
         if user is not None:
-            keys.insert(0, ("user", user.strip().lower()))
+            keys.insert(0, ("user", user_key(user)))
         return keys
 
     def _prune(self, now: float) -> None:
@@ -141,10 +147,19 @@ class AccountStore:
             for u, d in self._load()["users"].items()
         }
 
+    @staticmethod
+    def _name_in(data: dict, user: str) -> str | None:
+        key = user_key(user)
+        return next((u for u in data["users"] if user_key(u) == key), None)
+
+    def name_of(self, user: str) -> str | None:
+        """The stored account name ``user`` refers to ("ADA " is "ada")."""
+        return self._name_in(self._load(), user)
+
     def create(self, user: str, role: Role, password: str | None = None) -> str:
         """Add an account; returns its one-time password."""
         data = self._load()
-        if user in data["users"]:
+        if self._name_in(data, user) is not None:
             raise ValueError(f"account {user} exists")
         password = password or secrets.token_urlsafe(12)
         salt, h = hash_password(password)
@@ -159,11 +174,13 @@ class AccountStore:
         return password
 
     def sign_in(self, user: str, password: str) -> tuple[str, Session] | None:
-        d = self._load()["users"].get(user)
+        data = self._load()
+        name = self._name_in(data, user)
+        d = data["users"][name] if name is not None else None
         if d is None or not check_password(password, d["salt"], d["hash"]):
             return None
         token = secrets.token_urlsafe(32)
-        s = Session(user, Role(d["role"]), time.time() + self.ttl_s)
+        s = Session(name, Role(d["role"]), time.time() + self.ttl_s)
         self._sessions[hashlib.sha256(token.encode()).hexdigest()] = s
         return token, s
 
