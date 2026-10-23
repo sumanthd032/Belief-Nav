@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (Step 9 closed, waiting for the team before Step 10)
+Last updated: 2026-10-23 (Step 9 closed; laptop review fixes D-0160 to D-0163 done; starting Step 10)
 
 ---
 
@@ -23,7 +23,8 @@ Last updated: 2026-10-23 (Step 9 closed, waiting for the team before Step 10)
 - A version without calibrators is refused with HTTP 503; Studio publishes copy them; versions that are no longer current are unloaded; `/healthz` and `tools/server-health.sh` show localization (D-0155). After a new mapping run, refit: harness, then `localize_calib`.
 - Truth: reference-map registration (D-0148, E-09-01) in `$BELIEFNAV_DATA/experiments/s9_gt_ref`. Models: MegaLoc and ALIKED stay (D-0147); RoMa v2 installed but off (D-0151).
 - Step 10 inherits (D-0153, D-0158): log on-device OCR and fit `ocr_eps_read` and `ocr_eps_mis` with the replay runner; the localize response carries the `p_correct` version and base rate; treat HTTP 410 as superseded and 503 as unreachable; a third floor 5 walk gives the clean calibrator test.
-- **Team action (D-0159):** in an administrator PowerShell on the server run `powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Desktop\keepalive-task.ps1"` (copy of `server/deploy/windows/keepalive-task.ps1`). It must print `Loops: 1`; then `tools/server-health.sh` shows `keep-alive` PASS. Until then 15 copies of the loop run (harmless, about 1.2 GB on Windows).
+- Keep-alive (D-0159): fixed and checked; one loop runs, `tools/server-health.sh` keep-alive PASS.
+- Fixes from the laptop review of Steps 8 and 9 (2026-10-23, all pushed): Studio roll-back carries calibrators within one reconstruction and refuses otherwise (D-0160, `6d7c53e`); per-draft locks and one decision in flight in the web app (D-0161, `3f19a8f`); `tap_target` uses `beliefnav_core.frames` (`644624c`, identical results on 2,000 random poses); account and password files created with mode 600 (D-0162, `6b5ecbd`); Studio sign-in lockout (5 failures in 15 min per user or address, 15 min block) and admin and mapmaker accounts only on the server itself (D-0163, `9760334`, team choice).
 - Carried to a college day: P3.6 campus Wi-Fi round trips, the phone download of v3, T1, T7, the T5 walk, the T8 loop, TalkBack, plate pass, tape spans. Floor 6 is not rescanned (D-0146).
 
 **Step 8 closed 2026-10-22 (report D-0141, teaching note `docs/notes/step-08.md`, plan change D-0142).** Next: `/step-start 9`. Map v3 `bmsce_pj_v3-ccfe7001` is current (published by Claude at Sumantha's request after the faculty details; v2 was published by Sumantha in Map Studio). Draft `de5b420d4859c` (empty, from v1) was discarded. Carried: the phone download of v3 on the next college day (D-0132), the D-0128 college-day items (floor 6 rescan S1 and S2, longer bridges, plate pass, tape spans, G1 tests), hours and timetables for S8.6 knowledge when the team has them, and whether S10.6 keeps step-free routing while wheelchair mode is out of the MVP. Step 9 notes (D-0142): text anchors are now vision readings; check recall with and without the stray-point filter and the floor height (about 0.15 m above the floor points).
