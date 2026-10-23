@@ -142,12 +142,10 @@ def tap_target(
     ``points_m`` the model's 3D points in M (N x 3). None when too few points
     lie ahead. ``cfg`` is a NavGraphConfig."""
     c = camera_m[:3, 3]
-    f = -camera_m[:3, 2]
-    f = np.array([f[0], 0.0, f[2]])
-    n = float(np.linalg.norm(f))
-    if n < 1e-6:
+    r = camera_m[:3, :3]
+    if abs(math.cos(fr.view_pitch(r))) < 1e-6:  # straight up or down: no heading
         return None
-    f /= n
+    f = fr.view_direction(fr.view_heading(r))
     lo, hi = cfg.tap_target_height_m
     q = points_m[(points_m[:, 1] >= floor_y + lo) & (points_m[:, 1] <= floor_y + hi)]
     v = q - c

@@ -79,3 +79,10 @@ def test_tap_target_lands_on_the_wall_the_camera_faces():
     # Looking the other way there is nothing to hit.
     cam[:3, :3] = np.eye(3)
     assert frame.tap_target(cam, wall, 0.0, cfg) is None
+    # A portrait phone turned to +z and pitched down still faces the wall.
+    cam[:3, :3] = fr.rot_y(math.pi) @ fr.rot_x(-0.5) @ fr.rot_z(math.pi / 2)
+    p = frame.tap_target(cam, wall, 0.0, cfg)
+    assert p == pytest.approx([0.0, 0.0, 2.0], abs=0.05)
+    # Looking straight down has no heading.
+    cam[:3, :3] = fr.rot_x(-math.pi / 2)
+    assert frame.tap_target(cam, wall, 0.0, cfg) is None
