@@ -81,7 +81,7 @@ All project software runs inside **Ubuntu 24.04 on WSL2**. Windows only supplies
 | Distro location and size | The WSL virtual disk (`ext4.vhdx`) lives on C: (NVMe), capped at 300 GB. Never on D:, which is a hard disk | The virtual disk grows with data and does not shrink by itself |
 | Data location | Repository and data **inside the Linux file system** (`~/beliefnav`, `~/bn-data`), never on `/mnt/c` | Access to Windows drives from WSL is many times slower |
 | Inbound ports | One Hyper-V firewall rule, `BeliefNav-8443`, opens the API port (8443) to campus Wi-Fi (10.100.0.0/16) only (§5, setup skill F6) | Mirrored mode blocks inbound traffic by default |
-| Keep-alive | A Task Scheduler task at log-on runs `wsl.exe -d Ubuntu-24.04 --exec sleep infinity` | WSL stops a distro when no Windows process holds it |
+| Keep-alive | A Task Scheduler task (`server/deploy/windows/keepalive-task.ps1`) runs one hidden loop of `wsl.exe -d Ubuntu-24.04 --exec sleep infinity`, started at log-on and checked every 5 minutes (one instance, no time limit) | WSL stops a distro when no Windows process holds it |
 | Power / updates | Never sleep on AC power; Windows Update active hours set and updates paused around scan and study days; leave Chrome Remote Desktop by closing the session, never by signing out | Services stay up between remote-desktop visits |
 
 **Disk-space check:** inside WSL, `df -h /` shows the virtual disk's maximum size, not the free space on the Windows drive. Check real free space from Windows (`Get-PSDrive -PSProvider FileSystem`).

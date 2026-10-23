@@ -83,8 +83,11 @@ else
   fail linger "off: sudo loginctl enable-linger $USER"
 fi
 task_state=$(ps_win '(Get-ScheduledTask -TaskName "BeliefNav WSL keep-alive" -ErrorAction SilentlyContinue).State')
-if pgrep -x sleep -a | grep -q 'sleep infinity'; then
+loops=$(pgrep -x sleep -a | grep -c 'sleep infinity')
+if [ "$loops" -eq 1 ]; then
   pass keep-alive "Windows task ${task_state:-unknown}, sleep infinity running"
+elif [ "$loops" -gt 1 ]; then
+  warn keep-alive "$loops keep-alive loops (expected 1): rerun server/deploy/windows/keepalive-task.ps1 as administrator"
 else
   fail keep-alive "no sleep infinity in WSL (Windows task: ${task_state:-missing})"
 fi

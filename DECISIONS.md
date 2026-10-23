@@ -227,6 +227,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0156 | The phone's fix prior is the base rate of the p_correct fit | Decision | Minor | 9 | Accepted |
 | D-0157 | Step 9 report: localization service and evaluation harness | Step report | Major | 9 | Accepted |
 | D-0158 | Plan change after Step 9: fixes carry their calibrator, uncalibrated maps are refitted | Plan change | Minor | 9 (affects 10, 11) | Accepted |
+| D-0159 | The WSL keep-alive task is checked every 5 minutes and runs one loop | Decision | Minor | 9 (after close) | Accepted |
 
 ---
 
@@ -3557,3 +3558,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The prior must match the calibrator that produced each `p_correct`; refits must not wait for a manual config change.
 **Consequences.** One contract change in Step 10 (two optional response fields).
 **Affects.** `STEPS.md` S10.1 and S11.4.
+
+### D-0159: The WSL keep-alive task is checked every 5 minutes and runs one loop
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (after close) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement: keep the task running all the time), Claude (technical form) |
+
+**Context.** At the Step 9 close the keep-alive loop was not running (task Ready), so only open sessions held WSL. After it was started again, Task Scheduler had 15 copies of the loop (each a hidden PowerShell and `wsl.exe`, about 80 MB on Windows), started within 25 s. The task had only a log-on trigger, so a killed loop stayed dead until the next sign-in.
+**Options considered.** Keep the log-on trigger and start the task by hand when the health check fails; add a repeating trigger with one instance; run the task whether the user is signed in or not (S4U), which is untested with `wsl.exe` outside a desktop session.
+**Decision.** `server/deploy/windows/keepalive-task.ps1` registers the task with a log-on trigger and a trigger every 5 minutes without end, `MultipleInstances IgnoreNew`, no time limit and 999 restarts, as the signed-in user (Interactive); it stops extra copies and starts one. It runs in an administrator PowerShell, because the task was made from one and Windows refuses changes from WSL ("Access is denied"). `tools/server-health.sh` warns when more than one loop runs.
+**Reasons.** A dead loop returns within 5 minutes without anyone signing in, and duplicates cannot start. The signed-in session already exists (Chrome Remote Desktop keeps it), so S4U is not needed.
+**Consequences.** After a reboot someone still signs in once (`docs/11 §2.4`).
+**Affects.** `server/deploy/windows/keepalive-task.ps1`, `tools/server-health.sh`, setup skill F4, `docs/11 §2.4`.

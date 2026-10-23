@@ -187,16 +187,11 @@ sudo loginctl enable-linger beliefnav
 loginctl show-user beliefnav -p Linger
 ```
 
-F4. Keep-alive task (team, PowerShell as administrator). WSL stops the distribution when no Windows process holds it; this task holds it from sign-in, from a hidden PowerShell window. (`conhost.exe --headless` does not work here: started on its own it exits without running `wsl.exe`.) Check from Ubuntu with `pgrep -a -x sleep`: it must show `sleep infinity`. A task made in an administrator PowerShell can only be changed from one. The loop restarts `wsl.exe` if its window is closed (seen 2026-10-12: exit code 0xC000013A, and the task does not restart on its own).
+F4. Keep-alive task (team, PowerShell as administrator). WSL stops the distribution when no Windows process holds it; this task holds it from a hidden PowerShell loop (`wsl.exe -d Ubuntu-24.04 --exec sleep infinity`, restarted 10 s after it ends). `server/deploy/windows/keepalive-task.ps1` registers it: at sign-in and every 5 minutes for ever, one instance only (IgnoreNew), so a killed loop returns within 5 minutes; no time limit; it also stops any extra copies. (`conhost.exe --headless` does not work here: started on its own it exits without running `wsl.exe`.) A task made in an administrator PowerShell can only be changed from one. Copy the script to the Windows desktop (`cp server/deploy/windows/keepalive-task.ps1 /mnt/c/Users/PC-07/Desktop/`), then in an administrator PowerShell:
 ```powershell
-$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command while (`$true) { wsl.exe -d Ubuntu-24.04 --exec sleep infinity; Start-Sleep 10 }"
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
-$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName "BeliefNav WSL keep-alive" -Action $action -Trigger $trigger -Settings $settings -Description "Keeps Ubuntu-24.04 running for the BeliefNav services (docs/11 section 2.4)"
-Start-ScheduledTask -TaskName "BeliefNav WSL keep-alive"
-Get-ScheduledTask -TaskName "BeliefNav WSL keep-alive" | Select-Object TaskName, State
-wsl -l -v
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Desktop\keepalive-task.ps1"
 ```
+It must print `Loops: 1`. From Ubuntu, `pgrep -c -x sleep` must print 1, and `tools/server-health.sh` reports `keep-alive` PASS (WARN if there are several loops).
 After a reboot or power cut, someone signs in once over Chrome Remote Desktop; the task starts WSL and systemd starts both services.
 
 F5. Per-device API keys (S5.9, D-0089; docs/06 §2.7). Every route but `/healthz` needs `X-API-Key`. Issue one key per device and hand it over privately; it is shown only once and stored only as a hash in `~/.config/beliefnav/api-keys.json` (mode 600). Revoke a lost device's key at once; it stops working at the next request.
