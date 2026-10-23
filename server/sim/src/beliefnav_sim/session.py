@@ -72,7 +72,7 @@ class SimConfig(Config):
     tracking_loss_per_min: float = 0.2
     tracking_loss_min_s: float = 1.0
     tracking_loss_max_s: float = 3.0
-    query_period_s: float = 2.0
+    query_period_s: float = 1.5  # DecisionConfig.routine_query_period_s
     cold_queries: int = 3
     encode_s: float = 0.05
     query_loss_prob: float = 0.02

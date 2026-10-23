@@ -281,13 +281,33 @@ class DecisionConfig(Config):
     arrival_distance_m: float = 2.0
     # No new prompt until the last one has had time to be followed.
     prompt_cooldown_s: float = 4.0
-    # Routine localization query interval while not committed; a prompt must
-    # gather information faster than routine queries do while walking on.
-    # 2 s matches the simulator's scheduler; docs/06 §6.2 asks for 1.5 s,
-    # which the phone's scheduler brings in Step 10 (D-0075).
-    routine_query_period_s: float = 2.0
+    # Routine localization query interval while not committed (docs/06 §6.2);
+    # a prompt must gather information faster than routine queries do while
+    # walking on. The phone's scheduler and the simulator use it (D-0075).
+    routine_query_period_s: float = 1.5
     # Consecutive failed requests that mean the server is unreachable.
     degraded_after_failures: int = 3
+
+
+class QueryConfig(Config):
+    """When the phone asks the server for a fix, and how it talks to it
+    (docs/06 §6.2 and §9, S10.1). The interval while not committed is
+    ``DecisionConfig.routine_query_period_s``."""
+
+    min_gap_s: float = 1.0
+    max_in_flight: int = 1
+    # While committed: a routine refresh after this walk or this time.
+    committed_refresh_m: float = 6.0
+    committed_refresh_s: float = 8.0
+    # Frame quality gate before sending.
+    max_angular_speed_deg_s: float = 60.0
+    max_abs_pitch_deg: float = 35.0
+    # Client: timeout, retries with backoff, and the offline queue (one query,
+    # the newest; its ARCore pose stays usable while tracking continues).
+    timeout_s: float = 2.0
+    retries: int = 3
+    backoff_s: float = 0.5
+    queued_max_age_s: float = 10.0
 
 
 class RenderConfig(Config):
@@ -976,6 +996,7 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
     "routing": RoutingConfig,
     "decision": DecisionConfig,
     "render": RenderConfig,
+    "query": QueryConfig,
 }
 
 SERVER_COMPONENTS: dict[str, type[Config]] = {

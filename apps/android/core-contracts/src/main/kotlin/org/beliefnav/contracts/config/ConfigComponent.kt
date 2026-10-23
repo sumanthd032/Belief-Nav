@@ -28,6 +28,7 @@ object PhoneConfigs {
     val ROUTING = ConfigComponent("routing", RoutingConfig.serializer(), RoutingConfig())
     val DECISION = ConfigComponent("decision", DecisionConfig.serializer(), DecisionConfig())
     val RENDER = ConfigComponent("render", RenderConfig.serializer(), RenderConfig())
+    val QUERY = ConfigComponent("query", QueryConfig.serializer(), QueryConfig())
 
-    val ALL: List<ConfigComponent<*>> = listOf(CLOCK, BELIEF, ACTIVE, ROUTING, DECISION, RENDER)
+    val ALL: List<ConfigComponent<*>> = listOf(CLOCK, BELIEF, ACTIVE, ROUTING, DECISION, RENDER, QUERY)
 }

@@ -236,6 +236,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0165 | Campus day 2026-10-24: G1 tests, a third floor 5 walk, the tag survey and the Wi-Fi latency study | Plan change | Minor | 10 | Accepted |
 | D-0166 | AprilTag checkpoints are held by hand at marked spots | Decision | Minor | 10 | Accepted |
 | D-0167 | Step-free routing leaves the MVP with wheelchair mode | Plan change | Minor | 10 | Accepted |
+| D-0168 | The query scheduler's values live in a new phone component; the routine period is 1.5 s everywhere | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3719,3 +3720,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The MVP guides on one floor, where no route uses stairs.
 **Consequences.** None for floor 5; the routing cost model keeps its stair and lift costs.
 **Affects.** `STEPS.md` S10.6.
+
+### D-0168: The query scheduler's values live in a new phone component; the routine period is 1.5 s everywhere
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical) |
+
+**Context.** S10.1 adds the phone's query scheduler and network client (docs/06 §6.2, §9). Their thresholds need one config object (rule 3). `DecisionConfig.routine_query_period_s` was 2 s to match the simulator, with 1.5 s due in Step 10 (D-0075).
+**Options considered.** Add the values to `DecisionConfig`; a new phone component `query`; set only the phone to 1.5 s or also the simulator.
+**Decision.** A new phone component `QueryConfig` (`query`, Python and Kotlin): minimum gap 1 s, one request in flight, committed refresh after 6 m or 8 s, frame gate (60 deg/s, pitch within 35 deg), timeout 2 s, 3 retries with 0.5 s backoff, one queued query kept at most 10 s. The uncommitted interval stays in `DecisionConfig.routine_query_period_s`, now 1.5 s, which the simulator's `query_period_s` also uses.
+**Reasons.** One value for one quantity: the decision layer's estimate of what walking on gives must match how often the phone really asks.
+**Consequences.** The simulated event logs and replay traces were regenerated; all belief, decision and simulator tests pass. Experiments before this date (E-02 to E-06) ran with 2 s and stay as recorded.
+**Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `PhoneConfigs.kt`, `ConfigComponent.kt`, `server/sim/src/beliefnav_sim/session.py`, `fixtures/`.

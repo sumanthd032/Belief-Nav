@@ -224,9 +224,27 @@ data class DecisionConfig(
     /** No new prompt until the last one has had time to be followed. */
     @SerialName("prompt_cooldown_s") val promptCooldownS: Double = 4.0,
     /** Routine query interval while not committed: a prompt must beat the information walking on gives (D-0075). */
-    @SerialName("routine_query_period_s") val routineQueryPeriodS: Double = 2.0,
+    @SerialName("routine_query_period_s") val routineQueryPeriodS: Double = 1.5,
     /** Consecutive failed requests that mean the server is unreachable. */
     @SerialName("degraded_after_failures") val degradedAfterFailures: Int = 3,
+)
+
+/** When the phone asks the server for a fix and how it talks to it (docs/06 §6.2, §9); the uncommitted interval is DecisionConfig.routineQueryPeriodS. */
+@Serializable
+data class QueryConfig(
+    @SerialName("min_gap_s") val minGapS: Double = 1.0,
+    @SerialName("max_in_flight") val maxInFlight: Int = 1,
+    /** While committed: a routine refresh after this walk or this time. */
+    @SerialName("committed_refresh_m") val committedRefreshM: Double = 6.0,
+    @SerialName("committed_refresh_s") val committedRefreshS: Double = 8.0,
+    /** Frame quality gate before sending. */
+    @SerialName("max_angular_speed_deg_s") val maxAngularSpeedDegS: Double = 60.0,
+    @SerialName("max_abs_pitch_deg") val maxAbsPitchDeg: Double = 35.0,
+    /** Client: timeout, retries with backoff, and the one-query offline queue. */
+    @SerialName("timeout_s") val timeoutS: Double = 2.0,
+    val retries: Int = 3,
+    @SerialName("backoff_s") val backoffS: Double = 0.5,
+    @SerialName("queued_max_age_s") val queuedMaxAgeS: Double = 10.0,
 )
 
 /** Rate-limited AR alignment for drawing (docs/07 §2.5). */
