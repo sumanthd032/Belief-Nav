@@ -78,8 +78,8 @@ class AccountStore:
     def _save(self, data: dict) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-        os.chmod(tmp, 0o600)
+        with _private(tmp, os.O_TRUNC) as fh:
+            fh.write(json.dumps(data, indent=1) + "\n")
         tmp.replace(self.path)
 
     def users(self) -> dict[str, dict]:
@@ -145,6 +145,15 @@ class AccountStore:
 DEFAULT_PATH = Path.home() / ".config/beliefnav/studio-accounts.json"
 
 
+def _private(path: Path, mode: int):
+    """A text file opened for writing that is never readable by others: it
+    is created with mode 600, and an existing file is set to 600 before
+    anything is written."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | mode, 0o600)
+    os.fchmod(fd, 0o600)
+    return os.fdopen(fd, "w", encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     """``python -m beliefnav_api.studio.accounts create USER ROLE`` prints
     nothing secret: the one-time password is appended to a mode-600 file."""
@@ -171,9 +180,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     pw = store.create(args.user, Role(args.role))
     args.passwords.parent.mkdir(parents=True, exist_ok=True)
-    with args.passwords.open("a", encoding="utf-8") as f:
+    with _private(args.passwords, os.O_APPEND) as f:
         f.write(f"{args.user}\t{args.role}\t{pw}\n")
-    os.chmod(args.passwords, 0o600)
     print(f"created {args.user} ({args.role}); one-time password in {args.passwords}")
     return 0
 

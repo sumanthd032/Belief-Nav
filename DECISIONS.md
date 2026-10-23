@@ -230,6 +230,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0159 | The WSL keep-alive task is checked every 5 minutes and runs one loop | Decision | Minor | 9 (after close) | Accepted |
 | D-0160 | A Studio roll-back carries calibrators within one reconstruction and is refused otherwise | Decision | Minor | 9 (after close) | Accepted |
 | D-0161 | Map Studio draft writes are serialised per draft, and one proposal decision is in flight at a time | Decision | Minor | 9 (after close) | Accepted |
+| D-0162 | Studio secret files are created with mode 600 | Decision | Minor | 9 (after close) | Accepted |
 
 ---
 
@@ -3611,3 +3612,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The API runs as one uvicorn process, so a thread lock is enough and costs nothing; a test with two concurrent decisions loses one without the lock and keeps both with it.
 **Consequences.** Running the API with several worker processes would need a file lock instead.
 **Affects.** `server/api/src/beliefnav_api/studio/drafts.py`, `apps/map-studio/src/ui/Workspace.tsx`, `src/ui/inflight.ts`.
+
+### D-0162: Studio secret files are created with mode 600
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Step | 9 (after close) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (requirement, laptop review), Claude (technical form) |
+
+**Context.** `AccountStore._save` wrote the temporary account file and `accounts create` appended to `studio-initial-passwords.txt` with the default permissions, then set mode 600, so both were briefly readable by other local users.
+**Options considered.** Set a strict umask around the writes; create the files through `os.open` with mode 600 (as `keys.py` does).
+**Decision.** `accounts._private` opens both through `os.open(..., 0o600)` and also sets 600 on the descriptor before writing, so an older file with looser permissions is fixed before a secret goes in. No `chmod` after the fact.
+**Reasons.** The mode is part of the creation, not a second step; a process-wide umask would affect other threads of the API.
+**Consequences.** A test runs with umask 0 and `chmod` disabled and checks both files end with mode 600.
+**Affects.** `server/api/src/beliefnav_api/studio/accounts.py`, `server/api/tests/test_studio.py`.

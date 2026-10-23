@@ -455,3 +455,34 @@ def test_concurrent_decisions_on_one_draft_keep_both(studio, monkeypatch):
     monkeypatch.setattr(DraftStore, "proposals", read)
     assert [p["status"] for p in store.proposals(did)] == ["rejected", "rejected"]
     assert len(store.edits(did)) == 2 and store.meta(did)["edits"] == 2
+
+
+def test_account_files_are_private_from_creation(tmp_path, monkeypatch):
+    """The account store and the one-time password file are created with
+    mode 600, not made private afterwards: chmod is disabled here and the
+    umask would otherwise leave them world-readable."""
+    import os
+    import stat
+
+    from beliefnav_api.studio import accounts
+
+    def no_chmod(*a, **k):
+        raise AssertionError("files must be created private, not chmod-ed")
+
+    monkeypatch.setattr(os, "chmod", no_chmod)
+    old = os.umask(0)
+    try:
+        pw = tmp_path / "passwords.txt"
+        pw.write_text("")  # an existing file with loose permissions
+        fd = os.open(pw, os.O_RDONLY)
+        os.fchmod(fd, 0o644)
+        os.close(fd)
+        store = tmp_path / "accounts.json"
+        args = ["--file", str(store), "create", "ada", "admin", "--passwords", str(pw)]
+        assert accounts.main(args) == 0
+    finally:
+        os.umask(old)
+    for p in (store, pw):
+        assert stat.S_IMODE(p.stat().st_mode) == 0o600, p
+    assert pw.read_text().startswith("ada\tadmin\t")
+    assert not store.with_suffix(".tmp").exists()
