@@ -54,6 +54,7 @@ import org.beliefnav.decision.LiveConfig
 import org.beliefnav.decision.LiveEngine
 import org.beliefnav.decision.PromptPhase
 import org.beliefnav.decision.PromptTracker
+import org.beliefnav.decision.warmUpEngine
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.viewHeading
 import org.beliefnav.frames.viewPitch
@@ -135,6 +136,10 @@ data class GuideSummary(
     @SerialName("hot_checks") val hotChecks: Int,
     /** Per camera prompt, from its decision's frame to the prompt on screen (docs/10 P6.2: under 100 ms). */
     @SerialName("prompt_latency_ms") val promptLatencyMs: List<Double> = emptyList(),
+    /** Of each, the engine's work on the frame that produced the prompt; the rest is waiting for the engine thread. */
+    @SerialName("prompt_compute_ms") val promptComputeMs: List<Double> = emptyList(),
+    /** Camera frame time to its handling on the engine thread, over all frames: median, 95th percentile, largest. */
+    @SerialName("frame_to_engine_ms") val frameToEngineMs: List<Double> = emptyList(),
 )
 
 /**
@@ -239,6 +244,10 @@ class LiveGuide(
     private var promptOcrTaken = false
     private val promptMs = ArrayList<Double>()
 
+    // Of that, the engine's own work on the frame that produced the prompt.
+    private val promptComputeMs = ArrayList<Double>()
+    private val queueMs = ArrayList<Double>()
+
     @Volatile
     private var loop: QueryLoop? = null
     private val samples = ArrayList<GuideSample>()
@@ -276,6 +285,7 @@ class LiveGuide(
                     // A ride or a climb ended: the floor may have changed (docs/06 §6.2).
                     if (e is MotionEvent) loop?.trigger(QueryTrigger.FLOOR_CHANGE)
                 })
+            warmUpEngine(map, engineCfg)
         }
         val localize: (LocalizeMeta, ByteArray) -> LocalizeOutcome
         val newMap: (String) -> String?
@@ -339,7 +349,14 @@ class LiveGuide(
             if (promptOcr) wantPromptOcr = false
             val promptQuery = ticket?.priority == Priority.ACTIVE && planes != null
             post {
-                publish(live.frame(t, pose, record.tracking, record.failure, ticket != null || ocrNow))
+                // Camera frame to engine thread: ARCore's own delay plus the queue.
+                queueMs += (SystemClock.elapsedRealtimeNanos() - t) / NS_PER_MS
+                val f0 = System.nanoTime()
+                val out = live.frame(t, pose, record.tracking, record.failure, ticket != null || ocrNow)
+                if (out.any { it is DecisionEvent && it.action == DecisionAction.DISAMBIGUATE }) {
+                    promptComputeMs += (System.nanoTime() - f0) / NS_PER_MS
+                }
+                publish(out)
                 sample(t)
                 heat(t)
                 val g = glances.update(t, record.tracking, Math.toDegrees(viewPitch(pose.rotation)))
@@ -587,6 +604,10 @@ class LiveGuide(
                 p50,
                 hotChecks,
                 promptMs.toList(),
+                promptComputeMs.toList(),
+                queueMs.sorted().let { q ->
+                    if (q.isEmpty()) emptyList() else listOf(q[q.size / 2], q[(q.size * P95).toInt().coerceAtMost(q.size - 1)], q.last())
+                },
             )
         runCatching {
             File(
@@ -659,6 +680,7 @@ class LiveGuide(
         const val SUMMARY_SUFFIX = "-summary.json"
         const val NS_PER_S = 1e9
         const val NS_PER_MS = 1e6
+        const val P95 = 0.95
         val summaryJson = Json { encodeDefaults = true }
     }
 }
