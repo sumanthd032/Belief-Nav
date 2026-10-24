@@ -138,11 +138,17 @@ def events_of(
 
 
 def run_closed_loop(
-    eng, base: list, items: list, sid: str, truth_max_age_s: float | None = None
+    eng,
+    base: list,
+    items: list,
+    sid: str,
+    truth_max_age_s: float | None = None,
+    fed: list | None = None,
 ) -> tuple:
     """Feeds the session in time order; at each recorded query the runner's
     scheduler decides whether it is sent. Returns the scored result and the
-    number of queries sent."""
+    number of queries sent; ``fed`` collects the events as fed, truth
+    included, so the run can be replayed open loop (``integrity --log``)."""
     import heapq
 
     scorer = runs.Scorer(sid, truth_max_age_s)
@@ -152,6 +158,8 @@ def run_closed_loop(
     sent_n = 0
 
     def feed(e):
+        if fed is not None:
+            fed.append(e)
         scorer.observe(e)
         if not isinstance(e, ev.GroundTruth):
             scorer.outputs(eng.feed(e))
@@ -255,6 +263,7 @@ def run(
         for r in rs:
             r["truth_T_M_Ccv"] = truth.get((sid, int(r["t_ns"])))
         base, items = events_of(sdir, rs, map_version, cfg)
+        fed: list = []
         with Engine(bundle, prompts=False) as eng:
             if open_loop:
                 events = sorted(
@@ -267,10 +276,14 @@ def run(
                     if not isinstance(e, ev.GroundTruth):
                         scorer.outputs(eng.feed(e))
                 res, sent_n, decisions = scorer.result, len(items), scorer.decisions
+                fed = events
             else:
                 res, sent_n, decisions = run_closed_loop(
-                    eng, base, items, sid, cfg.truth_max_age_s
+                    eng, base, items, sid, cfg.truth_max_age_s, fed
                 )
+        (out / f"{sid}.events.jsonl").write_text(
+            "".join(e.model_dump_json(exclude_none=True) + "\n" for e in fed)
+        )
         (out / f"{sid}.decisions.jsonl").write_text(
             "".join(d.model_dump_json(exclude_none=True) + "\n" for d in decisions)
         )

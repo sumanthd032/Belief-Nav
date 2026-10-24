@@ -6,10 +6,15 @@ import pytest
 from beliefnav_core import frames as fr
 from beliefnav_core.schemas import eventlog as ev
 from beliefnav_eval.runs import Tick
-from beliefnav_eval.session_replay import SessionReplayConfig, events_of, t7
+from beliefnav_eval.session_replay import (
+    SessionReplayConfig,
+    events_of,
+    run_closed_loop,
+    t7,
+)
 
 
-def test_events_follow_tracking_and_answer_after_the_server_time(tmp_path):
+def _session(tmp_path):
     t_a = fr.gl_from_cv(fr.se3(np.eye(3), [0.0, 1.4, 0.0])).reshape(-1).tolist()
     frames = [
         {"t_ns": k * 33_000_000, "T_A_Cgl": t_a, "tracking": tr, "image": None}
@@ -37,6 +42,11 @@ def test_events_follow_tracking_and_answer_after_the_server_time(tmp_path):
             "response": resp,
         }
     ]
+    return rows
+
+
+def test_events_follow_tracking_and_answer_after_the_server_time(tmp_path):
+    rows = _session(tmp_path)
     cfg = SessionReplayConfig()
     events, items = events_of(tmp_path, rows, "b_v1-aaaa", cfg)
     kinds = [type(e).__name__ for e in events]
@@ -50,6 +60,25 @@ def test_events_follow_tracking_and_answer_after_the_server_time(tmp_path):
     assert isinstance(sent, ev.LocalizeSent) and sent.request_id == res.request_id
     assert res.t_ns == 66_000_000 + round((0.1 + cfg.network_s) * 1e9)
     assert res.response.map_version == "b_v1-aaaa"
+
+
+class _Stub:
+    def feed(self, e):
+        return []
+
+    def query_due(self, *a, **k):
+        return "NORMAL"
+
+
+def test_the_closed_loop_keeps_the_fed_events_with_their_truth(tmp_path):
+    rows = _session(tmp_path)
+    base, items = events_of(tmp_path, rows, "b_v1-aaaa", SessionReplayConfig())
+    fed: list = []
+    _, sent_n, _ = run_closed_loop(_Stub(), base, items, "s", fed=fed)
+    assert sent_n == 1 and len(fed) == len(base) + 2
+    assert [e.t_ns for e in fed] == sorted(e.t_ns for e in fed)
+    assert any(isinstance(e, ev.GroundTruth) for e in fed)
+    assert sum(isinstance(e, ev.LocalizeResult) for e in fed) == 1
 
 
 def test_t7_measures_the_delay_to_commit_after_a_raise():
