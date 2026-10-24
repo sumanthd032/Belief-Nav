@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-24 (campus day done; data packed for the server, section 13)
+Last updated: 2026-10-24 (server session: campus data processed, E-10-01 to E-10-06)
 
 ---
 
@@ -19,7 +19,16 @@ Last updated: 2026-10-24 (campus day done; data packed for the server, section 1
 ## 2. Next action
 **Campus day 2026-10-24 done (details in section 13).** Done: the phone's server key, the third floor 5 walk, route walks 3a and 3c, T7, the T8 lift loop, live localization on floor 5 and through the stairs, TalkBack, the Studio check from the Wi-Fi, the tag survey (prints are 15 cm), P3.6 at 8 spots. Skipped by the team: route 3b, T1 (D-0175), the plate pass, the tape spans. Everything is packed on the laptop as `~/bn-data/uploads/campus_20261024.zip` (2.1 GB, 22,099 files, sha256 `b9dc3760...00df`; paths relative to `$BELIEFNAV_DATA`: `sessions/`, `device/SM-A566E/live-*.json`, `experiments/p36/rtt.csv`).
 
-**Server session 2026-10-24 (afternoon UTC):** the upload is on the server (all six parts and the joined zip matched their sha256, 12 sessions, 8 live reports and `rtt.csv` unpacked into `~/bn-data`; parts, zip and the Windows copies deleted). The HTTP 500 is fixed (D-0176, `444d0c2`): three stair keyframes in v3 had no floor; `beliefnav-api` restarted, health 0 failed. Item 3 progress: server fixes on the route walks and the third walk with map truth (E-10-01, `beliefnav_eval.session_fixes`): 97% of judged top answers correct, `p_correct` underconfident, never overconfident; the live reports replayed through the belief (E-10-02, `beliefnav_eval.live_replay`, replay runner rebuilt on the server): the floor 5 walk is clean, the stairs run follows a stacked stairwell look-alike at the floor 6 stair top, planned for S11.1 (D-0178, no `p_correct` refit now). Plan change D-0177 recorded. Next in item 3: tag poses in M (`tag_size_m = 0.150`), T7 and T8, the P3.6 report.
+**Server session 2026-10-24 (afternoon UTC), all pushed.**
+- Upload: all six parts and the joined zip matched their sha256; 12 sessions, 8 live reports and `rtt.csv` are in `~/bn-data`; parts, zip and the Windows copies deleted (the laptop copies were deleted by the team).
+- HTTP 500 fixed (D-0176, `444d0c2`): three stair keyframes in v3 had no floor; they now take the floor below their camera. `beliefnav-api` restarted, health 0 failed.
+- New tools (`server/eval`): `session_fixes` (server answers on a session as the phone would query, judged against map truth from `ground_truth --refine`), `live_replay` (a live report through the belief), `session_replay` (a session with its answers through the belief, closed loop by default), `apriltags survey` (tag poses in M). The replay runner answers `query_due` with the phone's `QueryScheduler` (`f980dcc`); it is rebuilt on the server.
+- Results: E-10-01 (held-out walks: 97% of judged answers correct, `p_correct` underconfident, never overconfident; no refit, D-0178), E-10-02 (live reports through the belief: the stairs run follows a stacked stairwell look-alike at the floor 6 stair top), E-10-03 (tag poses: tags 0 to 3 to a few cm; tag 0 is at LAB 501's east door, which the map lacks; tag 4 has none; `tag_size_m = 0.150`, D-0179), E-10-04 (T7: commit 0.47 s and 3.57 s after raising, pass; a wrong-floor commit for 15.6 s in a lowered stop by the same stairwell, fail; T8: no false answer on floor 7, relocalized 5 s after leaving the lift), E-10-05 (P3.6 passes: laptop p50 16 ms, p95 207 ms; phone network share p50 32 ms; live server time is 35 to 40 ms higher because the idle GPU clocks down between queries), E-10-06 (belief on the held-out walks: no wrong floor, committed error median 0.19 to 0.23 m on floor 5, about 1 m on 3a's stairs and floor 6 end).
+- Plan change D-0177 recorded (no more captures until one final visit). The stacked look-alike fix is planned for S11.1 with two regression cases (D-0178).
+
+**Questions for the team (asked at the end of the session):** (1) the idle-GPU latency: lock the GPU clocks on Windows (admin), a small keep-warm loop in `beliefnav-api`, or accept the 35 to 40 ms; (2) whether to add LAB 501's east door to the map in Map Studio.
+
+**Next for the server session:** S10.2 on the replay inputs above (3a's 1 m on the stairs; after a tracking resume a cold query, the scheduler's COLD_START, should shorten the drift seen in E-10-04, `070904Z`); the tag registration measurement code for S10.7 (reads `$BELIEFNAV_DATA/experiments/s10_tag_survey/tags.json`). Device parts (S10.4 SceneView, app wiring of the query loop into the belief, phone installs) wait for the laptop with the phone.
 
 **Next, in order:**
 1. **Done.** Upload (team, as on 2026-10-15):** Chrome Remote Desktop takes files up to 500 MB, so the zip is split into five 450 MiB parts in `~/bn-data/upload/crd/` on the laptop: `campus_20261024.zip.part00` to `part04` plus `campus_20261024.SHA256SUMS` (6 files). The team uploads all six; they land on the Windows Desktop (or `OneDrive/Desktop`, or Downloads). In WSL:
@@ -33,7 +42,7 @@ Last updated: 2026-10-24 (campus day done; data packed for the server, section 1
    ```
    A part that fails the check is uploaded again. The laptop copies (`~/bn-data/uploads/campus_20261024.zip`, `~/bn-data/upload/crd/`) are deleted only after the server check passes; the sessions stay in the laptop's `~/bn-data/sessions/`.
 2. **Done (D-0176).** The HTTP 500 from `/v1/localize` (20 in the stairwell run, 1 in the morning; times and request ids in section 13): read the `beliefnav-api` journal, reproduce with a test, fix, restart.
-3. Then the processing listed under "Afterwards" in the checklist below: server fixes on the route walks, the third walk as the calibrator test, the confident wrong-floor answers at the floor 6 stair top (calibrator on floor 6 and stair views), tag poses in M with `tag_size_m = 0.150`, T7 and T8 analysis, the P3.6 report, the live reports as S10.2 replay inputs.
+3. **Done (E-10-01 to E-10-06).** The processing listed under "Afterwards" in the checklist below: server fixes on the route walks, the third walk as the calibrator test, the confident wrong-floor answers at the floor 6 stair top (calibrator on floor 6 and stair views), tag poses in M with `tag_size_m = 0.150`, T7 and T8 analysis, the P3.6 report, the live reports as S10.2 replay inputs.
 
 **Step 10 started 2026-10-23.** Done on the server (all pushed, CI-tested):
 - `/v1/localize` answers carry `calibrator` (`p_correct_version`, `prior_correct`), and the belief reads `p_correct` against that base rate (D-0158, `2121ddf`).
