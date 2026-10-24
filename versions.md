@@ -120,6 +120,7 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | ARCore SDK (`com.google.ar:core`) | 1.56.0 | Step 4 |
 | kotlinx-coroutines-core (`ar` module) | 1.11.0 | Step 4 |
 | ML Kit text recognition (`com.google.mlkit:text-recognition`, Latin model bundled) | 16.0.1 | Step 4 |
+| ML Kit barcode scanning (`com.google.mlkit:barcode-scanning`, model bundled) | 17.3.0 | Step 10 (D-0185) |
 
 ## Web (Map Studio)
 

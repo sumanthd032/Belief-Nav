@@ -2,6 +2,7 @@ package org.beliefnav.app.ui.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,15 +14,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import org.beliefnav.app.BeliefNavApplication
 import org.beliefnav.app.R
 import org.beliefnav.app.feedback.GuidanceFeedback
 import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.settings.AppSettings
+import org.beliefnav.app.settings.DEMO_BUILDING
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.app.ui.AppViewModel
 import org.beliefnav.app.ui.screens.AboutScreen
+import org.beliefnav.app.ui.screens.BuildingScreen
 import org.beliefnav.app.ui.screens.CaptureScreen
 import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.DiagnosticsScreen
@@ -55,6 +60,11 @@ fun AppNavHost(
     val stops by vm.stops.collectAsStateWithLifecycle()
     val liveMap by vm.liveMap.collectAsStateWithLifecycle()
     val rehearsalStart by vm.rehearsalStart.collectAsStateWithLifecycle()
+    val building by vm.building.collectAsStateWithLifecycle()
+    val buildings by vm.buildings.collectAsStateWithLifecycle()
+    val ready by vm.ready.collectAsStateWithLifecycle()
+    val app = LocalContext.current.applicationContext as BeliefNavApplication
+    val link by app.link.collectAsStateWithLifecycle()
     val recordImages by vm.recordImages.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
     val context = LocalContext.current
@@ -63,7 +73,44 @@ fun AppNavHost(
     // Low-vision mode is audio first (UX.md 9.1).
     val speak = settings.voiceGuidance || settings.lowVision
 
-    NavHost(nav, startDestination = if (settings.onboardingDone) Home else Onboarding) {
+    // The first screen needs to know whether a building is chosen.
+    if (!ready) return
+    val noBuilding = building == null && settings.currentBuilding != DEMO_BUILDING
+    val afterBuilding: () -> Unit = {
+        nav.navigate(if (settings.onboardingDone) Home else Onboarding) { popUpTo(nav.graph.id) { inclusive = true } }
+    }
+    LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        app.link.value = null
+        nav.navigate(BuildingRoute(l))
+    }
+    NavHost(
+        nav,
+        startDestination =
+            when {
+                noBuilding -> BuildingRoute()
+                settings.onboardingDone -> Home
+                else -> Onboarding
+            },
+    ) {
+        composable<BuildingRoute> { entry ->
+            val route = entry.toRoute<BuildingRoute>()
+            val first = nav.previousBackStackEntry == null
+            BuildingScreen(
+                buildings = buildings,
+                current = building,
+                initialCode = route.code,
+                cfg = vm.cfg,
+                load = vm::loadCode,
+                onSelect = vm::selectBuilding,
+                onDemo = {
+                    change { it.copy(currentBuilding = DEMO_BUILDING) }
+                    afterBuilding()
+                },
+                onDone = { if (first) afterBuilding() else nav.popBackStack() },
+                onBack = if (first) null else back,
+            )
+        }
         composable<Onboarding> {
             OnboardingScreen(settings, change) {
                 change { it.copy(onboardingDone = true) }
@@ -73,7 +120,7 @@ fun AppNavHost(
         composable<Home> {
             HomeScreen(
                 demo = demo,
-                liveMapVersion = liveMap?.mapVersion,
+                liveBuilding = building?.let { b -> liveMap?.let { b.name to it.mapVersion } },
                 needOnline = true,
                 onNeed = { text ->
                     vm.askNeed(text, settings.stepFree)
@@ -171,7 +218,14 @@ fun AppNavHost(
             )
         }
         composable<SettingsScreen> {
-            SettingsContent(settings = settings, onChange = change, onAbout = { nav.navigate(About) }, onBack = back)
+            SettingsContent(
+                settings = settings,
+                onChange = change,
+                onAbout = { nav.navigate(About) },
+                onBack = back,
+                buildingName = building?.name,
+                onBuilding = { nav.navigate(BuildingRoute()) },
+            )
         }
         composable<About> {
             AboutScreen(

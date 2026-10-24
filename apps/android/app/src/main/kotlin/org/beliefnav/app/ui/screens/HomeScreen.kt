@@ -57,8 +57,8 @@ import org.beliefnav.routing.PlaceSearch
 @Composable
 fun HomeScreen(
     demo: DemoData?,
-    /** The building map installed on the phone; place search and guidance use it (S10.3). */
-    liveMapVersion: String?,
+    /** The current building's name and map version; place search and guidance use its map (S10.3). */
+    liveBuilding: Pair<String, String>?,
     needOnline: Boolean,
     onNeed: (String) -> Unit,
     searchPlaces: (String) -> List<PlaceSearch.Hit>,
@@ -195,8 +195,8 @@ fun HomeScreen(
                 Text(stringResource(R.string.action_demo_walk))
             }
             Text(
-                if (liveMapVersion != null) {
-                    stringResource(R.string.home_building, stringResource(R.string.home_live_building), liveMapVersion)
+                if (liveBuilding != null) {
+                    stringResource(R.string.home_building, liveBuilding.first, liveBuilding.second)
                 } else {
                     stringResource(R.string.home_building, stringResource(R.string.home_demo_building), demo.map.mapVersion)
                 },

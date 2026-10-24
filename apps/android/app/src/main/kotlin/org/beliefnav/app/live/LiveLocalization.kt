@@ -88,7 +88,7 @@ class LiveLocalization(
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-network") }
     private val client = LocalizeClient(endpoint.baseUrl, apiKey, pinnedClient(endpoint, cfg.timeoutS), cfg)
     private val capture = QueryCapture(ar.cfg.capture)
-    private val maps = MapStore(context.filesDir, buildingId)
+    private val maps = MapStore(context.filesDir)
     private val records: MutableList<QueryRecord> = Collections.synchronizedList(mutableListOf())
     private val state = MutableStateFlow(LiveState())
     val live: StateFlow<LiveState> = state.asStateFlow()
@@ -164,7 +164,7 @@ class LiveLocalization(
 
     /** The current bundle, checked and installed under the app's files; older versions are removed. */
     private fun installMap(): String {
-        val download = maps.download(client).second
+        val download = maps.download(client, buildingId).second
         state.update { it.copy(map = download, mapError = null) }
         return download.mapVersion
     }

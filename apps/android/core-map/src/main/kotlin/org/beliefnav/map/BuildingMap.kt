@@ -53,6 +53,7 @@ class BuildingMap(
     val places: PublicPlaceSet?,
 ) {
     val mapVersion: String get() = nav.mapVersion
+    val buildingId: String get() = nav.buildingId
 
     val nodes: Map<String, NavNode> = nav.nodes.associateBy { it.id }
 

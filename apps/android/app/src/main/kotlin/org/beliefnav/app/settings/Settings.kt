@@ -18,6 +18,9 @@ enum class Mobility { WALKING, AVOID_STAIRS, WHEELCHAIR }
 /** Colour theme choice; high contrast is a separate vision setting. */
 enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 
+/** [AppSettings.currentBuilding] for someone who chose the demo building on the start screen. */
+const val DEMO_BUILDING = "demo"
+
 /** Everything the settings screen and onboarding store (UX.md 5.7). */
 data class AppSettings(
     val onboardingDone: Boolean = false,
@@ -32,6 +35,8 @@ data class AppSettings(
     val developerUnlocked: Boolean = false,
     /** Developer: live guidance writes its engine input to `reports/` (team phones, PRIVACY.md). */
     val saveGuidanceLogs: Boolean = false,
+    /** The building chosen on the start screen (D-0185); null before the first one. */
+    val currentBuilding: String? = null,
 ) {
     /** Routes avoid stairs for both stair-avoiding and wheelchair users. */
     val stepFree: Boolean get() = mobility != Mobility.WALKING
@@ -58,6 +63,7 @@ class SettingsStore(
         val theme = stringPreferencesKey("theme")
         val developerUnlocked = booleanPreferencesKey("developer_unlocked")
         val saveGuidanceLogs = booleanPreferencesKey("save_guidance_logs")
+        val currentBuilding = stringPreferencesKey("current_building")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -73,6 +79,7 @@ class SettingsStore(
             theme = this[Keys.theme]?.let { v -> ThemeChoice.entries.firstOrNull { it.name == v } } ?: d.theme,
             developerUnlocked = this[Keys.developerUnlocked] ?: d.developerUnlocked,
             saveGuidanceLogs = this[Keys.saveGuidanceLogs] ?: d.saveGuidanceLogs,
+            currentBuilding = this[Keys.currentBuilding] ?: d.currentBuilding,
         )
     }
 
@@ -87,6 +94,7 @@ class SettingsStore(
         this[Keys.theme] = s.theme.name
         this[Keys.developerUnlocked] = s.developerUnlocked
         this[Keys.saveGuidanceLogs] = s.saveGuidanceLogs
+        s.currentBuilding?.let { this[Keys.currentBuilding] = it } ?: remove(Keys.currentBuilding)
     }
 
     companion object {

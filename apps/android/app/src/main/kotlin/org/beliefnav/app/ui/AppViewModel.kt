@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.beliefnav.app.BeliefNavApplication
@@ -22,6 +23,8 @@ import org.beliefnav.app.live.FixSource
 import org.beliefnav.app.live.LiveGuide
 import org.beliefnav.app.live.MapStore
 import org.beliefnav.app.live.RehearsalServer
+import org.beliefnav.app.live.SavedBuilding
+import org.beliefnav.app.live.parseLocationCode
 import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
@@ -52,6 +55,25 @@ data class Stop(
     val name: String,
 )
 
+/** How loading a building by its location code ended (D-0185). */
+sealed interface CodeLoad {
+    data class Loaded(
+        val building: SavedBuilding,
+    ) : CodeLoad
+
+    /** The text holds no valid code. */
+    data object BadCode : CodeLoad
+
+    /** The server knows no such code, or it was retired. */
+    data object UnknownCode : CodeLoad
+
+    /** This phone has no device key for the server (D-0089). */
+    data object NoKey : CodeLoad
+
+    /** The server could not be reached, or the download failed its checks. */
+    data object Unreachable : CodeLoad
+}
+
 /** Live guidance the guidance screen should run with the camera (the stops are on the live map). */
 data class LivePlan(
     val stepFree: Boolean,
@@ -77,8 +99,19 @@ class AppViewModel(
 
     private val maps = MapStore(app.filesDir)
     private val keys = DeviceKeyStore(app)
+    private val store = (app as BeliefNavApplication).settings
 
-    /** The building map downloaded on campus, if any (D-0132); place search and live guidance use it. */
+    /** Buildings with a map on the phone, and the current one (PRODUCT.md §4, D-0185). */
+    private val _buildings = MutableStateFlow<List<SavedBuilding>>(emptyList())
+    val buildings: StateFlow<List<SavedBuilding>> = _buildings.asStateFlow()
+    private val _building = MutableStateFlow<SavedBuilding?>(null)
+    val building: StateFlow<SavedBuilding?> = _building.asStateFlow()
+
+    /** False until the saved buildings have been read, so the first screen is the right one. */
+    private val _ready = MutableStateFlow(false)
+    val ready: StateFlow<Boolean> = _ready.asStateFlow()
+
+    /** The current building's map, downloaded on campus (D-0132); place search and live guidance use it. */
     private val _liveMap = MutableStateFlow<BuildingMap?>(null)
     val liveMap: StateFlow<BuildingMap?> = _liveMap.asStateFlow()
     private var livePlaces: PlaceSearch? = null
@@ -135,25 +168,74 @@ class AppViewModel(
             _demo.value = d
         }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { maps.installed() }?.let(::useLiveMap)
-            refreshLiveMap()
+            val saved = withContext(Dispatchers.IO) { maps.buildings() }
+            _buildings.value = saved
+            // A map installed before buildings were chosen counts as chosen when it is the only one.
+            val current = store.settings.first().currentBuilding ?: saved.singleOrNull()?.buildingId
+            current?.takeIf { id -> saved.any { it.buildingId == id } }?.let { show(it) }
+            _ready.value = true
+            _building.value?.let { refreshLiveMap(it.buildingId) }
         }
     }
 
-    /** On campus, installs the server's current map; off campus the request fails quietly and the installed one stays. */
-    private suspend fun refreshLiveMap() {
-        val key = keys.read() ?: return
+    private fun client(key: String): LocalizeClient {
         val q = QueryConfig()
         val endpoint = ServerEndpoint.CAMPUS
+        return LocalizeClient(endpoint.baseUrl, key, pinnedClient(endpoint, q.timeoutS), q)
+    }
+
+    /** On campus, installs the server's current map; off campus the request fails quietly and the installed one stays. */
+    private suspend fun refreshLiveMap(buildingId: String) {
+        val key = keys.read() ?: return
         val fresh =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val client = LocalizeClient(endpoint.baseUrl, key, pinnedClient(endpoint, q.timeoutS), q)
+                    val c = client(key)
                     val current = _liveMap.value?.mapVersion
-                    if (client.building(maps.buildingId).mapVersion == current) null else maps.download(client).first
+                    if (c.building(buildingId).mapVersion == current) null else maps.download(c, buildingId).first
                 }.getOrNull()
             }
-        fresh?.let(::useLiveMap)
+        if (fresh != null && _building.value?.buildingId == buildingId) useLiveMap(fresh)
+    }
+
+    /** Makes an installed building the current one. */
+    private suspend fun show(buildingId: String) {
+        val map = withContext(Dispatchers.IO) { maps.installed(buildingId) } ?: return
+        useLiveMap(map)
+        _building.value = maps.saved(buildingId)
+        store.update { it.copy(currentBuilding = buildingId) }
+    }
+
+    /** Switches to a saved building (offline), then refreshes its map when the server is in reach. */
+    fun selectBuilding(buildingId: String) {
+        viewModelScope.launch {
+            show(buildingId)
+            refreshLiveMap(buildingId)
+        }
+    }
+
+    /**
+     * Loads the building of a typed or scanned location code (D-0185): the
+     * server resolves the code, then the map downloads, is checked and
+     * becomes the current building.
+     */
+    suspend fun loadCode(text: String): CodeLoad {
+        val code = parseLocationCode(text) ?: return CodeLoad.BadCode
+        val key = keys.read() ?: return CodeLoad.NoKey
+        return withContext(Dispatchers.IO) {
+            val c = client(key)
+            val found =
+                try {
+                    c.code(code) ?: return@withContext CodeLoad.UnknownCode
+                } catch (_: Exception) {
+                    return@withContext CodeLoad.Unreachable
+                }
+            val record = SavedBuilding(found.buildingId, found.name, found.code)
+            runCatching { maps.download(c, found.buildingId, record) }.getOrNull() ?: return@withContext CodeLoad.Unreachable
+            _buildings.value = maps.buildings()
+            show(found.buildingId)
+            CodeLoad.Loaded(record)
+        }
     }
 
     private fun useLiveMap(m: BuildingMap) {
@@ -265,7 +347,7 @@ class AppViewModel(
         val recorder =
             if (_recordImages.value) {
                 val floor = dest?.let { map.nodes[it]?.floor } ?: map.floors.first()
-                val plan = SessionPlan(SessionKind.TEST, maps.buildingId, floor, "$kind-$stamp", appVersion())
+                val plan = SessionPlan(SessionKind.TEST, map.buildingId, floor, "$kind-$stamp", appVersion())
                 app
                     .getExternalFilesDir(
                         null,

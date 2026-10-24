@@ -239,7 +239,7 @@ class LiveGuide(
                 newMap = {
                     runCatching {
                         f.maps
-                            .download(client)
+                            .download(client, map.buildingId)
                             .second.mapVersion
                     }.getOrNull()
                 }

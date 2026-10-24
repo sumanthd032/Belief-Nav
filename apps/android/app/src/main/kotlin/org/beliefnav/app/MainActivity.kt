@@ -21,7 +21,9 @@ import org.beliefnav.app.ui.theme.ColorMode
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = (application as BeliefNavApplication).settings
+        val app = application as BeliefNavApplication
+        val store = app.settings
+        if (savedInstanceState == null) intent?.data?.let { app.link.value = it.toString() }
         setContent {
             val settings: AppSettings? by store.settings.collectAsStateWithLifecycle(initialValue = null)
             val s = settings ?: return@setContent

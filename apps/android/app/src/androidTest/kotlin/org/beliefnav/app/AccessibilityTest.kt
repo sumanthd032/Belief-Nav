@@ -22,8 +22,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.beliefnav.app.demo.DemoData
+import org.beliefnav.app.live.SavedBuilding
 import org.beliefnav.app.settings.AppSettings
+import org.beliefnav.app.ui.CodeLoad
 import org.beliefnav.app.ui.screens.AboutScreen
+import org.beliefnav.app.ui.screens.BuildingScreen
 import org.beliefnav.app.ui.screens.CaptureScreen
 import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
@@ -167,7 +170,23 @@ class AccessibilityTest {
         }
 
     @Test
-    fun settings() = checkAll { SettingsContent(AppSettings(), {}, {}, {}) }
+    fun settings() = checkAll { SettingsContent(AppSettings(), {}, {}, {}, "PJ block, BMSCE", {}) }
+
+    @Test
+    fun building() =
+        checkAll {
+            BuildingScreen(
+                listOf(SavedBuilding("bmsce_pj", "PJ block, BMSCE", "PJBMSC")),
+                null,
+                null,
+                UiConfig(),
+                { CodeLoad.UnknownCode },
+                {},
+                {},
+                {},
+                null,
+            )
+        }
 
     @Test
     fun aboutAndDeveloper() =

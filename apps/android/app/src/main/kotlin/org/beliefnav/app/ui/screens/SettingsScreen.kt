@@ -39,6 +39,9 @@ fun SettingsContent(
     onChange: ((AppSettings) -> AppSettings) -> Unit,
     onAbout: () -> Unit,
     onBack: () -> Unit,
+    /** The current building's name, null for the demo building. */
+    buildingName: String? = null,
+    onBuilding: (() -> Unit)? = null,
 ) {
     ScreenScaffold(stringResource(R.string.title_settings), onBack) { padding ->
         Column(
@@ -48,6 +51,16 @@ fun SettingsContent(
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.l),
         ) {
+            onBuilding?.let { go ->
+                Section(stringResource(R.string.settings_building))
+                Choice(
+                    buildingName?.let { stringResource(R.string.settings_building_change, it) }
+                        ?: stringResource(R.string.settings_building_none),
+                    selected = null,
+                    onClick = go,
+                )
+                HorizontalDivider(Modifier.padding(vertical = Spacing.m))
+            }
             Section(stringResource(R.string.settings_mobility))
             Column(Modifier.selectableGroup()) {
                 for ((value, label) in listOf(

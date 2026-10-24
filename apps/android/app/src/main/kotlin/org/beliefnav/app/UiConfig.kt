@@ -18,4 +18,7 @@ data class UiConfig(
     val demoSpeed: Double = 1.0,
     /** Taps on the version number that unlock the developer menu (UX.md 5.7). */
     val developerTaps: Int = 7,
+    /** The start screen's QR reader: one camera frame this often, scaled to this long side (D-0185). */
+    val qrScanPeriodMs: Long = 300,
+    val qrScanLongSide: Int = 960,
 )

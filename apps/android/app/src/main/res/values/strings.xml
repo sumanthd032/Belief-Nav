@@ -374,4 +374,21 @@
     <string name="glance_raise">Raise the phone to continue</string>
     <string name="dev_record_images">Record camera images during guidance</string>
     <string name="dev_record_images_note">For the registration walk (D-0183): team phone only, with only team members in view. Saves a capture session with images; off again whenever the app starts.</string>
+    <string name="title_building">Choose a building</string>
+    <string name="building_intro">Scan the QR code at the entrance, or type the building\'s code.</string>
+    <string name="action_scan_code">Scan the QR code</string>
+    <string name="building_code_label">Building code</string>
+    <string name="action_load_building">Load the building</string>
+    <string name="building_loading">Downloading the building\'s map.</string>
+    <string name="building_bad_code">A building code has 4 to 12 letters and digits.</string>
+    <string name="building_unknown">No building has this code. Check it and try again.</string>
+    <string name="building_no_key">This phone is not set up for the BeliefNav server yet.</string>
+    <string name="building_unreachable">Cannot reach the BeliefNav server. Connect to the building\'s Wi-Fi and try again.</string>
+    <string name="building_saved">Saved buildings</string>
+    <string name="building_current">Current building</string>
+    <string name="building_scan_hint">Point the camera at the QR code</string>
+    <string name="action_demo_building">Try the demo building instead</string>
+    <string name="settings_building">Building</string>
+    <string name="settings_building_change">%1$s. Change or add a building</string>
+    <string name="settings_building_none">Demo building. Choose a real building</string>
 </resources>

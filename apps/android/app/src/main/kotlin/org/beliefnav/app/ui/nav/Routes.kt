@@ -51,3 +51,9 @@ object LiveTestRoute
 
 @Serializable
 object RehearsalRoute
+
+/** Choose a building (D-0185); [code] from a poster link loads at once. */
+@Serializable
+data class BuildingRoute(
+    val code: String? = null,
+)

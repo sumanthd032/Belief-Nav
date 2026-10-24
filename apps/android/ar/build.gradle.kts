@@ -36,6 +36,8 @@ dependencies {
     api(libs.arcore)
     // On-device text recognition, Latin model bundled in the app (tests T1 and T3).
     implementation(libs.mlkit.text.recognition)
+    // QR codes of building posters (D-0185), bundled model.
+    implementation(libs.mlkit.barcode.scanning)
     api(project(":core-frames"))
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
