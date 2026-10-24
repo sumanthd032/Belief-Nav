@@ -80,12 +80,13 @@ class QueryScheduler(
         if (!passes(frame)) return null
         pending.maxByOrNull { rank(it.priority) }?.let { return it.priority }
         if (since == null) return Priority.NORMAL
+        val walkedEnough = walkedM - walkedAtLastM >= cfg.committedRefreshM * periodScale
         return when {
             !committed && since >= decision.routineQueryPeriodS * periodScale -> {
                 Priority.NORMAL
             }
 
-            committed && (walkedM - walkedAtLastM >= cfg.committedRefreshM * periodScale || since >= cfg.committedRefreshS * periodScale) -> {
+            committed && (walkedEnough || since >= cfg.committedRefreshS * periodScale) -> {
                 Priority.NORMAL
             }
 
