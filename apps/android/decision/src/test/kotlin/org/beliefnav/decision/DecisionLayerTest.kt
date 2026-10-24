@@ -22,6 +22,7 @@ import org.beliefnav.contracts.eventlog.TrackingState
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.contracts.map.EdgeKind
+import org.beliefnav.contracts.map.NavNodeKind
 import org.beliefnav.frames.Pose4
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
@@ -274,6 +275,20 @@ class DecisionLayerTest {
                 map.places,
             )
         assertEquals(listOf(4, 5, 6), lossAt(40.0, 12, stairsOnly))
+        // Lift doors on one floor only (map v3): every mapped floor is offered.
+        val oneFloor =
+            BuildingMap(
+                stairsOnly.nav.copy(
+                    nodes = stairsOnly.nav.nodes.filter { it.kind != NavNodeKind.LIFT || it.floor == 5 },
+                    edges = stairsOnly.nav.edges.filter { e -> listOf(e.u, e.v).none { it == "F4-LIFT" || it == "F6-LIFT" } },
+                ),
+                map.anchors,
+                map.signatures,
+                map.wifi,
+                map.calibration,
+                map.places,
+            )
+        assertEquals(listOf(4, 5, 6), lossAt(40.0, 12, oneFloor))
     }
 
     @Test

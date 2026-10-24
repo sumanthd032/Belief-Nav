@@ -166,6 +166,13 @@ class AppViewModel(
         _recordImages.value = on
     }
 
+    /** Developer: copies the current building's map files into the reports folder; returns where, or null. */
+    suspend fun exportMap(): String? {
+        val id = _building.value?.buildingId ?: MapStore.BUILDING
+        val dest = getApplication<Application>().getExternalFilesDir(null)?.let { File(it, REPORT_DIR) } ?: return null
+        return withContext(Dispatchers.IO) { runCatching { maps.export(id, dest) }.getOrNull()?.absolutePath }
+    }
+
     /** The plan being followed; the first stop is the current destination. */
     private val _stops = MutableStateFlow<List<Stop>>(emptyList())
     val stops: StateFlow<List<Stop>> = _stops.asStateFlow()

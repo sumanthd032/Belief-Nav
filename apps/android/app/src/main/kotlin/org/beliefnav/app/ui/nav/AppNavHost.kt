@@ -283,6 +283,7 @@ fun AppNavHost(
                 onRecordImages = vm::setRecordImages,
                 pilot = pilot,
                 onPilot = vm::setPilotCondition,
+                onExportMap = vm::exportMap,
                 onBack = back,
             )
         }

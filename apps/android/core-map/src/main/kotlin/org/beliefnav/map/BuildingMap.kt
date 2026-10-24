@@ -42,6 +42,16 @@ private data class LookAlikeQuery(
 )
 
 /**
+ * Where a lift from one door lets people out on [floor]: at [position], facing
+ * out as door [door] does (D-0195).
+ */
+data class LiftLanding(
+    val floor: Int,
+    val position: Vec3,
+    val door: String,
+)
+
+/**
  * A building as the phone sees it: the client bundle (docs/08 §9) with the
  * lookups the engine needs. All positions are in the map frame M.
  */
@@ -142,6 +152,50 @@ class BuildingMap(
         val todo = ArrayDeque(listOf(doorId))
         while (todo.isNotEmpty()) for (n in liftLinks[todo.removeFirst()].orEmpty()) if (seen.add(n)) todo.addLast(n)
         return seen
+    }
+
+    /**
+     * Where the lift of [doorId] stops, one landing per floor (D-0195): the
+     * shaft's door (doors stacked within [stackRadiusM]) on each floor it has
+     * one; on any other floor, the walkable point nearest the spot straight
+     * above or below the door, when within [landingRadiusM] (maps that miss a
+     * floor's lift doors, or whose corridor there was not walked).
+     */
+    fun liftLandings(
+        doorId: String,
+        stackRadiusM: Double,
+        landingRadiusM: Double,
+    ): List<LiftLanding> {
+        val door = nodes.getValue(doorId)
+        val out =
+            liftShaft(doorId, stackRadiusM)
+                .map { nodes.getValue(it) }
+                .groupBy { it.floor }
+                .map { (f, ds) ->
+                    ds.minBy { hypot(it.xyz[0] - door.xyz[0], it.xyz[2] - door.xyz[2]) }.let { LiftLanding(f, position(it), it.id) }
+                }.toMutableList()
+        for (f in floors) {
+            if (out.any { it.floor == f }) continue
+            nearestWalkable(Vec3(door.xyz[0], floorY.getValue(f), door.xyz[2]), f)
+                ?.takeIf { hypot(it.x - door.xyz[0], it.z - door.xyz[2]) <= landingRadiusM }
+                ?.let { out += LiftLanding(f, it, doorId) }
+        }
+        return out.sortedBy { it.floor }
+    }
+
+    /** [p] itself inside the walkable space of [floor], else the nearest point of a corridor's centre line; null without any. */
+    fun nearestWalkable(
+        p: Vec3,
+        floor: Int,
+    ): Vec3? {
+        val segs = segments[floor] ?: return null
+        val s = segs.minByOrNull { max(0.0, pointSegmentDistance(p, it.a, it.b) - it.halfWidth) } ?: return null
+        if (pointSegmentDistance(p, s.a, s.b) <= s.halfWidth) return p
+        val abx = s.b.x - s.a.x
+        val abz = s.b.z - s.a.z
+        val len2 = abx * abx + abz * abz
+        val t = if (len2 == 0.0) 0.0 else (((p.x - s.a.x) * abx + (p.z - s.a.z) * abz) / len2).coerceIn(0.0, 1.0)
+        return Vec3(s.a.x + t * abx, p.y, s.a.z + t * abz)
     }
 
     /** Height of one storey: the smallest gap between consecutive floors; null for a one-floor map. */

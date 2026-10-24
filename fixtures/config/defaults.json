@@ -85,6 +85,7 @@
         "lift_dy_sd_m": 2.0,
         "lift_door_radius_m": 10.0,
         "lift_stack_radius_m": 4.0,
+        "lift_landing_radius_m": 8.0,
         "episode_start_rate_m_s": 0.15,
         "episode_end_rate_m_s": 0.08,
         "level_hold_s": 2.0,
@@ -677,7 +678,7 @@
   },
   "hashes": {
     "clock": "0e3dfd311fe38df86b558fded27cb7ed81627c99f489775491a194088a0bde1b",
-    "belief": "3f91e6231fc481061d3b74d29c6f1b2dadd74b7e3d0752a35aae26ad02346f83",
+    "belief": "ca4ab0b125262387ea7efbc4dca65eea77a1367862bb8d513b0b7c2b3174b2de",
     "active": "d0883c72ef4ffdb8563d6102f3d688fab672a9f0ba430f9bcd652d9e5055d474",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "544f3b8b3833b972917fa1d7a50e82e0b5e005b62b0e5fe3d3bf1aff731d8bd7",

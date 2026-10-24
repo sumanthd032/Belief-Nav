@@ -84,6 +84,21 @@ class MapStore(
         return map to download
     }
 
+    /**
+     * Copies the installed map of [buildingId] (the bundle's JSON files, no
+     * images) into [dest]/map-<version> for checks on a computer; returns the
+     * folder, or null without an installed map.
+     */
+    fun export(
+        buildingId: String,
+        dest: File,
+    ): File? {
+        val dir = buildingDir(buildingId).listFiles()?.filter { it.isDirectory }?.maxByOrNull { it.lastModified() } ?: return null
+        val out = File(dest, "map-${dir.name}")
+        out.deleteRecursively()
+        return out.takeIf { dir.copyRecursively(it, overwrite = true) }
+    }
+
     /** Forgets a building and its map. */
     fun remove(buildingId: String) {
         buildingDir(buildingId).deleteRecursively()

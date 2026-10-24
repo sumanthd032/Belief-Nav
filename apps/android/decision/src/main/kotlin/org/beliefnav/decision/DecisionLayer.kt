@@ -77,7 +77,7 @@ class DecisionLayer(
     private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
     private val liftRadius = engine.cfg.motion.liftDoorRadiusM
     private val liftStack = engine.cfg.motion.liftStackRadiusM
-    private val liftFloors = map.liftDoors.keys.sorted()
+    private val liftReach = engine.cfg.motion.liftLandingRadiusM
 
     /**
      * The destination as a navigation node id. A new one (the next stop of a
@@ -219,12 +219,15 @@ class DecisionLayer(
         lastPromptNs = tNs
     }
 
-    /** Opens the floor question with the floors of the lift [near] the camera was at, else every lift floor. */
+    /**
+     * Opens the floor question with the landings of the lift [near] the
+     * camera was at; with none known, or only one, every mapped floor.
+     */
     private fun openFloorQuestion(
         tNs: Long,
         near: Pair<Long, List<Int>>?,
     ) {
-        val floors = near?.second ?: liftFloors
+        val floors = near?.second?.takeIf { it.size >= 2 } ?: map.floors
         if (floors.size < 2) return
         floorQuestion = floors
         floorQuestionNs = tNs
@@ -247,12 +250,7 @@ class DecisionLayer(
         val v = hyps.maxByOrNull { it.weight }?.view ?: return
         val door = map.liftDoors[v.floor].orEmpty().minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) } ?: return
         if (hypot(door.xyz[0] - v.eye.x, door.xyz[2] - v.eye.z) > liftRadius) return
-        nearLift = tNs to
-            map
-                .liftShaft(door.id, liftStack)
-                .map { map.nodes.getValue(it).floor }
-                .distinct()
-                .sorted()
+        nearLift = tNs to map.liftLandings(door.id, liftStack, liftReach).map { it.floor }
     }
 
     fun decide(tNs: Long): DecisionEvent {

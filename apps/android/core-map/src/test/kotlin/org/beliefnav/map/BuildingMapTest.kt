@@ -116,6 +116,24 @@ class BuildingMapTest {
     }
 
     @Test
+    fun `a floor without lift doors gets a landing above or below the door`() {
+        val m = floor5Lifts(map)
+        val door = m.nodes.getValue("F5-LIFT")
+        val far = m.liftLandings(door.id, 4.0, 8.0)
+        assertEquals(listOf(4, 5, 6), far.map { it.floor })
+        for (l in far.filter { it.floor != 5 }) {
+            // On walkable ground of its floor, as near the door's spot as that floor allows.
+            assertEquals(0.0, m.outsideDistance(l.position, l.floor), 1e-9)
+            assertEquals(m.floorY.getValue(l.floor), l.position.y, 1e-9)
+            assertEquals("F5-LIFT", l.door)
+        }
+        // Out of reach when the other floors' walkable space is farther than the landing radius.
+        val reach = listOf(4, 6).minOf { f -> m.outsideDistance(Vec3(door.xyz[0], m.floorY.getValue(f), door.xyz[2]), f) }
+        assertTrue(reach > 0.0, "reach $reach")
+        assertEquals(listOf(5), m.liftLandings(door.id, 4.0, reach * 0.9).map { it.floor })
+    }
+
+    @Test
     fun `heights read as floors within one storey, never outside the mapped floors`() {
         val storey = map.storeyHeightM!!
         val y5 = map.floorY.getValue(5)
@@ -147,4 +165,25 @@ class BuildingMapTest {
         assertThrows<BundleException> { BundleLoader.load(dir) }
         dir.deleteRecursively()
     }
+}
+
+/** The test building with lift doors on floor 5 only and no lift edges, as map v3 (D-0195). */
+fun floor5Lifts(map: BuildingMap): BuildingMap {
+    val gone =
+        map.liftDoors.values
+            .flatten()
+            .filter { it.floor != 5 }
+            .map { it.id }
+            .toSet()
+    return BuildingMap(
+        map.nav.copy(
+            nodes = map.nav.nodes.filter { it.id !in gone },
+            edges = map.nav.edges.filter { it.kind != EdgeKind.LIFT && it.u !in gone && it.v !in gone },
+        ),
+        map.anchors,
+        map.signatures,
+        map.wifi,
+        map.calibration,
+        map.places,
+    )
 }

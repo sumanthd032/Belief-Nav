@@ -134,6 +134,8 @@ data class MotionConfig(
     @SerialName("lift_door_radius_m") val liftDoorRadiusM: Double = 10.0,
     /** Without lift edges in the map, lift doors this close horizontally on other floors are one shaft. */
     @SerialName("lift_stack_radius_m") val liftStackRadiusM: Double = 4.0,
+    /** A floor without a door in the shaft lands at its walkable point nearest the door's spot, within this. */
+    @SerialName("lift_landing_radius_m") val liftLandingRadiusM: Double = 8.0,
     /**
      * Floor-change detection on the phone (S11.3): an episode starts when the
      * tracked height changes faster than the start rate over one second, and

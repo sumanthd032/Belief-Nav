@@ -180,6 +180,9 @@ class MotionConfig(Config):
     # Without lift edges in the map, lift doors this close horizontally on other
     # floors are one shaft.
     lift_stack_radius_m: float = 4.0
+    # A floor without a door in the shaft lands at its walkable point nearest
+    # the door's spot, within this.
+    lift_landing_radius_m: float = 8.0
     # Floor-change detection on the phone (S11.3): an episode starts when the
     # tracked height changes faster than the start rate over one second, and
     # ends after a level hold below the end rate.

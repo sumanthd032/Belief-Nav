@@ -14,10 +14,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
 import org.beliefnav.app.BuildConfig
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
@@ -49,8 +56,11 @@ fun DeveloperScreen(
     onRecordImages: (Boolean) -> Unit,
     pilot: PromptPolicy?,
     onPilot: (PromptPolicy?) -> Unit,
+    onExportMap: suspend () -> String?,
     onBack: () -> Unit,
 ) {
+    var exported by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
         Column(
             Modifier
@@ -85,6 +95,9 @@ fun DeveloperScreen(
             }
             Text(stringResource(R.string.dev_pilot_note), style = MaterialTheme.typography.bodySmall)
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
+            val none = stringResource(R.string.dev_export_map_none)
+            OutlinedButton({ scope.launch { exported = onExportMap() ?: none } }, m) { Text(stringResource(R.string.dev_export_map)) }
+            exported?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text(stringResource(R.string.dev_note))
         }
     }

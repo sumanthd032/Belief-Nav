@@ -489,6 +489,26 @@ class BeliefEngineTest {
     }
 
     @Test
+    fun `a map with lift doors on one floor still restarts on every floor`() {
+        val s = Script(m = floor5Lifts(map))
+        s.x = 42.0
+        s.step()
+        s.fix(s.hyp(0, 0.8))
+        s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
+        s.t += 10_000_000_000L
+        s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
+        s.engine.onEvent(MotionEvent(s.t, MotionKind.LIFT, s.t - 9_000_000_000L, s.t, floorH))
+        s.step()
+        assertEquals(
+            setOf(4, 5, 6),
+            s.engine.components
+                .mapNotNull { it.view?.floor }
+                .toSet(),
+        )
+        assertTrue(s.floorP(6) > s.floorP(5), "a 3.6 m rise points up: P(6) = ${s.floorP(6)}")
+    }
+
+    @Test
     fun `a ride ARCore tracks through starts from the floor it began on`() {
         val s = Script()
         s.step()
@@ -526,4 +546,25 @@ class BeliefEngineTest {
         val est = Pose4(h.comp.mean.tx, h.comp.mean.ty, h.comp.mean.tz, h.comp.mean.yaw).toSe3() * s.camAr()
         assertTrue((est.translation - s.camMap().translation).norm() < 0.3)
     }
+}
+
+/** The test building with lift doors on floor 5 only and no lift edges, as map v3 (D-0195). */
+private fun floor5Lifts(map: BuildingMap): BuildingMap {
+    val gone =
+        map.liftDoors.values
+            .flatten()
+            .filter { it.floor != 5 }
+            .map { it.id }
+            .toSet()
+    return BuildingMap(
+        map.nav.copy(
+            nodes = map.nav.nodes.filter { it.id !in gone },
+            edges = map.nav.edges.filter { it.kind != EdgeKind.LIFT && it.u !in gone && it.v !in gone },
+        ),
+        map.anchors,
+        map.signatures,
+        map.wifi,
+        map.calibration,
+        map.places,
+    )
 }

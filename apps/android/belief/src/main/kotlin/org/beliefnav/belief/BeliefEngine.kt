@@ -31,6 +31,7 @@ import org.beliefnav.frames.viewHeading
 import org.beliefnav.frames.wrapAngle
 import org.beliefnav.frames.yawOf
 import org.beliefnav.map.BuildingMap
+import org.beliefnav.map.LiftLanding
 import org.beliefnav.map.LookAlike
 import org.beliefnav.map.TextMatch
 import kotlin.math.PI
@@ -591,8 +592,8 @@ class BeliefEngine(
     }
 
     /**
-     * After a lift ride (docs/07 §3.4c): one component per served floor at
-     * its lift door, facing out, weighted by the measured height change.
+     * After a lift ride (docs/07 §3.4c): one component per landing of the
+     * ridden lift, facing out, weighted by the measured height change.
      */
     private fun reinitAfterLift(
         e: MotionEvent,
@@ -601,7 +602,7 @@ class BeliefEngine(
         val pose = lastPose ?: return
         val anc = anchor ?: return
         val before = floorsAtRideStart(e).ifEmpty { comps.mapNotNull { it.view?.floor }.associateWith { 1.0 } }
-        val doors = rideDoors(e)
+        val landings = rideLandings(e)
         floorsBeforeLift = emptyMap()
         floorsBeforeLiftNs = null
         history.clear()
@@ -613,7 +614,7 @@ class BeliefEngine(
         val yawSd = Math.toRadians(cfg.motion.liftReinitYawSdDeg)
         val cov = Mat.diag(doubleArrayOf(posSd * posSd, ySd * ySd, posSd * posSd, yawSd * yawSd))
         comps.clear()
-        for (lift in doors) {
+        for (lift in landings) {
             val g = lift.floor
             val prior =
                 if (before.isEmpty()) {
@@ -624,9 +625,9 @@ class BeliefEngine(
                         w * exp(-0.5 * ((e.dyM - expected) / sd) * ((e.dyM - expected) / sd))
                     }
                 }
-            val heading = liftExitHeading(lift.id) ?: continue
+            val heading = liftExitHeading(lift.door) ?: continue
             val yaw = wrapAngle(heading - viewA)
-            val eye = map.position(lift) + Vec3(0.0, cfg.motion.liftEyeHeightM, 0.0)
+            val eye = lift.position + Vec3(0.0, cfg.motion.liftEyeHeightM, 0.0)
             val t = eye - rotY(yaw) * pA
             spawn(Gauss4(doubleArrayOf(t.x, t.y, t.z, yaw), cov), ln(max(prior, MIN_PRIOR)), tNs, HypothesisSource.LIFT_REINIT)
         }
@@ -634,13 +635,18 @@ class BeliefEngine(
     }
 
     /**
-     * The doors the person can leave the lift by (D-0076): those of the shaft
-     * whose door was nearest the camera before the ride [e] under the most
-     * likely hypothesis, within `lift_door_radius_m`; every lift door when
-     * that is unknown.
+     * Where the person can leave the lift (D-0076, D-0195): the landings of
+     * the shaft whose door was nearest the camera before the ride [e] under
+     * the most likely hypothesis, within `lift_door_radius_m`; the landings of
+     * every lift door when that is unknown.
      */
-    private fun rideDoors(e: MotionEvent): List<NavNode> {
-        val all = map.liftDoors.values.flatten()
+    private fun rideLandings(e: MotionEvent): List<LiftLanding> {
+        val stack = cfg.motion.liftStackRadiusM
+        val reach = cfg.motion.liftLandingRadiusM
+        val all =
+            map.liftDoors.values
+                .flatten()
+                .flatMap { map.liftLandings(it.id, stack, reach) }
         val pose = poses.lastOrNull { it.first <= e.startTNs }?.second ?: return all
         val best = comps.maxByOrNull { it.logW } ?: return all
         val v = cameraView(best, pose)
@@ -650,7 +656,7 @@ class BeliefEngine(
                 .minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) }
                 ?.takeIf { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) <= cfg.motion.liftDoorRadiusM }
                 ?: return all
-        return map.liftShaft(door.id, cfg.motion.liftStackRadiusM).map { map.nodes.getValue(it) }
+        return map.liftLandings(door.id, stack, reach)
     }
 
     /**

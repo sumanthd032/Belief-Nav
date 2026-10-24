@@ -380,6 +380,8 @@
     <string name="dev_pilot_info">I: information gain</string>
     <string name="dev_pilot_note">Turn on Save guidance event logs too. Off again whenever the app starts.</string>
     <string name="pilot_banner">Pilot %1$s</string>
+    <string name="dev_export_map">Copy the map files to reports (no images)</string>
+    <string name="dev_export_map_none">No map is installed.</string>
     <string name="guidance_rehearsal_banner">Rehearsal: answers are simulated</string>
     <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
     <string name="ar_distance">%1$d m</string>
