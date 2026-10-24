@@ -3914,3 +3914,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A single image cannot tell these two stairwells apart; only the height ARCore tracked since the last confident answer can. The few floor 6 and stair answers recorded (about 20 in the live run, 13 with truth in route 3a) are too few to fit, and no more captures come before the final visit (D-0177). Step 10 is the one-floor MVP; the multi-floor belief is Step 11.
 **Consequences.** Until S11.1, the live belief can follow a stacked look-alike at a stairwell. E-10-02's stairs run is the regression case.
 **Affects.** `STEPS.md` S11.1, E-10-02.
+
+### D-0179: Checkpoint tags are 15.0 cm, and their poses come from the survey views, not the plates
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default; the team measured the prints) |
+
+**Context.** The tag sheets were printed with fit to page (about 93.75%); the team measured the black square at about 15 cm, and the size that makes each tag's position most consistent across its views is 15.0 cm (section 13 of `HANDOFF.md`). The tags were held by hand at five doors (D-0166). The survey (E-10-03) places tag 0 at a second LAB 501 door, 14 m east of the plate the map knows.
+**Options considered.** Reprint at 16 cm for the final visit; keep the printed sheets and set the size to 15.0 cm. For the checkpoint poses: the plate anchors with a fixed offset; the tag views of the survey sessions carried into M.
+**Decision.** `RegistrationConfig.tag_size_m = 0.150`; the same sheets serve the final visit, and a new print of `sheets` at 100% matches them. The checkpoint poses are the survey's (`apriltags survey`, E-10-03): tags 0 to 3 now; tag 4 (CR 506) has none and is re-recorded on the final visit with a longer corridor look-around. Tag 0 is held at LAB 501's east door (by the shoe rack), as on 2026-10-24. The plate anchors only check the survey.
+**Reasons.** The tags were held where people stood, not at a fixed offset from the plates, and one plate in the map belongs to the other door of the same room. The survey views give each tag's pose to a few centimetres where the session localized well.
+**Consequences.** S10.7 reads tag poses from `$BELIEFNAV_DATA/experiments/s10_tag_survey/tags.json`. The map lacks LAB 501's east door; the team can add it in Map Studio (a door of an existing room).
+**Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `fixtures/config/defaults.json`, `server/eval/src/beliefnav_eval/apriltags.py`, E-10-03.
