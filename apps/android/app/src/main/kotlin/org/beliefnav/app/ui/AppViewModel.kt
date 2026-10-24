@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.beliefnav.app.BeliefNavApplication
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.demo.DemoWalk
@@ -99,15 +100,15 @@ class AppViewModel(
     val livePlan: StateFlow<LivePlan?> = _livePlan.asStateFlow()
 
     /** Developer: the start place of the home rehearsal, or null for the real server. */
-    private val _rehearsalStart = MutableStateFlow<String?>(null)
+    private val _rehearsalStart = (app as BeliefNavApplication).dev.rehearsalStart
     val rehearsalStart: StateFlow<String?> = _rehearsalStart.asStateFlow()
 
     /**
      * Developer (D-0183): record camera images during live guidance, for the
-     * S10.7 registration walk. Held in memory only, so it is off whenever the
-     * app starts and cannot be left on by accident.
+     * S10.7 registration walk. Held for the process only, so it is off
+     * whenever the app starts and cannot be left on by accident.
      */
-    private val _recordImages = MutableStateFlow(false)
+    private val _recordImages = (app as BeliefNavApplication).dev.recordImages
     val recordImages: StateFlow<Boolean> = _recordImages.asStateFlow()
 
     fun setRecordImages(on: Boolean) {
