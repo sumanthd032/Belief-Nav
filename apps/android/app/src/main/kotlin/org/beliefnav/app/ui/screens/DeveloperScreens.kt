@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.beliefnav.app.BuildConfig
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.guidance.Chip
@@ -55,7 +56,8 @@ fun DeveloperScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             val m = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
-            Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
+            // Capture mode is for our map makers only (D-0186).
+            if (BuildConfig.MAP_MAKER) Button(onCapture, m) { Text(stringResource(R.string.title_capture)) }
             Button(onStudy, m) { Text(stringResource(R.string.title_study)) }
             Button(onDiagnostics, m) { Text(stringResource(R.string.title_diagnostics)) }
             Button(onOcrTest, m) { Text(stringResource(R.string.title_t3)) }

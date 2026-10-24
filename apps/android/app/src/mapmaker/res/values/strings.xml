@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The map-maker app's name (D-0186); everything else comes from main. -->
+<resources>
+    <string name="app_name">BeliefNav Maps</string>
+</resources>

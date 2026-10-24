@@ -56,6 +56,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Two apps from one code base (PRODUCT.md §9, D-0186): the visitor app keeps
+    // the id; the map-maker app installs beside it and adds capture mode.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("visitor") {
+            dimension = "audience"
+            buildConfigField("boolean", "MAP_MAKER", "false")
+        }
+        create("mapmaker") {
+            dimension = "audience"
+            applicationIdSuffix = ".mapmaker"
+            versionNameSuffix = "-mapmaker"
+            buildConfigField("boolean", "MAP_MAKER", "true")
+        }
+    }
+
     buildTypes {
         // Release-speed code for the device timing tests (T2, T10): not
         // debuggable, signed with the debug key so it installs over USB.
@@ -69,6 +85,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
