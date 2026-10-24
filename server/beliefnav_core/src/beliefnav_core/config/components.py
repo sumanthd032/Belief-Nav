@@ -134,6 +134,11 @@ class TextEvidenceConfig(Config):
     # Routine frames are VGA: legibility ranges shrink by the focal ratio
     # (about 500 px against 1500 px at 1080p).
     routine_range_scale: float = 0.333333
+    # Misread-robust plates (S11.9, D-0191): a read whose plates rule out a
+    # floor counts only once this many reads of the same plates came within the
+    # window, and then once; 1 applies every read.
+    confirm_reads: int = 2
+    confirm_window_s: float = 10.0
 
 
 class WifiEvidenceConfig(Config):

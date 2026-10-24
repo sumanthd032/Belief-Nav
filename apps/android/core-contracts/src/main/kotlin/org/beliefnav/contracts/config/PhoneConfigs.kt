@@ -97,6 +97,13 @@ data class TextEvidenceConfig(
     @SerialName("camera_half_fov_deg") val cameraHalfFovDeg: Double = 30.0,
     /** Routine frames are VGA: legibility ranges shrink by the focal ratio. */
     @SerialName("routine_range_scale") val routineRangeScale: Double = 0.333333,
+    /**
+     * Misread-robust plates (S11.9, D-0191): a read whose plates rule out a
+     * floor counts only once this many reads of the same plates came within
+     * the window, and then once; 1 applies every read.
+     */
+    @SerialName("confirm_reads") val confirmReads: Int = 2,
+    @SerialName("confirm_window_s") val confirmWindowS: Double = 10.0,
 )
 
 /** Wi-Fi evidence (docs/07 §3.4b). */

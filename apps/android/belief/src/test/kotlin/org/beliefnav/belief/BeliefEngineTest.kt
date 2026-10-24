@@ -208,7 +208,12 @@ class BeliefEngineTest {
         // high resolution.
         s.heading = 0.0
         s.step()
-        s.engine.onEvent(OcrResult(s.t + 1, s.t, true, listOf(OcrString("CR 504", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))))
+        val plate = listOf(OcrString("CR 504", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))
+        s.engine.onEvent(OcrResult(s.t + 1, s.t, true, plate))
+        // One read of a floor-deciding plate waits for a second (D-0191).
+        assertEquals(before, s.floorP(5), 1e-9)
+        s.step()
+        s.engine.onEvent(OcrResult(s.t + 1, s.t, true, plate))
         assertTrue(s.floorP(5) > 0.9 && s.floorP(5) > before, "after plate P(floor 5) = ${s.floorP(5)}")
 
         // LAB 1 faces the west vertical corridor at z = 9 on every floor of the worst case.
@@ -225,6 +230,31 @@ class BeliefEngineTest {
         // a little between floors, but it says nothing about the floor itself.
         assertEquals(b2, s2.floorP(5), 0.05)
         assertTrue(s2.floorP(5) < 0.9)
+    }
+
+    @Test
+    fun `a single floor-digit misread does not move the floor, and repeats of one plate count once`() {
+        val s = Script()
+        s.x = 33.0
+        s.step()
+        s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+        val before = s.floorP(5)
+        s.heading = 0.0
+        s.step()
+        // CR 504 read as CR 604 (the floor-6 plate) once.
+        s.engine.onEvent(OcrResult(s.t + 1, s.t, true, listOf(OcrString("CR 604", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))))
+        assertEquals(before, s.floorP(5), 1e-9)
+        // The true plate read twice settles floor 5; three more reads change nothing.
+        val plate = listOf(OcrString("CR 504", 0.9, listOf(0.0, 0.0, 1.0, 1.0)))
+        repeat(2) {
+            s.step()
+            s.engine.onEvent(OcrResult(s.t + 1, s.t, true, plate))
+        }
+        val settled = s.engine.components.map { it.logW }
+        repeat(3) {
+            s.engine.onEvent(OcrResult(s.t + 1, s.t, true, plate))
+        }
+        assertEquals(settled, s.engine.components.map { it.logW })
     }
 
     @Test

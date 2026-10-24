@@ -62,7 +62,9 @@
         "max_facing_deg": 70.0,
         "min_char_px": 16.0,
         "camera_half_fov_deg": 30.0,
-        "routine_range_scale": 0.333333
+        "routine_range_scale": 0.333333,
+        "confirm_reads": 2,
+        "confirm_window_s": 10.0
       },
       "wifi": {
         "missing_rssi_dbm": -100.0
@@ -665,7 +667,7 @@
   },
   "hashes": {
     "clock": "0e3dfd311fe38df86b558fded27cb7ed81627c99f489775491a194088a0bde1b",
-    "belief": "0e50df06e89f0b0be605c9f0366157c3dfb1c4c1af715752446368278796a269",
+    "belief": "9908cdeacbac3ae0790bd384a8cf4673434cc5f07f0dd63c4a1cf190412466c0",
     "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "ed3850dffa67996ed60af20ef0d3ce9dc926067357de352a2c7fc48f8afcff9d",

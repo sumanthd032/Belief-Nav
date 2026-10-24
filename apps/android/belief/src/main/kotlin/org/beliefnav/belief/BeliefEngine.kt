@@ -129,6 +129,16 @@ class BeliefEngine(
     private val history = ArrayDeque<PastAnswer>()
     private var lostSinceNs: Long? = null
 
+    // Floor-deciding plate reads by their matched anchors: how many came and
+    // when the last did, until they are confirmed and applied (S11.9, D-0191).
+    private class PlateReads(
+        var count: Int,
+        var lastNs: Long,
+        var applied: Boolean,
+    )
+
+    private val plateReads = HashMap<Set<String>, PlateReads>()
+
     fun onEvent(e: Event) {
         nowNs = max(nowNs, e.tNs)
         when (e) {
@@ -159,6 +169,7 @@ class BeliefEngine(
         lastMapCheckNs = null
         history.clear()
         lostSinceNs = null
+        plateReads.clear()
     }
 
     // Views and weights
@@ -838,7 +849,7 @@ class BeliefEngine(
     private fun onOcr(e: OcrResult) {
         if (comps.isEmpty()) return
         val pose = poseAt(e.frameTNs) ?: return
-        val matches = e.strings.mapNotNull { bestMatches(it.text) }
+        val matches = e.strings.mapNotNull { bestMatches(it.text) }.filter { confirmed(it, e.tNs) }
         if (matches.isEmpty()) return
         val epsRead = map.calibration.ocrEpsRead
         val epsMis = map.calibration.ocrEpsMis
@@ -851,6 +862,30 @@ class BeliefEngine(
             c.logW += cfg.fusion.betaText * ll
         }
         tidy()
+    }
+
+    /**
+     * Whether the read of plates [anchors] counts now (S11.9, D-0191). Plates
+     * on every floor say nothing about the floor and always count. A read that
+     * rules out a floor counts once `confirm_reads` reads of the same plates
+     * came within `confirm_window_s`, so a single floor-digit misread never
+     * moves the floor, and later reads of the same plate in that window are the
+     * same evidence again and do not count.
+     */
+    private fun confirmed(
+        anchors: Set<String>,
+        tNs: Long,
+    ): Boolean {
+        val floors = anchors.mapNotNullTo(HashSet()) { map.anchorsById[it]?.floor }
+        if (floors.containsAll(map.floors) || cfg.text.confirmReads <= 1) return true
+        val window = secondsToNs(cfg.text.confirmWindowS)
+        plateReads.values.removeIf { tNs - it.lastNs > window }
+        val r = plateReads.getOrPut(anchors) { PlateReads(0, tNs, false) }
+        r.count++
+        r.lastNs = tNs
+        if (r.applied || r.count < cfg.text.confirmReads) return false
+        r.applied = true
+        return true
     }
 
     private fun onWifi(e: WifiScan) {

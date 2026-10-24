@@ -259,6 +259,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0188 | Step 11 starts before Step 10 closes; Steps 11 and 12 are built before the final visit | Plan change | Major | 10, 11, 12 | Accepted |
 | D-0189 | The server's Step 10 replay inputs are copied to the laptop for Step 11 | Decision | Minor | 11 | Accepted |
 | D-0190 | The Step 11 prompt pilot runs with 3 to 4 people at the final visit | Decision | Minor | 11 | Accepted |
+| D-0191 | A floor-deciding plate counts after two consistent reads | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4134,3 +4135,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** The team recruits the participants for the visit day.
 **Affects.** `HANDOFF.md` visit checklist, S11.8.
 
+### D-0191: A floor-deciding plate counts after two consistent reads
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 (S11.9) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1) |
+
+**Context.** The Step 2 review (D-0051) found that prompts lead the user to plates, and that a single floor-digit misread ("CR 504" read as "CR 604") could move the floor. It left two options for a misread-robust rule before claim C2 is tested.
+**Options considered.** Fit `beta_text` below 1 so every sign read counts for less; require two consistent reads of a floor-deciding plate before it counts.
+**Decision.** Two consistent reads. A read whose matched anchors do not cover every map floor counts only when `TextEvidenceConfig.confirm_reads` (2) reads of the same anchor set arrive within `confirm_window_s` (10 s), and then once; later reads of that plate in the window are skipped. Strings on every floor count at once. `confirm_reads = 1` restores the per-read rule for the ablation.
+**Reasons.** It does not depend on OCR error rates that can only be fitted after the final visit, and it also stops one plate seen in consecutive frames from counting as independent evidence. A down-weighted `beta_text` would still let repeated reads of one plate add up. The cost is one extra frame on a plate the user is already facing; active prompts already hold the camera on the plate.
+**Consequences.** On the simulated lift walk the single plate read is held, and the commit rate (51%) and wrong-floor commits (0) are unchanged; on the stairs walk nothing changes. `beta_text` stays at its default until it is fitted on the visit recordings (S11.4).
+**Affects.** `BeliefEngine.onOcr`, `TextEvidenceConfig` (Kotlin and Python), `docs/07 §3.4a`, golden traces.
