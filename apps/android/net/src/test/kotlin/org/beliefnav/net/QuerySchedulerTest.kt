@@ -53,6 +53,18 @@ class QuerySchedulerTest {
     }
 
     @Test
+    fun `a hot phone stretches the routine periods but not the triggers`() {
+        val q = QueryScheduler()
+        q.due(0, false, 0.0, 0, good)
+        sendAt(q, 0)
+        assertNull(q.due(2 * s, false, 0.0, 0, good, periodScale = 2.0))
+        assertEquals(Priority.NORMAL, q.due(3 * s, false, 0.0, 0, good, periodScale = 2.0))
+        sendAt(q, 3 * s)
+        q.trigger(QueryTrigger.OFF_ROUTE)
+        assertEquals(Priority.NORMAL, q.due(4 * s + 1, false, 0.0, 0, good, periodScale = 2.0))
+    }
+
+    @Test
     fun `tracking that comes back asks for a cold query`() {
         val q = QueryScheduler()
         q.due(0, true, 0.0, 0, good)

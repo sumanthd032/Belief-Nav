@@ -264,6 +264,8 @@ The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera 
 3. Turn Depth occlusion off.
 4. Lower the render resolution.
 
+In the app, steps 1 and 2 apply from thermal status moderate (`GuideConfig`: a read every 3.3 s, routine query periods doubled; triggers are never slowed). Depth is off by default, so step 3 has nothing to turn off. Step 4 is not built: at the full guidance load the A56 stayed at status none with flat headroom (E-10-12).
+
 The app always caps at 30 fps, uses a dark UI, and is not charged during use.
 
 | Element | Specification |

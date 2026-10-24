@@ -61,7 +61,8 @@ class QueryScheduler(
     /**
      * The priority to send now with, or null to wait. [walkedM] is the
      * distance walked since the session began; [inFlight] the requests
-     * awaiting an answer.
+     * awaiting an answer. [periodScale] stretches the routine periods (the
+     * thermal policy, docs/06 §6.4); triggers are never slowed.
      */
     fun due(
         nowNs: Long,
@@ -69,6 +70,7 @@ class QueryScheduler(
         walkedM: Double,
         inFlight: Int,
         frame: FrameCheck,
+        periodScale: Double = 1.0,
     ): Priority? {
         if (frame.tracking && !tracking) pending += QueryTrigger.COLD_START
         tracking = frame.tracking
@@ -79,11 +81,11 @@ class QueryScheduler(
         pending.maxByOrNull { rank(it.priority) }?.let { return it.priority }
         if (since == null) return Priority.NORMAL
         return when {
-            !committed && since >= decision.routineQueryPeriodS -> {
+            !committed && since >= decision.routineQueryPeriodS * periodScale -> {
                 Priority.NORMAL
             }
 
-            committed && (walkedM - walkedAtLastM >= cfg.committedRefreshM || since >= cfg.committedRefreshS) -> {
+            committed && (walkedM - walkedAtLastM >= cfg.committedRefreshM * periodScale || since >= cfg.committedRefreshS * periodScale) -> {
                 Priority.NORMAL
             }
 

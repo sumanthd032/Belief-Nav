@@ -73,6 +73,10 @@ class QueryLoop(
     var mapVersion: String = mapVersion
         private set
 
+    /** Stretches the routine query periods while the phone runs hot (docs/06 §6.4); set from any thread. */
+    @Volatile
+    var periodScale: Double = 1.0
+
     private val inFlight = AtomicInteger()
     private val wanted = ConcurrentLinkedQueue<QueryTrigger>()
     private val offline = OfflineQueue<Held>(cfg)
@@ -104,7 +108,7 @@ class QueryLoop(
         committed: Boolean = false,
     ): Ticket? {
         while (true) scheduler.trigger(wanted.poll() ?: break)
-        val p = scheduler.due(nowNs, committed, walkedM, inFlight.get(), check) ?: return null
+        val p = scheduler.due(nowNs, committed, walkedM, inFlight.get(), check, periodScale) ?: return null
         scheduler.sent(nowNs, walkedM)
         inFlight.incrementAndGet()
         return Ticket(p, requestIds())

@@ -88,6 +88,8 @@ data class GuideConfig(
     @SerialName("hot_thermal_status") val hotThermalStatus: Int = 2,
     /** The reading period when hot: the first step of the thermal policy, 1 to 0.3 Hz. */
     @SerialName("hot_ocr_period_s") val hotOcrPeriodS: Double = 3.3,
+    /** The second step: routine query periods stretch by this factor when hot (1.5 s to 3 s). */
+    @SerialName("hot_query_period_scale") val hotQueryPeriodScale: Double = 2.0,
     /** How often the thermal state is read. */
     @SerialName("thermal_check_s") val thermalCheckS: Double = 5.0,
 )
@@ -384,12 +386,13 @@ class LiveGuide(
         }
     }
 
-    /** Engine thread: the thermal policy's first step reads signs less often when the phone runs hot. */
+    /** Engine thread: the thermal policy reads signs and queries less often when the phone runs hot. */
     private fun heat(tNs: Long) {
         val last = lastHeatNs
         if (last != null && tNs - last < guide.thermalCheckS * NS_PER_S) return
         lastHeatNs = tNs
         hot = (thermal()?.status ?: 0) >= guide.hotThermalStatus
+        loop?.periodScale = if (hot) guide.hotQueryPeriodScale else 1.0
         if (hot) hotChecks++
     }
 
