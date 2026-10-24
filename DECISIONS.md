@@ -265,6 +265,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
 | D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Accepted |
 | D-0196 | The floor question shows at least 10 s | Decision | Minor | 11 | Accepted |
+| D-0197 | Step 11's real-data work runs in a server session | Plan change | Minor | 11 | Accepted |
 
 ---
 
@@ -4242,3 +4243,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** After every long tracking loss near a lift, people see the question for about 5 s even when the server settles the floor at once.
 **Affects.** `DecisionLayer`, `DecisionConfig` (Kotlin and Python), `docs/07 §3.4c`, `UX.md 5.5`.
 **Revised 2026-10-25.** Raised from 5 s to 10 s after the hand-held test on the A56: the card showed 4.5 s on the decision ticks, the tester's tap after uncovering the camera came too late to register, and a tap over USB the moment the card appeared landed at 4.5 s and logged `FLOOR_ANSWER 5`.
+
+### D-0197: Step 11's real-data work runs in a server session
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha) |
+
+**Context.** D-0189 planned to copy the server's Step 10 replay inputs to the laptop so Step 11's real-data parts could run there; the upload has not happened. The laptop work of Step 11 is built and pushed, and the map needs a pipeline run on the server anyway (D-0195).
+**Options considered.** Upload the inputs and run everything on the laptop; run the real-data parts in a server session where the data and the GPU are.
+**Decision.** A server session takes Step 11 next: the map fix and new version, the real-data checks of S11.1 and S11.5, S11.4 calibration as far as the E-10 data allow, and the pilot spot candidates. The laptop session is idle meanwhile (D-0031). The D-0189 upload is no longer needed.
+**Reasons.** No large upload over remote desktop; the map fix needs the server in any case.
+**Consequences.** `HANDOFF.md` section 2 lists the server session's items. Step 11 closes after the final visit's pilot and logs.
+**Affects.** `HANDOFF.md`, D-0189.
