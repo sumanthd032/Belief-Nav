@@ -23,6 +23,9 @@ interface GuidanceSource {
     val ahead: StateFlow<RouteAhead?>
     val finished: StateFlow<Boolean>
 
+    /** How the phone is held (glance mode); the demo is always raised. */
+    val glance: StateFlow<Glance>
+
     /** Paused guidance gives no instructions or cues. */
     var paused: Boolean
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.beliefnav.app.R
 import org.beliefnav.app.feedback.GuidanceFeedback
+import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.app.ui.AppViewModel
@@ -115,6 +116,7 @@ fun AppNavHost(
             val pose by (w?.pose ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             val ahead by (w?.ahead ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             val finished by (w?.finished ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
+            val glance by (w?.glance ?: remember { MutableStateFlow(Glance.RAISED) }).collectAsStateWithLifecycle()
             var paused by remember(w) { mutableStateOf(false) }
             val next = stops.getOrNull(1)
             GuidanceScreen(
@@ -148,7 +150,7 @@ fun AppNavHost(
                     if (stops.size <= 1) nav.popBackStack(Home, inclusive = false)
                 },
                 onFeedback = { spoken, cues ->
-                    if (speak) feedback.speak(spoken, settings.speechRate)
+                    if (speak && spoken != null) feedback.speak(spoken, settings.speechRate)
                     for (c in cues) feedback.cue(c, sound = speak, haptics = settings.haptics)
                 },
                 camera =
@@ -164,6 +166,7 @@ fun AppNavHost(
                         }
                     },
                 note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
+                glance = glance,
             )
         }
         composable<SettingsScreen> {

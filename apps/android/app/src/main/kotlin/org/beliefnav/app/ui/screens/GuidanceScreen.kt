@@ -41,10 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,10 +57,13 @@ import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.feedback.Cue
 import org.beliefnav.app.feedback.cuesFor
+import org.beliefnav.app.feedback.shouldSpeak
+import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.Instruction
 import org.beliefnav.app.guidance.MapPose
 import org.beliefnav.app.guidance.RouteAhead
+import org.beliefnav.app.guidance.Turn
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.guidance.turnOf
 import org.beliefnav.app.ui.theme.LocalDimens
@@ -84,21 +91,27 @@ fun GuidanceScreen(
     onEnd: () -> Unit,
     onWorks: () -> Unit,
     onDoesNotWork: () -> Unit,
-    /** Speaks a sentence and plays the cues of a change, when given. */
-    onFeedback: ((spoken: String, cues: List<Cue>) -> Unit)? = null,
+    /** Speaks a sentence (null: nothing new to say) and plays the cues of a change, when given. */
+    onFeedback: ((spoken: String?, cues: List<Cue>) -> Unit)? = null,
     /** The live camera view with its AR content, drawn under everything; the demo has none. */
     camera: (@Composable () -> Unit)? = null,
     /** A short note under the instruction, such as the rehearsal notice. */
     note: String? = null,
+    /** How the phone is held: lowered or away shows a large arrow instead of AR (glance mode). */
+    glance: Glance = Glance.RAISED,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
     var previous by remember { mutableStateOf<GuidanceView?>(null) }
+    var lastSpoken by remember { mutableStateOf<GuidanceView?>(null) }
     val spoken = view?.let { spokenText(it, destination) }
     LaunchedEffect(view) {
         val v = view ?: return@LaunchedEffect
-        val changed = spoken != null && (previous == null || previous?.instruction != v.instruction || previous?.state != v.state)
-        if (changed) onFeedback?.invoke(spoken.orEmpty(), cuesFor(previous, v))
+        // Cues fire at their own moments; speech follows the glance-mode policy.
+        val cues = cuesFor(previous, v)
+        val say = spoken != null && shouldSpeak(lastSpoken, v)
+        if (say || cues.isNotEmpty()) onFeedback?.invoke(spoken.takeIf { say }, cues)
+        if (say) lastSpoken = v
         previous = v
     }
     // The prompt gets the space between the status row and the sheet, and the
@@ -126,6 +139,9 @@ fun GuidanceScreen(
                         color = Color.White.copy(alpha = BACKDROP_ALPHA),
                         modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
                     )
+                }
+                if (camera != null && view != null && glance != Glance.RAISED) {
+                    GlanceCard(view, glance, instructionText(view.instruction, destination), Modifier.align(Alignment.Center))
                 }
                 val prompt = view?.promptYawDeg
                 if (prompt != null && skipped != prompt) {
@@ -280,6 +296,73 @@ private fun StepsDialog(
     )
 }
 
+/**
+ * Glance mode with the phone held low or put away (docs/06 §6.4, UX.md 2): a
+ * large arrow and distance that read at a glance, or the hint to raise the
+ * phone. The sheet below says the same for TalkBack.
+ */
+@Composable
+private fun GlanceCard(
+    view: GuidanceView,
+    glance: Glance,
+    fallback: String,
+    modifier: Modifier,
+) {
+    Surface(
+        modifier.padding(Spacing.l).clearAndSetSemantics {},
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+    ) {
+        Column(Modifier.padding(Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (glance == Glance.AWAY) {
+                Text(stringResource(R.string.glance_raise), style = MaterialTheme.typography.headlineSmall)
+                return@Column
+            }
+            val (turn, metres) = glanceOf(view.instruction)
+            if (turn == null) {
+                Text(fallback, style = MaterialTheme.typography.headlineSmall)
+                return@Column
+            }
+            val color = MaterialTheme.colorScheme.primary
+            Canvas(Modifier.size(GLANCE_ARROW_DP.dp)) {
+                rotate(glanceRotation(turn)) {
+                    val w = size.width
+                    val h = size.height
+                    val head =
+                        Path().apply {
+                            moveTo(w / 2, 0f)
+                            lineTo(w, h * HEAD_SHARE)
+                            lineTo(0f, h * HEAD_SHARE)
+                            close()
+                        }
+                    drawPath(head, color)
+                    drawRect(color, Offset(w * (1 - SHAFT_SHARE) / 2, h * HEAD_SHARE), Size(w * SHAFT_SHARE, h * (1 - HEAD_SHARE)))
+                }
+            }
+            metres?.let { Text(stringResource(R.string.ar_distance, it), style = MaterialTheme.typography.displaySmall) }
+        }
+    }
+}
+
+/** The direction and distance a glance shows for an instruction, or no direction. */
+internal fun glanceOf(i: Instruction): Pair<Turn?, Int?> =
+    when (i) {
+        is Instruction.TurnIn -> i.turn to i.inM
+        is Instruction.Walk -> i.turn to i.distanceM
+        is Instruction.ArriveIn -> Turn.STRAIGHT to i.inM
+        is Instruction.Vertical -> Turn.STRAIGHT to i.inM
+        else -> null to null
+    }
+
+/** Degrees to turn an upward arrow to [t]. */
+internal fun glanceRotation(t: Turn): Float =
+    when (t) {
+        Turn.STRAIGHT -> 0f
+        Turn.LEFT -> -QUARTER_DEG
+        Turn.RIGHT -> QUARTER_DEG
+        Turn.AROUND -> 2 * QUARTER_DEG
+    }
+
 /** The floor's corridors, the route ahead and the person (hidden in low-vision mode, UX.md 9.1). */
 @Composable
 private fun Minimap(
@@ -330,6 +413,11 @@ private fun Minimap(
 }
 
 private const val BACKDROP_ALPHA = 0.6f
+private const val GLANCE_ALPHA = 0.9f
+private const val GLANCE_ARROW_DP = 120
+private const val HEAD_SHARE = 0.5f
+private const val SHAFT_SHARE = 0.36f
+private const val QUARTER_DEG = 90f
 
 // Largest share of the screen height the sheet takes before it scrolls.
 private const val SHEET_MAX_SHARE = 0.55f

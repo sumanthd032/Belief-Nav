@@ -114,8 +114,9 @@ class ReplayTest {
                     .let { d -> if (d is JsonNull) null else d.toString().trim('"') }
             }
         // The first query is cold; 0.5 s is inside the minimum gap; 1.0 s is
-        // before the routine period; then every period while not committed.
-        assertEquals(listOf("COLD", null, null, "NORMAL", null, "NORMAL"), answers)
+        // before the routine period; then every period while not committed,
+        // and cold again once tracking comes back after a loss (docs/17 T7).
+        assertEquals(listOf("COLD", null, null, "NORMAL", null, "COLD"), answers)
     }
 
     @Test

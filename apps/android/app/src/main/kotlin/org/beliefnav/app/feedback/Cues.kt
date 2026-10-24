@@ -15,6 +15,8 @@ enum class Cue { TURN_SOON, TURN_NOW, ALIGNED, OFF_ROUTE, ARRIVED, RESULT_READY 
 data class FeedbackConfig(
     /** A turn within this distance is "coming" (UX.md 10: about 5 m). */
     val turnSoonM: Int = 5,
+    /** Between turns the distance is spoken again after this much walking (glance mode, docs/06 §6.4). */
+    val repeatEveryM: Int = 10,
     val sampleRate: Int = 44_100,
     val maxSoundMs: Int = 400,
     val noteMs: Int = 100,
@@ -110,6 +112,37 @@ fun cuesFor(
     }
     if (next.state == GuidanceState.ARRIVED && prev?.state != GuidanceState.ARRIVED) out += Cue.ARRIVED
     return out
+}
+
+/**
+ * Whether [next] is worth saying after [lastSpoken] (glance mode): a new
+ * state or kind of instruction, a new direction, the turn coming within
+ * [FeedbackConfig.turnSoonM], the turn itself, or [FeedbackConfig.repeatEveryM]
+ * walked since the distance was last said. A distance that only shrinks by a
+ * metre is not repeated.
+ */
+fun shouldSpeak(
+    lastSpoken: GuidanceView?,
+    next: GuidanceView,
+    cfg: FeedbackConfig = FeedbackConfig(),
+): Boolean {
+    if (lastSpoken == null || lastSpoken.state != next.state) return true
+    val a = lastSpoken.instruction
+    val b = next.instruction
+    if (a::class != b::class) return true
+
+    fun moved(
+        before: Int,
+        now: Int,
+    ) = now != before &&
+        (now == 0 || (now <= cfg.turnSoonM && before > cfg.turnSoonM) || kotlin.math.abs(before - now) >= cfg.repeatEveryM)
+    return when (b) {
+        is Instruction.TurnIn -> (a as Instruction.TurnIn).turn != b.turn || moved(a.inM, b.inM)
+        is Instruction.Walk -> (a as Instruction.Walk).turn != b.turn || moved(a.distanceM, b.distanceM)
+        is Instruction.Vertical -> (a as Instruction.Vertical).let { it.kind != b.kind || it.toFloor != b.toFloor || moved(it.inM, b.inM) }
+        is Instruction.ArriveIn -> moved((a as Instruction.ArriveIn).inM, b.inM)
+        else -> a != b
+    }
 }
 
 private const val MS_PER_S = 1000

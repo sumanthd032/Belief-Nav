@@ -230,6 +230,7 @@ Send `/localize` when any of these hold, subject to at most 1 in-flight request 
 | Belief not committed | `NORMAL`, every 1.5 s |
 | Committed, routine refresh | every 6 m walked or 8 s |
 | After stairs/lift event | `COLD` |
+| Tracking back after a loss (phone raised from a pocket) | `COLD` |
 | Active-prompt alignment achieved | `ACTIVE` |
 | Off-route event | `NORMAL`, immediate |
 
@@ -252,8 +253,8 @@ Implements docs/07 §2-3 with `J ≤ 6`, double precision, and 4×4 matrices (EJ
 The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera background and owns the ARCore session) draws the world-locked route meshes after the camera image, all under one transform `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5 (D-0182). The decision event carries that transform (`render_T_M_A`); the app turns each decision into a route scene (`arScene`: ribbon in M, or chevrons in A) and the renderer meshes it once per change. The distance label is Compose text placed each frame where the renderer projects the label point. Sizes and fades live in `RouteStyle` (part of `ArConfig`).
 
 **Glance mode (default).** Users are not expected to hold the phone up for a whole route.
-- World-locked AR is shown when the phone is raised, at decision points, and on demand.
-- Between decision points, guidance uses **audio (TTS) and haptic** turn cues.
+- World-locked AR is shown when the phone is raised, at decision points, and on demand. The app reads how the phone is held from the camera (`GlanceTracker`, `GlanceConfig`): raised at a view pitch of -35 degrees or more, lowered at -45 or less (the state holds in between, and must hold 0.3 s to raise and 1 s to lower), away after 2 s without tracking. Lowered or away, the AR layer is hidden and a large arrow with the distance (or "Raise the phone to continue") sits over the camera.
+- Between decision points, guidance uses **audio (TTS) and haptic** turn cues. Speech follows `shouldSpeak`: a new state, kind or direction of instruction, the turn coming within 5 m, the turn itself, and the distance again after every 10 m walked, never every metre.
 - When the phone is lowered, ARCore usually keeps tracking if the camera sees the floor. When it is pocketed or occluded, the belief is inflated, an optional step + gyro dead-reckoning bridge covers ≤ 20-30 s, and the app relocalizes as soon as the phone is raised (test T7, docs/17).
 
 **Thermal-adaptive policy.** Monitor `PowerManager.getCurrentThermalStatus()` and `getThermalHeadroom()`. As headroom drops:

@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.guidance.ArColors
+import org.beliefnav.app.guidance.Glance
+import org.beliefnav.app.guidance.GlanceConfig
+import org.beliefnav.app.guidance.GlanceTracker
 import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.MapPose
@@ -20,6 +23,7 @@ import org.beliefnav.ar.ArConfig
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Measured
 import org.beliefnav.ar.QueryCapture
+import org.beliefnav.ar.RouteScene
 import org.beliefnav.ar.Thermal
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
@@ -34,6 +38,7 @@ import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.decision.EngineSession
 import org.beliefnav.decision.LiveConfig
 import org.beliefnav.decision.LiveEngine
+import org.beliefnav.frames.viewPitch
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.FrameGate
 import org.beliefnav.net.LocalizeClient
@@ -120,6 +125,7 @@ class LiveGuide(
     private val ui: UiConfig = UiConfig(),
     private val query: QueryConfig = QueryConfig(),
     private val liveCfg: LiveConfig = LiveConfig(),
+    glanceCfg: GlanceConfig = GlanceConfig(),
 ) : GuidanceSource {
     private val _view = MutableStateFlow<GuidanceView?>(null)
     override val view: StateFlow<GuidanceView?> = _view.asStateFlow()
@@ -130,6 +136,8 @@ class LiveGuide(
 
     // Live guidance ends when the person ends it, not with a recording.
     override val finished: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    private val _glance = MutableStateFlow(Glance.RAISED)
+    override val glance: StateFlow<Glance> = _glance.asStateFlow()
 
     /** Paused guidance sends no queries and keeps the last instruction, so no new cues play. */
     @Volatile
@@ -146,6 +154,8 @@ class LiveGuide(
     private var trace: Writer? = null
     private lateinit var live: LiveEngine
     private var replans = 0
+    private val glances = GlanceTracker(glanceCfg)
+    private var scene: RouteScene? = null
 
     @Volatile
     private var loop: QueryLoop? = null
@@ -223,6 +233,11 @@ class LiveGuide(
             post {
                 publish(live.frame(t, pose, record.tracking, record.failure, ticket != null))
                 sample(t)
+                val g = glances.update(t, record.tracking, Math.toDegrees(viewPitch(pose.rotation)))
+                if (g != _glance.value) {
+                    _glance.value = g
+                    showRoute()
+                }
             }
             if (ticket != null) {
                 val planes = capture.grab(frame)
@@ -281,6 +296,11 @@ class LiveGuide(
         post { publish(live.result(r.meta.requestId, status, rtt, r.response, r.detail)) }
     }
 
+    /** Engine thread: AR only while the phone is raised (glance mode, docs/06 §6.4). */
+    private fun showRoute() {
+        if (!stopped.get()) ar.route = scene.takeIf { _glance.value == Glance.RAISED }
+    }
+
     /** Engine thread: a frame rate and heat sample once per statistics window. */
     private fun sample(tNs: Long) {
         if (eventLog == null) return
@@ -330,8 +350,9 @@ class LiveGuide(
         _view.value = guidanceView(d, session.belief.floorPosterior(), ahead, _view.value, ui)
         _pose.value = mapPoseOf(session, map, target)
         // Offline keeps the ribbon drawn before, if any (UX.md 6).
-        if (d.state != GuidanceState.DEGRADED && !stopped.get()) {
-            ar.route = arScene(d, session, map, target, lowVision, colors, ar.cfg.route, ui)
+        if (d.state != GuidanceState.DEGRADED) {
+            scene = arScene(d, session, map, target, lowVision, colors, ar.cfg.route, ui)
+            showRoute()
         }
     }
 

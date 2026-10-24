@@ -35,7 +35,9 @@ data class FrameCheck(
  * ACTIVE, then off-route); otherwise every [DecisionConfig.routineQueryPeriodS]
  * while not committed, and after [QueryConfig.committedRefreshM] walked or
  * [QueryConfig.committedRefreshS] while committed. Frames that fail the
- * quality gate are skipped and the query waits for a better one. Times are in
+ * quality gate are skipped and the query waits for a better one. Tracking
+ * that comes back after a loss (the phone raised from a pocket, docs/17 T7)
+ * asks for a cold query, so the belief relocalizes at once. Times are in
  * nanoseconds on one clock; not thread-safe (call it from one thread).
  */
 class QueryScheduler(
@@ -43,6 +45,7 @@ class QueryScheduler(
     private val decision: DecisionConfig = DecisionConfig(),
 ) {
     private val pending = mutableSetOf(QueryTrigger.COLD_START)
+    private var tracking = true
     private var lastSentNs: Long? = null
     private var walkedAtLastM = 0.0
 
@@ -67,6 +70,8 @@ class QueryScheduler(
         inFlight: Int,
         frame: FrameCheck,
     ): Priority? {
+        if (frame.tracking && !tracking) pending += QueryTrigger.COLD_START
+        tracking = frame.tracking
         if (inFlight >= cfg.maxInFlight) return null
         val since = lastSentNs?.let { (nowNs - it) / 1e9 }
         if (since != null && since < cfg.minGapS) return null

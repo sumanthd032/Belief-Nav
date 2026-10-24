@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.beliefnav.app.UiConfig
+import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.MapPose
@@ -38,6 +39,7 @@ class DemoWalk(
     override val ahead: StateFlow<RouteAhead?> = _ahead.asStateFlow()
     private val _finished = MutableStateFlow(false)
     override val finished: StateFlow<Boolean> = _finished.asStateFlow()
+    override val glance: StateFlow<Glance> = MutableStateFlow(Glance.RAISED).asStateFlow()
 
     @Volatile
     override var paused: Boolean = false

@@ -53,6 +53,20 @@ class QuerySchedulerTest {
     }
 
     @Test
+    fun `tracking that comes back asks for a cold query`() {
+        val q = QueryScheduler()
+        q.due(0, true, 0.0, 0, good)
+        sendAt(q, 0)
+        // Committed and recently sent: nothing due.
+        assertNull(q.due(2 * s, true, 0.0, 0, good))
+        // Pocketed: tracking lost, then back.
+        assertNull(q.due(3 * s, true, 0.0, 0, good.copy(tracking = false)))
+        assertEquals(Priority.COLD, q.due(4 * s, true, 0.0, 0, good))
+        sendAt(q, 4 * s)
+        assertNull(q.due(5 * s, true, 0.0, 0, good))
+    }
+
+    @Test
     fun `bad frames are skipped and the query waits`() {
         val cfg = QueryConfig()
         val q = QueryScheduler(cfg)
