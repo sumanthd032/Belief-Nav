@@ -3939,14 +3939,14 @@ For the video: convert it into a fake capture session (it would claim poses it d
 | Step | 10 |
 | Type | Decision |
 | Size | Minor |
-| Status | Accepted (applied when the team runs the script) |
+| Status | Accepted (applied 2026-10-24) |
 | Decided by | Team |
 
 **Context.** Live `/v1/localize` answers took p50 149 to 198 ms on the server against 107 ms offline. The same queries 1.5 s apart take 170 ms instead of 136 ms back to back (retrieval 34 ms instead of 17): the idle GPU clocks down to 217 MHz between routine queries (E-10-05).
 **Options considered.** Lock the GPU clocks on Windows; a keep-warm loop in `beliefnav-api` that keeps the GPU busy; accept the 35 to 40 ms.
 **Decision.** Lock the graphics clock to 1800 to 3090 MHz with `server/deploy/windows/gpu-clocks.ps1` (administrator PowerShell), applied now and by a task at every start of Windows (setup skill F6b).
 **Reasons.** No code change, and the lock costs only a little idle power. WSL cannot change clocks, so the team runs it.
-**Consequences.** Measured after the graphics lock (2026-10-24): queries 1.5 s apart 155 ms against 127 ms back to back (was 170 against 136); the retrieval model alone 45 ms against 13 ms. A small GPU task every 0.1 s did not help. Clock samples showed the cause: between queries the GPU sits in P5 or P3 with the memory clock at 810 or 7001 MHz, and reaches 13365 MHz only under sustained load. The script therefore also locks the memory clock at 14001 MHz (the card's only supported value); the team runs it again, and Claude repeats the timing.
+**Consequences.** Measured after the graphics lock (2026-10-24): queries 1.5 s apart 155 ms against 127 ms back to back (was 170 against 136); the retrieval model alone 45 ms against 13 ms. A small GPU task every 0.1 s did not help. Clock samples showed the cause: between queries the GPU sits in P5 or P3 with the memory clock at 810 or 7001 MHz, and reaches 13365 MHz only under sustained load. The script therefore also locks the memory clock at 14001 MHz (the card's only supported value); the team ran it again. Result: idle in P1 with the memory clock at 13365 MHz and 26 W (16 W with the graphics lock alone); queries 1.5 s apart 148 ms against 133 ms back to back, so the idle cost fell from about 38 ms to about 15 ms; the retrieval model after a 1.5 s pause 22 ms instead of 45 ms (13 to 15 ms back to back). The rest is outside the GPU clocks (the retrieval stage still takes 32 ms instead of 16); the Windows power plan is the next candidate if it matters.
 **Affects.** `server/deploy/windows/gpu-clocks.ps1`, `.claude/skills/setup-server/SKILL.md`, E-10-05.
 
 ### D-0181: Map v4 adds the east door of LAB 501
