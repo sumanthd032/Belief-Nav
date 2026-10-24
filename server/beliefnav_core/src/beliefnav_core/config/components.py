@@ -26,6 +26,14 @@ class ScoreFeature(StrEnum):
     CLIPPED_PROBABILITY = "clipped_probability"
 
 
+class PromptPolicy(StrEnum):
+    """Which camera prompts the decision layer shows (docs/09 §3.4)."""
+
+    INFO_GAIN = "INFO_GAIN"
+    RANDOM = "RANDOM"
+    NONE = "NONE"
+
+
 class ArcoreClock(StrEnum):
     """The clock ARCore frame times use (``Frame.getTimestamp()``)."""
 
@@ -334,6 +342,10 @@ class DecisionConfig(Config):
     floor_question_s: float = 30.0
     floor_question_loss_s: float = 8.0
     floor_question_lift_recent_s: float = 20.0
+    # The prompt pilot's condition (S11.8, docs/18); random draws are seeded with
+    # this and the session id.
+    prompt_policy: PromptPolicy = PromptPolicy.INFO_GAIN
+    random_prompt_seed: int = 11
 
 
 class QueryConfig(Config):

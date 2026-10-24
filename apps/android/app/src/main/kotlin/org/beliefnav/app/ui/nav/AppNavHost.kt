@@ -45,6 +45,7 @@ import org.beliefnav.app.ui.screens.SoakTestScreen
 import org.beliefnav.app.ui.screens.StateGallery
 import org.beliefnav.app.ui.screens.StudyScreen
 import org.beliefnav.app.ui.screens.arColors
+import org.beliefnav.app.ui.screens.pilotLetter
 
 /** The app's navigation graph (UX.md section 4). */
 @Composable
@@ -69,6 +70,7 @@ fun AppNavHost(
     val ready by vm.ready.collectAsStateWithLifecycle()
     val pendingLink by link.collectAsStateWithLifecycle()
     val recordImages by vm.recordImages.collectAsStateWithLifecycle()
+    val pilot by vm.pilotCondition.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
     val context = LocalContext.current
     val feedback = remember { GuidanceFeedback(context) }
@@ -217,7 +219,11 @@ fun AppNavHost(
                             )
                         }
                     },
-                note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
+                note =
+                    listOfNotNull(
+                        stringResource(R.string.guidance_rehearsal_banner).takeIf { live?.rehearsalStart != null },
+                        pilot?.let { stringResource(R.string.pilot_banner, pilotLetter(it)) }.takeIf { live != null },
+                    ).joinToString(". ").ifEmpty { null },
                 glance = glance,
                 prompt = prompt,
                 onSkipPrompt = if (live != null) ({ w?.skipPrompt() }) else null,
@@ -275,6 +281,8 @@ fun AppNavHost(
                 onSaveLogs = { on -> change { it.copy(saveGuidanceLogs = on) } },
                 recordImages = recordImages,
                 onRecordImages = vm::setRecordImages,
+                pilot = pilot,
+                onPilot = vm::setPilotCondition,
                 onBack = back,
             )
         }

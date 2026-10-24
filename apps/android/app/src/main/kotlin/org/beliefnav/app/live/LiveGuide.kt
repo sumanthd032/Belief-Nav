@@ -37,6 +37,7 @@ import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.OcrString
 import org.beliefnav.contracts.api.Priority
 import org.beliefnav.contracts.config.ConfigHash
+import org.beliefnav.contracts.config.DecisionConfig
 import org.beliefnav.contracts.config.PhoneConfigs
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.DecisionAction
@@ -171,6 +172,8 @@ class LiveGuide(
     private val liveCfg: LiveConfig = LiveConfig(),
     glanceCfg: GlanceConfig = GlanceConfig(),
     private val guide: GuideConfig = GuideConfig(),
+    /** The decision layer's settings; the prompt pilot sets its condition here (S11.8). */
+    decision: DecisionConfig = DecisionConfig(),
 ) : GuidanceSource {
     private val _view = MutableStateFlow<GuidanceView?>(null)
     override val view: StateFlow<GuidanceView?> = _view.asStateFlow()
@@ -209,7 +212,7 @@ class LiveGuide(
     var lastSign: Pair<Long, List<String>> = 0L to emptyList()
         private set
     private val capture = QueryCapture(ar.cfg.capture)
-    private val engineCfg = EngineConfigs()
+    private val engineCfg = EngineConfigs(decision = decision)
     private val session =
         EngineSession(map, engineCfg, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
 

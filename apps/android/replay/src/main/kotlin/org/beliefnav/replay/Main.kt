@@ -34,6 +34,7 @@ import org.beliefnav.contracts.capture.TrackingState as CaptureTracking
 private const val USAGE = """usage: replay --bundle DIR (--log FILE [--out FILE] | --interactive)
               [--config FILE] [--destination NODE] [--step-free] [--no-prompts]
        replay motion SESSION_DIR...
+       replay spots BUNDLE_DIR
 
 Batch mode replays an event log and writes the trace (JSON lines) to --out or
 standard output. Interactive mode reads one event per line from standard input
@@ -156,6 +157,17 @@ fun motion(
 fun main(args: Array<String>) {
     if (args.firstOrNull() == "motion") {
         motion(args.drop(1).map(::File), OutputStreamWriter(System.out).buffered())
+        return
+    }
+    if (args.firstOrNull() == "spots" && args.size == 2) {
+        // The prompt pilot's candidate start spots (docs/18 §3), one JSON line each after the settings.
+        val out = OutputStreamWriter(System.out).buffered()
+        val cfg = PilotSpotConfig()
+        out.write(ContractJson.encodeToString(PilotSpotConfig.serializer(), cfg) + "\n")
+        for (c in pilotSpots(BundleLoader.load(File(args[1])), cfg)) {
+            out.write(ContractJson.encodeToString(SpotCandidate.serializer(), c) + "\n")
+        }
+        out.flush()
         return
     }
     val opts =

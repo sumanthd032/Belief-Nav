@@ -9,6 +9,7 @@ import org.beliefnav.belief.RenderSmoother
 import org.beliefnav.contracts.belief.Pose4Msg
 import org.beliefnav.contracts.config.ActiveConfig
 import org.beliefnav.contracts.config.DecisionConfig
+import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.config.RenderConfig
 import org.beliefnav.contracts.config.RoutingConfig
 import org.beliefnav.contracts.config.TextEvidenceConfig
@@ -33,6 +34,7 @@ import org.beliefnav.routing.CommonPrefix
 import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
 import org.beliefnav.routing.Step
+import java.util.SplittableRandom
 import kotlin.math.hypot
 
 /** The `PROMPT_DISMISSED` value that closes the floor question rather than a camera prompt. */
@@ -53,7 +55,7 @@ class DecisionLayer(
     text: TextEvidenceConfig = TextEvidenceConfig(),
     render: RenderConfig = RenderConfig(),
     private val stepFree: Boolean = false,
-    /** Ablation switch: never issue camera prompts. */
+    /** Ablation switch: never issue camera prompts, whatever `prompt_policy` says. */
     private val prompts: Boolean = true,
 ) {
     private val map = engine.map
@@ -67,6 +69,9 @@ class DecisionLayer(
     private val baseCost = active.baseCostS
     private val routineRange = text.routineRangeScale
     private val promptTimeoutNs = (active.promptTimeoutS * NS_PER_S).toLong()
+    private val yawActions = active.yawActionsDeg
+    private val policy = if (prompts) cfg.promptPolicy else PromptPolicy.NONE
+    private var random = SplittableRandom(cfg.randomPromptSeed.toLong())
     private val questionNs = (cfg.floorQuestionS * NS_PER_S).toLong()
     private val questionLossNs = (cfg.floorQuestionLossS * NS_PER_S).toLong()
     private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
@@ -130,6 +135,7 @@ class DecisionLayer(
                 nextTickNs = Long.MIN_VALUE
                 promptOpenNs = null
                 lastPromptNs = null
+                random = SplittableRandom(cfg.randomPromptSeed.toLong() xor e.sessionId.hashCode().toLong())
                 floorQuestion = null
                 nearLift = null
                 lostNs = null
@@ -260,19 +266,27 @@ class DecisionLayer(
         val committed = engine.committed()
         if (committed != null && promptOpen) closePrompt(tNs)
         val entropy = engine.entropyBits()
-        if (committed == null && prompts && !promptOpen && !floorQuestionOpen && entropy > cfg.disambiguateEntropyBits &&
+        val canPrompt = policy != PromptPolicy.NONE && !promptOpen && !floorQuestionOpen
+        if (committed == null && canPrompt && entropy > cfg.disambiguateEntropyBits &&
             lastPromptNs.let { it == null || tNs - it >= (cfg.promptCooldownS * NS_PER_S).toLong() }
         ) {
             val p = selector.best(hyps, effort, defaultLoc)
             // Walking on, the next routine (VGA) query brings this much per second.
             val passiveRate = selector.infoGain(hyps, 0.0, defaultLoc, routineRange) / cfg.routineQueryPeriodS
             if (p != null && p.igBits / (p.costS + baseCost) > maxOf(cfg.minIgPerS, passiveRate)) {
+                // The random condition prompts at the same moments, in a direction drawn from the same actions.
+                val shown =
+                    if (policy == PromptPolicy.RANDOM) {
+                        selector.promptAt(hyps, Math.toRadians(yawActions[random.nextInt(yawActions.size)]), effort, defaultLoc)
+                    } else {
+                        p
+                    }
                 promptOpenNs = tNs
                 return event(
                     tNs,
                     DecisionAction.DISAMBIGUATE,
                     GuidanceState.PROMPTING,
-                    prompt = PromptInfo(Math.toDegrees(p.yawOffsetRad), p.igBits, p.costS, p.label),
+                    prompt = PromptInfo(Math.toDegrees(shown.yawOffsetRad), shown.igBits, shown.costS, shown.label),
                 )
             }
         }

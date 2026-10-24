@@ -253,6 +253,10 @@ data class RoutingConfig(
     @SerialName("name_min_similarity") val nameMinSimilarity: Double = 0.6,
 )
 
+/** Which camera prompts the decision layer shows (docs/09 §3.4): the information-gain action, a random action at the same moments, or none. */
+@Serializable
+enum class PromptPolicy { INFO_GAIN, RANDOM, NONE }
+
 /** Dual-belief decision layer (docs/07 §8). */
 @Serializable
 data class DecisionConfig(
@@ -278,6 +282,9 @@ data class DecisionConfig(
     @SerialName("floor_question_s") val floorQuestionS: Double = 30.0,
     @SerialName("floor_question_loss_s") val floorQuestionLossS: Double = 8.0,
     @SerialName("floor_question_lift_recent_s") val floorQuestionLiftRecentS: Double = 20.0,
+    /** The prompt pilot's condition (S11.8, docs/18); random draws are seeded with this and the session id. */
+    @SerialName("prompt_policy") val promptPolicy: PromptPolicy = PromptPolicy.INFO_GAIN,
+    @SerialName("random_prompt_seed") val randomPromptSeed: Int = 11,
 )
 
 /** When the phone asks the server for a fix and how it talks to it (docs/06 §6.2, §9); the uncommitted interval is DecisionConfig.routineQueryPeriodS. */

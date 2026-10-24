@@ -2,6 +2,7 @@ package org.beliefnav.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,6 +12,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.Turn
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.eventlog.GuidanceState
 
 /** Developer menu (UX.md 4): capture, study and diagnostics. */
@@ -44,6 +47,8 @@ fun DeveloperScreen(
     onSaveLogs: (Boolean) -> Unit,
     recordImages: Boolean,
     onRecordImages: (Boolean) -> Unit,
+    pilot: PromptPolicy?,
+    onPilot: (PromptPolicy?) -> Unit,
     onBack: () -> Unit,
 ) {
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
@@ -67,11 +72,42 @@ fun DeveloperScreen(
             Toggle(stringResource(R.string.dev_save_logs), saveLogs, onSaveLogs)
             Toggle(stringResource(R.string.dev_record_images), recordImages, onRecordImages)
             Text(stringResource(R.string.dev_record_images_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.dev_pilot), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                for (c in listOf(null, PromptPolicy.NONE, PromptPolicy.RANDOM, PromptPolicy.INFO_GAIN)) {
+                    FilterChip(
+                        pilot == c,
+                        { onPilot(c) },
+                        { Text(pilotChoice(c)) },
+                        Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                    )
+                }
+            }
+            Text(stringResource(R.string.dev_pilot_note), style = MaterialTheme.typography.bodySmall)
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
             Text(stringResource(R.string.dev_note))
         }
     }
 }
+
+@Composable
+private fun pilotChoice(c: PromptPolicy?): String =
+    stringResource(
+        when (c) {
+            null -> R.string.dev_pilot_off
+            PromptPolicy.NONE -> R.string.dev_pilot_passive
+            PromptPolicy.RANDOM -> R.string.dev_pilot_random
+            PromptPolicy.INFO_GAIN -> R.string.dev_pilot_info
+        },
+    )
+
+/** The prompt pilot's condition letter (docs/18): P passive, R random, I information gain. */
+fun pilotLetter(c: PromptPolicy): String =
+    when (c) {
+        PromptPolicy.NONE -> "P"
+        PromptPolicy.RANDOM -> "R"
+        PromptPolicy.INFO_GAIN -> "I"
+    }
 
 /** Every guidance state with sample content, for reviews and screenshots in each theme. */
 val galleryViews: List<GuidanceView> =

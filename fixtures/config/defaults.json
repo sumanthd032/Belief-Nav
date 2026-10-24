@@ -174,7 +174,9 @@
       "degraded_after_failures": 3,
       "floor_question_s": 30.0,
       "floor_question_loss_s": 8.0,
-      "floor_question_lift_recent_s": 20.0
+      "floor_question_lift_recent_s": 20.0,
+      "prompt_policy": "INFO_GAIN",
+      "random_prompt_seed": 11
     },
     "render": {
       "max_speed_m_s": 0.25,
@@ -676,7 +678,7 @@
     "belief": "9908cdeacbac3ae0790bd384a8cf4673434cc5f07f0dd63c4a1cf190412466c0",
     "active": "d0883c72ef4ffdb8563d6102f3d688fab672a9f0ba430f9bcd652d9e5055d474",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
-    "decision": "09a7bc14897119849febabb304df097b82a4c27af3903aa72dc7fe390ae1a2b3",
+    "decision": "544f3b8b3833b972917fa1d7a50e82e0b5e005b62b0e5fe3d3bf1aff731d8bd7",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "query": "320434c0e6169d000d68eb3f11e0dfaac57cc208b260b07a53263eef2a11fa4c",
     "validator": "29243038ac83b565d858ad76edabb39bbf66f56807c3d6096eb16a685f8ae917",

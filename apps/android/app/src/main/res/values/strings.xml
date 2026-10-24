@@ -373,6 +373,13 @@
     <string name="action_rehearsal_off">Use the server</string>
     <string name="rehearsal_look_alike">Look-alike floor: every answer also names the floor above, until you follow a camera prompt</string>
     <string name="dev_save_logs">Save guidance event logs (no images)</string>
+    <string name="dev_pilot">Prompt pilot condition (docs/18), for the next guidance</string>
+    <string name="dev_pilot_off">Off</string>
+    <string name="dev_pilot_passive">P: no prompts</string>
+    <string name="dev_pilot_random">R: random prompts</string>
+    <string name="dev_pilot_info">I: information gain</string>
+    <string name="dev_pilot_note">Turn on Save guidance event logs too. Off again whenever the app starts.</string>
+    <string name="pilot_banner">Pilot %1$s</string>
     <string name="guidance_rehearsal_banner">Rehearsal: answers are simulated</string>
     <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
     <string name="ar_distance">%1$d m</string>

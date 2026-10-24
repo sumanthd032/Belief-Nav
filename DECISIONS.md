@@ -262,6 +262,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0191 | A floor-deciding plate counts after two consistent reads | Decision | Minor | 11 | Accepted |
 | D-0192 | Camera prompts: one open at a time, and the aligned query at the routine size | Decision | Minor | 11 | Accepted |
 | D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
+| D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4187,3 +4188,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Kept in the decision layer, the question shows in replay traces and in the S11.8 pilot analysis like the camera prompts. The lift-door condition keeps a light switched off in a corridor (E-10-13) from asking.
 **Consequences.** The lift golden trace shows the question from the end of the ride until the fixes commit. Every stairs or lift episode now also asks for a `COLD` query on the phone.
 **Affects.** `DecisionLayer`, `DecisionConfig` (Kotlin and Python), `DecisionEvent` (Kotlin, Python, JSON schema), `LiveGuide`, the guidance screen, `docs/07 §3.4c`, `UX.md 5.5`.
+
+### D-0194: Prompt pilot design: six spots in rotation, a logged prompt policy
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 (S11.8, P6.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default within D-0190) |
+
+**Context.** D-0190 set the pilot at the final visit with three to four participants in about 1 to 1.5 hours, and asked Claude for the protocol, the consent text and an app switch for the conditions. The study mode that will run the main study is a stub until Step 14.
+**Options considered.** Run the pilot in the study mode; run it from live guidance with a Developer switch and the guidance event logs. Every spot in every condition per person (18 trials each); each spot once per person with the conditions rotated (6 trials each). A plain flag for the condition in the app; the condition as a decision layer setting.
+**Decision.** Live guidance with a Developer switch, process-only like the other Developer switches. The condition is `DecisionConfig.prompt_policy` (`INFO_GAIN`, `RANDOM`, `NONE`), so it is logged in every session's `session_start` and the analysis checks it against the trial sheet. The random condition prompts at the moments the information-gain rule would, in a direction drawn from the same eight actions, with a generator seeded by `random_prompt_seed` and the session id, so a replay draws the same directions. Six trial spots and one practice spot, each person seeing each spot once, with the conditions rotated so each gets eight trials over four people. Spot candidates come from `replay spots` with the phone's visibility test; the analysis is `beliefnav_eval.prompt_pilot`. The protocol and the consent draft are `docs/18`.
+**Reasons.** Seeing a spot twice would teach the person its answer. A logged policy cannot be lost or mistyped the way a note on paper can. The study mode would need Step 14's work first.
+**Consequences.** The guide approves the consent text, or says that no approval is needed, before the visit (D-0028). The team picks the spots on site from the candidate list. With 24 trials the comparison is descriptive.
+**Affects.** `DecisionConfig`, `DecisionLayer`, `ActiveSelector.promptAt`, the Developer screen, `LiveGuide`, `replay spots`, `beliefnav_eval.prompt_pilot`, `docs/18`, `docs/09 §3.4`.

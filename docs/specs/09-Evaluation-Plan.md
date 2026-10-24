@@ -93,6 +93,7 @@ Run on InLoc, LaMAR and BMSCE-MF Q. Report accuracy, latency and wrong-floor rat
 - **Measures:** TTC, number of prompts, success within 30 s, and extra metres walked.
 - **Analysis:** mixed-effects model with spot as a random effect.
 - **Repeated in the user study (§6)** for ecological validity.
+- **Pilot first.** Three to four participants, six spots, the three conditions in rotation (docs/18), to size this comparison and check that people follow the prompts.
 
 ### 3.5 Disambiguation-modality comparison (novelty audit, angle 3; an IMWUT/ISMAR ingredient)
 - **Design.** Within-subjects (N = 16-24, same participants as §6 or a separate session), from aliased starts. Five conditions:

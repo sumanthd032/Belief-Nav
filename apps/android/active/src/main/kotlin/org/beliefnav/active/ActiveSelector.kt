@@ -162,6 +162,14 @@ class ActiveSelector(
         return best?.takeIf { it.igBits >= cfg.minInfoGainBits }
     }
 
+    /** The prompt to turn by [offsetRad], whatever its gain: the random condition of the prompt pilot (docs/09 §3.4). */
+    fun promptAt(
+        hyps: List<WeightedView>,
+        offsetRad: Double,
+        effort: Effort,
+        defaultLoc: Double,
+    ): Prompt = Prompt(offsetRad, infoGain(hyps, offsetRad, defaultLoc), cost(offsetRad, effort), label(hyps, offsetRad, defaultLoc))
+
     /** What to tell the user to point at, from the heaviest hypothesis' view. */
     private fun label(
         hyps: List<WeightedView>,

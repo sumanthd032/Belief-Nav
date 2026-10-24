@@ -3,6 +3,7 @@ package org.beliefnav.app
 import android.app.Application
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.beliefnav.app.settings.SettingsStore
+import org.beliefnav.contracts.config.PromptPolicy
 
 /**
  * Developer choices that last as long as the process: they survive the Back
@@ -18,6 +19,9 @@ class DevSession {
 
     /** The rehearsal answers with a look-alike floor too, so camera prompts can be tried (S11.6). */
     val rehearsalLookAlike = MutableStateFlow(false)
+
+    /** The prompt pilot's condition for the next guidance (S11.8, docs/18); null outside the pilot. */
+    val pilotCondition = MutableStateFlow<PromptPolicy?>(null)
 }
 
 /** Holds the app-wide objects; a single settings store per process. */

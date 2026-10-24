@@ -6,6 +6,8 @@ import org.beliefnav.contracts.api.LocalizeHypothesis
 import org.beliefnav.contracts.api.LocalizeLatency
 import org.beliefnav.contracts.api.LocalizeResponse
 import org.beliefnav.contracts.api.Priority
+import org.beliefnav.contracts.config.DecisionConfig
+import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.eventlog.ArPose
 import org.beliefnav.contracts.eventlog.DecisionAction
 import org.beliefnav.contracts.eventlog.GuidanceState
@@ -42,17 +44,19 @@ class DecisionLayerTest {
     /** Drives a belief engine with scripted poses and fixes on the PJ building, floor 5. */
     private inner class Script(
         prompts: Boolean = true,
+        cfg: DecisionConfig = DecisionConfig(),
+        sessionId: String = "test",
     ) {
         val truth = Pose4(3.0, 18.0, 0.0, PI / 2)
         val engine = BeliefEngine(map)
-        val decision = DecisionLayer(engine, prompts = prompts)
+        val decision = DecisionLayer(engine, cfg, prompts = prompts)
         var t = 1_000_000_000_000L
         var x = 12.0
         var heading = -PI / 2
         private var req = 0
 
         init {
-            feed(SessionStart(t, "1.1.0", "test", SessionMode.SIMULATION, "test", "0", map.mapVersion))
+            feed(SessionStart(t, "1.1.0", sessionId, SessionMode.SIMULATION, "test", "0", map.mapVersion))
         }
 
         fun feed(e: org.beliefnav.contracts.eventlog.Event) {
@@ -146,6 +150,37 @@ class DecisionLayerTest {
         assertEquals(45.0, d.prompt!!.yawOffsetDeg, 1e-9)
         // The cooldown stops an immediate second prompt.
         assertTrue(s.decision.decide(s.t + 1).action != DecisionAction.DISAMBIGUATE)
+    }
+
+    @Test
+    fun `the random condition prompts at the same moment in a drawn direction, and none never prompts`() {
+        fun first(
+            policy: PromptPolicy,
+            session: String = "pilot-1",
+        ): org.beliefnav.contracts.eventlog.DecisionEvent {
+            val s = Script(cfg = DecisionConfig(promptPolicy = policy), sessionId = session)
+            s.decision.destination = "F5-D-CR508"
+            s.x = 33.0
+            s.step()
+            s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+            return s.decision.decide(s.t)
+        }
+        val actions =
+            org.beliefnav.contracts.config
+                .ActiveConfig()
+                .yawActionsDeg
+        val draws =
+            (1..12).map { i ->
+                val d = first(PromptPolicy.RANDOM, "pilot-$i")
+                assertEquals(DecisionAction.DISAMBIGUATE, d.action)
+                d.prompt!!.yawOffsetDeg
+            }
+        assertTrue(draws.all { it in actions }, "draws $draws")
+        assertTrue(draws.toSet().size >= 3, "draws $draws")
+        // The same session replays to the same direction.
+        assertEquals(first(PromptPolicy.RANDOM).prompt, first(PromptPolicy.RANDOM).prompt)
+        assertTrue(first(PromptPolicy.NONE).action != DecisionAction.DISAMBIGUATE)
+        assertEquals(45.0, first(PromptPolicy.INFO_GAIN).prompt!!.yawOffsetDeg, 1e-9)
     }
 
     @Test

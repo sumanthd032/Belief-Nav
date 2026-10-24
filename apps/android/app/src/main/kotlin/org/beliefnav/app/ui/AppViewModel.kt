@@ -34,6 +34,8 @@ import org.beliefnav.capture.CaptureSettings
 import org.beliefnav.capture.SessionPlan
 import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.capture.SessionKind
+import org.beliefnav.contracts.config.DecisionConfig
+import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
 import org.beliefnav.map.BuildingMap
@@ -135,6 +137,14 @@ class AppViewModel(
     /** Developer: the start place of the home rehearsal, or null for the real server. */
     private val _rehearsalStart = (app as BeliefNavApplication).dev.rehearsalStart
     val rehearsalStart: StateFlow<String?> = _rehearsalStart.asStateFlow()
+
+    /** Developer, process only: the prompt pilot's condition (S11.8, docs/18), null outside the pilot. */
+    private val _pilotCondition = (app as BeliefNavApplication).dev.pilotCondition
+    val pilotCondition: StateFlow<PromptPolicy?> = _pilotCondition.asStateFlow()
+
+    fun setPilotCondition(c: PromptPolicy?) {
+        _pilotCondition.value = c
+    }
 
     /** Developer, process only: the rehearsal also answers with a look-alike floor (S11.6). */
     private val _rehearsalLookAlike = (app as BeliefNavApplication).dev.rehearsalLookAlike
@@ -343,7 +353,12 @@ class AppViewModel(
                 ?: keys.read()?.let { FixSource.Server(it, keys.deviceId, maps) }
                 ?: return null
         val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
-        val kind = if (plan.rehearsalStart != null) "rehearsal" else "guide"
+        val kind =
+            when {
+                plan.rehearsalStart != null -> "rehearsal"
+                _pilotCondition.value != null -> "pilot"
+                else -> "guide"
+            }
         val log =
             if (eventLog) {
                 getApplication<Application>()
@@ -381,6 +396,7 @@ class AppViewModel(
                 recorder,
                 { runCatching { Thermal.of(getApplication(), ar.cfg) }.getOrNull() },
                 cfg,
+                decision = DecisionConfig(promptPolicy = _pilotCondition.value ?: PromptPolicy.INFO_GAIN),
             )
         guide.start()
         _source.value = guide

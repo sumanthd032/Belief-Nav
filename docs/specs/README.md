@@ -27,5 +27,6 @@ These documents define what BeliefNav must do and how. They are the reference fo
 | 15 | [Formative Study](15-Formative-Study-and-Survey-Instruments.md) | Survey, observation, interview and audit instruments |
 | 16 | [Feasibility Assessment](16-Feasibility-Assessment.md) | Feasibility verdict and gates G1 to G4 |
 | 17 | [Mobile Feasibility](17-Mobile-Android-Feasibility.md) | Phone-side findings H1 to H16 and device tests T1 to T10 |
+| 18 | [Prompt Pilot Protocol](18-Prompt-Pilot-Protocol.md) | Spots, conditions, procedure, measures and consent of the S11.8 prompt pilot |
 
 The architecture decision records are in `DECISIONS.md` (entries D-0001 to D-0016 and later).
