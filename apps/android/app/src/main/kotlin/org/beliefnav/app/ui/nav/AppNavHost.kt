@@ -17,7 +17,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import org.beliefnav.app.BeliefNavApplication
 import org.beliefnav.app.R
 import org.beliefnav.app.feedback.GuidanceFeedback
 import org.beliefnav.app.guidance.Glance
@@ -53,6 +52,8 @@ fun AppNavHost(
     settings: AppSettings,
     store: SettingsStore,
     vm: AppViewModel,
+    /** A poster link to open, taken (set to null) when the start screen shows it. */
+    link: MutableStateFlow<String?> = MutableStateFlow(null),
 ) {
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -66,8 +67,7 @@ fun AppNavHost(
     val building by vm.building.collectAsStateWithLifecycle()
     val buildings by vm.buildings.collectAsStateWithLifecycle()
     val ready by vm.ready.collectAsStateWithLifecycle()
-    val app = LocalContext.current.applicationContext as BeliefNavApplication
-    val link by app.link.collectAsStateWithLifecycle()
+    val pendingLink by link.collectAsStateWithLifecycle()
     val recordImages by vm.recordImages.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
     val context = LocalContext.current
@@ -82,9 +82,9 @@ fun AppNavHost(
     val afterBuilding: () -> Unit = {
         nav.navigate(if (settings.onboardingDone) Home else Onboarding) { popUpTo(nav.graph.id) { inclusive = true } }
     }
-    LaunchedEffect(link) {
-        val l = link ?: return@LaunchedEffect
-        app.link.value = null
+    LaunchedEffect(pendingLink) {
+        val l = pendingLink ?: return@LaunchedEffect
+        link.value = null
         nav.navigate(BuildingRoute(l))
     }
     NavHost(

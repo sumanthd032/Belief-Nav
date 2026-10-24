@@ -21,7 +21,4 @@ class DevSession {
 class BeliefNavApplication : Application() {
     val settings: SettingsStore by lazy { SettingsStore.create(this) }
     val dev = DevSession()
-
-    /** A poster link (`beliefnav://code/CODE`) the app was opened with, until the start screen takes it. */
-    val link = MutableStateFlow<String?>(null)
 }
