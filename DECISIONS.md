@@ -243,6 +243,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0172 | Studio user names compare without case and surrounding spaces | Decision | Minor | 10 | Accepted |
 | D-0173 | A Developer live localization test runs the S10.1 query path on the phone before the belief uses it | Decision | Minor | 10 | Accepted |
 | D-0174 | The campus day also records route walks across floors and a live run through stairs and a lift | Plan change | Minor | 10, 11 | Accepted |
+| D-0175 | The T1 soak is not run on the campus day; it runs with the AR guidance load in S10.5 | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -3845,3 +3846,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Server fixes on the route walks' frames, replayed through the belief, test S10.2 and the Step 11 floor logic without a visit; the live run covers the carried T5 dead-zone walk (D-0090) with the app's own client instead of the USB logger.
 **Consequences.** About 40 more minutes on campus and several GB more of sessions to upload. The checklist in `HANDOFF.md` has 12 items.
 **Affects.** `HANDOFF.md` campus checklist, Step 10 and 11 evaluation inputs.
+
+### D-0175: The T1 soak is not run on the campus day; it runs with the AR guidance load in S10.5
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** T1 (30 minutes walking, unplugged, from a cool start, Soak test screen) has been carried since Step 4 (D-0072, D-0110); Step 4's done-when asks for a pass or a recorded fallback. The only soak so far, E-04-05, ran 5 minutes at home on a warm, charging phone and reached SEVERE after 180 s with 19% janky main-thread frames.
+**Options considered.** Run T1 now for 30 minutes; skip it and rely on the heat seen in the campus recordings; run it later with the AR guidance load.
+**Decision.** Not run on 2026-10-24. The heat evidence for now: the 27-minute unplugged floor 5 recording of E-04-08 peaked at thermal status 2 (MODERATE), within T1's limit of 2, and every session of 2026-10-24 (about 2.5 hours of capture and live localization) stayed at status 0 with the battery at 31 to 33 C. T1 runs again at the end of S10.5, when SceneView and glance mode give the real guidance load.
+**Reasons.** The team saw no heat problem in the campus walks. The guidance load T1 is meant to measure does not exist yet, so a soak today would measure a load the app will not have.
+**Consequences.** Frame rate, jank and memory under the guidance load stay unmeasured until S10.5; the 19% jank of E-04-05 is the open risk there.
+**Affects.** `HANDOFF.md` campus checklist, S10.5.
