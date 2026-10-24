@@ -256,6 +256,9 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0185 | Location codes are short codes the server resolves to a building | Decision | Major | 10 | Accepted |
 | D-0186 | The visitor app keeps the app id; the map-maker app is a second flavour | Decision | Major | 10 | Accepted |
 | D-0187 | The app is built for 64-bit ARM phones only | Decision | Minor | 10 | Accepted |
+| D-0188 | Step 11 starts before Step 10 closes; Steps 11 and 12 are built before the final visit | Plan change | Major | 10, 11, 12 | Accepted |
+| D-0189 | The server's Step 10 replay inputs are copied to the laptop for Step 11 | Decision | Minor | 11 | Accepted |
+| D-0190 | The Step 11 prompt pilot runs with 3 to 4 people at the final visit | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4079,4 +4082,55 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Faster installs over USB and on campus; no supported phone is lost.
 **Consequences.** The app does not install on 32-bit phones or x86 emulators.
 **Affects.** `apps/android/app/build.gradle.kts`.
+
+### D-0188: Step 11 starts before Step 10 closes; Steps 11 and 12 are built before the final visit
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10, 11, 12 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** Step 10's remaining checks (live walks, registration, T7 and T5 live, the demo video) all wait for the final campus visit (D-0177). The status board requires the previous step closed before a new one starts, or the team's answer.
+**Options considered.** Wait for the visit and close Step 10 first; start Step 11 now and build Steps 11 and 12 on the recordings, with their live checks added to the same final visit.
+**Decision.** Start Step 11 now with Step 10 still open; build Steps 11 and 12 before the visit; the visit tests Steps 10 to 12 together, so it grows to about a full day. Step 10 closes after the visit, Steps 11 and 12 close when their field checks are in.
+**Reasons.** The team wants one campus visit with everything in place (D-0177).
+**Consequences.** Steps 10, 11 and 12 are open at once; `HANDOFF.md` keeps the visit checklist for all three.
+**Affects.** `STEPS.md` status board, `HANDOFF.md`.
+
+### D-0189: The server's Step 10 replay inputs are copied to the laptop for Step 11
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** S11.1, S11.3 and S11.4 are checked on the campus recordings with the server's answers (E-10-01 to E-10-08), which live only on the server.
+**Options considered.** Copy those inputs to the laptop once; alternate laptop and server sessions for the real-data parts.
+**Decision.** The team packs `experiments/E-10-0*`, `experiments/s10_*` and the bundles of maps v3 and v4 on the server without images or video, uploads the archive to the laptop over Chrome Remote Desktop, and Claude unpacks it into the laptop's `$BELIEFNAV_DATA` at the same paths.
+**Reasons.** Step 11 runs on one machine with the phone, without switching sessions (D-0031).
+**Consequences.** The laptop holds poses and answers of the campus sessions (no images beyond the capture sessions it already holds), under the same retention as the sessions.
+**Affects.** `HANDOFF.md`.
+
+### D-0190: The Step 11 prompt pilot runs with 3 to 4 people at the final visit
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 (S11.8, P6.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** S11.8 compares passive, random and information-gain camera prompts with three to four people.
+**Options considered.** Three to four people new to the corridor at the final visit; team members only; later, with the Step 14 study.
+**Decision.** Three to four people who do not know the PJ corridors well, at the final visit (about 1 to 1.5 hours). Claude prepares the protocol, the consent text and an app switch for the prompt condition.
+**Reasons.** People who know the building would weaken the evidence for claim C2.
+**Consequences.** The team recruits the participants for the visit day.
+**Affects.** `HANDOFF.md` visit checklist, S11.8.
 
