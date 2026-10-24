@@ -221,6 +221,7 @@ fun AppNavHost(
                 glance = glance,
                 prompt = prompt,
                 onSkipPrompt = if (live != null) ({ w?.skipPrompt() }) else null,
+                onFloorAnswer = { w?.answerFloor(it) },
                 lowVision =
                     if (settings.lowVision) {
                         val map = if (live != null) liveMap else demo?.map

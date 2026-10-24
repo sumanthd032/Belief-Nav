@@ -51,6 +51,9 @@ interface GuidanceSource {
 
     /** The person skipped the camera prompt. */
     fun skipPrompt() {}
+
+    /** The person answered the floor question with [floor], or null for "Not sure". */
+    fun answerFloor(floor: Int?) {}
 }
 
 private val NO_PROMPT: StateFlow<PromptView?> = MutableStateFlow<PromptView?>(null).asStateFlow()

@@ -92,6 +92,8 @@ data class GuidanceView(
     val remainingM: Int? = null,
     /** Prompt turn in degrees, positive left, when prompting. */
     val promptYawDeg: Double? = null,
+    /** The one-tap floor question after a lift (docs/07 §3.4c): the floors to offer, while it is open. */
+    val floorQuestion: List<Int>? = null,
 )
 
 /** A camera prompt as the person carries it out (UX.md 5.5), at frame rate. */
@@ -177,7 +179,20 @@ fun guidanceView(
     val floors = Chip.Floors(floorsInPlay(posterior, cfg))
     val remaining = ahead?.let { roundDistance(it.remainingM, cfg) }
     val committedChip = d.committedFloor?.let { Chip.Committed(it) } ?: floors
-    return when (d.state) {
+    val view = byState(d, floors, committedChip, remaining, ahead, last, cfg)
+    return if (d.floorQuestion != null) view.copy(floorQuestion = d.floorQuestion) else view
+}
+
+private fun byState(
+    d: DecisionEvent,
+    floors: Chip,
+    committedChip: Chip,
+    remaining: Int?,
+    ahead: RouteAhead?,
+    last: GuidanceView?,
+    cfg: UiConfig,
+): GuidanceView =
+    when (d.state) {
         GuidanceState.LOCATING -> {
             GuidanceView(d.state, Chip.Locating, Instruction.HoldUp)
         }
@@ -216,4 +231,3 @@ fun guidanceView(
             GuidanceView(d.state, Chip.Offline, last?.instruction ?: Instruction.HoldUp, limited = true)
         }
     }
-}

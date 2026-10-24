@@ -212,6 +212,8 @@ data class DecisionEvent(
     @SerialName("committed_floor") val committedFloor: Int? = null,
     /** The rate-limited T_{M<-A} the guidance is drawn with (docs/07 §2.5), while committed. */
     @SerialName("render_T_M_A") val renderMapFromAr: Pose4Msg? = null,
+    /** The one-tap floor question after a lift (docs/07 §3.4c): the floors offered, while it is open. */
+    @SerialName("floor_question") val floorQuestion: List<Int>? = null,
 ) : Event()
 
 @Serializable

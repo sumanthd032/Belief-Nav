@@ -11,8 +11,11 @@ import org.beliefnav.contracts.eventlog.DecisionAction
 import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.eventlog.LocalizeResult
 import org.beliefnav.contracts.eventlog.LocalizeSent
+import org.beliefnav.contracts.eventlog.MotionEvent
+import org.beliefnav.contracts.eventlog.MotionKind
 import org.beliefnav.contracts.eventlog.SessionMode
 import org.beliefnav.contracts.eventlog.SessionStart
+import org.beliefnav.contracts.eventlog.TrackingChange
 import org.beliefnav.contracts.eventlog.TrackingState
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
@@ -167,6 +170,60 @@ class DecisionLayerTest {
         assertTrue(s.decision.decide(t + 20 * sec + 1).action != DecisionAction.DISAMBIGUATE)
         assertTrue(!s.decision.promptOpen)
         assertEquals(DecisionAction.DISAMBIGUATE, s.decision.decide(t + 24 * sec + 2).action)
+    }
+
+    @Test
+    fun `a lift ride asks which floor until the answer, and holds camera prompts back`() {
+        val s = Script()
+        s.decision.destination = "F5-D-CR508"
+        // At x = 40 the lift door (x = 42, z = -5.5) is about 6 m away.
+        s.x = 40.0
+        s.step()
+        s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+        s.decision.decide(s.t)
+        val sec = 1_000_000_000L
+        val start = s.t + sec
+        s.t += 20 * sec
+        s.feed(MotionEvent(s.t, MotionKind.LIFT, start, s.t - sec, 3.6))
+        s.step()
+        val d = s.decision.decide(s.t)
+        assertEquals(listOf(4, 5, 6), d.floorQuestion)
+        assertTrue(d.action != DecisionAction.DISAMBIGUATE)
+        s.feed(UserAction(s.t, UserActionKind.FLOOR_ANSWER, "6"))
+        assertNull(s.decision.decide(s.t + 1).floorQuestion)
+
+        // Dismissed ("Not sure") it closes too, and on its own after floor_question_s.
+        s.feed(MotionEvent(s.t + 2, MotionKind.LIFT, s.t - 10 * sec, s.t, 3.6))
+        assertTrue(s.decision.floorQuestionOpen)
+        s.feed(UserAction(s.t + 3, UserActionKind.PROMPT_DISMISSED, FLOOR_QUESTION))
+        assertTrue(!s.decision.floorQuestionOpen)
+        s.feed(MotionEvent(s.t + 4, MotionKind.LIFT, s.t - 10 * sec, s.t, 3.6))
+        assertNotNull(s.decision.decide(s.t + 29 * sec).floorQuestion)
+        assertNull(s.decision.decide(s.t + 30 * sec + 4).floorQuestion)
+    }
+
+    @Test
+    fun `a long tracking loss by the lift asks, a short one or one far from it does not`() {
+        val sec = 1_000_000_000L
+
+        fun lossAt(
+            x: Double,
+            lossS: Long,
+        ): List<Int>? {
+            val s = Script()
+            s.x = x
+            s.step()
+            s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+            s.decision.decide(s.t)
+            s.feed(TrackingChange(s.t + sec, TrackingState.PAUSED, "INSUFFICIENT_FEATURES"))
+            s.t += (1 + lossS) * sec
+            s.feed(TrackingChange(s.t, TrackingState.TRACKING))
+            s.step()
+            return s.decision.decide(s.t).floorQuestion
+        }
+        assertEquals(listOf(4, 5, 6), lossAt(40.0, 12))
+        assertNull(lossAt(40.0, 3))
+        assertNull(lossAt(12.0, 12))
     }
 
     @Test

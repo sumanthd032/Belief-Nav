@@ -55,6 +55,15 @@ class GuidanceModelTest {
     }
 
     @Test
+    fun `the floor question rides on any state and goes when the decision drops it`() {
+        val post = mapOf(5 to 0.4, 4 to 0.3, 6 to 0.3)
+        val asked = guidanceView(decision(GuidanceState.AMBIGUOUS).copy(floorQuestion = listOf(4, 5, 6)), post, null, null)
+        assertEquals(listOf(4, 5, 6), asked.floorQuestion)
+        assertEquals(Instruction.LookAround, asked.instruction)
+        assertEquals(null, guidanceView(decision(GuidanceState.AMBIGUOUS), post, null, asked).floorQuestion)
+    }
+
+    @Test
     fun `every state maps to its chip and instruction`() {
         val post = mapOf(5 to 0.6, 4 to 0.35, 6 to 0.05)
         val locating = guidanceView(decision(GuidanceState.LOCATING), post, null, null)

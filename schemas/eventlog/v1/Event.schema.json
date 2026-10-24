@@ -312,6 +312,22 @@
           ],
           "default": null,
           "description": "the rate-limited T_{M<-A} the guidance is drawn with (docs/07 \u00a72.5), while committed"
+        },
+        "floor_question": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the one-tap floor question after a lift (docs/07 \u00a73.4c): the floors offered, while it is open",
+          "title": "Floor Question"
         }
       },
       "required": [

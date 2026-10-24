@@ -17,10 +17,14 @@ import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.eventlog.LocalizeResult
+import org.beliefnav.contracts.eventlog.MotionEvent
+import org.beliefnav.contracts.eventlog.MotionKind
 import org.beliefnav.contracts.eventlog.PrefixInfo
 import org.beliefnav.contracts.eventlog.PrefixStep
 import org.beliefnav.contracts.eventlog.PromptInfo
 import org.beliefnav.contracts.eventlog.SessionStart
+import org.beliefnav.contracts.eventlog.TrackingChange
+import org.beliefnav.contracts.eventlog.TrackingState
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.frames.Vec3
@@ -30,6 +34,9 @@ import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
 import org.beliefnav.routing.Step
 import kotlin.math.hypot
+
+/** The `PROMPT_DISMISSED` value that closes the floor question rather than a camera prompt. */
+const val FLOOR_QUESTION = "floor_question"
 
 /**
  * The dual-belief decision layer (docs/07 §8) and the guidance state machine
@@ -60,6 +67,11 @@ class DecisionLayer(
     private val baseCost = active.baseCostS
     private val routineRange = text.routineRangeScale
     private val promptTimeoutNs = (active.promptTimeoutS * NS_PER_S).toLong()
+    private val questionNs = (cfg.floorQuestionS * NS_PER_S).toLong()
+    private val questionLossNs = (cfg.floorQuestionLossS * NS_PER_S).toLong()
+    private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
+    private val liftRadius = engine.cfg.motion.liftDoorRadiusM
+    private val liftFloors = map.liftDoors.keys.sorted()
 
     /**
      * The destination as a navigation node id. A new one (the next stop of a
@@ -75,6 +87,16 @@ class DecisionLayer(
     // The open camera prompt and when the last one closed (docs/07 §4.5).
     private var promptOpenNs: Long? = null
     private var lastPromptNs: Long? = null
+
+    // The floor question (docs/07 §3.4c): the floors offered and when it
+    // opened, whether a fix came since, the last tick the likeliest camera
+    // stood near a lift door (with the floors of that shaft), and when tracking
+    // was lost.
+    private var floorQuestion: List<Int>? = null
+    private var floorQuestionNs = 0L
+    private var answeredSinceQuestion = false
+    private var nearLift: Pair<Long, List<Int>>? = null
+    private var lostNs: Long? = null
     private var failures = 0
     private var arrived = false
 
@@ -89,6 +111,14 @@ class DecisionLayer(
      */
     val promptOpen: Boolean get() = promptOpenNs != null
 
+    /**
+     * The one-tap floor question is on screen (docs/07 §3.4c): after a lift
+     * ride, or a long tracking loss near a lift, until it is answered or
+     * dismissed, `floor_question_s` passes, or a fix since it opened leaves the
+     * belief committed. No camera prompt is issued meanwhile.
+     */
+    val floorQuestionOpen: Boolean get() = floorQuestion != null
+
     /** Times the person left the active route and it was planned again; each wants a fresh fix (docs/06 §6.2). */
     var offRouteReplans = 0
         private set
@@ -100,6 +130,9 @@ class DecisionLayer(
                 nextTickNs = Long.MIN_VALUE
                 promptOpenNs = null
                 lastPromptNs = null
+                floorQuestion = null
+                nearLift = null
+                lostNs = null
                 failures = 0
                 activeRoute = null
                 offRouteReplans = 0
@@ -113,6 +146,23 @@ class DecisionLayer(
                         HTTP_OK, HTTP_CONFLICT, HTTP_GONE -> 0
                         else -> failures + 1
                     }
+                if (e.httpStatus == HTTP_OK && floorQuestionOpen) answeredSinceQuestion = true
+            }
+
+            is MotionEvent -> {
+                if (e.kind == MotionKind.LIFT) openFloorQuestion(e.tNs, nearLift?.takeIf { e.startTNs - it.first <= liftRecentNs })
+            }
+
+            is TrackingChange -> {
+                if (e.state != TrackingState.TRACKING) {
+                    if (lostNs == null) lostNs = e.tNs
+                } else {
+                    val lost = lostNs
+                    lostNs = null
+                    // A ride ARCore did not track through gives no motion event.
+                    val near = nearLift?.takeIf { lost != null && lost - it.first <= liftRecentNs }
+                    if (lost != null && near != null && e.tNs - lost >= questionLossNs) openFloorQuestion(e.tNs, near)
+                }
             }
 
             is UserAction -> {
@@ -121,7 +171,19 @@ class DecisionLayer(
                         e.value?.let { destination = it }
                     }
 
-                    UserActionKind.PROMPT_ALIGNED, UserActionKind.PROMPT_DISMISSED -> {
+                    UserActionKind.FLOOR_ANSWER -> {
+                        floorQuestion = null
+                    }
+
+                    UserActionKind.PROMPT_DISMISSED -> {
+                        if (e.value == FLOOR_QUESTION) {
+                            floorQuestion = null
+                        } else if (promptOpen) {
+                            closePrompt(e.tNs)
+                        }
+                    }
+
+                    UserActionKind.PROMPT_ALIGNED -> {
                         if (promptOpen) closePrompt(e.tNs)
                     }
 
@@ -150,10 +212,47 @@ class DecisionLayer(
         lastPromptNs = tNs
     }
 
+    /** Opens the floor question with the floors of the lift [near] the camera was at, else every lift floor. */
+    private fun openFloorQuestion(
+        tNs: Long,
+        near: Pair<Long, List<Int>>?,
+    ) {
+        val floors = near?.second ?: liftFloors
+        if (floors.size < 2) return
+        floorQuestion = floors
+        floorQuestionNs = tNs
+        answeredSinceQuestion = false
+    }
+
+    /**
+     * Each tick: closes a floor question that timed out or that a fresh fix
+     * made moot, and remembers when the likeliest camera stood within
+     * `lift_door_radius_m` of a lift door, with the floors of its shaft.
+     */
+    private fun watchLifts(
+        tNs: Long,
+        hyps: List<WeightedView>,
+    ) {
+        if (floorQuestionOpen && (tNs - floorQuestionNs >= questionNs || (answeredSinceQuestion && engine.committed() != null))) {
+            floorQuestion = null
+        }
+        if (engine.lastPose == null) return
+        val v = hyps.maxByOrNull { it.weight }?.view ?: return
+        val door = map.liftDoors[v.floor].orEmpty().minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) } ?: return
+        if (hypot(door.xyz[0] - v.eye.x, door.xyz[2] - v.eye.z) > liftRadius) return
+        nearLift = tNs to
+            map
+                .liftShaft(door.id)
+                .map { map.nodes.getValue(it).floor }
+                .distinct()
+                .sorted()
+    }
+
     fun decide(tNs: Long): DecisionEvent {
         promptOpenNs?.let { if (tNs - it >= promptTimeoutNs) closePrompt(tNs) }
         val dest = destination
         val hyps = hypotheses()
+        watchLifts(tNs, hyps)
         if (arrived) return event(tNs, DecisionAction.ARRIVED, GuidanceState.ARRIVED)
         if (failures >= cfg.degradedAfterFailures) return event(tNs, DecisionAction.INITIALIZE, GuidanceState.DEGRADED)
         if (hyps.isEmpty() || engine.lastPose == null) return event(tNs, DecisionAction.INITIALIZE, GuidanceState.LOCATING)
@@ -161,7 +260,7 @@ class DecisionLayer(
         val committed = engine.committed()
         if (committed != null && promptOpen) closePrompt(tNs)
         val entropy = engine.entropyBits()
-        if (committed == null && prompts && !promptOpen && entropy > cfg.disambiguateEntropyBits &&
+        if (committed == null && prompts && !promptOpen && !floorQuestionOpen && entropy > cfg.disambiguateEntropyBits &&
             lastPromptNs.let { it == null || tNs - it >= (cfg.promptCooldownS * NS_PER_S).toLong() }
         ) {
             val p = selector.best(hyps, effort, defaultLoc)
@@ -288,7 +387,7 @@ class DecisionLayer(
         routeLengthM: Double? = null,
         committedFloor: Int? = null,
         render: Pose4Msg? = null,
-    ) = DecisionEvent(tNs, action, state, destination, prompt, prefix, routeLengthM, committedFloor, render)
+    ) = DecisionEvent(tNs, action, state, destination, prompt, prefix, routeLengthM, committedFloor, render, floorQuestion)
 
     private companion object {
         const val NS_PER_S = 1e9

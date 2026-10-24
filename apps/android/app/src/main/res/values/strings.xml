@@ -132,6 +132,8 @@
     <string name="prompt_label_sign">Sign</string>
     <string name="prompt_hold_still">Hold still</string>
     <string name="prompt_thanks">Thanks</string>
+    <string name="floor_question">Which floor did you get off at?</string>
+    <string name="action_not_sure">Not sure</string>
     <string name="instr_checking">Checking %1$s</string>
     <string name="instr_arrived">You have arrived at %1$s</string>
     <string name="guidance_robust_note">This is right on either floor.</string>

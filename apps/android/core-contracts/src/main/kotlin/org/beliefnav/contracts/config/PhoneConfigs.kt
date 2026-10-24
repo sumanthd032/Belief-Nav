@@ -269,6 +269,15 @@ data class DecisionConfig(
     @SerialName("routine_query_period_s") val routineQueryPeriodS: Double = 1.5,
     /** Consecutive failed requests that mean the server is unreachable. */
     @SerialName("degraded_after_failures") val degradedAfterFailures: Int = 3,
+    /**
+     * The floor question after a lift (docs/07 §3.4c): asked after a ride, or
+     * when tracking comes back after a loss of at least `floor_question_loss_s`
+     * with the camera near a lift door within `floor_question_lift_recent_s`
+     * before; open at most `floor_question_s`.
+     */
+    @SerialName("floor_question_s") val floorQuestionS: Double = 30.0,
+    @SerialName("floor_question_loss_s") val floorQuestionLossS: Double = 8.0,
+    @SerialName("floor_question_lift_recent_s") val floorQuestionLiftRecentS: Double = 20.0,
 )
 
 /** When the phone asks the server for a fix and how it talks to it (docs/06 §6.2, §9); the uncommitted interval is DecisionConfig.routineQueryPeriodS. */

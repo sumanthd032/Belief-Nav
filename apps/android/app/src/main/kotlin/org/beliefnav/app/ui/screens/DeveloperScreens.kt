@@ -85,6 +85,7 @@ val galleryViews: List<GuidanceView> =
             promptYawDeg = 45.0,
         ),
         GuidanceView(GuidanceState.ROBUST_GUIDE, Chip.Floors(listOf(5, 4)), Instruction.Walk(Turn.STRAIGHT, 15), robust = true),
+        GuidanceView(GuidanceState.AMBIGUOUS, Chip.Floors(listOf(5, 6, 4)), Instruction.LookAround, floorQuestion = listOf(4, 5, 6)),
         GuidanceView(GuidanceState.COMMITTED, Chip.Committed(5), Instruction.TurnIn(Turn.RIGHT, 12), remainingM = 48),
         GuidanceView(GuidanceState.REALIGNING, Chip.Adjusting, Instruction.TurnIn(Turn.RIGHT, 12), remainingM = 48),
         GuidanceView(GuidanceState.VERIFYING, Chip.Committed(5), Instruction.Checking, remainingM = 3),

@@ -327,6 +327,13 @@ class DecisionConfig(Config):
     routine_query_period_s: float = 1.5
     # Consecutive failed requests that mean the server is unreachable.
     degraded_after_failures: int = 3
+    # The floor question after a lift (docs/07 §3.4c): asked after a ride, or
+    # when tracking comes back after a loss of at least floor_question_loss_s with
+    # the camera near a lift door within floor_question_lift_recent_s before;
+    # open at most floor_question_s.
+    floor_question_s: float = 30.0
+    floor_question_loss_s: float = 8.0
+    floor_question_lift_recent_s: float = 20.0
 
 
 class QueryConfig(Config):

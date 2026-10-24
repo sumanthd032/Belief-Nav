@@ -261,6 +261,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0190 | The Step 11 prompt pilot runs with 3 to 4 people at the final visit | Decision | Minor | 11 | Accepted |
 | D-0191 | A floor-deciding plate counts after two consistent reads | Decision | Minor | 11 | Accepted |
 | D-0192 | Camera prompts: one open at a time, and the aligned query at the routine size | Decision | Minor | 11 | Accepted |
+| D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4169,3 +4170,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The trace then lists only prompts the person saw, which the S11.8 pilot counts. A query at a size the calibrators never saw would give `p_correct` values with no calibration behind them (CLAUDE.md rule 6), while legibility, which resolution helps most, comes from the text read.
 **Consequences.** Golden traces change where prompts repeat. A high-resolution query needs its own calibration run on the visit recordings before it is switched on.
 **Affects.** `DecisionLayer`, `PromptTracker`, `ActiveConfig` (Kotlin and Python), `LiveGuide`, the guidance screen, `docs/07 §4.5`, `docs/06 §6.2`, `UX.md 5.5`.
+
+### D-0193: When the floor question after a lift opens and closes
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 (S11.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1) |
+
+**Context.** docs/07 §3.4c asks the person "Which floor did you get off at?" after a lift, and the engine already weighs the answer with `floor_answer_reliability`. A ride ARCore loses tracking through gives no motion event, so the question must also cover that case without asking after every dark corridor.
+**Options considered.** Ask only after a detected lift episode; also ask when tracking returns after a long loss near a lift; keep the question in the app or in the decision layer.
+**Decision.** The decision layer opens the question after a lift episode, and when tracking returns after a loss of at least `floor_question_loss_s` (8 s) if the likeliest camera stood within `lift_door_radius_m` of a lift door in the `floor_question_lift_recent_s` (20 s) before the loss. It offers the floors of that shaft (every lift floor when unknown) and closes on an answer, on "Not sure" (`PROMPT_DISMISSED` with value `floor_question`), after `floor_question_s` (30 s), or when a fix since it opened leaves the belief committed. No camera prompt is issued while it is open. The decision event carries the floors (`floor_question`, an optional field, so the schema stays 1.1.0).
+**Reasons.** Kept in the decision layer, the question shows in replay traces and in the S11.8 pilot analysis like the camera prompts. The lift-door condition keeps a light switched off in a corridor (E-10-13) from asking.
+**Consequences.** The lift golden trace shows the question from the end of the ride until the fixes commit. Every stairs or lift episode now also asks for a `COLD` query on the phone.
+**Affects.** `DecisionLayer`, `DecisionConfig` (Kotlin and Python), `DecisionEvent` (Kotlin, Python, JSON schema), `LiveGuide`, the guidance screen, `docs/07 §3.4c`, `UX.md 5.5`.

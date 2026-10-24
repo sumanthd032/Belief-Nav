@@ -109,6 +109,8 @@ fun GuidanceScreen(
     /** The live camera prompt and its Skip (UX.md 5.5); without [onSkipPrompt] the prompt shows from [view] alone (the demo). */
     prompt: PromptView? = null,
     onSkipPrompt: (() -> Unit)? = null,
+    /** The floor question's answer, null for "Not sure" (docs/07 §3.4c). */
+    onFloorAnswer: (Int?) -> Unit = {},
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
@@ -123,6 +125,10 @@ fun GuidanceScreen(
         if (say || cues.isNotEmpty()) onFeedback?.invoke(spoken.takeIf { say }, cues)
         if (say) lastSpoken = v
         previous = v
+    }
+    val question = stringResource(R.string.floor_question)
+    LaunchedEffect(view?.floorQuestion != null) {
+        if (view?.floorQuestion != null) onFeedback?.invoke(question, emptyList())
     }
     val holdStill = stringResource(R.string.prompt_hold_still)
     val thanks = stringResource(R.string.prompt_thanks)
@@ -173,7 +179,10 @@ fun GuidanceScreen(
                 if (camera != null && view != null && glance != Glance.RAISED) {
                     GlanceCard(view, glance, instructionText(view.instruction, destination), Modifier.align(Alignment.Center))
                 }
-                if (onSkipPrompt != null) {
+                val floors = view?.floorQuestion
+                if (floors != null) {
+                    FloorQuestion(floors, onFloorAnswer, Modifier.align(Alignment.Center))
+                } else if (onSkipPrompt != null) {
                     prompt?.let { LivePromptOverlay(it, onSkipPrompt) }
                 } else {
                     val yaw = view?.promptYawDeg
@@ -335,6 +344,43 @@ private fun PromptOverlay(
                     promptLabel(point.target)?.let { Text(it, Modifier.padding(Spacing.s), style = MaterialTheme.typography.titleMedium) }
                 }
                 TextButton(onSkip, Modifier.heightIn(min = LocalDimens.current.touchTarget)) { Text(stringResource(R.string.action_skip)) }
+            }
+        }
+    }
+}
+
+/** "Which floor did you get off at?" after a lift, one large button per floor (UX.md 9.2) and "Not sure". */
+@Composable
+private fun FloorQuestion(
+    floors: List<Int>,
+    onAnswer: (Int?) -> Unit,
+    modifier: Modifier,
+) {
+    Surface(
+        modifier.padding(Spacing.l),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            Text(
+                stringResource(R.string.floor_question),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            val target = Modifier.heightIn(min = LocalDimens.current.touchTarget * FLOOR_BUTTON_SCALE)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                for (f in floors) {
+                    Button(
+                        { onAnswer(f) },
+                        target,
+                    ) { Text(stringResource(R.string.chip_floor, f), style = MaterialTheme.typography.titleLarge) }
+                }
+            }
+            OutlinedButton({ onAnswer(null) }, Modifier.heightIn(min = LocalDimens.current.touchTarget)) {
+                Text(stringResource(R.string.action_not_sure))
             }
         }
     }
@@ -561,6 +607,7 @@ private const val QUARTER_DEG = 90f
 private const val SHEET_MAX_SHARE = 0.55f
 private const val ARROW_SCALE = 2f
 private const val RING_SCALE = 3f
+private const val FLOOR_BUTTON_SCALE = 1.25f
 private const val RING_STROKE_DP = 6
 private const val MINIMAP_DP = 140
 private const val MINIMAP_ALPHA = 0.9f

@@ -44,9 +44,11 @@ import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.EventLog
 import org.beliefnav.contracts.eventlog.GuidanceState
+import org.beliefnav.contracts.eventlog.MotionEvent
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.decision.EngineConfigs
 import org.beliefnav.decision.EngineSession
+import org.beliefnav.decision.FLOOR_QUESTION
 import org.beliefnav.decision.LiveConfig
 import org.beliefnav.decision.LiveEngine
 import org.beliefnav.decision.PromptPhase
@@ -265,7 +267,12 @@ class LiveGuide(
                     PhoneConfigs.QUERY.name to PhoneConfigs.QUERY.hash(query),
                     LIVE_COMPONENT to ConfigHash.of(LiveConfig.serializer(), liveCfg),
                 )
-            live = LiveEngine(session, sessionId, configHashes = hashes, cfg = liveCfg, onInput = { write(input, it) })
+            live =
+                LiveEngine(session, sessionId, configHashes = hashes, cfg = liveCfg, onInput = { e ->
+                    write(input, e)
+                    // A ride or a climb ended: the floor may have changed (docs/06 §6.2).
+                    if (e is MotionEvent) loop?.trigger(QueryTrigger.FLOOR_CHANGE)
+                })
         }
         val localize: (LocalizeMeta, ByteArray) -> LocalizeOutcome
         val newMap: (String) -> String?
@@ -361,6 +368,19 @@ class LiveGuide(
                     }
                 }
             }
+        }
+    }
+
+    /** The floor question's answer, or "Not sure" (null); the question leaves the screen at once (docs/07 §3.4c). */
+    override fun answerFloor(floor: Int?) {
+        post {
+            if (floor != null) {
+                publish(live.user(UserActionKind.FLOOR_ANSWER, floor.toString()))
+            } else {
+                publish(live.user(UserActionKind.PROMPT_DISMISSED, FLOOR_QUESTION))
+            }
+            decisionView = decisionView?.copy(floorQuestion = null)
+            _view.value = _view.value?.copy(floorQuestion = null)
         }
     }
 

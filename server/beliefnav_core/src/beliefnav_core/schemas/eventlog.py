@@ -220,6 +220,11 @@ class DecisionEvent(EventBase):
         description="the rate-limited T_{M<-A} the guidance is drawn with "
         "(docs/07 §2.5), while committed",
     )
+    floor_question: list[int] | None = Field(
+        default=None,
+        description="the one-tap floor question after a lift (docs/07 §3.4c): "
+        "the floors offered, while it is open",
+    )
 
 
 class TruthSource(StrEnum):
