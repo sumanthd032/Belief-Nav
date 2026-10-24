@@ -201,4 +201,30 @@ class DecisionLayerTest {
         assertNull(s.decision.maybeTick(s.t + 100_000_000L))
         assertNotNull(s.decision.maybeTick(s.t + 500_000_000L))
     }
+
+    @Test
+    fun `a new map or a replaced request is not a server failure`() {
+        val s = Script()
+        s.step()
+        repeat(2) { s.fix(status = 504) }
+        s.fix(status = 409)
+        s.fix(status = 410)
+        repeat(2) { s.fix(status = 504) }
+        assertEquals(GuidanceState.LOCATING, s.decision.decide(s.t).state)
+        s.fix(status = 0)
+        assertEquals(GuidanceState.DEGRADED, s.decision.decide(s.t).state)
+    }
+
+    @Test
+    fun `once committed, the AR route is drawn with the committed alignment`() {
+        val s = Script()
+        assertNull(s.decision.drawAlignment)
+        s.decision.destination = "F5-D-CR504"
+        s.commitOnFloor5()
+        s.decision.decide(s.t)
+        val drawn = s.decision.drawAlignment!!
+        assertEquals(s.truth.tx, drawn.tx, 0.3)
+        assertEquals(s.truth.tz, drawn.tz, 0.3)
+        assertEquals(s.truth.yaw, drawn.yaw, 0.05)
+    }
 }

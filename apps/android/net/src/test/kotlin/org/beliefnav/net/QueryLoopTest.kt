@@ -136,6 +136,70 @@ class QueryLoopTest {
     }
 
     @Test
+    fun `the frame held through an outage is sent again after the first answer, while fresh`() {
+        val net = Queue()
+        val calls = mutableListOf<LocalizeMeta>()
+        val sentIds = mutableListOf<String>()
+        var reachable = false
+        var id = 0
+        val loop =
+            QueryLoop(
+                QueryScheduler(),
+                "dev1",
+                "v3",
+                { m, _ ->
+                    calls += m
+                    if (reachable) answer(m, listOf(5)) else LocalizeOutcome.Unavailable(null, "SocketTimeoutException")
+                },
+                net,
+                { null },
+                {},
+                requestIds = { "r${id++}" },
+                onSent = { sentIds += it.requestId },
+            )
+        loop.send(loop.take(0, good, 0.0)!!, frame(0))
+        net.runAll()
+        loop.send(loop.take(2 * s, good, 0.0)!!, frame(2 * s))
+        net.runAll()
+        reachable = true
+        loop.send(loop.take(4 * s, good, 0.0)!!, frame(4 * s))
+        net.runAll()
+        // Only the newest unanswered frame (2 s) is resent, under a new id, after the 4 s answer.
+        assertEquals(listOf(0L, 2 * s, 4 * s, 2 * s), calls.map { it.tNs })
+        assertEquals(listOf("r0", "r1", "r2", "r3"), calls.map { it.requestId })
+        assertEquals(calls.map { it.requestId }, sentIds)
+        // The slot is free again once the resent request is answered.
+        assertNotNull(loop.take(6 * s, good, 0.0))
+    }
+
+    @Test
+    fun `a held frame older than the queue limit is not sent again`() {
+        val net = Queue()
+        val calls = mutableListOf<Long>()
+        var reachable = false
+        val loop =
+            QueryLoop(
+                QueryScheduler(),
+                "dev1",
+                "v3",
+                { m, _ ->
+                    calls += m.tNs
+                    if (reachable) answer(m, listOf(5)) else LocalizeOutcome.Unavailable(503, "no calibrators")
+                },
+                net,
+                { null },
+                {},
+            )
+        loop.send(loop.take(0, good, 0.0)!!, frame(0))
+        net.runAll()
+        reachable = true
+        // QueryConfig.queuedMaxAgeS is 10 s.
+        loop.send(loop.take(11 * s, good, 0.0)!!, frame(11 * s))
+        net.runAll()
+        assertEquals(listOf(0L, 11 * s), calls)
+    }
+
+    @Test
     fun `records serialise without the image and the summary counts them`() {
         val meta = LocalizeMeta("v3", "dev1", "r0", Priority.NORMAL, 0, k, List(16) { 0.0 }, listOf(0.0, -1.0, 0.0))
         val a = (answer(meta, listOf(5, 6), totalMs = 100.0))

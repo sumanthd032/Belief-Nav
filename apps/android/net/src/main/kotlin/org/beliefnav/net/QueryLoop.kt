@@ -6,6 +6,7 @@ import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.LocalizeResponse
 import org.beliefnav.contracts.api.Priority
+import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.gravityInCamera
 import java.util.UUID
@@ -47,6 +48,11 @@ data class QueryRecord(
  * frame's own pose and calls the server on [network]. An HTTP 409 installs
  * the current map through [newMap] and asks for a cold query; a replaced
  * request (410) is only recorded. Every request ends in one [QueryRecord].
+ *
+ * While the server is unreachable the newest unanswered frame waits in an
+ * [OfflineQueue] (docs/06 §9); the first answer after the outage sends it
+ * again under a new request id, if its pose is still fresh, so the belief
+ * also gets a fix for where the phone was during the gap.
  */
 class QueryLoop(
     private val scheduler: QueryScheduler,
@@ -59,6 +65,9 @@ class QueryLoop(
     private val onRecord: (QueryRecord) -> Unit,
     private val requestIds: () -> String = { UUID.randomUUID().toString() },
     private val nowUnixMs: () -> Long = System::currentTimeMillis,
+    /** Called with every request just before it goes to [network], for the belief's `localize_sent`. */
+    private val onSent: (LocalizeMeta) -> Unit = {},
+    cfg: QueryConfig = QueryConfig(),
 ) {
     @Volatile
     var mapVersion: String = mapVersion
@@ -66,6 +75,12 @@ class QueryLoop(
 
     private val inFlight = AtomicInteger()
     private val coldWanted = AtomicBoolean(false)
+    private val offline = OfflineQueue<Held>(cfg)
+
+    private class Held(
+        val priority: Priority,
+        val frame: QueryFrame,
+    )
 
     @Volatile
     private var previousRequestId: String? = null
@@ -101,13 +116,19 @@ class QueryLoop(
     fun send(
         ticket: Ticket,
         frame: QueryFrame,
+    ) = dispatch(ticket.requestId, ticket.priority, frame)
+
+    private fun dispatch(
+        requestId: String,
+        priority: Priority,
+        frame: QueryFrame,
     ) {
         val meta =
             LocalizeMeta(
                 mapVersion = mapVersion,
                 deviceId = deviceId,
-                requestId = ticket.requestId,
-                priority = ticket.priority,
+                requestId = requestId,
+                priority = priority,
                 tNs = frame.tNs,
                 intrinsics = frame.intrinsics,
                 arFromCamGl = frame.arFromCamGl.toRowMajor().toList(),
@@ -115,6 +136,7 @@ class QueryLoop(
                 previousRequestId = previousRequestId,
             )
         val sentAt = nowUnixMs()
+        onSent(meta)
         try {
             network.execute { exchange(meta, frame, sentAt) }
         } catch (_: RejectedExecutionException) {
@@ -138,6 +160,15 @@ class QueryLoop(
             when (outcome) {
                 is LocalizeOutcome.Answer -> {
                     if (outcome.response.hypotheses.isNotEmpty()) previousRequestId = meta.requestId
+                    // The server is back: the frame held through the outage, judged against this frame's time.
+                    offline.take(frame.tNs)?.let { held ->
+                        inFlight.incrementAndGet()
+                        dispatch(requestIds(), held.priority, held.frame)
+                    }
+                }
+
+                is LocalizeOutcome.Unavailable -> {
+                    offline.offer(frame.tNs, Held(meta.priority, frame))
                 }
 
                 is LocalizeOutcome.MapChanged -> {

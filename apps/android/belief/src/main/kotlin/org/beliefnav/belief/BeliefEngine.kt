@@ -562,8 +562,9 @@ class BeliefEngine(
     // Server fixes
 
     private fun onFix(e: LocalizeResult) {
-        val response = e.response ?: return
+        // Every request ends here, answered or not, so its pose leaves the table either way.
         val pose = pending.remove(e.requestId) ?: return
+        val response = e.response ?: return
         val anc = anchor ?: return
         val ms =
             response.hypotheses
