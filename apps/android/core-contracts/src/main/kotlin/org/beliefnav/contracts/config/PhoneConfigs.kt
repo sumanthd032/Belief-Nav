@@ -207,6 +207,12 @@ data class ActiveConfig(
     @SerialName("min_info_gain_bits") val minInfoGainBits: Double = 0.1,
     @SerialName("align_tolerance_deg") val alignToleranceDeg: Double = 15.0,
     @SerialName("align_hold_ms") val alignHoldMs: Double = 300.0,
+    /** An aligned camera leaves alignment only past this, so jitter at the edge does not tick twice (§4.5). */
+    @SerialName("align_release_deg") val alignReleaseDeg: Double = 20.0,
+    /** A prompt not carried out (aligned or skipped) within this closes; the next waits `prompt_cooldown_s`. */
+    @SerialName("prompt_timeout_s") val promptTimeoutS: Double = 10.0,
+    /** Longest "Hold still" while the prompt's query and text frames are taken. */
+    @SerialName("capture_max_s") val captureMaxS: Double = 2.0,
     /** Observation model kappa = softmax(-beta d), d = |g_j - g_k|^2 + gamma |T_j xor T_k| (§4.3). */
     @SerialName("kappa_beta") val kappaBeta: Double = 5.0,
     @SerialName("kappa_gamma") val kappaGamma: Double = 1.0,
@@ -257,7 +263,7 @@ data class DecisionConfig(
     @SerialName("min_ig_per_s") val minIgPerS: Double = 0.05,
     /** Arrival: within this distance of the destination while committed. */
     @SerialName("arrival_distance_m") val arrivalDistanceM: Double = 2.0,
-    /** No new prompt until the last one has had time to be followed. */
+    /** No new prompt for this long after the last one was carried out, skipped or timed out. */
     @SerialName("prompt_cooldown_s") val promptCooldownS: Double = 4.0,
     /** Routine query interval while not committed: a prompt must beat the information walking on gives (D-0075). */
     @SerialName("routine_query_period_s") val routineQueryPeriodS: Double = 1.5,

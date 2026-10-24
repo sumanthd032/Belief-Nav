@@ -191,9 +191,11 @@ The system picks `a* = argmax_a IG(a) / (c(a) + c₀)`, where `c(a)` is the expe
 - Compute: J ≤ 6 and |A| ≤ 12, so the cost is negligible on the phone.
 
 ### 4.5 Execution
-1. Render an off-screen indicator (an arrow at the screen edge) plus a haptic tick when the camera heading is within ±15° of the target. When the bin contains a known text anchor, show a short label ("the sign above the door").
-2. Once aligned and stable for 300 ms, capture a **high-resolution frame** (≈1080p camera-texture readback, docs/06 §6.2). Run OCR on it, and send it as a priority relocalization request.
+1. Render an off-screen indicator (an arrow at the screen edge, inside a ring that fills as the camera turns) plus a haptic tick when the camera heading is within ±15° of the target. The target heading is fixed in ARCore's world from the pose the prompt was chosen on, and alignment ends only past 20°, so jitter at the edge does not tick twice (`PromptTracker`, module `decision`). When the bin contains a known text anchor, show a short label ("the sign above the door").
+2. Once aligned and stable for 300 ms on tracked frames, the phone logs `PROMPT_ALIGNED`, sends an `ACTIVE` relocalization request and reads text on the next free frame at **full resolution** (the 1920×1080 CPU image, docs/06 §6.2). The query image stays at the routine size, because the `p_correct` calibrators are fitted on routine queries (D-0192). The screen says "Hold still" until both frames are taken (at most `capture_max_s`, 2 s), then "Thanks".
 3. Then update the belief (§3).
+
+One prompt is open at a time: the next waits until the last was carried out, skipped (`PROMPT_DISMISSED`) or timed out (`prompt_timeout_s`, 10 s), and then `prompt_cooldown_s` (4 s); commitment closes an open prompt. The phone records each prompt's latency, from the camera frame the decision was made on to the prompt on screen (`prompt_latency_ms` in the guidance summary; docs/10 P6.2 asks for under 100 ms).
 
 This is evaluated against passive behaviour, random prompts, LangLoc-style verbal/tap questions (the human as a *sensor*), one-tap floor confirmation and generic "look around" coaching (docs/09 §3.4-3.5). We also report prompt compliance and latency, a fitted effort model `c(a)`, and IG calibration (predicted vs. realized entropy drop).
 

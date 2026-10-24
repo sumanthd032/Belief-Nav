@@ -130,6 +130,9 @@
       "min_info_gain_bits": 0.1,
       "align_tolerance_deg": 15.0,
       "align_hold_ms": 300.0,
+      "align_release_deg": 20.0,
+      "prompt_timeout_s": 10.0,
+      "capture_max_s": 2.0,
       "kappa_beta": 5.0,
       "kappa_gamma": 1.0,
       "wheelchair_rotation_speed_deg_s": 30.0,
@@ -668,7 +671,7 @@
   "hashes": {
     "clock": "0e3dfd311fe38df86b558fded27cb7ed81627c99f489775491a194088a0bde1b",
     "belief": "9908cdeacbac3ae0790bd384a8cf4673434cc5f07f0dd63c4a1cf190412466c0",
-    "active": "80e4c9588512484b4389803a390adf080c758e7424f5b50be422a2c221b1ab98",
+    "active": "d0883c72ef4ffdb8563d6102f3d688fab672a9f0ba430f9bcd652d9e5055d474",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "ed3850dffa67996ed60af20ef0d3ce9dc926067357de352a2c7fc48f8afcff9d",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",

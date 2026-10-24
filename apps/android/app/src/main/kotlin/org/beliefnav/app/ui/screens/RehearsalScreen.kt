@@ -35,6 +35,8 @@ fun RehearsalScreen(
     start: String?,
     search: (String) -> List<PlaceSearch.Hit>,
     onStart: (String?) -> Unit,
+    lookAlike: Boolean,
+    onLookAlike: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -62,6 +64,7 @@ fun RehearsalScreen(
             Text(if (name != null) stringResource(R.string.rehearsal_current, name) else stringResource(R.string.rehearsal_off))
             val target = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
             if (start != null) OutlinedButton({ onStart(null) }, target) { Text(stringResource(R.string.action_rehearsal_off)) }
+            Toggle(stringResource(R.string.rehearsal_look_alike), lookAlike, onLookAlike)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

@@ -260,6 +260,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0189 | The server's Step 10 replay inputs are copied to the laptop for Step 11 | Decision | Minor | 11 | Accepted |
 | D-0190 | The Step 11 prompt pilot runs with 3 to 4 people at the final visit | Decision | Minor | 11 | Accepted |
 | D-0191 | A floor-deciding plate counts after two consistent reads | Decision | Minor | 11 | Accepted |
+| D-0192 | Camera prompts: one open at a time, and the aligned query at the routine size | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4151,3 +4152,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** It does not depend on OCR error rates that can only be fitted after the final visit, and it also stops one plate seen in consecutive frames from counting as independent evidence. A down-weighted `beta_text` would still let repeated reads of one plate add up. The cost is one extra frame on a plate the user is already facing; active prompts already hold the camera on the plate.
 **Consequences.** On the simulated lift walk the single plate read is held, and the commit rate (51%) and wrong-floor commits (0) are unchanged; on the stairs walk nothing changes. `beta_text` stays at its default until it is fitted on the visit recordings (S11.4).
 **Affects.** `BeliefEngine.onOcr`, `TextEvidenceConfig` (Kotlin and Python), `docs/07 §3.4a`, golden traces.
+
+### D-0192: Camera prompts: one open at a time, and the aligned query at the routine size
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 11 (S11.6) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1) |
+
+**Context.** The decision layer issued a camera prompt for one tick and could issue the next after `prompt_cooldown_s` (4 s), while a person may need longer than that to turn and hold. The spec also sent the aligned frame as a high-resolution query, but every `p_correct` calibrator so far is fitted on routine 640 px queries.
+**Options considered.** Keep one-tick prompts and let the phone ignore new ones while one is shown; keep a prompt open in the decision layer until it is carried out, skipped or times out. For the aligned query: high resolution as specified; routine size until calibrators exist for high-resolution queries.
+**Decision.** The decision layer keeps a prompt open until `PROMPT_ALIGNED`, `PROMPT_DISMISSED`, `prompt_timeout_s` (10 s) or commitment, issues no other prompt meanwhile, and counts `prompt_cooldown_s` from the close. The phone tracks the turn frame by frame (`PromptTracker`, module `decision`, settings in `ActiveConfig`). The aligned prompt's query goes at the routine size; the text read of the same moment uses the full 1920x1080 CPU image.
+**Reasons.** The trace then lists only prompts the person saw, which the S11.8 pilot counts. A query at a size the calibrators never saw would give `p_correct` values with no calibration behind them (CLAUDE.md rule 6), while legibility, which resolution helps most, comes from the text read.
+**Consequences.** Golden traces change where prompts repeat. A high-resolution query needs its own calibration run on the visit recordings before it is switched on.
+**Affects.** `DecisionLayer`, `PromptTracker`, `ActiveConfig` (Kotlin and Python), `LiveGuide`, the guidance screen, `docs/07 §4.5`, `docs/06 §6.2`, `UX.md 5.5`.

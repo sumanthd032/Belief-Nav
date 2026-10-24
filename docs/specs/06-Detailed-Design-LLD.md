@@ -217,7 +217,7 @@ Each acquired CPU image (`YUV_420_888`) is converted or encoded in the same fram
 ### 6.2 Query scheduling policy and two-tier capture
 **Two-tier capture.**
 - *Routine* queries use the ARCore CPU image: 640×480 by default, or a higher-resolution CPU-image config if the A56 offers one (gate G1, docs/16).
-- *High-resolution* captures are taken **on demand only**: when an active prompt is aligned, when OCR must read a sign, or for the low-texture fallback. They come from a readback of the ARCore camera texture (the GPU stream, typically ≈1080p):
+- *High-resolution* reads are taken **on demand only**. Sign reading uses the full CPU image (1920×1080 on the A56, E-04-01), at most once a second while raised and once when an active prompt is aligned. The aligned prompt's `/localize` request goes at the routine size, because the `p_correct` calibrators are fitted on routine queries (D-0192). A high-resolution query, and the low-texture fallback, use the camera-texture readback below once calibrators are fitted on such queries:
   1. Render the `GL_TEXTURE_EXTERNAL_OES` camera texture into an RGBA FBO with a `samplerExternalOES` shader.
   2. Read it back **asynchronously through a PBO** (GLES 3.0), mapping it one frame later. A synchronous `glReadPixels` would stall the pipeline and drop frames, which hurts ARCore tracking.
   3. JPEG-encode the frame on a worker thread.

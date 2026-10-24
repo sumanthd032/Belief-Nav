@@ -24,8 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -63,6 +65,7 @@ import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.Instruction
 import org.beliefnav.app.guidance.MapPose
+import org.beliefnav.app.guidance.PromptView
 import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.Turn
 import org.beliefnav.app.guidance.roundDistance
@@ -72,6 +75,7 @@ import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.app.ui.theme.Tokens
 import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.map.NavGraph
+import org.beliefnav.decision.PromptPhase
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -102,6 +106,9 @@ fun GuidanceScreen(
     glance: Glance = Glance.RAISED,
     /** Low-vision mode's spoken tools (UX.md 9.1); null hides them. */
     lowVision: LowVisionTools? = null,
+    /** The live camera prompt and its Skip (UX.md 5.5); without [onSkipPrompt] the prompt shows from [view] alone (the demo). */
+    prompt: PromptView? = null,
+    onSkipPrompt: (() -> Unit)? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
@@ -116,6 +123,26 @@ fun GuidanceScreen(
         if (say || cues.isNotEmpty()) onFeedback?.invoke(spoken.takeIf { say }, cues)
         if (say) lastSpoken = v
         previous = v
+    }
+    val holdStill = stringResource(R.string.prompt_hold_still)
+    val thanks = stringResource(R.string.prompt_thanks)
+    LaunchedEffect(prompt?.phase) {
+        // The tick when the camera lines up, then what the capture needs (UX.md 5.5 and 10).
+        when (prompt?.phase) {
+            PromptPhase.HOLD -> {
+                onFeedback?.invoke(null, listOf(Cue.ALIGNED))
+            }
+
+            PromptPhase.CAPTURE -> {
+                onFeedback?.invoke(holdStill, emptyList())
+            }
+
+            PromptPhase.DONE -> {
+                onFeedback?.invoke(thanks, emptyList())
+            }
+
+            else -> {}
+        }
     }
     // The prompt gets the space between the status row and the sheet, and the
     // sheet is capped and scrolls, so at large font sizes nothing covers Skip.
@@ -146,9 +173,11 @@ fun GuidanceScreen(
                 if (camera != null && view != null && glance != Glance.RAISED) {
                     GlanceCard(view, glance, instructionText(view.instruction, destination), Modifier.align(Alignment.Center))
                 }
-                val prompt = view?.promptYawDeg
-                if (prompt != null && skipped != prompt) {
-                    PromptOverlay(prompt, view) { skipped = prompt }
+                if (onSkipPrompt != null) {
+                    prompt?.let { LivePromptOverlay(it, onSkipPrompt) }
+                } else {
+                    val yaw = view?.promptYawDeg
+                    if (yaw != null && skipped != yaw) PromptOverlay(yaw, view) { skipped = yaw }
                 }
             }
             Surface(
@@ -311,6 +340,75 @@ private fun PromptOverlay(
     }
 }
 
+/**
+ * The camera prompt as the person turns (UX.md 5.5): an arrow at the screen
+ * edge toward the target inside a ring that fills with the turn, the short
+ * label and Skip; once lined up the ring is full, then "Hold still" while the
+ * frames are taken, then "Thanks".
+ */
+@Composable
+private fun LivePromptOverlay(
+    p: PromptView,
+    onSkip: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        val turning = p.phase == PromptPhase.TURN
+        val left = p.turnDeg > 0
+        val place =
+            when {
+                !turning -> Alignment.Center
+                left -> Alignment.CenterStart
+                else -> Alignment.CenterEnd
+            }
+        Surface(
+            Modifier.align(place).padding(Spacing.m),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(Spacing.m),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val ring = LocalDimens.current.icon * RING_SCALE
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { p.progress.toFloat() },
+                        modifier = Modifier.size(ring),
+                        strokeWidth = RING_STROKE_DP.dp,
+                    )
+                    val icon =
+                        when {
+                            turning && left -> Icons.AutoMirrored.Filled.ArrowBack
+                            turning -> Icons.AutoMirrored.Filled.ArrowForward
+                            p.phase == PromptPhase.DONE -> Icons.Filled.Check
+                            else -> null
+                        }
+                    icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(LocalDimens.current.icon * ARROW_SCALE)) }
+                }
+                val text =
+                    when (p.phase) {
+                        PromptPhase.CAPTURE -> stringResource(R.string.prompt_hold_still)
+                        PromptPhase.DONE -> stringResource(R.string.prompt_thanks)
+                        else -> promptLabel(p.target)
+                    }
+                text?.let {
+                    Text(
+                        it,
+                        Modifier.padding(Spacing.s).semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                if (turning || p.phase == PromptPhase.HOLD) {
+                    TextButton(
+                        onSkip,
+                        Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                    ) { Text(stringResource(R.string.action_skip)) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun StepsDialog(
     ahead: RouteAhead?,
@@ -462,6 +560,8 @@ private const val QUARTER_DEG = 90f
 // Largest share of the screen height the sheet takes before it scrolls.
 private const val SHEET_MAX_SHARE = 0.55f
 private const val ARROW_SCALE = 2f
+private const val RING_SCALE = 3f
+private const val RING_STROKE_DP = 6
 private const val MINIMAP_DP = 140
 private const val MINIMAP_ALPHA = 0.9f
 private const val STROKE = 3f

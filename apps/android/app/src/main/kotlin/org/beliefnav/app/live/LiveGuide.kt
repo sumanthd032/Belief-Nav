@@ -1,5 +1,6 @@
 package org.beliefnav.app.live
 
+import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,10 +15,12 @@ import org.beliefnav.app.guidance.GlanceTracker
 import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.MapPose
+import org.beliefnav.app.guidance.PromptView
 import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.arScene
 import org.beliefnav.app.guidance.guidanceView
 import org.beliefnav.app.guidance.mapPoseOf
+import org.beliefnav.app.guidance.promptTarget
 import org.beliefnav.app.guidance.routeAhead
 import org.beliefnav.ar.ArConfig
 import org.beliefnav.ar.ArSession
@@ -32,18 +35,26 @@ import org.beliefnav.capture.CaptureRecorder
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.OcrString
+import org.beliefnav.contracts.api.Priority
 import org.beliefnav.contracts.config.ConfigHash
 import org.beliefnav.contracts.config.PhoneConfigs
 import org.beliefnav.contracts.config.QueryConfig
+import org.beliefnav.contracts.eventlog.DecisionAction
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.EventLog
 import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.eventlog.UserActionKind
+import org.beliefnav.decision.EngineConfigs
 import org.beliefnav.decision.EngineSession
 import org.beliefnav.decision.LiveConfig
 import org.beliefnav.decision.LiveEngine
+import org.beliefnav.decision.PromptPhase
+import org.beliefnav.decision.PromptTracker
+import org.beliefnav.frames.Se3
+import org.beliefnav.frames.viewHeading
 import org.beliefnav.frames.viewPitch
+import org.beliefnav.frames.wrapAngle
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.FrameGate
 import org.beliefnav.net.LocalizeClient
@@ -61,6 +72,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import org.beliefnav.ar.Intrinsics as ArIntrinsics
 
 /** Where live guidance gets its fixes. */
@@ -118,6 +130,8 @@ data class GuideSummary(
     @SerialName("ocr_reads") val ocrReads: Int,
     @SerialName("ocr_ms_p50") val ocrMsP50: Double?,
     @SerialName("hot_checks") val hotChecks: Int,
+    /** Per camera prompt, from its decision's frame to the prompt on screen (docs/10 P6.2: under 100 ms). */
+    @SerialName("prompt_latency_ms") val promptLatencyMs: List<Double> = emptyList(),
 )
 
 /**
@@ -167,6 +181,8 @@ class LiveGuide(
     override val finished: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
     private val _glance = MutableStateFlow(Glance.RAISED)
     override val glance: StateFlow<Glance> = _glance.asStateFlow()
+    private val _prompt = MutableStateFlow<PromptView?>(null)
+    override val prompt: StateFlow<PromptView?> = _prompt.asStateFlow()
 
     /** Paused guidance sends no queries and keeps the last instruction, so no new cues play. */
     @Volatile
@@ -191,7 +207,13 @@ class LiveGuide(
     var lastSign: Pair<Long, List<String>> = 0L to emptyList()
         private set
     private val capture = QueryCapture(ar.cfg.capture)
-    private val session = EngineSession(map, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
+    private val engineCfg = EngineConfigs()
+    private val session =
+        EngineSession(map, engineCfg, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
+
+    // A camera prompt's text read goes on the next frame the reader is free (GL thread reads, engine thread sets).
+    @Volatile
+    private var wantPromptOcr = false
 
     // Engine thread only.
     private var dest: String? = destination
@@ -201,6 +223,16 @@ class LiveGuide(
     private var replans = 0
     private val glances = GlanceTracker(glanceCfg)
     private var scene: RouteScene? = null
+
+    // The camera prompt being carried out (docs/07 §4.5), the guidance view
+    // shown meanwhile, the newest decision's view, and which of the prompt's
+    // two frames (query, text) were taken.
+    private var tracker: PromptTracker? = null
+    private var promptView: GuidanceView? = null
+    private var decisionView: GuidanceView? = null
+    private var promptQueryTaken = false
+    private var promptOcrTaken = false
+    private val promptMs = ArrayList<Double>()
 
     @Volatile
     private var loop: QueryLoop? = null
@@ -283,11 +315,19 @@ class LiveGuide(
             val pose = record.arFromCamGl
             // Signs are read while the camera looks along the corridor (glance mode), at most once a period.
             val period = ((if (hot) guide.hotOcrPeriodS else guide.ocrPeriodS) * NS_PER_S).toLong()
+            // A camera prompt's read ignores the period and the glance (docs/07 §4.5).
+            val forced = wantPromptOcr && reader != null && record.tracking && !ocrBusy.get()
             val ocrDue =
-                reader != null && !paused && record.tracking && _glance.value == Glance.RAISED &&
-                    !ocrBusy.get() && lastOcrNs.let { it == null || t - it >= period }
+                forced ||
+                    (
+                        reader != null && !paused && record.tracking && _glance.value == Glance.RAISED &&
+                            !ocrBusy.get() && lastOcrNs.let { it == null || t - it >= period }
+                    )
             val planes = if (ticket != null || ocrDue) capture.grab(frame) else null
             val ocrNow = ocrDue && planes != null
+            val promptOcr = forced && ocrNow
+            if (promptOcr) wantPromptOcr = false
+            val promptQuery = ticket?.priority == Priority.ACTIVE && planes != null
             post {
                 publish(live.frame(t, pose, record.tracking, record.failure, ticket != null || ocrNow))
                 sample(t)
@@ -297,6 +337,7 @@ class LiveGuide(
                     _glance.value = g
                     showRoute()
                 }
+                trackPrompt(t, pose, record.tracking, promptQuery, promptOcr)
             }
             if (ocrNow) {
                 lastOcrNs = t
@@ -321,6 +362,97 @@ class LiveGuide(
                 }
             }
         }
+    }
+
+    /** The person skipped the camera prompt (UX.md 5.5). */
+    override fun skipPrompt() {
+        post {
+            if (tracker?.active == true) {
+                publish(live.user(UserActionKind.PROMPT_DISMISSED))
+                endPrompt()
+            }
+        }
+    }
+
+    /**
+     * Engine thread: a camera prompt from decision [d] (docs/07 §4.5). Its
+     * target is fixed in ARCore's world from the pose the decision was made on.
+     */
+    private fun startPrompt(
+        d: DecisionEvent,
+        view: GuidanceView,
+    ) {
+        val info = d.prompt ?: return
+        val cam = session.belief.lastPose ?: return
+        val target = wrapAngle(viewHeading(cam.rotation) + Math.toRadians(info.yawOffsetDeg))
+        tracker = PromptTracker(target, d.tNs, engineCfg.active)
+        promptView = view
+        promptQueryTaken = false
+        promptOcrTaken = false
+        // ARCore frame times are on the boot clock (D-0071).
+        promptMs += (SystemClock.elapsedRealtimeNanos() - d.tNs) / NS_PER_MS
+        _prompt.value = PromptView(info.yawOffsetDeg, 0.0, PromptPhase.TURN, promptTarget(info.label))
+    }
+
+    /**
+     * Engine thread, every frame: the prompt follows the camera's heading.
+     * Held aligned, it logs `PROMPT_ALIGNED`, asks for a query (ACTIVE) and a
+     * text read; when both frames are taken it says thanks, then ends.
+     */
+    private fun trackPrompt(
+        tNs: Long,
+        pose: Se3,
+        tracking: Boolean,
+        queryFrame: Boolean,
+        ocrFrame: Boolean,
+    ) {
+        val p = tracker ?: return
+        if (paused) {
+            endPrompt()
+            return
+        }
+        when (p.update(tNs, viewHeading(pose.rotation), tracking)) {
+            PromptPhase.CAPTURE -> {
+                publish(live.user(UserActionKind.PROMPT_ALIGNED))
+                promptOcrTaken = reader == null
+                wantPromptOcr = reader != null
+                loop?.trigger(QueryTrigger.PROMPT_ALIGNED)
+            }
+
+            PromptPhase.TIMED_OUT -> {
+                endPrompt()
+                return
+            }
+
+            else -> {}
+        }
+        if (p.phase == PromptPhase.CAPTURE) {
+            promptQueryTaken = promptQueryTaken || queryFrame
+            promptOcrTaken = promptOcrTaken || ocrFrame
+            if (promptQueryTaken && promptOcrTaken) p.captured(tNs)
+        }
+        val end = p.endNs
+        if (end != null && tNs - end >= ui.promptThanksS * NS_PER_S) {
+            endPrompt()
+            return
+        }
+        val shown = _prompt.value
+        val next = PromptView(Math.toDegrees(p.residual), p.progress, p.phase, shown?.target ?: promptTarget(null))
+        if (shown == null || shown.phase != next.phase ||
+            abs(shown.turnDeg - next.turnDeg) >= ui.promptTurnStepDeg ||
+            abs(shown.progress - next.progress) >= ui.promptRingStep
+        ) {
+            _prompt.value = next
+        }
+    }
+
+    /** Engine thread: the prompt leaves the screen and guidance shows the newest decision again. */
+    private fun endPrompt() {
+        tracker = null
+        promptView = null
+        wantPromptOcr = false
+        _prompt.value = null
+        if (!paused) decisionView?.let { _view.value = it }
     }
 
     /** The next stop of the plan becomes the destination. */
@@ -431,6 +563,7 @@ class LiveGuide(
                 ocrMs.size,
                 p50,
                 hotChecks,
+                promptMs.toList(),
             )
         runCatching {
             File(
@@ -462,7 +595,14 @@ class LiveGuide(
         val target = d.destination ?: dest
         val ahead = target?.let { routeAhead(session, map, it) }
         _ahead.value = ahead
-        _view.value = guidanceView(d, session.belief.floorPosterior(), ahead, _view.value, ui)
+        val v = guidanceView(d, session.belief.floorPosterior(), ahead, decisionView, ui)
+        decisionView = v
+        // Commitment makes a prompt not yet lined up moot.
+        val p = tracker
+        if (p != null && d.committedFloor != null && (p.phase == PromptPhase.TURN || p.phase == PromptPhase.HOLD)) endPrompt()
+        if (tracker == null && d.action == DecisionAction.DISAMBIGUATE) startPrompt(d, v)
+        // While a prompt runs the screen keeps it, with the floors in play kept current.
+        _view.value = promptView?.copy(chip = v.chip) ?: v
         _pose.value = mapPoseOf(session, map, target)
         // Offline keeps the ribbon drawn before, if any (UX.md 6).
         if (d.state != GuidanceState.DEGRADED) {
@@ -495,6 +635,7 @@ class LiveGuide(
         const val TRACE_SUFFIX = "-trace.jsonl"
         const val SUMMARY_SUFFIX = "-summary.json"
         const val NS_PER_S = 1e9
+        const val NS_PER_MS = 1e6
         val summaryJson = Json { encodeDefaults = true }
     }
 }

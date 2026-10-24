@@ -91,4 +91,33 @@ class RehearsalTest {
         assertTrue(d.state == GuidanceState.COMMITTED || d.state == GuidanceState.REALIGNING, "state ${d.state}")
         assertEquals(map.nodes.getValue(start).floor, d.committedFloor)
     }
+
+    @Test
+    fun `a look-alike rehearsal names two floors until a prompt's query, then commits`() {
+        val server = RehearsalServer(map, start, east, lookAlike = true, sleep = {})
+        val live = LiveEngine(EngineSession(map, destination = "F4-D-LAB5"), "look-alike-test")
+        val floor = map.nodes.getValue(start).floor
+        val frameNs = 33_333_333L
+        var t = 1_000_000_000_000L
+        var q = 0
+
+        fun query(priority: Priority): List<Int> {
+            val id = "r${q++}"
+            live.frame(t, camA0, tracking = true, queryFrame = true)
+            live.sent(id, priority, t, camA0.toRowMajor().toList())
+            val m = meta(id, camA0).copy(priority = priority)
+            val answer = server.localize(m, ByteArray(0)) as LocalizeOutcome.Answer
+            repeat(45) { i ->
+                t += frameNs
+                live.frame(t, camA0, tracking = true)
+                if (i == 5) live.result(id, 200, answer.rttMs, answer.response)
+            }
+            return answer.response.hypotheses.map { it.floor }
+        }
+        repeat(8) { assertEquals(listOf(floor, floor + 1), query(Priority.NORMAL)) }
+        assertEquals(null, live.lastDecision!!.committedFloor)
+        assertEquals(listOf(floor), query(Priority.ACTIVE))
+        repeat(8) { assertEquals(listOf(floor), query(Priority.NORMAL)) }
+        assertEquals(floor, live.lastDecision!!.committedFloor)
+    }
 }

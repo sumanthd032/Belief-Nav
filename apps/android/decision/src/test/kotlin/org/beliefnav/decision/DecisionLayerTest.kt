@@ -146,6 +146,30 @@ class DecisionLayerTest {
     }
 
     @Test
+    fun `one prompt at a time, and the cooldown runs from when it closes`() {
+        val s = Script()
+        s.decision.destination = "F5-D-CR508"
+        s.x = 33.0
+        s.step()
+        s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
+        val t = s.t
+        val sec = 1_000_000_000L
+        assertEquals(DecisionAction.DISAMBIGUATE, s.decision.decide(t).action)
+        // Still open after the cooldown: the person is turning.
+        assertTrue(s.decision.decide(t + 5 * sec).action != DecisionAction.DISAMBIGUATE)
+        assertTrue(s.decision.promptOpen)
+        s.decision.onEvent(UserAction(t + 6 * sec, UserActionKind.PROMPT_ALIGNED))
+        assertTrue(!s.decision.promptOpen)
+        assertTrue(s.decision.decide(t + 9 * sec).action != DecisionAction.DISAMBIGUATE)
+        assertEquals(DecisionAction.DISAMBIGUATE, s.decision.decide(t + 10 * sec + 1).action)
+        // Nobody follows this one: it closes after prompt_timeout_s, then the cooldown.
+        assertTrue(s.decision.decide(t + 19 * sec).action != DecisionAction.DISAMBIGUATE)
+        assertTrue(s.decision.decide(t + 20 * sec + 1).action != DecisionAction.DISAMBIGUATE)
+        assertTrue(!s.decision.promptOpen)
+        assertEquals(DecisionAction.DISAMBIGUATE, s.decision.decide(t + 24 * sec + 2).action)
+    }
+
+    @Test
     fun `without prompts, a shared route start becomes robust guidance`() {
         val s = Script(prompts = false)
         // LAB 5 on floor 4 is at the east end: every floor hypothesis (4, 5, 6) walks east first.

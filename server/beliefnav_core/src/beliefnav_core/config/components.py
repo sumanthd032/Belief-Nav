@@ -253,6 +253,14 @@ class ActiveConfig(Config):
     min_info_gain_bits: float = 0.1
     align_tolerance_deg: float = 15.0
     align_hold_ms: float = 300.0
+    # An aligned camera leaves alignment only past this, so jitter at the edge
+    # does not tick twice (§4.5).
+    align_release_deg: float = 20.0
+    # A prompt not carried out (aligned or skipped) within this closes; the next
+    # waits prompt_cooldown_s.
+    prompt_timeout_s: float = 10.0
+    # Longest "Hold still" while the prompt's query and text frames are taken.
+    capture_max_s: float = 2.0
     # Observation model kappa = softmax(-beta d) with
     # d = |g_j - g_k|^2 + gamma |T_j xor T_k| (§4.3); fitted on pilot sessions later.
     kappa_beta: float = 5.0
@@ -310,7 +318,8 @@ class DecisionConfig(Config):
     min_ig_per_s: float = 0.05
     # Arrival: within this distance of the destination while committed.
     arrival_distance_m: float = 2.0
-    # No new prompt until the last one has had time to be followed.
+    # No new prompt for this long after the last one was carried out, skipped or
+    # timed out.
     prompt_cooldown_s: float = 4.0
     # Routine localization query interval while not committed (docs/06 §6.2);
     # a prompt must gather information faster than routine queries do while

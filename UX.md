@@ -175,7 +175,7 @@ The status chip and the main instruction change with the guidance state (section
 - An arrow at the screen edge points to the target direction, with a short label: "the sign above the door".
 - A ring fills as the phone turns toward the target; a haptic tick and a soft sound when aligned.
 - After 300 ms aligned: "Hold still" for the high-resolution capture, then "Thanks".
-- Always skippable ("Skip").
+- Always skippable ("Skip"). A prompt not followed within 10 s goes away, and the next one waits a few seconds.
 
 ### 5.6 Arrival and verification
 - Near the place: "Checking the library printer..." with a small camera viewfinder hint.

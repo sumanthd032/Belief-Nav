@@ -59,6 +59,7 @@ class DecisionLayer(
     private val defaultLoc = engine.cfg.mixture.defaultPDetect
     private val baseCost = active.baseCostS
     private val routineRange = text.routineRangeScale
+    private val promptTimeoutNs = (active.promptTimeoutS * NS_PER_S).toLong()
 
     /**
      * The destination as a navigation node id. A new one (the next stop of a
@@ -70,6 +71,9 @@ class DecisionLayer(
             field = value
         }
     private var nextTickNs = Long.MIN_VALUE
+
+    // The open camera prompt and when the last one closed (docs/07 §4.5).
+    private var promptOpenNs: Long? = null
     private var lastPromptNs: Long? = null
     private var failures = 0
     private var arrived = false
@@ -77,6 +81,13 @@ class DecisionLayer(
     /** The route being followed while committed (docs/07 §7.3); the app draws and reads out this one. */
     var activeRoute: ActiveRoute? = null
         private set
+
+    /**
+     * A camera prompt is on screen: issued and not yet carried out, skipped,
+     * timed out (`prompt_timeout_s`) or made moot by commitment. No other
+     * prompt is issued meanwhile.
+     */
+    val promptOpen: Boolean get() = promptOpenNs != null
 
     /** Times the person left the active route and it was planned again; each wants a fresh fix (docs/06 §6.2). */
     var offRouteReplans = 0
@@ -87,6 +98,7 @@ class DecisionLayer(
         when (e) {
             is SessionStart -> {
                 nextTickNs = Long.MIN_VALUE
+                promptOpenNs = null
                 lastPromptNs = null
                 failures = 0
                 activeRoute = null
@@ -104,7 +116,17 @@ class DecisionLayer(
             }
 
             is UserAction -> {
-                if (e.action == UserActionKind.DESTINATION_SELECTED) e.value?.let { destination = it }
+                when (e.action) {
+                    UserActionKind.DESTINATION_SELECTED -> {
+                        e.value?.let { destination = it }
+                    }
+
+                    UserActionKind.PROMPT_ALIGNED, UserActionKind.PROMPT_DISMISSED -> {
+                        if (promptOpen) closePrompt(e.tNs)
+                    }
+
+                    else -> {}
+                }
             }
 
             else -> {}
@@ -123,7 +145,13 @@ class DecisionLayer(
         return engine.components.mapIndexedNotNull { i, c -> c.view?.let { WeightedView(w[i], it) } }
     }
 
+    private fun closePrompt(tNs: Long) {
+        promptOpenNs = null
+        lastPromptNs = tNs
+    }
+
     fun decide(tNs: Long): DecisionEvent {
+        promptOpenNs?.let { if (tNs - it >= promptTimeoutNs) closePrompt(tNs) }
         val dest = destination
         val hyps = hypotheses()
         if (arrived) return event(tNs, DecisionAction.ARRIVED, GuidanceState.ARRIVED)
@@ -131,15 +159,16 @@ class DecisionLayer(
         if (hyps.isEmpty() || engine.lastPose == null) return event(tNs, DecisionAction.INITIALIZE, GuidanceState.LOCATING)
 
         val committed = engine.committed()
+        if (committed != null && promptOpen) closePrompt(tNs)
         val entropy = engine.entropyBits()
-        if (committed == null && prompts && entropy > cfg.disambiguateEntropyBits &&
+        if (committed == null && prompts && !promptOpen && entropy > cfg.disambiguateEntropyBits &&
             lastPromptNs.let { it == null || tNs - it >= (cfg.promptCooldownS * NS_PER_S).toLong() }
         ) {
             val p = selector.best(hyps, effort, defaultLoc)
             // Walking on, the next routine (VGA) query brings this much per second.
             val passiveRate = selector.infoGain(hyps, 0.0, defaultLoc, routineRange) / cfg.routineQueryPeriodS
             if (p != null && p.igBits / (p.costS + baseCost) > maxOf(cfg.minIgPerS, passiveRate)) {
-                lastPromptNs = tNs
+                promptOpenNs = tNs
                 return event(
                     tNs,
                     DecisionAction.DISAMBIGUATE,

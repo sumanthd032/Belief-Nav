@@ -168,6 +168,7 @@ fun AppNavHost(
             val ahead by (w?.ahead ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             val finished by (w?.finished ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
             val glance by (w?.glance ?: remember { MutableStateFlow(Glance.RAISED) }).collectAsStateWithLifecycle()
+            val prompt by (w?.prompt ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             var paused by remember(w) { mutableStateOf(false) }
             val next = stops.getOrNull(1)
             GuidanceScreen(
@@ -218,6 +219,8 @@ fun AppNavHost(
                     },
                 note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
                 glance = glance,
+                prompt = prompt,
+                onSkipPrompt = if (live != null) ({ w?.skipPrompt() }) else null,
                 lowVision =
                     if (settings.lowVision) {
                         val map = if (live != null) liveMap else demo?.map
@@ -282,7 +285,16 @@ fun AppNavHost(
         composable<SoakTestRoute> { SoakTestScreen(back) }
         composable<LiveTestRoute> { LiveTestScreen(back) }
         composable<RehearsalRoute> {
-            RehearsalScreen(liveMap, rehearsalStart, vm::searchLivePlaces, vm::setRehearsalStart, back)
+            val lookAlike by vm.rehearsalLookAlike.collectAsStateWithLifecycle()
+            RehearsalScreen(
+                liveMap,
+                rehearsalStart,
+                vm::searchLivePlaces,
+                vm::setRehearsalStart,
+                lookAlike,
+                vm::setRehearsalLookAlike,
+                back,
+            )
         }
     }
 }

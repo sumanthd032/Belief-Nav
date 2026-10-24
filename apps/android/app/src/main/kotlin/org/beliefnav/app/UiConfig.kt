@@ -25,4 +25,9 @@ data class UiConfig(
     /** The start screen's QR reader: one camera frame this often, scaled to this long side (D-0185). */
     val qrScanPeriodMs: Long = 300,
     val qrScanLongSide: Int = 960,
+    /** "Thanks" stays this long after a camera prompt's capture (UX.md 5.5). */
+    val promptThanksS: Double = 1.5,
+    /** The live prompt state is republished when the turn left changes by this much, or the ring by [promptRingStep]. */
+    val promptTurnStepDeg: Double = 1.0,
+    val promptRingStep: Double = 0.02,
 )

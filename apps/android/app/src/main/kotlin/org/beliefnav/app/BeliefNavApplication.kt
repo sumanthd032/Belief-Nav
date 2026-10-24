@@ -15,6 +15,9 @@ class DevSession {
 
     /** Record camera images during live guidance (S10.7). */
     val recordImages = MutableStateFlow(false)
+
+    /** The rehearsal answers with a look-alike floor too, so camera prompts can be tried (S11.6). */
+    val rehearsalLookAlike = MutableStateFlow(false)
 }
 
 /** Holds the app-wide objects; a single settings store per process. */

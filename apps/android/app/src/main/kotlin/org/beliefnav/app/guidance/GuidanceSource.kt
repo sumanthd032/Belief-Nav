@@ -1,6 +1,8 @@
 package org.beliefnav.app.guidance
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.beliefnav.decision.EngineSession
 import org.beliefnav.map.BuildingMap
 
@@ -43,7 +45,15 @@ interface GuidanceSource {
 
     /** Paused guidance gives no instructions or cues. */
     var paused: Boolean
+
+    /** The camera prompt being carried out, null without one; the demo shows its prompts from [view] alone. */
+    val prompt: StateFlow<PromptView?> get() = NO_PROMPT
+
+    /** The person skipped the camera prompt. */
+    fun skipPrompt() {}
 }
+
+private val NO_PROMPT: StateFlow<PromptView?> = MutableStateFlow<PromptView?>(null).asStateFlow()
 
 /**
  * The minimap pose: the committed component, else the heaviest one; null

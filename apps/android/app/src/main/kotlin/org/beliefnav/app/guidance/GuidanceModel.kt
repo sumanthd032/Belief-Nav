@@ -3,6 +3,7 @@ package org.beliefnav.app.guidance
 import org.beliefnav.app.UiConfig
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.GuidanceState
+import org.beliefnav.decision.PromptPhase
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -91,6 +92,16 @@ data class GuidanceView(
     val remainingM: Int? = null,
     /** Prompt turn in degrees, positive left, when prompting. */
     val promptYawDeg: Double? = null,
+)
+
+/** A camera prompt as the person carries it out (UX.md 5.5), at frame rate. */
+data class PromptView(
+    /** Turn still needed in degrees, positive left. */
+    val turnDeg: Double,
+    /** Share of the turn made, 0 to 1, for the alignment ring. */
+    val progress: Double,
+    val phase: PromptPhase,
+    val target: PromptTarget,
 )
 
 /** Distances as shown and spoken: to the metre below the limit, then in steps (UX.md 8). */

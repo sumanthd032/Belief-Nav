@@ -136,6 +136,14 @@ class AppViewModel(
     private val _rehearsalStart = (app as BeliefNavApplication).dev.rehearsalStart
     val rehearsalStart: StateFlow<String?> = _rehearsalStart.asStateFlow()
 
+    /** Developer, process only: the rehearsal also answers with a look-alike floor (S11.6). */
+    private val _rehearsalLookAlike = (app as BeliefNavApplication).dev.rehearsalLookAlike
+    val rehearsalLookAlike: StateFlow<Boolean> = _rehearsalLookAlike.asStateFlow()
+
+    fun setRehearsalLookAlike(on: Boolean) {
+        _rehearsalLookAlike.value = on
+    }
+
     /**
      * Developer (D-0183): record camera images during live guidance, for the
      * S10.7 registration walk. Held for the process only, so it is off
@@ -329,7 +337,9 @@ class AppViewModel(
         val map = _liveMap.value ?: return null
         val dest = _stops.value.firstOrNull()?.nav
         val fixes =
-            plan.rehearsalStart?.let { start -> FixSource.Rehearsal(RehearsalServer(map, start, startHeading(map, start, dest))) }
+            plan.rehearsalStart?.let { start ->
+                FixSource.Rehearsal(RehearsalServer(map, start, startHeading(map, start, dest), lookAlike = _rehearsalLookAlike.value))
+            }
                 ?: keys.read()?.let { FixSource.Server(it, keys.deviceId, maps) }
                 ?: return null
         val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
