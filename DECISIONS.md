@@ -253,6 +253,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0182 | The AR route is drawn by the app's own OpenGL ES renderer, not SceneView | Decision | Major | 10 | Accepted |
 | D-0183 | A Developer switch records camera images during live guidance for the S10.7 registration walk | Decision | Minor | 10 | Accepted |
 | D-0184 | T1 runs at home on the guidance load with the rehearsal, not on campus | Plan change | Minor | 10 | Accepted |
+| D-0185 | Location codes are short codes the server resolves to a building | Decision | Major | 10 | Accepted |
+| D-0186 | The visitor app keeps the app id; the map-maker app is a second flavour | Decision | Major | 10 | Accepted |
 
 ---
 
@@ -4025,4 +4027,38 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The heat load is the phone's own work (camera, ARCore, drawing, sign reading, JPEG encoding); the network round trip adds little. The visit's time goes to the live checks.
 **Consequences.** T1 does not test the campus Wi-Fi radio's share of the heat; queries still encode and send nothing over the network in the rehearsal.
 **Affects.** `HANDOFF.md`, S10.5.
+
+### D-0185: Location codes are short codes the server resolves to a building
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 (PRODUCT.md §9, starting the app) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** PRODUCT.md §4 and §9: a visitor scans the building's QR poster or types its code, and the app downloads that building's map. D-0118 left code resolution to Step 9, where it was not built; the server has no code route.
+**Options considered.** A short code (4 to 12 letters and digits) that the server maps to a `building_id`, so codes can be reissued or retired without touching maps; the `building_id` itself as the code (no server change, but long to type and fixed forever on printed posters).
+**Decision.** Short codes. The map store keeps `codes.json` (code, `building_id`, display name, retired or not), managed with `python -m beliefnav_api.codes`; `GET /v1/codes/{code}` (device key) returns `LocationCode` (code, `building_id`, name), 404 for an unknown or retired code. The QR poster holds `beliefnav://code/CODE`. The display name comes with the code record; a logo and colours in the bundle follow later.
+**Reasons.** Posters outlive map versions and building ids; a code can be retired if a poster is misused.
+**Consequences.** The server needs a deploy (pull and restart) before the phone can resolve codes; the first code for the PJ block is issued then. Branding is the name only for now.
+**Affects.** `server/beliefnav_core` (mapstore, schemas), `server/api`, the app's start screen, `docs/06 §2.6a`.
+
+### D-0186: The visitor app keeps the app id; the map-maker app is a second flavour
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 (PRODUCT.md §9, two apps from one code base) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** PRODUCT.md §9 asks for a visitor app and a map-maker app (capture mode, diagnostics) for our staff only, built from one code base. The team phone runs `org.beliefnav.app` with its device key and the PJ map.
+**Options considered.** Visitor app keeps `org.beliefnav.app` and the map-maker app is `org.beliefnav.app.mapmaker`; the reverse (the current install becomes the map maker, the visitor app gets a new id); one app until publishing.
+**Decision.** Two Android product flavours: `visitor` (`org.beliefnav.app`: search, guidance, settings; the Developer menu behind seven taps without capture mode) and `mapmaker` (`org.beliefnav.app.mapmaker`: everything, capture mode included), installable side by side.
+**Reasons.** The store app keeps its identity; the team phone keeps its key and map in the visitor app.
+**Consequences.** Gradle task names gain the flavour (`assembleVisitorBenchmark`, `assembleMapmakerDebug`); the map-maker app needs the device key typed once; CI and `CLAUDE.md` commands follow.
+**Affects.** `apps/android/app/build.gradle.kts`, CI, `CLAUDE.md`, `HANDOFF.md`.
 
