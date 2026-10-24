@@ -145,6 +145,14 @@ data class LocalizationHealth(
     @SerialName("calibrators_from") val calibratorsFrom: String? = null,
 )
 
+/** The building a location code points to (D-0185): what a QR poster holds and a visitor types. */
+@Serializable
+data class LocationCode(
+    val code: String,
+    @SerialName("building_id") val buildingId: String,
+    val name: String,
+)
+
 /** The current map of a building and its client bundle (docs/08 §9). */
 @Serializable
 data class BuildingInfo(

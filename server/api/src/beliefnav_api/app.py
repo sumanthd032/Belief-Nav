@@ -186,6 +186,20 @@ def create_app(
         return _json(verifier.handle(m, svc.pipe, now()))
 
     @app.get(
+        "/v1/codes/{code}",
+        response_model=api.LocationCode,
+        responses={404: {"description": "Unknown or retired code"}, **UNAUTHORIZED},
+    )
+    def location_code(code: str, request: Request, key: str | None = API_KEY):
+        store = map_store(request)
+        if store is None:
+            return _error(503, "the map store is not configured")
+        found = store.resolve(code)
+        if found is None:
+            return _error(404, f"no building has the code {code}")
+        return _json(found)
+
+    @app.get(
         "/v1/buildings/{building_id}",
         response_model=api.BuildingInfo,
         responses={404: {"description": "No map of this building"}, **UNAUTHORIZED},

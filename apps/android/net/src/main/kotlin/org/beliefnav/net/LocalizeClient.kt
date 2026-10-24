@@ -12,6 +12,7 @@ import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.BuildingInfo
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.LocalizeResponse
+import org.beliefnav.contracts.api.LocationCode
 import org.beliefnav.contracts.api.MapVersionConflict
 import org.beliefnav.contracts.config.QueryConfig
 import java.io.IOException
@@ -110,6 +111,26 @@ class LocalizeClient(
         }
         return last!!
     }
+
+    /** The building a location code points to (`GET /v1/codes/{code}`, D-0185), or null for an unknown or retired code. */
+    fun code(code: String): LocationCode? =
+        http
+            .newCall(
+                authorized(
+                    baseUrl
+                        .newBuilder()
+                        .addPathSegments("v1/codes")
+                        .addPathSegment(code)
+                        .build(),
+                ).build(),
+            ).execute()
+            .use { r ->
+                when (r.code) {
+                    200 -> Lenient.decodeFromString(LocationCode.serializer(), r.body.string())
+                    404 -> null
+                    else -> throw IOException("HTTP ${r.code}: ${detail(r)}")
+                }
+            }
 
     /** The current map of a building (`GET /v1/buildings/{id}`). */
     fun building(buildingId: String): BuildingInfo =

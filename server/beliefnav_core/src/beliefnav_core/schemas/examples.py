@@ -622,6 +622,9 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
             )
         ],
     ),
+    ("api", "LocationCode", "pj"): api.LocationCode(
+        code="PJBMSC", building_id=BUILDING, name="PJ block, BMSCE"
+    ),
     ("api", "BuildingInfo", "current"): api.BuildingInfo(
         building_id=BUILDING,
         map_version=VERSION,

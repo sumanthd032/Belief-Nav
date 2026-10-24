@@ -176,6 +176,15 @@ class HealthResponse(Schema):
     localization: list[LocalizationHealth] = []
 
 
+class LocationCode(Schema):
+    """``GET /v1/codes/{code}``: the building a location code points to
+    (D-0185). The code is what a QR poster holds and a visitor types."""
+
+    code: str = Field(pattern=r"^[A-Z0-9]{4,12}$")
+    building_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_]{0,63}$")
+    name: str = Field(min_length=1)
+
+
 class BuildingInfo(Schema):
     """``GET /v1/buildings/{building_id}``: the current map of a building and
     its client bundle (docs/08 §9, S7.8)."""

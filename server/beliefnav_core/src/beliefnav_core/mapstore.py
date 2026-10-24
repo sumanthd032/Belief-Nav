@@ -6,6 +6,7 @@ Layout, one folder per building and map version::
     maps/<building_id>/<version>/manifest.json  # MapManifest of the version
     maps/<building_id>/<version>/bundle/...     # the client bundle files
     maps/<building_id>/<version>/<building_id>_<version>.bnav  # zip of bundle/
+    maps/codes.json                             # location codes (D-0185)
 
 A client bundle is the folder the phone's ``BundleLoader`` reads: JSON files
 named in its ``manifest.json`` with their SHA-256, all of one map version.
@@ -139,8 +140,20 @@ def validate_bundle(
     return problems
 
 
+_CODE = re.compile(r"^[A-Z0-9]{4,12}$")
+
+
+def normalize_code(text: str) -> str | None:
+    """A location code as stored: upper case without spaces or dashes, so
+    "pj-bmsc" and "PJ BMSC" are the same code; None when it cannot be one."""
+    c = re.sub(r"[\s-]", "", text).upper()
+    return c if _CODE.match(c) else None
+
+
 class MapStore:
     """Read side of the store, used by the API."""
+
+    CODES = "codes.json"
 
     def __init__(self, root: Path | str):
         self.root = Path(root)
@@ -183,6 +196,52 @@ class MapStore:
             bundle_bytes=len(data),
             bundle_sha256=sha256(data),
         )
+
+    def codes(self) -> dict[str, dict]:
+        """Every location code: ``{code: {building_id, name, retired}}``."""
+        p = self.root / self.CODES
+        if not p.is_file():
+            return {}
+        return json.loads(p.read_text(encoding="utf-8")).get("codes", {})
+
+    def resolve(self, code: str) -> api.LocationCode | None:
+        """The building a code points to, or None when the code is unknown,
+        retired, or its building has no current map."""
+        c = normalize_code(code)
+        e = self.codes().get(c) if c else None
+        if e is None or e.get("retired") or self.current(e["building_id"]) is None:
+            return None
+        return api.LocationCode(code=c, building_id=e["building_id"], name=e["name"])
+
+    def set_code(self, code: str, building_id: str, name: str) -> str:
+        """Points a code at a building with a current map; returns the code."""
+        c = normalize_code(code)
+        if c is None:
+            raise ValueError(f"a code is 4 to 12 letters and digits: {code!r}")
+        if self.current(building_id) is None:
+            raise FileNotFoundError(f"no current map of building {building_id}")
+        if not name.strip():
+            raise ValueError("a code needs the building's display name")
+        codes = self.codes()
+        codes[c] = {"building_id": building_id, "name": name.strip(), "retired": False}
+        self._write_codes(codes)
+        return c
+
+    def retire_code(self, code: str) -> None:
+        c = normalize_code(code)
+        codes = self.codes()
+        if c not in codes:
+            raise KeyError(f"no code {code}")
+        codes[c]["retired"] = True
+        self._write_codes(codes)
+
+    def _write_codes(self, codes: dict[str, dict]) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.root / (self.CODES + ".tmp")
+        tmp.write_text(
+            json.dumps({"codes": dict(sorted(codes.items()))}, indent=1) + "\n"
+        )
+        tmp.replace(self.root / self.CODES)
 
     def versions(self, building_id: str) -> list[str]:
         """Versions of a building, oldest first."""

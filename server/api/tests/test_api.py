@@ -330,7 +330,28 @@ def test_unknown_building_and_stale_version(store_client):
     assert r.json()["current_map_version"] == v
 
 
+def test_location_codes_resolve_to_buildings(store_client):
+    from beliefnav_core import mapstore
+
+    client, store, _ = store_client
+    assert store.set_code("pj-bmsc", "b", "PJ block, BMSCE") == "PJBMSC"
+    r = client.get("/v1/codes/pj bmsc")
+    assert r.status_code == 200
+    jsonschema.validate(r.json(), schema("LocationCode"))
+    assert r.json() == {"code": "PJBMSC", "building_id": "b", "name": "PJ block, BMSCE"}
+    assert client.get("/v1/codes/NOPE99").status_code == 404
+    assert client.get("/v1/codes/x").status_code == 404
+    store.retire_code("PJBMSC")
+    assert client.get("/v1/codes/PJBMSC").status_code == 404
+    with pytest.raises(FileNotFoundError):
+        store.set_code("ZZ99", "zz", "No such building")
+    with pytest.raises(ValueError):
+        store.set_code("a!", "b", "Bad code")
+    assert mapstore.normalize_code(" ab-12 ") == "AB12"
+
+
 def test_buildings_need_a_key(app, store_client):
     from fastapi.testclient import TestClient
 
     assert TestClient(app).get("/v1/buildings/b").status_code == 401
+    assert TestClient(app).get("/v1/codes/PJBMSC").status_code == 401

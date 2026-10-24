@@ -13,6 +13,7 @@ from beliefnav_core.schemas.api import (
     HealthResponse,
     LocalizeMeta,
     LocalizeResponse,
+    LocationCode,
     MapVersionConflict,
     NeedRequest,
     NeedResponse,
@@ -58,6 +59,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             MapVersionConflict,
             HealthResponse,
             BuildingInfo,
+            LocationCode,
         )
     },
     "belief": {"BeliefSummary": BeliefSummary},

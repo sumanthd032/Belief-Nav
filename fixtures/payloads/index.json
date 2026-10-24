@@ -57,6 +57,11 @@
       "model": "HealthResponse"
     },
     {
+      "file": "api/LocationCode.pj.json",
+      "family": "api",
+      "model": "LocationCode"
+    },
+    {
       "file": "api/BuildingInfo.current.json",
       "family": "api",
       "model": "BuildingInfo"

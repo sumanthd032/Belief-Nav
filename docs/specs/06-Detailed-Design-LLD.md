@@ -136,11 +136,12 @@ VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, ev
 
 ### 2.6a Buildings and bundles
 ```text
+GET /v1/codes/{code}                    -> LocationCode { code, building_id, name }; 404 for an unknown or retired code
 GET /v1/buildings/{building_id}         -> BuildingInfo { building_id, map_version, floors: [int], bundle_bytes, bundle_sha256 }
 GET /v1/buildings/{building_id}/bundle  -> application/zip, the client bundle <building_id>_<map_version>.bnav
     ?map_version=V                         409 MapVersionConflict when V is not the current version
 ```
-The server reads the map store `$BELIEFNAV_DATA/maps/<building_id>/<version>/` (docs/08 §9), where the file `current` names each building's current version. An unknown building gets `404`. The app compares `bundle_sha256` with the downloaded file, unpacks it and loads it with `BundleLoader`, which checks every file against the bundle manifest. A location code (option A, `PRODUCT.md`) resolves to a `building_id`.
+The server reads the map store `$BELIEFNAV_DATA/maps/<building_id>/<version>/` (docs/08 §9), where the file `current` names each building's current version. An unknown building gets `404`. The app compares `bundle_sha256` with the downloaded file, unpacks it and loads it with `BundleLoader`, which checks every file against the bundle manifest. A location code (option A, `PRODUCT.md`, D-0185) is 4 to 12 letters and digits, compared without case, spaces or dashes; it resolves to a `building_id` and the building's display name through `codes.json` in the map store, managed with `python -m beliefnav_api.codes set CODE BUILDING_ID --name NAME`, `list` and `retire CODE`. A QR poster holds `beliefnav://code/CODE`.
 
 ### 2.7 Authentication
 Every route except `/healthz` requires the header `X-API-Key: bn_<key id>_<secret>`, a per-device key issued on the server (`python -m beliefnav_api.keys issue --device NAME`) and revocable at any time (`revoke KEY_ID`, effective at the next request). The server stores only the SHA-256 of each secret, in `~/.config/beliefnav/api-keys.json` (mode 600, outside git). A missing, wrong or revoked key gets `401` with the same message, checked before any request body is read. The key travels inside the project's TLS, whose certificate the app pins (D-0088, D-0089).

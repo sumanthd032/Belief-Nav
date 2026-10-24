@@ -622,6 +622,34 @@
         "title": "LocalizeResponse",
         "type": "object"
       },
+      "LocationCode": {
+        "additionalProperties": false,
+        "description": "``GET /v1/codes/{code}``: the building a location code points to\n(D-0185). The code is what a QR poster holds and a visitor types.",
+        "properties": {
+          "building_id": {
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$",
+            "title": "Building Id",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[A-Z0-9]{4,12}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "building_id",
+          "name"
+        ],
+        "title": "LocationCode",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "password": {
@@ -1342,6 +1370,56 @@
           }
         ],
         "summary": "Bundle"
+      }
+    },
+    "/v1/codes/{code}": {
+      "get": {
+        "operationId": "location_code_v1_codes__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationCode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
+          "404": {
+            "description": "Unknown or retired code"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Location Code"
       }
     },
     "/v1/localize": {

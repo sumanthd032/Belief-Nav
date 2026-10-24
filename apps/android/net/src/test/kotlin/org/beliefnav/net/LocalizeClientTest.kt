@@ -11,6 +11,7 @@ import org.beliefnav.contracts.config.QueryConfig
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -134,6 +135,18 @@ class LocalizeClientTest {
                 .build(),
         )
         assertThrows<IOException> { client().bundle(info) }
+    }
+
+    @Test
+    fun `a location code resolves, an unknown one is null, other errors throw`() {
+        reply(200, File(fixtures, "LocationCode.pj.json").readText())
+        val found = client().code("PJBMSC")!!
+        assertEquals("PJBMSC", found.code)
+        assertEquals("/v1/codes/PJBMSC", server.takeRequest().target)
+        reply(404, "{}")
+        assertNull(client().code("NOPE99"))
+        reply(500, "{}")
+        assertThrows<IOException> { client().code("PJBMSC") }
     }
 
     @Test

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:LocationCode",
+  "x-schema-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "``GET /v1/codes/{code}``: the building a location code points to\n(D-0185). The code is what a QR poster holds and a visitor types.",
+  "properties": {
+    "code": {
+      "pattern": "^[A-Z0-9]{4,12}$",
+      "title": "Code",
+      "type": "string"
+    },
+    "building_id": {
+      "pattern": "^[a-z0-9][a-z0-9_]{0,63}$",
+      "title": "Building Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "building_id",
+    "name"
+  ],
+  "title": "LocationCode",
+  "type": "object"
+}

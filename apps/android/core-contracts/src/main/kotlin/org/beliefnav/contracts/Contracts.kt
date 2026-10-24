@@ -5,6 +5,7 @@ import org.beliefnav.contracts.api.BuildingInfo
 import org.beliefnav.contracts.api.HealthResponse
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.LocalizeResponse
+import org.beliefnav.contracts.api.LocationCode
 import org.beliefnav.contracts.api.MapVersionConflict
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
@@ -47,6 +48,7 @@ object Contracts {
             ("api" to "MapVersionConflict") to MapVersionConflict.serializer(),
             ("api" to "HealthResponse") to HealthResponse.serializer(),
             ("api" to "BuildingInfo") to BuildingInfo.serializer(),
+            ("api" to "LocationCode") to LocationCode.serializer(),
             ("belief" to "BeliefSummary") to BeliefSummary.serializer(),
             ("map" to "NavGraph") to NavGraph.serializer(),
             ("map" to "SceneGraph") to SceneGraph.serializer(),
