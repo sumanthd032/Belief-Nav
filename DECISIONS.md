@@ -264,6 +264,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
 | D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
 | D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Accepted |
+| D-0196 | The floor question shows at least 5 s | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4223,3 +4224,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The map exported from the phone (v3) has its five lift doors on floor 5 only: the floor 6 Lift door taps of 2026-10-15 did not become nodes. Floor 6's mapped corridor passes 0.8 to 3.0 m from the spot above one lobby's doors and 5.3 to 6.8 m above the other's, hence the wider landing radius. 4 m for stacked doors covers the two doors of a PJ lobby (3 m apart) and keeps the two lobbies, about 26 m apart, separate. The phone fix makes the visit work with the current maps; the pipeline fix gives the next map explicit shafts and lift routes.
 **Consequences.** Maps v3 and v4 work on the phone through the landings. A server session should find why the floor 6 lift-door taps were dropped, re-run the navgraph stage and publish a new version (calibrators carried), which also gives lift routes. The phone keeps the fallbacks for maps that miss lift doors or edges.
 **Affects.** `BuildingMap.liftShaft`, `BuildingMap.liftLandings`, `BeliefEngine` lift restart, `DecisionLayer` floor question, `MotionConfig`, `NavGraphConfig`, `navgraph.to_schema`, `docs/07 §3.4c`, `docs/08 §7`.
+
+### D-0196: The floor question shows at least 5 s
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11 (S11.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** After D-0195 the floor question still never reached the phone's screen in the home test: a 12.4 s camera cover at the floor 5 lift. Replaying that session's log on the laptop with the map exported from the phone (v3) showed the question opening as tracking came back and closing before the next decision tick, because the first answer arrived about 0.2 s later and left the belief committed (D-0193's close rule). On campus a server answer closes it as fast.
+**Options considered.** Close it only on an answer, "Not sure" or the 30 s timeout; keep the automatic close but only after a minimum time on screen.
+**Decision.** `DecisionConfig.floor_question_min_s` (5 s): a settled floor closes the question only once it has shown that long. An answer, "Not sure" and the 30 s timeout close it at any time.
+**Reasons.** A question that vanishes before it can be read is noise; one that stays the full 30 s after the app is sure asks for an answer nobody needs. With the rule, the replayed session shows the question from 54.4 s to 58.8 s with floors 5 and 6.
+**Consequences.** After every long tracking loss near a lift, people see the question for about 5 s even when the server settles the floor at once.
+**Affects.** `DecisionLayer`, `DecisionConfig` (Kotlin and Python), `docs/07 §3.4c`, `UX.md 5.5`.

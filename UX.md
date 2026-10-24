@@ -177,7 +177,7 @@ The status chip and the main instruction change with the guidance state (section
 - After 300 ms aligned: "Hold still" for the high-resolution capture, then "Thanks".
 - Always skippable ("Skip"). A prompt not followed within 10 s goes away, and the next one waits a few seconds.
 
-After a lift ride the screen asks "Which floor did you get off at?" with one large button per floor the lift serves and "Not sure", and speaks the question. It goes away on an answer, after 30 s, or when the app is sure of the floor.
+After a lift ride the screen asks "Which floor did you get off at?" with one large button per floor the lift serves and "Not sure", and speaks the question. It stays at least 5 s, then goes away on an answer, after 30 s, or when the app is sure of the floor.
 
 ### 5.6 Arrival and verification
 - Near the place: "Checking the library printer..." with a small camera viewfinder hint.

@@ -73,6 +73,7 @@ class DecisionLayer(
     private val policy = if (prompts) cfg.promptPolicy else PromptPolicy.NONE
     private var random = SplittableRandom(cfg.randomPromptSeed.toLong())
     private val questionNs = (cfg.floorQuestionS * NS_PER_S).toLong()
+    private val questionMinNs = (cfg.floorQuestionMinS * NS_PER_S).toLong()
     private val questionLossNs = (cfg.floorQuestionLossS * NS_PER_S).toLong()
     private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
     private val liftRadius = engine.cfg.motion.liftDoorRadiusM
@@ -120,8 +121,9 @@ class DecisionLayer(
     /**
      * The one-tap floor question is on screen (docs/07 §3.4c): after a lift
      * ride, or a long tracking loss near a lift, until it is answered or
-     * dismissed, `floor_question_s` passes, or a fix since it opened leaves the
-     * belief committed. No camera prompt is issued meanwhile.
+     * dismissed, `floor_question_s` passes, or, once it has shown for
+     * `floor_question_min_s`, a fix since it opened leaves the belief
+     * committed. No camera prompt is issued meanwhile.
      */
     val floorQuestionOpen: Boolean get() = floorQuestion != null
 
@@ -243,7 +245,12 @@ class DecisionLayer(
         tNs: Long,
         hyps: List<WeightedView>,
     ) {
-        if (floorQuestionOpen && (tNs - floorQuestionNs >= questionNs || (answeredSinceQuestion && engine.committed() != null))) {
+        if (floorQuestionOpen &&
+            (
+                tNs - floorQuestionNs >= questionNs ||
+                    (answeredSinceQuestion && tNs - floorQuestionNs >= questionMinNs && engine.committed() != null)
+            )
+        ) {
             floorQuestion = null
         }
         if (engine.lastPose == null) return

@@ -292,6 +292,31 @@ class DecisionLayerTest {
     }
 
     @Test
+    fun `the floor question stays readable before a settled floor closes it`() {
+        val s = Script()
+        s.x = 40.0
+        s.commitOnFloor5()
+        s.decision.decide(s.t)
+        val sec = 1_000_000_000L
+        s.feed(TrackingChange(s.t + sec, TrackingState.PAUSED, "INSUFFICIENT_FEATURES"))
+        s.t += 13 * sec
+        val opened = s.t
+        s.feed(TrackingChange(s.t, TrackingState.TRACKING))
+        // Answers agree with the floor at once, as the rehearsal's do.
+        while (s.t - opened < 4 * sec) {
+            s.step()
+            s.fix(s.hyp(0, 0.9))
+        }
+        assertNotNull(s.decision.decide(s.t).floorQuestion)
+        while (s.t - opened < 6 * sec) {
+            s.step()
+            s.fix(s.hyp(0, 0.9))
+        }
+        assertNotNull(s.engine.committed())
+        assertNull(s.decision.decide(s.t).floorQuestion)
+    }
+
+    @Test
     fun `without prompts, a shared route start becomes robust guidance`() {
         val s = Script(prompts = false)
         // LAB 5 on floor 4 is at the east end: every floor hypothesis (4, 5, 6) walks east first.

@@ -346,6 +346,9 @@ class DecisionConfig(Config):
     # the camera near a lift door within floor_question_lift_recent_s before;
     # open at most floor_question_s.
     floor_question_s: float = 30.0
+    # A question stays at least this long before a settled floor closes it, so
+    # it can be read and answered.
+    floor_question_min_s: float = 5.0
     floor_question_loss_s: float = 8.0
     floor_question_lift_recent_s: float = 20.0
     # The prompt pilot's condition (S11.8, docs/18); random draws are seeded with
