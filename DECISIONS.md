@@ -268,6 +268,10 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0197 | Step 11's real-data work runs in a server session | Plan change | Minor | 11 | Accepted |
 | D-0198 | No lift edges between floors that no lift joins; floor 6 lift doors wait for the rescan | Decision | Minor | 11 | Accepted |
 | D-0199 | The phone joins floors by the map's lift edges only | Decision | Minor | 11 | Accepted |
+| D-0200 | Step 12 starts while Steps 10 and 11 wait for the final visit | Plan change | Minor | 12 | Accepted |
+| D-0201 | S12.1 is a reduced proposal pass | Decision | Minor | 12 | Accepted |
+| D-0202 | Verification frames are taken in the map-maker app | Decision | Minor | 12 | Accepted |
+| D-0203 | Real need phrasings: the model drafts, the team checks | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4296,3 +4300,75 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The map is the only place that can say which floors a lift serves (lift edges, with `lift_floor_step` and the lift notes of the rescan, D-0198); a phone setting would apply to every building alike.
 **Consequences.** With maps v3 and v4 (lift doors on floor 5 only, no lift edges) a lift ride restarts on floor 5 and the floor question does not appear in the PJ block; it worked on the phone under D-0195 (E-11-03) and returns where a lift joins mapped floors. A person who leaves a lift on an unmapped floor is outside the map either way.
 **Affects.** `BuildingMap`, `BeliefEngine` lift restart, `DecisionLayer` floor question, `MotionConfig` (Kotlin and Python), `docs/07 §3.4c`.
+
+### D-0200: Step 12 starts while Steps 10 and 11 wait for the final visit
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** Steps 10 and 11 are built; what is left of them needs the final visit (D-0177). Step 12 has visit work of its own: need search on the real map, arrival checks, about 300 labelled verification frames.
+**Options considered.** Start Step 12 now in parallel; close Steps 10 and 11 after the visit first.
+**Decision.** Start Step 12 now, as D-0188 did for Step 11. Steps 10, 11 and 12 close after the one final visit.
+**Reasons.** The visit can then test need search and the arrival check on the real map, and collect the frames the verifier needs.
+**Consequences.** The visit checklist gains Step 12 items. Three steps are open at once; `HANDOFF.md` keeps their state.
+**Affects.** `STEPS.md` status board, `HANDOFF.md`.
+
+
+### D-0201: S12.1 is a reduced proposal pass
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** docs/08 §6 specifies detection, SAM 2 masks, depth-based lifting, cross-view fusion and captions to propose places and objects automatically. The minimum place graph (door plates, 131 tapped places, Map Studio) already carries navigation and needs.
+**Options considered.** A reduced pass; the full pipeline; no S12.1 for the MVP.
+**Decision.** An open-vocabulary detector (OWLv2 or Florence-2, permissive licences) on the mapping keyframes, each detection placed in 3D with the map's own SfM points, captions from the resident Qwen3-VL, scored against the tapped places (P7.1: recall of 80% or more). SAM 2 and a monocular depth model are added only if recall falls short.
+**Reasons.** About 1 GB of downloads and a few days of server work instead of 3 to 4 GB and a week; the tapped places give a ready ground truth.
+**Consequences.** docs/08 §6 keeps the full pipeline as the design; the reduced pass is its first stage. New models get versions.md and THIRD_PARTY.md rows when downloaded.
+**Affects.** S12.1, S12.2, `docs/08 §6`.
+
+
+### D-0202: Verification frames are taken in the map-maker app
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** S12.5 measures the arrival verifier on about 300 labelled frames (open or closed, present or absent) taken in the building. Image capture is kept out of the visitor app (D-0186).
+**Options considered.** A panel in the map-maker app's Capture mode; a Developer switch in the visitor app; collecting later.
+**Decision.** A "Verification frames" panel in Capture mode of the map-maker app: pick the place and the question (open, present, working, free seat), point the camera, tap Yes or No; each tap keeps that frame with its label. The map-maker app gets its own device key, typed in once over USB.
+**Reasons.** Image saving stays in the staff app; capture sessions already keep the frame of each operator tap.
+**Consequences.** The final visit needs the map-maker app installed with a key and someone spending about 30 to 45 minutes on the frames (PRIVACY.md capture rules: team members only in view).
+**Affects.** S12.5, the map-maker app, `HANDOFF.md` visit checklist.
+
+
+### D-0203: Real need phrasings: the model drafts, the team checks
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** The need calibrator needs real phrasings; the formative study did not run, so D-0110 falls back to synthetic needs plus the team's own phrasings, with NeedQA as the real-needs test.
+**Options considered.** The team writes 100 to 150 needs; the resident model drafts needs from the PJ map and the team marks each right or wrong; synthetic only.
+**Decision.** The resident model drafts needs with their intended places from the PJ map (rooms, faculty, tapped places), and the team marks each draft right or wrong and corrects the place where needed.
+**Reasons.** Faster for the team than writing from scratch.
+**Consequences.** The phrasings come from the model, not from people, so they test the model on its own wording; the paper says so, and NeedQA or the user study carries the real-wording claim. The drafting runs in a server session; the team's check is a sheet.
+**Affects.** S12.3, `docs/09 §5`.
+
