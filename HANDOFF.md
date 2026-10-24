@@ -283,3 +283,14 @@ The team chose floors 5 and 6, everything on one day, two people, scanning appro
 - **Item 8, TalkBack walk-through (about 13:25 IST):** the team went through Home, search, results, guidance and settings with TalkBack on; everything was read out and reachable ("all fine"). No issues to fix.
 - **Item 9, T1 soak: not run (team, D-0175).** Heat evidence instead: E-04-08 (27 min unplugged, status at most 2) and today's sessions (all status 0). T1 runs at the end of S10.5 with the AR guidance load.
 - **Item 1, tag survey (one Test session per tag, team's choice; plate pass dropped for now):** tag 0 at LAB 501: `session_20261024T080347Z-SM-A566E` (13:33 IST), 53 s, tracking 100%, POI "tag 0". Corridor look-around 0 to 11 s (heading -30 to +61 degrees, about 3 m walked); tag 36h11 id 0 detected (OpenCV ArUco) in 146 of 263 images from 12 to 50 s, side 96 to 163 px (about 1.3 to 2.2 m), arc of about 55 degrees, sharp. Good. Check script: `uv run --no-project --with opencv-python==5.0.0.93 python tagcheck.py SESSION` (scratch, to become a tool in S10.7).
+- **Tag survey, all five (13:39 to 13:47 IST, Test sessions, copied to `~/bn-data/sessions/`).** Each tag's id was checked by detection, so missing taps do not matter:
+  | Tag | Plate | Session | Tag views | Note |
+  |---|---|---|---|---|
+  | 0 | LAB 501 | `080347Z` | 146 | POI "tag 0" |
+  | 1 | S-511 | `081721Z` | 44 | no POI tap (team forgot) |
+  | 2 | S-520 | `081110Z` | 62 | no POI tap; the main tag 2 recording |
+  | 2 | S-520 | `081310Z` | 4 | POI "tag 2"; short retake, few views |
+  | 3 | CR 501 | `080908Z` | 94 | POI "tag 3" |
+  | 4 | CR 506 | `081456Z` | 57 | POI "tag 4"; softer images (sharpness median 268) |
+  Every session starts with a corridor look-around before the tag. `081707Z` (1 s, empty) was deleted from the phone and the laptop at the team's request. The earlier false starts `053122Z`, `055011Z`, `055655Z`, `070801Z` stay on the phone only, not copied.
+- **The printed tags are 15 cm, not 16 cm** (printed with fit to page, about 93.75%). The team measured about 15 cm; the views agree: the size that makes each tag's position most consistent across its ARCore-tracked views is 15.0 cm over all tags (tags 1 to 4 alone: 15.2, 15.6, 15.0, 15.1 cm; tag 0 alone 12.5 cm, a weak fit, the sheet probably moved during its 38 s). **Process this survey with `tag_size_m = 0.150`** (`RegistrationConfig`, record the change as a decision) and **reuse the same printouts for the registration walk.** Script: scratch `tagsize.py`, to become part of S10.7.
