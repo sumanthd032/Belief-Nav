@@ -251,6 +251,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0180 | The GPU graphics clock is locked to 1800 to 3090 MHz on the server | Decision | Minor | 10 | Accepted |
 | D-0181 | Map v4 adds the east door of LAB 501 | Decision | Minor | 10 | Accepted |
 | D-0182 | The AR route is drawn by the app's own OpenGL ES renderer, not SceneView | Decision | Major | 10 | Accepted |
+| D-0183 | A Developer switch records camera images during live guidance for the S10.7 registration walk | Decision | Minor | 10 | Accepted |
+| D-0184 | T1 runs at home on the guidance load with the rehearsal, not on campus | Plan change | Minor | 10 | Accepted |
 
 ---
 
@@ -3989,3 +3991,38 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One ARCore session owner keeps the query pairing of CLAUDE.md rule 2 in one place; the route geometry of docs/06 §6.4 is flat; no extra native library or heat on a phone that throttles at 38 to 42 C (E-04-05).
 **Consequences.** S10.4 writes the shaders and meshes; glTF models are out. Depth occlusion near decision points, when enabled, samples the ARCore depth texture in the same shaders.
 **Affects.** `docs/05`, `docs/06 §1, §6.4, §8`, `docs/10` P4.4, `docs/16`, `docs/17`, `ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S10.4, `versions.md`; `apps/android/ar`.
+
+### D-0183: A Developer switch records camera images during live guidance for the S10.7 registration walk
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 (S10.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** The registration measurement (`beliefnav_eval.registration`, E-10-08) needs a capture session (frames, poses, images) recorded while live guidance runs, so the AprilTags are seen in the images and the drawn alignment comes from the decision events. PRIVACY.md lets the app keep images only in study mode with consent.
+**Options considered.** A Developer switch, off by default, on the team phone with only the team filmed; recording inside Study mode after its consent screen (more formal, and Study mode needs a guidance entry first); no images, leaving NFR-ACC-02 unmeasured.
+**Decision.** A Developer switch "Record camera images during guidance", off by default, that writes a capture session (the capture mode format) beside the guidance event log. Used only on the team phone with team members as the only people filmed; the switch states this, and PRIVACY.md gets the row.
+**Reasons.** The final visit needs the measurement; the team are the only people in the corridor views of the registration walk.
+**Consequences.** The sessions are copied to `$BELIEFNAV_DATA/sessions/` like capture sessions and follow their retention.
+**Affects.** `PRIVACY.md`, the app's Developer menu, the final-visit checklist.
+
+### D-0184: T1 runs at home on the guidance load with the rehearsal, not on campus
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 (S10.5) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0175 moved T1 (30 minutes of guidance, docs/17) to the end of S10.5. Glance mode and the AR route now run on the phone, and the home rehearsal drives the whole guidance load except the server (E-10-09, E-10-10).
+**Options considered.** Run T1 at home with the rehearsal; run it on the final visit with real answers.
+**Decision.** At home with the rehearsal, once on-device sign reading runs in the live loop, phone unplugged and held up or propped facing a textured scene, event logs on (frame rate and heat every 30 s).
+**Reasons.** The heat load is the phone's own work (camera, ARCore, drawing, sign reading, JPEG encoding); the network round trip adds little. The visit's time goes to the live checks.
+**Consequences.** T1 does not test the campus Wi-Fi radio's share of the heat; queries still encode and send nothing over the network in the rehearsal.
+**Affects.** `HANDOFF.md`, S10.5.
+
