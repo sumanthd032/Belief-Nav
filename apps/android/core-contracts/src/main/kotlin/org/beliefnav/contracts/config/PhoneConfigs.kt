@@ -132,6 +132,8 @@ data class MotionConfig(
     @SerialName("lift_dy_sd_m") val liftDySdM: Double = 2.0,
     /** The ridden shaft is the lift door within this distance of the camera before the ride (D-0076); else every door. */
     @SerialName("lift_door_radius_m") val liftDoorRadiusM: Double = 10.0,
+    /** Without lift edges in the map, lift doors this close horizontally on other floors are one shaft. */
+    @SerialName("lift_stack_radius_m") val liftStackRadiusM: Double = 4.0,
     /**
      * Floor-change detection on the phone (S11.3): an episode starts when the
      * tracked height changes faster than the start rate over one second, and

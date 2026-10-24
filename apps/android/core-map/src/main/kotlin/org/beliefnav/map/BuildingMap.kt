@@ -116,9 +116,29 @@ class BuildingMap(
             .flatMap { listOf(it.u to it.v, it.v to it.u) }
             .groupBy({ it.first }, { it.second })
 
-    /** The doors of the shaft of [doorId]: it and every door its lift edges reach. */
-    fun liftShaft(doorId: String): Set<String> {
+    /**
+     * The doors of the shaft of [doorId]: it and every door its lift edges
+     * reach. A door without lift edges (maps whose graph links floors by stairs
+     * only) takes, on every other floor, the nearest lift door within
+     * [stackRadiusM] horizontally: the door stacked above or below it.
+     */
+    fun liftShaft(
+        doorId: String,
+        stackRadiusM: Double,
+    ): Set<String> {
         val seen = linkedSetOf(doorId)
+        if (liftLinks[doorId].isNullOrEmpty()) {
+            val door = nodes.getValue(doorId)
+            for ((floor, doors) in liftDoors) {
+                if (floor == door.floor) continue
+                doors
+                    .map { it to hypot(it.xyz[0] - door.xyz[0], it.xyz[2] - door.xyz[2]) }
+                    .filter { it.second <= stackRadiusM }
+                    .minByOrNull { it.second }
+                    ?.let { seen += it.first.id }
+            }
+            return seen
+        }
         val todo = ArrayDeque(listOf(doorId))
         while (todo.isNotEmpty()) for (n in liftLinks[todo.removeFirst()].orEmpty()) if (seen.add(n)) todo.addLast(n)
         return seen

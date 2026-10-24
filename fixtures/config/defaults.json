@@ -84,6 +84,7 @@
         "lift_reinit_height_sd_m": 0.3,
         "lift_dy_sd_m": 2.0,
         "lift_door_radius_m": 10.0,
+        "lift_stack_radius_m": 4.0,
         "episode_start_rate_m_s": 0.15,
         "episode_end_rate_m_s": 0.08,
         "level_hold_s": 2.0,
@@ -437,7 +438,8 @@
       "tap_target_percentile": 20.0,
       "join_gap_m": 3.0,
       "min_accessible_width_m": 0.9,
-      "default_localizability": 0.5
+      "default_localizability": 0.5,
+      "lift_stack_radius_m": 4.0
     },
     "publish": {
       "calibrator_version": "prior-v0",
@@ -675,7 +677,7 @@
   },
   "hashes": {
     "clock": "0e3dfd311fe38df86b558fded27cb7ed81627c99f489775491a194088a0bde1b",
-    "belief": "9908cdeacbac3ae0790bd384a8cf4673434cc5f07f0dd63c4a1cf190412466c0",
+    "belief": "3f91e6231fc481061d3b74d29c6f1b2dadd74b7e3d0752a35aae26ad02346f83",
     "active": "d0883c72ef4ffdb8563d6102f3d688fab672a9f0ba430f9bcd652d9e5055d474",
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "544f3b8b3833b972917fa1d7a50e82e0b5e005b62b0e5fe3d3bf1aff731d8bd7",
@@ -691,7 +693,7 @@
     "qa": "efa0dbfd96a3815b82767bd751f3ef1de126fb69d28487aae183ceb7752eebdb",
     "frame": "f3b6e802fd9bc7cdf1780a5c57365c807e2089ec078d95f8bc48afbdaf43d66e",
     "text_anchors": "797a323d103faf00bf51315ae9ee6b7797007b10e337efd240985b4241ea8183",
-    "nav_graph": "8bae93c6a49c921a3f3d498e9cef6eb129510f5dda4eb60bac9df823bc7c2e17",
+    "nav_graph": "20e7275dc0bbccea5ad6f787d397f6f2a7c2f2e1ba24fc83b9f2684cd535ef02",
     "publish": "51bd9ca46bec86fd224232787e540d00e0a81f216a41274e14e7e9fcffe81044",
     "studio": "a64166516e220672a304d1dd92f4930f7d0a583e6c5d7145422a4e5907ad2ce8",
     "registration": "7b7c88981dfa24a1c866306c80d08954f8a76eb9839e5f61d84d43474379dfcf",

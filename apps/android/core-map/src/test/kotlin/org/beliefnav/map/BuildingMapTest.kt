@@ -1,6 +1,7 @@
 package org.beliefnav.map
 
 import org.beliefnav.contracts.config.TextEvidenceConfig
+import org.beliefnav.contracts.map.EdgeKind
 import org.beliefnav.frames.TWO_PI
 import org.beliefnav.frames.Vec3
 import org.beliefnav.frames.wrapAngle
@@ -71,10 +72,47 @@ class BuildingMapTest {
                 .flatten()
                 .map { it.id }
                 .toSet(),
-            map.liftShaft(door.id),
+            map.liftShaft(door.id, 4.0),
         )
         assertEquals(3, map.stairsNodes.getValue(5).size)
         assertTrue(map.fingerprint("F5-C-03")!!.aps.isNotEmpty())
+    }
+
+    @Test
+    fun `without lift edges, the doors stacked above and below make the shaft`() {
+        val stairsOnly =
+            BuildingMap(
+                map.nav.copy(edges = map.nav.edges.filter { it.kind != EdgeKind.LIFT }),
+                map.anchors,
+                map.signatures,
+                map.wifi,
+                map.calibration,
+                map.places,
+            )
+        val door = stairsOnly.liftDoors.getValue(5).single()
+        assertEquals(setOf("F4-LIFT", "F5-LIFT", "F6-LIFT"), stairsOnly.liftShaft(door.id, 4.0))
+        // A door with nothing stacked within the radius is a shaft of its own.
+        val moved =
+            BuildingMap(
+                stairsOnly.nav.copy(
+                    nodes =
+                        stairsOnly.nav.nodes.map {
+                            if (it.id ==
+                                "F6-LIFT"
+                            ) {
+                                it.copy(xyz = listOf(it.xyz[0] + 6.0, it.xyz[1], it.xyz[2]))
+                            } else {
+                                it
+                            }
+                        },
+                ),
+                map.anchors,
+                map.signatures,
+                map.wifi,
+                map.calibration,
+                map.places,
+            )
+        assertEquals(setOf("F4-LIFT", "F5-LIFT"), moved.liftShaft("F5-LIFT", 4.0))
     }
 
     @Test

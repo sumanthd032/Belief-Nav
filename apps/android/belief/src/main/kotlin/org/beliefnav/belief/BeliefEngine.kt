@@ -650,7 +650,7 @@ class BeliefEngine(
                 .minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) }
                 ?.takeIf { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) <= cfg.motion.liftDoorRadiusM }
                 ?: return all
-        return map.liftShaft(door.id).map { map.nodes.getValue(it) }
+        return map.liftShaft(door.id, cfg.motion.liftStackRadiusM).map { map.nodes.getValue(it) }
     }
 
     /**

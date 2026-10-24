@@ -177,6 +177,9 @@ class MotionConfig(Config):
     # The ridden shaft is the lift door within this distance of the camera
     # before the ride (D-0076); else every door.
     lift_door_radius_m: float = 10.0
+    # Without lift edges in the map, lift doors this close horizontally on other
+    # floors are one shaft.
+    lift_stack_radius_m: float = 4.0
     # Floor-change detection on the phone (S11.3): an episode starts when the
     # tracked height changes faster than the start rate over one second, and
     # ends after a level hold below the end rate.
@@ -736,6 +739,9 @@ class NavGraphConfig(Config):
     min_accessible_width_m: float = 0.9
     # Before localizability exists (S7.10), every edge gets this L_mean.
     default_localizability: float = 0.5
+    # Lift doors on consecutive floors this close horizontally are one shaft
+    # and get a lift edge (docs/08 §7).
+    lift_stack_radius_m: float = 4.0
 
 
 class PublishConfig(Config):

@@ -21,6 +21,7 @@ import org.beliefnav.contracts.eventlog.TrackingChange
 import org.beliefnav.contracts.eventlog.TrackingState
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
+import org.beliefnav.contracts.map.EdgeKind
 import org.beliefnav.frames.Pose4
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
@@ -28,6 +29,7 @@ import org.beliefnav.frames.cvFromGl
 import org.beliefnav.frames.rotX
 import org.beliefnav.frames.rotY
 import org.beliefnav.frames.rotZ
+import org.beliefnav.map.BuildingMap
 import org.beliefnav.map.BundleLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -46,9 +48,10 @@ class DecisionLayerTest {
         prompts: Boolean = true,
         cfg: DecisionConfig = DecisionConfig(),
         sessionId: String = "test",
+        val m: BuildingMap = map,
     ) {
         val truth = Pose4(3.0, 18.0, 0.0, PI / 2)
-        val engine = BeliefEngine(map)
+        val engine = BeliefEngine(m)
         val decision = DecisionLayer(engine, cfg, prompts = prompts)
         var t = 1_000_000_000_000L
         var x = 12.0
@@ -56,7 +59,7 @@ class DecisionLayerTest {
         private var req = 0
 
         init {
-            feed(SessionStart(t, "1.1.0", sessionId, SessionMode.SIMULATION, "test", "0", map.mapVersion))
+            feed(SessionStart(t, "1.1.0", sessionId, SessionMode.SIMULATION, "test", "0", m.mapVersion))
         }
 
         fun feed(e: org.beliefnav.contracts.eventlog.Event) {
@@ -85,7 +88,7 @@ class DecisionLayerTest {
                 cvFromGl(shifted).toRowMajor().toList(),
                 cov.toList(),
                 floor,
-                map.nearestPlace(shifted.translation, floor)!!.id,
+                m.nearestPlace(shifted.translation, floor)!!.id,
                 150,
                 0.5,
                 0.8,
@@ -107,7 +110,7 @@ class DecisionLayerTest {
                 if (status == 200) {
                     LocalizeResponse(
                         id,
-                        map.mapVersion,
+                        m.mapVersion,
                         LocalizeLatency(1.0, 1.0, 1.0, 3.0),
                         sorted,
                         if (sorted.isEmpty()) EmptyReason.LOW_TEXTURE else null,
@@ -244,8 +247,9 @@ class DecisionLayerTest {
         fun lossAt(
             x: Double,
             lossS: Long,
+            m: BuildingMap = map,
         ): List<Int>? {
-            val s = Script()
+            val s = Script(m = m)
             s.x = x
             s.step()
             s.fix(s.hyp(0, 0.5), s.hyp(1, 0.5))
@@ -259,6 +263,17 @@ class DecisionLayerTest {
         assertEquals(listOf(4, 5, 6), lossAt(40.0, 12))
         assertNull(lossAt(40.0, 3))
         assertNull(lossAt(12.0, 12))
+        // A map linking floors by stairs only still knows the stacked doors (map v4).
+        val stairsOnly =
+            BuildingMap(
+                map.nav.copy(edges = map.nav.edges.filter { it.kind != EdgeKind.LIFT }),
+                map.anchors,
+                map.signatures,
+                map.wifi,
+                map.calibration,
+                map.places,
+            )
+        assertEquals(listOf(4, 5, 6), lossAt(40.0, 12, stairsOnly))
     }
 
     @Test

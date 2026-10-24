@@ -263,6 +263,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0192 | Camera prompts: one open at a time, and the aligned query at the routine size | Decision | Minor | 11 | Accepted |
 | D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
 | D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
+| D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4205,3 +4206,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Seeing a spot twice would teach the person its answer. A logged policy cannot be lost or mistyped the way a note on paper can. The study mode would need Step 14's work first.
 **Consequences.** The guide approves the consent text, or says that no approval is needed, before the visit (D-0028). The team picks the spots on site from the candidate list. With 24 trials the comparison is descriptive.
 **Affects.** `DecisionConfig`, `DecisionLayer`, `ActiveSelector.promptAt`, the Developer screen, `LiveGuide`, `replay spots`, `beliefnav_eval.prompt_pilot`, `docs/18`, `docs/09 §3.4`.
+
+### D-0195: Lift shafts from lift doors stacked across floors
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11 (S11.1, S11.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default; the spec, docs/08 §7, already asks for lift edges) |
+
+**Context.** On the phone the floor question never opened after a 56 s camera cover at the floor 5 lift in the rehearsal. The mapping pipeline turns Lift door taps into `LIFT` nodes but adds no `LIFT` edges, so in maps v3 and v4 every lift door is a shaft of its own with one floor: the floor question has nothing to offer, the lift restart after a ride (S11.1) places hypotheses only on the floor it started from, and no route uses a lift. docs/08 §7 asks for a clique of lift edges over each shaft.
+**Options considered.** Fix only the pipeline and publish a new map version; also make the phone infer shafts when a map has no lift edges; add the edges by hand in Map Studio.
+**Decision.** Both code fixes. The pipeline groups lift doors on different floors within `NavGraphConfig.lift_stack_radius_m` (4 m) horizontally into a shaft and joins every pair of its doors on different floors (cost as the simulated building: 30 s wait plus 5 s per floor at walking speed; `L_mean` 0). On the phone, `BuildingMap.liftShaft` takes, for a door without lift edges, the nearest lift door within `MotionConfig.lift_stack_radius_m` (4 m) on each other floor.
+**Reasons.** The phone fix makes the visit work with map v4 as it is; the pipeline fix gives the next map explicit shafts and lift routes. 4 m covers the two doors of a PJ lobby (3 m apart in the floor 6 taps) and keeps the two lobbies, about 35 m apart, separate.
+**Consequences.** Map v4 keeps working on the phone through the fallback. Lift routes need a new map version: re-run the navgraph stage and publish (calibrators carried) in a server session. The phone keeps the fallback for maps without lift edges.
+**Affects.** `BuildingMap.liftShaft`, `MotionConfig`, `NavGraphConfig`, `navgraph.to_schema`, `docs/07 §3.4c`, `docs/08 §7`.

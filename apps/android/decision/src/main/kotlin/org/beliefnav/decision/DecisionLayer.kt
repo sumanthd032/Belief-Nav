@@ -76,6 +76,7 @@ class DecisionLayer(
     private val questionLossNs = (cfg.floorQuestionLossS * NS_PER_S).toLong()
     private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
     private val liftRadius = engine.cfg.motion.liftDoorRadiusM
+    private val liftStack = engine.cfg.motion.liftStackRadiusM
     private val liftFloors = map.liftDoors.keys.sorted()
 
     /**
@@ -248,7 +249,7 @@ class DecisionLayer(
         if (hypot(door.xyz[0] - v.eye.x, door.xyz[2] - v.eye.z) > liftRadius) return
         nearLift = tNs to
             map
-                .liftShaft(door.id)
+                .liftShaft(door.id, liftStack)
                 .map { map.nodes.getValue(it).floor }
                 .distinct()
                 .sorted()
