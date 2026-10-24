@@ -51,8 +51,9 @@ class IntegrityConfig(Config):
     alert_limit_m: float = runs.ALERT_LIMIT_M
     # Two-sided 95% Wilson intervals.
     wilson_z: float = 1.96
-    # Recorded sessions have truth only at answered queries: ticks are scored
-    # within this of the latest one.
+    # Recorded sessions and their replays have truth only at queries: ticks
+    # are scored within this of the latest one (simulator logs, with truth
+    # at every pose, are not affected).
     truth_max_age_s: float = 3.0
     # Guidance logs: storey height for floors from the ARCore height (floor 5
     # to 6 in map v3) and the p_correct an answer needs to shape the reference.
@@ -225,14 +226,19 @@ def run(
             (
                 p.stem,
                 [ev.parse_event(x) for x in p.read_text().splitlines() if x.strip()],
-                None,
+                cfg.truth_max_age_s,
             )
         )
     for p, floor in guides:
         events = [ev.parse_event(x) for x in p.read_text().splitlines() if x.strip()]
         jobs.append((p.stem, guide_events(events, floor, cfg), cfg.truth_max_age_s))
+    empty = []
     for p in lives:
-        events, _ = events_of(load_live(p), LiveReplayConfig())
+        rep = load_live(p)
+        if not rep["records"]:  # started and stopped without a query
+            empty.append(str(p))
+            continue
+        events, _ = events_of(rep, LiveReplayConfig())
         jobs.append((p.stem, events, cfg.truth_max_age_s))
 
     sessions: dict[str, dict] = {}
@@ -246,6 +252,7 @@ def run(
         "config": cfg.model_dump(),
         "bundle": str(bundle),
         "pooled": pooled(sessions, cfg),
+        "empty_reports": empty,
         "sessions": {
             k: {x: y for x, y in v.items() if x != "stanford"}
             for k, v in sessions.items()
