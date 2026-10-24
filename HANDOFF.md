@@ -20,7 +20,16 @@ Last updated: 2026-10-24 (campus day done; data packed for the server, section 1
 **Campus day 2026-10-24 done (details in section 13).** Done: the phone's server key, the third floor 5 walk, route walks 3a and 3c, T7, the T8 lift loop, live localization on floor 5 and through the stairs, TalkBack, the Studio check from the Wi-Fi, the tag survey (prints are 15 cm), P3.6 at 8 spots. Skipped by the team: route 3b, T1 (D-0175), the plate pass, the tape spans. Everything is packed on the laptop as `~/bn-data/uploads/campus_20261024.zip` (2.1 GB, 22,099 files, sha256 `b9dc3760...00df`; paths relative to `$BELIEFNAV_DATA`: `sessions/`, `device/SM-A566E/live-*.json`, `experiments/p36/rtt.csv`).
 
 **Next, in order:**
-1. **Upload (team):** Chrome Remote Desktop file transfer of the zip to the server's Windows Downloads. In WSL: `mkdir -p ~/bn-data/uploads && mv /mnt/c/Users/*/Downloads/campus_20261024.zip ~/bn-data/uploads/`, check `sha256sum`, then `cd ~/bn-data && unzip -n uploads/campus_20261024.zip` (never overwrites).
+1. **Upload (team, as on 2026-10-15):** Chrome Remote Desktop takes files up to 500 MB, so the zip is split into five 450 MiB parts in `~/bn-data/upload/crd/` on the laptop: `campus_20261024.zip.part00` to `part04` plus `campus_20261024.SHA256SUMS` (6 files). The team uploads all six; they land on the Windows Desktop (or `OneDrive/Desktop`, or Downloads). In WSL:
+   ```
+   mkdir -p ~/bn-data/upload && cd ~/bn-data/upload
+   ls /mnt/c/Users/*/{Desktop,OneDrive/Desktop,Downloads}/campus_20261024.* 2>/dev/null | wc -l    # expect 6
+   for d in Desktop OneDrive/Desktop Downloads; do mv /mnt/c/Users/*/$d/campus_20261024.* . 2>/dev/null; done
+   sha256sum -c campus_20261024.SHA256SUMS
+   cat campus_20261024.zip.part* > campus_20261024.zip && sha256sum campus_20261024.zip    # b9dc3760...00df
+   cd ~/bn-data && unzip -n upload/campus_20261024.zip && rm upload/campus_20261024.*
+   ```
+   A part that fails the check is uploaded again. The laptop copies (`~/bn-data/uploads/campus_20261024.zip`, `~/bn-data/upload/crd/`) are deleted only after the server check passes; the sessions stay in the laptop's `~/bn-data/sessions/`.
 2. **Server session, first:** the HTTP 500 from `/v1/localize` (20 in the stairwell run, 1 in the morning; times and request ids in section 13): read the `beliefnav-api` journal, reproduce with a test, fix, restart.
 3. Then the processing listed under "Afterwards" in the checklist below: server fixes on the route walks, the third walk as the calibrator test, the confident wrong-floor answers at the floor 6 stair top (calibrator on floor 6 and stair views), tag poses in M with `tag_size_m = 0.150`, T7 and T8 analysis, the P3.6 report, the live reports as S10.2 replay inputs.
 
