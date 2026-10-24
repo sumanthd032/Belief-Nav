@@ -169,6 +169,9 @@ class ArSession(
                 .get(CameraCharacteristics.SENSOR_ORIENTATION)
         }.getOrNull() ?: DEFAULT_SENSOR_ORIENTATION
 
+    /** Frame statistics of the last [ArConfig.statsWindow] frames. */
+    fun measured(): Measured = stats.snapshot()
+
     fun resume() = session.resume()
 
     fun pause() = session.pause()

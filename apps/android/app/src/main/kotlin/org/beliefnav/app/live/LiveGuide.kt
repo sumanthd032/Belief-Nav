@@ -3,6 +3,9 @@ package org.beliefnav.app.live
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.guidance.ArColors
 import org.beliefnav.app.guidance.GuidanceSource
@@ -13,8 +16,11 @@ import org.beliefnav.app.guidance.arScene
 import org.beliefnav.app.guidance.guidanceView
 import org.beliefnav.app.guidance.mapPoseOf
 import org.beliefnav.app.guidance.routeAhead
+import org.beliefnav.ar.ArConfig
 import org.beliefnav.ar.ArSession
+import org.beliefnav.ar.Measured
 import org.beliefnav.ar.QueryCapture
+import org.beliefnav.ar.Thermal
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.config.ConfigHash
@@ -62,6 +68,27 @@ sealed interface FixSource {
     ) : FixSource
 }
 
+/** The phone while guiding, once per statistics window: frame rate and heat (S10.4, docs/06 §6.4). */
+@Serializable
+data class GuideSample(
+    /** Seconds since the first frame. */
+    @SerialName("t_s") val tS: Double,
+    val measured: Measured,
+    val thermal: Thermal?,
+)
+
+/** Written beside the event log when guidance ends (`-summary.json`). */
+@Serializable
+data class GuideSummary(
+    @SerialName("session_id") val sessionId: String,
+    val device: String,
+    @SerialName("app_version") val appVersion: String,
+    @SerialName("map_version") val mapVersion: String,
+    val rehearsal: Boolean,
+    val samples: List<GuideSample>,
+    @SerialName("ar_config") val arConfig: ArConfig,
+)
+
 /**
  * Live guidance (S10.1, S10.2, S10.4): camera frames and the query path feed
  * the engine through [LiveEngine], and every decision becomes what the
@@ -71,8 +98,9 @@ sealed interface FixSource {
  * server, and one engine thread runs the belief and decisions in order.
  *
  * With [eventLog] set (team phones, PRIVACY.md) the engine input goes to
- * that file as an event log the replay runner reads; it holds poses and
- * answers, never images.
+ * that file as an event log the replay runner reads, the engine output to
+ * `-trace.jsonl` and frame rate and heat samples to `-summary.json`; they hold
+ * poses and answers, never images.
  */
 class LiveGuide(
     private val ar: ArSession,
@@ -86,6 +114,8 @@ class LiveGuide(
     private val colors: ArColors,
     private val lowVision: Boolean = false,
     private val eventLog: File? = null,
+    /** The phone's thermal state now, for the summary. */
+    private val thermal: () -> Thermal? = { null },
     private val ui: UiConfig = UiConfig(),
     private val query: QueryConfig = QueryConfig(),
     private val liveCfg: LiveConfig = LiveConfig(),
@@ -114,6 +144,10 @@ class LiveGuide(
     private var input: Writer? = null
     private var trace: Writer? = null
     private lateinit var live: LiveEngine
+    private val samples = ArrayList<GuideSample>()
+    private var firstNs: Long? = null
+    private var lastSampleNs: Long? = null
+    private val sampleNs = (ar.cfg.statsWindow.toDouble() / ar.cfg.targetFps * NS_PER_S).toLong()
 
     @Volatile
     private var committed = false
@@ -180,7 +214,10 @@ class LiveGuide(
             val ticket = if (paused) null else loop.take(record.tNs, check, gate.walkedM, committed)
             val t = record.tNs
             val pose = record.arFromCamGl
-            post { publish(live.frame(t, pose, record.tracking, record.failure, ticket != null)) }
+            post {
+                publish(live.frame(t, pose, record.tracking, record.failure, ticket != null))
+                sample(t)
+            }
             if (ticket != null) {
                 val planes = capture.grab(frame)
                 if (planes == null) {
@@ -221,6 +258,7 @@ class LiveGuide(
             trace?.close()
             input = null
             trace = null
+            writeSummary()
         }
         engineThread.shutdown()
     }
@@ -235,6 +273,30 @@ class LiveGuide(
             }
         val rtt = r.rttMs ?: (System.currentTimeMillis() - r.sentUnixMs).toDouble()
         post { publish(live.result(r.meta.requestId, status, rtt, r.response, r.detail)) }
+    }
+
+    /** Engine thread: a frame rate and heat sample once per statistics window. */
+    private fun sample(tNs: Long) {
+        if (eventLog == null) return
+        val first = firstNs ?: tNs.also { firstNs = it }
+        val last = lastSampleNs
+        if (last != null && tNs - last < sampleNs) return
+        if (last == null && tNs - first < sampleNs) return
+        lastSampleNs = tNs
+        samples += GuideSample((tNs - first) / NS_PER_S, ar.measured(), thermal())
+    }
+
+    private fun writeSummary() {
+        val f = eventLog ?: return
+        val end = samples.lastOrNull()?.tS ?: 0.0
+        val tail = GuideSample(end, ar.measured(), thermal())
+        val s = GuideSummary(sessionId, device, appVersion, map.mapVersion, fixes is FixSource.Rehearsal, samples + tail, ar.cfg)
+        runCatching {
+            File(
+                f.parentFile,
+                f.name.replace(EVENTS_SUFFIX, SUMMARY_SUFFIX),
+            ).writeText(summaryJson.encodeToString(GuideSummary.serializer(), s))
+        }
     }
 
     /** Runs [block] on the engine thread; after [stop] has shut it down, late frames and answers are dropped. */
@@ -285,5 +347,8 @@ class LiveGuide(
         const val REHEARSAL_DEVICE = "rehearsal"
         const val EVENTS_SUFFIX = "-events.jsonl"
         const val TRACE_SUFFIX = "-trace.jsonl"
+        const val SUMMARY_SUFFIX = "-summary.json"
+        const val NS_PER_S = 1e9
+        val summaryJson = Json { encodeDefaults = true }
     }
 }

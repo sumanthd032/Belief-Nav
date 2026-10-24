@@ -24,6 +24,7 @@ import org.beliefnav.app.live.RehearsalServer
 import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
+import org.beliefnav.ar.Thermal
 import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
@@ -244,7 +245,21 @@ class AppViewModel(
                 null
             }
         val guide =
-            LiveGuide(ar, map, dest, plan.stepFree, fixes, "$kind-$stamp", Build.MODEL, appVersion(), colors, lowVision, log, cfg)
+            LiveGuide(
+                ar,
+                map,
+                dest,
+                plan.stepFree,
+                fixes,
+                "$kind-$stamp",
+                Build.MODEL,
+                appVersion(),
+                colors,
+                lowVision,
+                log,
+                { runCatching { Thermal.of(getApplication(), ar.cfg) }.getOrNull() },
+                cfg,
+            )
         guide.start()
         _source.value = guide
         return guide

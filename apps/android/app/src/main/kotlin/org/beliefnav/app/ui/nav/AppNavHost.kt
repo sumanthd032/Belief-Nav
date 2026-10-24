@@ -171,7 +171,7 @@ fun AppNavHost(
         }
         composable<About> {
             AboutScreen(
-                mapVersion = demo?.map?.mapVersion,
+                mapVersion = liveMap?.mapVersion ?: demo?.map?.mapVersion,
                 developerUnlocked = settings.developerUnlocked,
                 taps = vm.cfg.developerTaps,
                 onUnlock = { change { it.copy(developerUnlocked = true) } },
