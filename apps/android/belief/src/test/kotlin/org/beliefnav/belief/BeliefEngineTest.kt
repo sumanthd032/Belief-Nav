@@ -10,6 +10,7 @@ import org.beliefnav.contracts.api.WifiObservation
 import org.beliefnav.contracts.belief.HypothesisSource
 import org.beliefnav.contracts.belief.IntegrityFlag
 import org.beliefnav.contracts.config.BeliefConfig
+import org.beliefnav.contracts.config.MixtureConfig
 import org.beliefnav.contracts.eventlog.ArPose
 import org.beliefnav.contracts.eventlog.LocalizeResult
 import org.beliefnav.contracts.eventlog.LocalizeSent
@@ -23,6 +24,9 @@ import org.beliefnav.contracts.eventlog.TrackingState
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.contracts.eventlog.WifiScan
+import org.beliefnav.contracts.map.EdgeKind
+import org.beliefnav.contracts.map.NavEdge
+import org.beliefnav.contracts.map.NavNodeKind
 import org.beliefnav.frames.Pose4
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
@@ -31,6 +35,7 @@ import org.beliefnav.frames.headingBin
 import org.beliefnav.frames.rotX
 import org.beliefnav.frames.rotY
 import org.beliefnav.frames.rotZ
+import org.beliefnav.map.BuildingMap
 import org.beliefnav.map.BundleLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -51,8 +56,10 @@ class BeliefEngineTest {
      */
     private inner class Script(
         val truth: Pose4 = Pose4(3.0, 18.0, 0.0, PI / 2),
+        cfg: BeliefConfig = BeliefConfig(),
+        val m: BuildingMap = map,
     ) {
-        val engine = BeliefEngine(map)
+        val engine = BeliefEngine(m, cfg)
         var t = 1_000_000_000_000L
         var x = 3.0
         var y = 18.0
@@ -88,12 +95,13 @@ class BeliefEngineTest {
             val cam = camMap()
             val shifted = Se3(rotX(tiltRad) * cam.rotation, cam.translation + Vec3(0.0, dyFloors * floorH, 0.0))
             val cov = DoubleArray(36).also { c -> for (i in 0..2) c[i * 7] = 0.01 }.also { c -> for (i in 3..5) c[i * 7] = 4e-4 }
-            val floor = 5 + dyFloors
+            // The floor of the hypothesis' own height, as the server labels it.
+            val floor = m.floorOfCamera(shifted.translation.y)
             return LocalizeHypothesis(
                 cvFromGl(shifted).toRowMajor().toList(),
                 cov.toList(),
                 floor,
-                map.nearestPlace(shifted.translation, floor)!!.id,
+                m.nearestPlace(shifted.translation, floor)!!.id,
                 150,
                 0.5,
                 0.8,
@@ -275,6 +283,100 @@ class BeliefEngineTest {
         return s
     }
 
+    /** Five steps along the corridor, then one answer. */
+    private fun Script.walkAndFix(vararg hyps: () -> LocalizeHypothesis) {
+        repeat(5) { step(0.24) }
+        fix(*hyps.map { it() }.toTypedArray())
+    }
+
+    /** Floor 5 corridor, up the stairs, floor 6 corridor, then four answers one storey down; the floor after each. */
+    private fun stairTop(cfg: BeliefConfig): List<Pair<Double, Int?>> {
+        val s = Script(cfg = cfg)
+        s.step()
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        repeat(20) {
+            s.y += floorH / 20
+            s.step(dt = 0.3)
+        }
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        return List(4) {
+            s.step()
+            s.fix(s.hyp(-1, 0.93))
+            s.floorP(6) to
+                s.engine
+                    .committed()
+                    ?.view
+                    ?.floor
+        }
+    }
+
+    @Test
+    fun `without the floor history the stacked look-alike wins (the D-0178 failure)`() {
+        val off = stairTop(BeliefConfig(mixture = MixtureConfig(floorHistory = false)))
+        assertTrue(off.last().first < 0.5, "P(6) after the stacked answers without history: ${off.map { it.first }}")
+        val on = stairTop(BeliefConfig())
+        assertTrue(on.all { it.first > 0.5 && it.second != 5 }, "with history: $on")
+    }
+
+    @Test
+    fun `a stacked look-alike at the stair top does not move the floor the climb leads to`() {
+        val s = Script()
+        s.step()
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        assertTrue(s.floorP(5) > 0.9, "floor 5 corridor: P(5) = ${s.floorP(5)}")
+        // Up one storey by the stairs, ARCore tracking all the way.
+        repeat(20) {
+            s.y += floorH / 20
+            s.step(dt = 0.3)
+        }
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        assertTrue(s.floorP(6) > 0.9, "floor 6 corridor: P(6) = ${s.floorP(6)}")
+        // At the stair top, confident answers from the same view one storey down (E-10-02).
+        repeat(4) {
+            s.step()
+            s.fix(s.hyp(-1, 0.93))
+            assertTrue(s.floorP(6) > 0.5, "after a stacked answer P(6) = ${s.floorP(6)}")
+            assertTrue(
+                s.engine
+                    .committed()
+                    ?.view
+                    ?.floor != 5,
+                "never committed to floor 5",
+            )
+        }
+    }
+
+    @Test
+    fun `a wrong start on a stacked floor still gives way to the true floor`() {
+        val s = Script()
+        s.step()
+        // The first answers are confident confusers from the floor above.
+        repeat(3) { s.walkAndFix({ s.hyp(1, 0.9) }) }
+        assertTrue(s.floorP(6) > 0.5, "wrong start: P(6) = ${s.floorP(6)}")
+        repeat(10) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        assertTrue(s.floorP(5) > 0.9, "recovered: P(5) = ${s.floorP(5)}")
+        assertEquals(
+            5,
+            s.engine
+                .committed()
+                ?.view
+                ?.floor,
+        )
+    }
+
+    @Test
+    fun `a break in tracking clears the floor history`() {
+        val s = Script()
+        s.step()
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
+        s.t += 1_000_000_000L
+        s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
+        // After the break, floor 6 answers are not held against the long floor 5 history.
+        repeat(4) { s.walkAndFix({ s.hyp(1, 0.9) }) }
+        assertTrue(s.floorP(6) > 0.5, "after the break P(6) = ${s.floorP(6)}")
+    }
+
     @Test
     fun `after a lift ride every served floor gets a component`() {
         val near = rideLift(1.0)
@@ -289,6 +391,41 @@ class BeliefEngineTest {
         val up = rideLift(3.5)
         assertTrue(up.floorP(6) > 0.5 && up.floorP(6) > up.floorP(5))
         assertTrue(up.floorP(4) < 0.05)
+    }
+
+    @Test
+    fun `a lift ride restarts only at the doors of the shaft it began by`() {
+        // A second shaft 30 m west of the simulated one (x = 42), listed after it.
+        val second =
+            map.liftDoors.values
+                .flatten()
+                .map { it.copy(id = it.id + "-B", xyz = listOf(it.xyz[0] - 30.0, it.xyz[1], it.xyz[2])) }
+        val shaftEdges =
+            map.nav.edges
+                .filter { it.kind == EdgeKind.LIFT }
+                .map { it.copy(id = it.id + "-B", u = it.u + "-B", v = it.v + "-B") }
+        val toCorridor =
+            second.map { d ->
+                val near =
+                    map.nav.nodes
+                        .filter { it.floor == d.floor && it.kind == NavNodeKind.CORRIDOR }
+                        .minBy { kotlin.math.hypot(it.xyz[0] - d.xyz[0], it.xyz[2] - d.xyz[2]) }
+                NavEdge("W-${d.id}", d.id, near.id, 2.5, true, true, 1.6, 0, EdgeKind.WALK, 0.4)
+            }
+        val nav = map.nav.copy(nodes = map.nav.nodes + second, edges = map.nav.edges + shaftEdges + toCorridor)
+        val twoShafts = BuildingMap(nav, map.anchors, map.signatures, map.wifi, map.calibration, map.places)
+        // The ride starts on the corridor beside the original shaft.
+        val s = Script(m = twoShafts)
+        s.x = 42.0
+        s.step()
+        s.fix(s.hyp(0, 0.8))
+        s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
+        s.t += 10_000_000_000L
+        s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
+        s.engine.onEvent(MotionEvent(s.t, MotionKind.LIFT, s.t - 9_000_000_000L, s.t, floorH))
+        s.step()
+        val xs = s.engine.components.mapNotNull { it.view?.eye?.x }
+        assertTrue(xs.isNotEmpty() && xs.all { kotlin.math.abs(it - 42.0) < 6.0 }, "restart positions x = $xs")
     }
 
     @Test

@@ -22,6 +22,7 @@ import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.contracts.eventlog.WifiScan
 import org.beliefnav.contracts.map.EdgeKind
+import org.beliefnav.contracts.map.NavNode
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
 import org.beliefnav.frames.headingBin
@@ -40,6 +41,7 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -110,6 +112,22 @@ class BeliefEngine(
         )
     private val maxFacing = Math.toRadians(cfg.text.maxFacingDeg)
 
+    /**
+     * One answer of the current tracking stretch (D-0178): the ARCore camera
+     * height of its frame, and per hypothesis the floor it put the camera on
+     * and its p_correct, with the base rate they were judged against.
+     */
+    private class PastAnswer(
+        val tNs: Long,
+        val cameraY: Double,
+        val floors: List<Pair<Int, Double>>,
+        val prior: Double,
+    )
+
+    // While ARCore tracks without a break, the alignment cannot jump by a
+    // storey, so these answers weigh any hypothesis that moves the floor.
+    private val history = ArrayDeque<PastAnswer>()
+
     fun onEvent(e: Event) {
         nowNs = max(nowNs, e.tNs)
         when (e) {
@@ -138,6 +156,7 @@ class BeliefEngine(
         floorsBeforeLiftNs = null
         lastSupportNs = null
         lastMapCheckNs = null
+        history.clear()
     }
 
     // Views and weights
@@ -215,6 +234,9 @@ class BeliefEngine(
      * best component of each floor is never pruned and keeps at least
      * `floor_alternative_min_weight`, so look-alike floors stay represented
      * and a confuser updates its floor's component instead of spawning one.
+     * That floor is lowered by what the tracking stretch's answers say against
+     * the component (D-0178), so keeping a floor alive never erases the
+     * history against it.
      */
     private fun tidy() {
         normalize()
@@ -229,10 +251,12 @@ class BeliefEngine(
         comps += ordered.take(cfg.mixture.maxHypotheses)
         normalize()
         val minLog = ln(cfg.mixture.floorAlternativeMinWeight)
+        val top = comps.maxBy { it.logW }
         var raised = false
         for (c in bestPerFloor()) {
-            if (c.logW < minLog) {
-                c.logW = minLog
+            val floorMin = minLog + min(0.0, floorHistoryShift(c.g, top))
+            if (c.logW < floorMin) {
+                c.logW = floorMin
                 raised = true
             }
         }
@@ -370,8 +394,10 @@ class BeliefEngine(
         logW: Double,
         tNs: Long,
     ) {
+        // The belief before this answer: what a floor-moving newcomer is weighed against (D-0178).
+        val ref = comps.maxByOrNull { it.logW }
         val g = Ekf4.fromMeasurement(m)
-        spawn(g, logW, tNs, HypothesisSource.SERVER)
+        spawn(g, logW + floorHistoryShift(g, ref), tNs, HypothesisSource.SERVER)
         val c = comps.last()
         val view = c.view ?: return
         val place = view.place ?: return
@@ -382,7 +408,77 @@ class BeliefEngine(
         val p = m.pCorrect.coerceIn(P_EPS, 1.0 - P_EPS)
         val share = cfg.mixture.aliasConfuserShare
         val twinLog = logW + ln((1.0 - p) * share * alias.coerceIn(P_EPS, 1.0) / (twins.size * p))
-        for (l in twins) spawn(twinOf(g, place, bin, l), twinLog, tNs, HypothesisSource.SERVER)
+        for (l in twins) {
+            val tg = twinOf(g, place, bin, l)
+            spawn(tg, twinLog + floorHistoryShift(tg, ref), tNs, HypothesisSource.SERVER)
+        }
+    }
+
+    /**
+     * How much the floor history of the tracking stretch favours [g] over the
+     * reference component [ref] (D-0178), in log weight; zero without a
+     * reference or with the history off. Hypotheses that put the camera on
+     * the same floors as [ref] at every past answer differ by nothing; one a
+     * storey away pays for every answer that put the camera where [ref] does.
+     */
+    private fun floorHistoryShift(
+        g: Gauss4,
+        ref: Component?,
+    ): Double {
+        if (ref == null || !cfg.mixture.floorHistory || history.isEmpty()) return 0.0
+        val anc = anchor ?: return 0.0
+        return cfg.fusion.betaVisual * (floorHistoryLogLik(g.mean[1], anc) - floorHistoryLogLik(ref.g.mean[1], anc))
+    }
+
+    /**
+     * Log-likelihood of the stretch's answers for an alignment whose vertical
+     * offset at the anchor is [offsetY]: per answer, the odds of the best
+     * hypothesis on the floor this alignment puts its camera on, else a missed
+     * detection, and the confuser rate for every other hypothesis.
+     */
+    private fun floorHistoryLogLik(
+        offsetY: Double,
+        anc: Anchor,
+    ): Double {
+        val mix = cfg.mixture
+        var ll = 0.0
+        for (a in history) {
+            val floor = map.floorAtHeight(a.cameraY - anc.origin.y + offsetY)
+            var own = 0.0
+            for ((f, p) in a.floors) {
+                if (f != floor) continue
+                val pp = p.coerceIn(P_EPS, 1.0 - P_EPS)
+                own = max(own, (pp / (1.0 - pp)) * ((1.0 - a.prior) / a.prior))
+            }
+            val others = a.floors.size - if (own > 0.0) 1 else 0
+            ll += (if (own > 0.0) ln(mix.defaultPDetect * own) else ln(1.0 - mix.defaultPDetect)) + others * ln(mix.aliasConfuserShare)
+        }
+        return ll
+    }
+
+    /** The answer's hypotheses enter the floor history, judged by height as the belief judges floors. */
+    private fun remember(
+        tNs: Long,
+        pose: Se3,
+        ms: List<FixMeasurement>,
+        prior: Double,
+    ) {
+        if (!cfg.mixture.floorHistory) return
+        history.addLast(PastAnswer(tNs, pose.translation.y, ms.map { (map.floorAtHeight(it.z[1]) ?: it.floor) to it.pCorrect }, prior))
+        val oldest = tNs - secondsToNs(cfg.mixture.floorHistoryS)
+        while (history.isNotEmpty() && history.first().tNs < oldest) history.removeFirst()
+    }
+
+    /** [g] moved by whole storeys onto every other floor: where a stacked look-alike's answer lands (D-0178). */
+    private fun stackedOf(
+        g: Gauss4,
+        floor: Int,
+    ): List<Gauss4> {
+        if (!cfg.mixture.floorHistory) return emptyList()
+        val y = map.floorY[floor] ?: return emptyList()
+        return map.floors.filter { it != floor }.map { f ->
+            Gauss4(g.mean.copyOf().also { it[1] += map.floorY.getValue(f) - y }, g.cov)
+        }
     }
 
     private fun refreshViews() {
@@ -430,6 +526,8 @@ class BeliefEngine(
                 floorsBeforeLift = floorPosterior()
                 floorsBeforeLiftNs = e.tNs
             }
+            // A break in tracking ends the stretch whose alignment is one (D-0178).
+            history.clear()
             tracking = e.state
             lastPose = null
             return
@@ -486,8 +584,10 @@ class BeliefEngine(
         val pose = lastPose ?: return
         val anc = anchor ?: return
         val before = floorsAtRideStart(e).ifEmpty { comps.mapNotNull { it.view?.floor }.associateWith { 1.0 } }
+        val doors = rideDoors(e)
         floorsBeforeLift = emptyMap()
         floorsBeforeLiftNs = null
+        history.clear()
         val sd = cfg.motion.liftDySdM
         val pA = anc.toAnchor(pose.translation)
         val viewA = viewHeading(pose.rotation)
@@ -496,7 +596,8 @@ class BeliefEngine(
         val yawSd = Math.toRadians(cfg.motion.liftReinitYawSdDeg)
         val cov = Mat.diag(doubleArrayOf(posSd * posSd, ySd * ySd, posSd * posSd, yawSd * yawSd))
         comps.clear()
-        for ((g, lift) in map.liftNodes) {
+        for (lift in doors) {
+            val g = lift.floor
             val prior =
                 if (before.isEmpty()) {
                     1.0
@@ -513,6 +614,26 @@ class BeliefEngine(
             spawn(Gauss4(doubleArrayOf(t.x, t.y, t.z, yaw), cov), ln(max(prior, MIN_PRIOR)), tNs, HypothesisSource.LIFT_REINIT)
         }
         tidy()
+    }
+
+    /**
+     * The doors the person can leave the lift by (D-0076): those of the shaft
+     * whose door was nearest the camera before the ride [e] under the most
+     * likely hypothesis, within `lift_door_radius_m`; every lift door when
+     * that is unknown.
+     */
+    private fun rideDoors(e: MotionEvent): List<NavNode> {
+        val all = map.liftDoors.values.flatten()
+        val pose = poses.lastOrNull { it.first <= e.startTNs }?.second ?: return all
+        val best = comps.maxByOrNull { it.logW } ?: return all
+        val v = cameraView(best, pose)
+        val door =
+            map.liftDoors[v.floor]
+                .orEmpty()
+                .minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) }
+                ?.takeIf { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) <= cfg.motion.liftDoorRadiusM }
+                ?: return all
+        return map.liftShaft(door.id).map { map.nodes.getValue(it) }
     }
 
     /**
@@ -570,18 +691,19 @@ class BeliefEngine(
             response.hypotheses
                 .map { FixMeasurement.from(it, pose, anc, cfg.filter) }
                 .filter { it.tilt <= gravityGate }
+        // The base rate of the calibrator that produced these p_correct
+        // values (D-0158); the config default only for uncalibrated answers.
+        val prior = response.calibrator?.priorCorrect ?: cfg.mixture.fixPriorCorrect
         if (comps.isEmpty()) {
             for (m in ms.filter { it.pCorrect >= cfg.mixture.initMinPCorrect }) {
                 spawnWithTwins(m, ln(m.pCorrect), e.tNs)
             }
             if (comps.isNotEmpty()) lastSupportNs = e.tNs
             tidy()
-            return
+        } else {
+            updateWithFixes(ms, pose, e.tNs, prior)
         }
-        // The base rate of the calibrator that produced these p_correct
-        // values (D-0158); the config default only for uncalibrated answers.
-        val prior = response.calibrator?.priorCorrect ?: cfg.mixture.fixPriorCorrect
-        updateWithFixes(ms, pose, e.tNs, prior)
+        remember(e.tNs, pose, ms, prior)
     }
 
     /**
@@ -609,6 +731,7 @@ class BeliefEngine(
             val sig = view.place?.let { map.signature(it, bin) }
             val pD = if (mix.useNegativeEvidence) sig?.localizability ?: mix.defaultPDetect else mix.defaultPDetect
             val twins = view.place?.let { place -> lookAlikesOf(place, bin).map { twinOf(c.g, place, bin, it) } } ?: emptyList()
+            val stacked = stackedOf(c.g, view.floor)
             val confuser = mix.aliasConfuserShare / max(1, twins.size)
             var ownBest = -1
             var ownOdds = 0.0
@@ -636,7 +759,7 @@ class BeliefEngine(
                     }
                     continue
                 }
-                for (tw in twins) {
+                for (tw in twins + stacked) {
                     val ut = Ekf4.evaluate(tw, m)
                     if (mahalanobis(ut.innovation, (ut.s + aliasSpread).inverse()) < gateD2) {
                         kind[i] = ALIAS

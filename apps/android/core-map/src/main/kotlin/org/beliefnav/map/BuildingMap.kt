@@ -1,6 +1,7 @@
 package org.beliefnav.map
 
 import org.beliefnav.contracts.map.ClientCalibration
+import org.beliefnav.contracts.map.EdgeKind
 import org.beliefnav.contracts.map.NavEdge
 import org.beliefnav.contracts.map.NavGraph
 import org.beliefnav.contracts.map.NavNode
@@ -106,8 +107,35 @@ class BuildingMap(
                 floorsOfEdge.map { it to segment(e) }
             }.groupBy({ it.first }, { it.second })
 
-    /** Lift door per floor, and the floors each lift door serves. */
-    val liftNodes: Map<Int, NavNode> = nav.nodes.filter { it.kind == NavNodeKind.LIFT }.associateBy { it.floor }
+    /** Every lift door per floor: the PJ block has two shafts per floor (D-0061, D-0076). */
+    val liftDoors: Map<Int, List<NavNode>> = nav.nodes.filter { it.kind == NavNodeKind.LIFT }.groupBy { it.floor }
+
+    private val liftLinks: Map<String, List<String>> =
+        nav.edges
+            .filter { it.kind == EdgeKind.LIFT }
+            .flatMap { listOf(it.u to it.v, it.v to it.u) }
+            .groupBy({ it.first }, { it.second })
+
+    /** The doors of the shaft of [doorId]: it and every door its lift edges reach. */
+    fun liftShaft(doorId: String): Set<String> {
+        val seen = linkedSetOf(doorId)
+        val todo = ArrayDeque(listOf(doorId))
+        while (todo.isNotEmpty()) for (n in liftLinks[todo.removeFirst()].orEmpty()) if (seen.add(n)) todo.addLast(n)
+        return seen
+    }
+
+    /** Height of one storey: the smallest gap between consecutive floors; null for a one-floor map. */
+    val storeyHeightM: Double? = floors.zipWithNext { a, b -> floorY.getValue(b) - floorY.getValue(a) }.minOrNull()
+
+    /**
+     * The floor a camera at height [y] stands on: within one storey above
+     * that floor's walking surface. Null outside the mapped floors, and for a
+     * one-floor map, where height says nothing about the floor.
+     */
+    fun floorAtHeight(y: Double): Int? {
+        val storey = storeyHeightM ?: return null
+        return floors.firstOrNull { f -> floorY.getValue(f).let { y >= it && y < it + storey } }
+    }
 
     val stairsNodes: Map<Int, List<NavNode>> = nav.nodes.filter { it.kind == NavNodeKind.STAIRS }.groupBy { it.floor }
 

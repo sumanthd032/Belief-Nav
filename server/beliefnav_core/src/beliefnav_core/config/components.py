@@ -114,6 +114,13 @@ class MixtureConfig(Config):
     # used to turn p_correct into a likelihood ratio: positives / n of the
     # logistic-v1 fit of bmsce_pj_v3-ccfe7001, 863 / 1157 (E-09-05, D-0156).
     fix_prior_correct: float = 0.746
+    # Stacked look-alikes (D-0178): an answer whole storeys away from a
+    # hypothesis counts as its look-alike, and a hypothesis that changes the
+    # floor is weighed against the answers of the tracking stretch. Off for
+    # the ablation.
+    floor_history: bool = True
+    # Answers older than this leave the floor history (ARCore height drifts).
+    floor_history_s: float = 300.0
 
 
 class TextEvidenceConfig(Config):
@@ -154,6 +161,9 @@ class MotionConfig(Config):
     # Height spread of a post-lift hypothesis: far below the floor spacing.
     lift_reinit_height_sd_m: float = 0.3
     lift_dy_sd_m: float = 2.0
+    # The ridden shaft is the lift door within this distance of the camera
+    # before the ride (D-0076); else every door.
+    lift_door_radius_m: float = 10.0
     # Typical camera height above the floor when leaving a lift.
     lift_eye_height_m: float = 1.4
     # Vertical over horizontal motion above this counts as stairs for process noise.

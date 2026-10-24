@@ -63,9 +63,28 @@ class BuildingMapTest {
 
     @Test
     fun `lift, stairs and wifi lookups`() {
-        assertEquals(setOf(4, 5, 6), map.liftNodes.keys)
+        assertEquals(setOf(4, 5, 6), map.liftDoors.keys)
+        // The simulated block has one shaft: its doors on all three floors.
+        val door = map.liftDoors.getValue(5).single()
+        assertEquals(
+            map.liftDoors.values
+                .flatten()
+                .map { it.id }
+                .toSet(),
+            map.liftShaft(door.id),
+        )
         assertEquals(3, map.stairsNodes.getValue(5).size)
         assertTrue(map.fingerprint("F5-C-03")!!.aps.isNotEmpty())
+    }
+
+    @Test
+    fun `heights read as floors within one storey, never outside the mapped floors`() {
+        val storey = map.storeyHeightM!!
+        val y5 = map.floorY.getValue(5)
+        assertEquals(5, map.floorAtHeight(y5 + 1.4))
+        assertEquals(6, map.floorAtHeight(y5 + storey + 1.4))
+        assertEquals(null, map.floorAtHeight(map.floorY.getValue(4) - 1.0))
+        assertEquals(null, map.floorAtHeight(map.floorY.getValue(6) + storey + 0.5))
     }
 
     @Test

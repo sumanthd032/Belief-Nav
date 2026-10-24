@@ -77,6 +77,15 @@ data class MixtureConfig(
     @SerialName("lookalike_exclusion_m") val lookalikeExclusionM: Double = 10.0,
     /** Base rate of correct fixes in the p_correct calibrator's training data: logistic-v1, 863 / 1157 (D-0156). */
     @SerialName("fix_prior_correct") val fixPriorCorrect: Double = 0.746,
+    /**
+     * Stacked look-alikes (D-0178): an answer whole storeys away from a
+     * hypothesis counts as its look-alike, and a hypothesis that changes the
+     * floor is weighed against the answers of the tracking stretch. Off for
+     * the ablation.
+     */
+    @SerialName("floor_history") val floorHistory: Boolean = true,
+    /** Answers older than this leave the floor history (ARCore height drifts over long stretches). */
+    @SerialName("floor_history_s") val floorHistoryS: Double = 300.0,
 )
 
 /** Scene-text evidence (docs/07 §3.4a). */
@@ -114,6 +123,8 @@ data class MotionConfig(
     /** Height spread of a post-lift hypothesis: far below the floor spacing. */
     @SerialName("lift_reinit_height_sd_m") val liftReinitHeightSdM: Double = 0.3,
     @SerialName("lift_dy_sd_m") val liftDySdM: Double = 2.0,
+    /** The ridden shaft is the lift door within this distance of the camera before the ride (D-0076); else every door. */
+    @SerialName("lift_door_radius_m") val liftDoorRadiusM: Double = 10.0,
     /** Typical camera height above the floor when leaving a lift. */
     @SerialName("lift_eye_height_m") val liftEyeHeightM: Double = 1.4,
     /** Vertical over horizontal motion above this counts as stairs for process noise. */
