@@ -21,12 +21,13 @@ served by the same lift, which the PJ floors 5 and 6 do not share (D-0101).
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from beliefnav_core.config import NavGraphConfig
+from beliefnav_core.config import NavGraphConfig, RoutingConfig
 from beliefnav_core.schemas import SCHEMA_VERSION
 from beliefnav_core.schemas import maps as m
 
@@ -317,15 +318,45 @@ def attach(g: FloorGraph, xz, kind: m.NavNodeKind, cfg: NavGraphConfig) -> str |
     return nid
 
 
+def lift_links(nodes: list[m.NavNode], cfg: NavGraphConfig) -> list[tuple[str, str]]:
+    """Lift edges (docs/08 §7): lift doors on different floors within
+    ``lift_stack_radius_m`` horizontally belong to one shaft, and every pair of
+    its doors on different floors is joined, lower floor first."""
+    lifts = [n for n in nodes if n.kind == m.NavNodeKind.LIFT]
+    group = list(range(len(lifts)))
+
+    def root(i: int) -> int:
+        while group[i] != i:
+            group[i] = group[group[i]]
+            i = group[i]
+        return i
+
+    for i, j in itertools.combinations(range(len(lifts)), 2):
+        a, b = lifts[i], lifts[j]
+        if a.floor != b.floor and (
+            math.hypot(b.xyz[0] - a.xyz[0], b.xyz[2] - a.xyz[2])
+            <= cfg.lift_stack_radius_m
+        ):
+            group[root(i)] = root(j)
+    out = []
+    for i, j in itertools.combinations(range(len(lifts)), 2):
+        a, b = lifts[i], lifts[j]
+        if a.floor != b.floor and root(i) == root(j):
+            out.append((a.id, b.id) if a.floor < b.floor else (b.id, a.id))
+    return out
+
+
 def to_schema(
     floors: list[FloorGraph],
     stairs: list[tuple[str, str, float]],
     building_id: str,
     map_version: str,
     cfg: NavGraphConfig,
+    routing: RoutingConfig | None = None,
 ) -> m.NavGraph:
     """``stairs``: (node on the lower floor, node on the upper floor,
-    length of the climb)."""
+    length of the climb). Lift doors stacked across floors get lift edges."""
+    routing = routing or RoutingConfig()
     nodes, edges = [], []
     floor_of = {}
     for g in floors:
@@ -361,6 +392,25 @@ def to_schema(
                 floor_change=floor_of[v] - floor_of[u],
                 kind=m.EdgeKind.STAIRS,
                 L_mean=cfg.default_localizability,
+            )
+        )
+    # A ride costs the wait and the travel, as walking metres (docs/08 §7);
+    # nothing localizes inside the car.
+    by_id = {n.id: n for n in nodes}
+    for u, v in lift_links(nodes, cfg):
+        rise = by_id[v].floor - by_id[u].floor
+        ride_s = routing.lift_wait_s + routing.lift_s_per_floor * rise
+        edges.append(
+            m.NavEdge(
+                id=f"e{len(edges)}",
+                u=u,
+                v=v,
+                length_m=ride_s * routing.walk_speed_m_s,
+                accessible=True,
+                width_m=0.0,
+                floor_change=rise,
+                kind=m.EdgeKind.LIFT,
+                L_mean=0.0,
             )
         )
     return m.NavGraph(

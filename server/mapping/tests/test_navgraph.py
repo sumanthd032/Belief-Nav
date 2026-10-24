@@ -2,7 +2,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from beliefnav_core.config import NavGraphConfig
+from beliefnav_core.config import NavGraphConfig, RoutingConfig
 from beliefnav_core.schemas.maps import EdgeKind, NavNodeKind
 from beliefnav_map import navgraph
 
@@ -100,6 +100,25 @@ def test_schema_with_stairs_between_floors(graph):
     assert stairs[0].floor_change == 1
     assert not stairs[0].accessible
     assert nav.floors == [5, 6]
+
+
+def test_stacked_lift_doors_get_lift_edges(graph):
+    grid, g5 = graph
+    g6 = navgraph.floor_graph(grid, 6, 3.57, CFG)
+    g7 = navgraph.floor_graph(grid, 7, 7.14, CFG)
+    l5 = navgraph.attach(g5, [20.0, 1.0], NavNodeKind.LIFT, CFG)
+    l6 = navgraph.attach(g6, [20.5, 1.0], NavNodeKind.LIFT, CFG)
+    l7 = navgraph.attach(g7, [20.0, 1.0], NavNodeKind.LIFT, CFG)
+    # A lift door 10 m away on floor 6 is another shaft.
+    navgraph.attach(g6, [10.0, 1.0], NavNodeKind.LIFT, CFG)
+    nav = navgraph.to_schema([g5, g6, g7], [], "test", "draft", CFG)
+    lifts = {(e.u, e.v): e for e in nav.edges if e.kind == EdgeKind.LIFT}
+    assert set(lifts) == {(l5, l6), (l6, l7), (l5, l7)}
+    r = RoutingConfig()
+    e = lifts[(l5, l6)]
+    assert e.floor_change == 1 and e.accessible
+    assert e.length_m == (r.lift_wait_s + r.lift_s_per_floor) * r.walk_speed_m_s
+    assert lifts[(l5, l7)].floor_change == 2
 
 
 def test_a_cut_off_piece_joins_the_main_graph_when_close():
