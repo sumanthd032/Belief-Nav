@@ -479,7 +479,10 @@
       "survey_align_tol_m": 1.0,
       "survey_align_iterations": 500,
       "survey_align_min_support": 4,
-      "seed": 0
+      "seed": 0,
+      "registration_max_decision_age_s": 1.0,
+      "target_median_m": 0.35,
+      "target_p90_m": 0.8
     },
     "localizability": {
       "view_max_m": 1.5,
@@ -672,7 +675,7 @@
     "nav_graph": "8bae93c6a49c921a3f3d498e9cef6eb129510f5dda4eb60bac9df823bc7c2e17",
     "publish": "51bd9ca46bec86fd224232787e540d00e0a81f216a41274e14e7e9fcffe81044",
     "studio": "a64166516e220672a304d1dd92f4930f7d0a583e6c5d7145422a4e5907ad2ce8",
-    "registration": "8b181af65bd03ce0137c0a54adc38af6857301326998a093a54c6b703dd6d94b",
+    "registration": "7b7c88981dfa24a1c866306c80d08954f8a76eb9839e5f61d84d43474379dfcf",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
     "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",
     "localization": "e385f6f6727a610731dc5856f05cb6e9415677793465592518f548027419353b",

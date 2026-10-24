@@ -173,7 +173,7 @@ def run_closed_loop(
                 heapq.heappush(pending, (result.t_ns, next(seq), result))
                 sent_n += 1
         feed(e)
-    return scorer.result, sent_n
+    return scorer.result, sent_n, scorer.decisions
 
 
 def t7(ticks: list[runs.Tick], raise_s: float, cfg: SessionReplayConfig) -> dict:
@@ -261,12 +261,19 @@ def run(
                     base + [x for _, _, a, b in items for x in (a, b)],
                     key=lambda e: e.t_ns,
                 )
-                res = runs.run_open_loop(eng, events, sid, cfg.truth_max_age_s)
-                sent_n = len(items)
+                scorer = runs.Scorer(sid, cfg.truth_max_age_s)
+                for e in events:
+                    scorer.observe(e)
+                    if not isinstance(e, ev.GroundTruth):
+                        scorer.outputs(eng.feed(e))
+                res, sent_n, decisions = scorer.result, len(items), scorer.decisions
             else:
-                res, sent_n = run_closed_loop(
+                res, sent_n, decisions = run_closed_loop(
                     eng, base, items, sid, cfg.truth_max_age_s
                 )
+        (out / f"{sid}.decisions.jsonl").write_text(
+            "".join(d.model_dump_json(exclude_none=True) + "\n" for d in decisions)
+        )
         (out / f"{sid}.ticks.jsonl").write_text(
             "".join(json.dumps(asdict(t)) + "\n" for t in res.ticks)
         )

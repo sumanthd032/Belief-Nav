@@ -1000,6 +1000,13 @@ class RegistrationConfig(Config):
     survey_align_iterations: int = 500
     survey_align_min_support: int = 4
     seed: int = 0
+    # Registration (``registration``, docs/09 §3.1): a view counts while the
+    # newest decision is at most this old and carries the drawn alignment
+    # (committed); views are filtered as in the survey.
+    registration_max_decision_age_s: float = 1.0
+    # NFR-ACC-02.
+    target_median_m: float = 0.35
+    target_p90_m: float = 0.8
 
 
 # Mirrored in Kotlin (core-contracts).

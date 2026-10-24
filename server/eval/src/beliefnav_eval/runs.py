@@ -82,6 +82,7 @@ class Scorer:
         self.truth: ev.GroundTruth | None = None
         self.ar_pos: np.ndarray | None = None
         self.render: np.ndarray | None = None
+        self.decisions: list[ev.DecisionEvent] = []
 
     def observe(self, e: Schema) -> None:
         if self.t0 is None:
@@ -108,6 +109,7 @@ class Scorer:
             elif o["type"] == "decision":
                 d = ev.DecisionEvent.model_validate(o)
                 decisions.append(d)
+                self.decisions.append(d)
                 if d.action is ev.DecisionAction.DISAMBIGUATE:
                     self.result.prompts += 1
                 if belief is not None:
