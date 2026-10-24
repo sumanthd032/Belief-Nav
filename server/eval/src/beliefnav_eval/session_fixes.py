@@ -126,6 +126,18 @@ def height_floors(
     return start_floor + np.round((ys - y0) / storey_m).astype(int)
 
 
+def tracking_segments(frames: list[dict]) -> dict[int, int]:
+    """Per frame time, how many tracking losses came before it."""
+    out, seg, lost = {}, 0, False
+    for f in frames:
+        if f.get("tracking") != "TRACKING":
+            lost = True
+        elif lost:
+            seg, lost = seg + 1, False
+        out[f["t_ns"]] = seg
+    return out
+
+
 def tap_floors(ann: list[dict], ts: list[int], start_floor: int) -> np.ndarray | None:
     """Floor from the operator's Set floor taps (the last one at or before
     each time), or None when the session has none. A lift ride breaks the
@@ -147,10 +159,12 @@ def reference_poses(
     t_a_ccv: list[np.ndarray],
     fix_m: list[np.ndarray | None],
     cfg: SessionFixesConfig,
+    segments: list[int] | None = None,
 ) -> list[np.ndarray | None]:
     """Per query (time order): T_M_Ccv of ARCore carried into M by a heading
     and offset fitted to the other queries' fixes (``fix_m``, camera centres
-    in M or None) within ``window_m`` of path, or None where fewer than
+    in M or None) within ``window_m`` of path and the same tracking segment
+    (ARCore's world can jump when tracking resumes), or None where fewer than
     ``min_support`` fixes agree."""
     from beliefnav_map.aliasing import fit_heading
 
@@ -161,7 +175,13 @@ def reference_poses(
     have = [k for k, f in enumerate(fix_m) if f is not None]
     out: list[np.ndarray | None] = []
     for k in range(len(t_a_ccv)):
-        near = [j for j in have if j != k and abs(path[j] - path[k]) <= cfg.window_m]
+        near = [
+            j
+            for j in have
+            if j != k
+            and abs(path[j] - path[k]) <= cfg.window_m
+            and (segments is None or segments[j] == segments[k])
+        ]
         if len(near) < cfg.min_support:
             out.append(None)
             continue
@@ -239,7 +259,8 @@ def label(
             and h["floor"] == r["floor_from_height"]
         )
         fix_m.append(np.asarray(h["T_M_Ccv"])[:3, 3] if ok else None)
-    window = reference_poses(t_a, fix_m, cfg)
+    segs = [r.get("segment", 0) for r in rows]
+    window = reference_poses(t_a, fix_m, cfg, segs)
     for r, w in zip(rows, window, strict=True):
         r["window_ref"] = None if w is None else w.tolist()
         ref = w if truth is None else truth.get((r["session"], r["t_ns"]))
@@ -413,6 +434,7 @@ def run(
             if tapped is not None:
                 hf = tapped
             spans = stair_spans(ann)
+            segment_of = tracking_segments(frames)
             rows = []
             for r, f in zip(picked, hf, strict=True):
                 k = r["image_intrinsics"]
@@ -437,6 +459,7 @@ def run(
                         "intrinsics": q["intrinsics"],
                         "floor_from_height": int(f),
                         "on_stairs": any(a <= r["t_ns"] <= b for a, b in spans),
+                        "segment": segment_of[r["t_ns"]],
                         "reason": None if resp.reason is None else resp.reason.value,
                         "latency_ms": resp.latency_ms.model_dump(),
                         "hypotheses": [_hyp(h) for h in resp.hypotheses],

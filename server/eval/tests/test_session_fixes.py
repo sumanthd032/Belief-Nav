@@ -157,3 +157,21 @@ def test_set_floor_taps_win_over_the_height():
     ]
     assert tap_floors(ann, [1, 10, 39, 40, 90], 5).tolist() == [5, 5, 5, 7, 7]
     assert tap_floors([{"t_ns": 1, "kind": "POI"}], [1], 5) is None
+
+
+def test_the_reference_does_not_span_a_tracking_loss():
+    from beliefnav_eval.session_fixes import tracking_segments
+
+    frames = [
+        {"t_ns": t, "tracking": s}
+        for t, s in enumerate(["TRACKING"] * 3 + ["PAUSED"] * 2 + ["TRACKING"] * 3)
+    ]
+    assert list(tracking_segments(frames).values()) == [0, 0, 0, 0, 0, 1, 1, 1]
+    cfg = SessionFixesConfig()
+    t_ma, t_a = _walk(n=20)
+    jumped = fr.se3(fr.rot_y(0.5), [3.0, 0.0, 1.0]) @ t_ma
+    fix_m = [((t_ma if k < 10 else jumped) @ t)[:3, 3] for k, t in enumerate(t_a)]
+    segs = [0] * 10 + [1] * 10
+    refs = reference_poses(t_a, fix_m, cfg, segs)
+    assert np.allclose(refs[12], jumped @ t_a[12], atol=1e-6)
+    assert np.allclose(refs[8], t_ma @ t_a[8], atol=1e-6)
