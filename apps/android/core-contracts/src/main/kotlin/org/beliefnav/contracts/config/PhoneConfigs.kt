@@ -285,7 +285,7 @@ data class DecisionConfig(
      */
     @SerialName("floor_question_s") val floorQuestionS: Double = 30.0,
     /** A question stays at least this long before a settled floor closes it, so it can be read and answered. */
-    @SerialName("floor_question_min_s") val floorQuestionMinS: Double = 5.0,
+    @SerialName("floor_question_min_s") val floorQuestionMinS: Double = 10.0,
     @SerialName("floor_question_loss_s") val floorQuestionLossS: Double = 8.0,
     @SerialName("floor_question_lift_recent_s") val floorQuestionLiftRecentS: Double = 20.0,
     /** The prompt pilot's condition (S11.8, docs/18); random draws are seeded with this and the session id. */

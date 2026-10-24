@@ -264,7 +264,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
 | D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
 | D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Accepted |
-| D-0196 | The floor question shows at least 5 s | Decision | Minor | 11 | Accepted |
+| D-0196 | The floor question shows at least 10 s | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4225,7 +4225,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** Maps v3 and v4 work on the phone through the landings. A server session should find why the floor 6 lift-door taps were dropped, re-run the navgraph stage and publish a new version (calibrators carried), which also gives lift routes. The phone keeps the fallbacks for maps that miss lift doors or edges.
 **Affects.** `BuildingMap.liftShaft`, `BuildingMap.liftLandings`, `BeliefEngine` lift restart, `DecisionLayer` floor question, `MotionConfig`, `NavGraphConfig`, `navgraph.to_schema`, `docs/07 §3.4c`, `docs/08 §7`.
 
-### D-0196: The floor question shows at least 5 s
+### D-0196: The floor question shows at least 10 s
 | Field | Value |
 |---|---|
 | Date | 2026-10-25 |
@@ -4241,3 +4241,4 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A question that vanishes before it can be read is noise; one that stays the full 30 s after the app is sure asks for an answer nobody needs. With the rule, the replayed session shows the question from 54.4 s to 58.8 s with floors 5 and 6.
 **Consequences.** After every long tracking loss near a lift, people see the question for about 5 s even when the server settles the floor at once.
 **Affects.** `DecisionLayer`, `DecisionConfig` (Kotlin and Python), `docs/07 §3.4c`, `UX.md 5.5`.
+**Revised 2026-10-25.** Raised from 5 s to 10 s after the hand-held test on the A56: the card showed 4.5 s on the decision ticks, the tester's tap after uncovering the camera came too late to register, and a tap over USB the moment the card appeared landed at 4.5 s and logged `FLOOR_ANSWER 5`.

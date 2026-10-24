@@ -303,12 +303,12 @@ class DecisionLayerTest {
         val opened = s.t
         s.feed(TrackingChange(s.t, TrackingState.TRACKING))
         // Answers agree with the floor at once, as the rehearsal's do.
-        while (s.t - opened < 4 * sec) {
+        while (s.t - opened < 9 * sec) {
             s.step()
             s.fix(s.hyp(0, 0.9))
         }
         assertNotNull(s.decision.decide(s.t).floorQuestion)
-        while (s.t - opened < 6 * sec) {
+        while (s.t - opened < 11 * sec) {
             s.step()
             s.fix(s.hyp(0, 0.9))
         }
