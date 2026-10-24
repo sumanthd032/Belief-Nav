@@ -3897,3 +3897,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team wants to build first and test once with everything in place.
 **Consequences.** Live checks of Steps 10 to 12 move to that visit; everything is tested at home on recordings first. At home the phone cannot reach the server (campus Wi-Fi only), so live screens there end with "unable to connect". Floor 6 and stair-area queries for the `p_correct` calibrator come only from the recordings already made. Work stays one session at a time (D-0031): the server session holds the step now; device parts (S10.4 SceneView, app screens, phone installs) need the laptop with the phone later.
 **Affects.** `STEPS.md` Steps 10 to 13 (live checks), `HANDOFF.md`.
+
+### D-0178: The stacked stairwell look-alike is handled in the belief (S11.1), not by refitting p_correct now
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** In the live stairs run of 2026-10-24 the server answered floor 5 with `p_correct` 0.86 to 0.95 while the phone stood at the floor 6 stair top (section 13 of `HANDOFF.md`). Replayed through the engine (E-10-02), these answers move the committed floor 6 belief to floor 5 within two answers, and it commits wrong. The answers have the features of a real fix (104 to 158 inliers, reprojection 1.1 to 1.7 px, retrieval margin 0.33 to 0.53) and lie about 1 m from the floor 6 hypothesis horizontally, one storey below it. On the clean third walk (E-10-01) the calibrator is never overconfident.
+**Options considered.** Refit `p_correct` with floor 6 and stair-area answers now; a stair-area feature in the calibrator; in the belief, treat an answer that gates against a hypothesis shifted by whole storeys as a stacked look-alike (the confuser rate, as for the map's look-alike twins) and spawn its hypothesis with that twin, so both floors stay represented and the ARCore height continuity decides.
+**Decision.** No `p_correct` refit now; the field refit stays in S11.4. The stacked look-alike is added to S11.1 and tested on the E-10-02 stairs replay: the belief must not leave a committed floor that ARCore's height supports because of answers one storey away, and must still recover when the committed floor was wrong from the start (the aliased-start protocol of S11.5).
+**Reasons.** A single image cannot tell these two stairwells apart; only the height ARCore tracked since the last confident answer can. The few floor 6 and stair answers recorded (about 20 in the live run, 13 with truth in route 3a) are too few to fit, and no more captures come before the final visit (D-0177). Step 10 is the one-floor MVP; the multi-floor belief is Step 11.
+**Consequences.** Until S11.1, the live belief can follow a stacked look-alike at a stairwell. E-10-02's stairs run is the regression case.
+**Affects.** `STEPS.md` S11.1, E-10-02.
