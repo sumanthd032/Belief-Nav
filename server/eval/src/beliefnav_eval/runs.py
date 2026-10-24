@@ -72,8 +72,12 @@ class SessionResult:
 class Scorer:
     """Joins the engine's outputs with the latest truth and AR pose."""
 
-    def __init__(self, session_id: str) -> None:
+    def __init__(self, session_id: str, truth_max_age_s: float | None = None) -> None:
+        """``truth_max_age_s``: ticks whose latest truth is older are not
+        scored (recorded sessions have truth only at answered queries; the
+        simulator gives truth at every tick)."""
         self.result = SessionResult(session_id)
+        self.truth_max_age_s = truth_max_age_s
         self.t0: int | None = None
         self.truth: ev.GroundTruth | None = None
         self.ar_pos: np.ndarray | None = None
@@ -112,6 +116,11 @@ class Scorer:
 
     def _tick(self, belief: dict[str, Any], d: ev.DecisionEvent) -> None:
         if self.truth is None or self.ar_pos is None or self.t0 is None:
+            return
+        if (
+            self.truth_max_age_s is not None
+            and (belief["t_ns"] - self.truth.t_ns) / 1e9 > self.truth_max_age_s
+        ):
             return
         s = belief["summary"]
         hyps = s["hypotheses"]
@@ -182,9 +191,12 @@ class Scorer:
 
 
 def run_open_loop(
-    engine: Engine, events: list[Schema], session_id: str
+    engine: Engine,
+    events: list[Schema],
+    session_id: str,
+    truth_max_age_s: float | None = None,
 ) -> SessionResult:
-    scorer = Scorer(session_id)
+    scorer = Scorer(session_id, truth_max_age_s)
     for e in events:
         scorer.observe(e)
         if not isinstance(e, ev.GroundTruth):

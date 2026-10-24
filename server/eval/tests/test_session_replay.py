@@ -90,3 +90,24 @@ def test_drawn_alignment_error_and_step():
         t_ns=0, action=ev.DecisionAction.INITIALIZE, state=ev.GuidanceState.AMBIGUOUS
     )
     assert sc._render(none, true_cam) == (None, None) and sc.render is None
+
+
+def test_ticks_with_a_stale_reference_are_not_scored():
+    from beliefnav_eval.runs import Scorer
+
+    sc = Scorer("s", truth_max_age_s=2.0)
+    sc.t0 = 0
+    sc.ar_pos = np.zeros(3)
+    sc.truth = ev.GroundTruth(
+        t_ns=0,
+        source=ev.TruthSource.SURVEYED,
+        floor=5,
+        T_M_A=np.eye(4).ravel().tolist(),
+    )
+    d = ev.DecisionEvent(
+        t_ns=0, action=ev.DecisionAction.INITIALIZE, state=ev.GuidanceState.LOCATING
+    )
+    empty = {"summary": {"hypotheses": []}}
+    sc._tick({**empty, "t_ns": 1_500_000_000}, d)
+    sc._tick({**empty, "t_ns": 2_500_000_000}, d)
+    assert [t.t_s for t in sc.result.ticks] == [1.5]

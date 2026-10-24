@@ -48,6 +48,9 @@ class SessionReplayConfig(Config):
     pose_period_s: float = 0.1
     # Wi-Fi round trip on top of the server's own time (campus p50, P3.6).
     network_s: float = 0.02
+    # A tick is scored only while its reference is this recent (references
+    # exist at answered queries, about every 1.5 s).
+    truth_max_age_s: float = 2.0
     t7_window_s: float = 10.0
     t7_commit_within_s: float = 5.0
 
@@ -134,13 +137,15 @@ def events_of(
     return [e for *_, e in sorted(out, key=lambda x: (x[0], x[1]))], items
 
 
-def run_closed_loop(eng, base: list, items: list, sid: str) -> tuple:
+def run_closed_loop(
+    eng, base: list, items: list, sid: str, truth_max_age_s: float | None = None
+) -> tuple:
     """Feeds the session in time order; at each recorded query the runner's
     scheduler decides whether it is sent. Returns the scored result and the
     number of queries sent."""
     import heapq
 
-    scorer = runs.Scorer(sid)
+    scorer = runs.Scorer(sid, truth_max_age_s)
     pending: list[tuple[int, int, object]] = []
     seq = iter(range(10**9))
     q = 0
@@ -256,9 +261,12 @@ def run(
                     base + [x for _, _, a, b in items for x in (a, b)],
                     key=lambda e: e.t_ns,
                 )
-                res, sent_n = runs.run_open_loop(eng, events, sid), len(items)
+                res = runs.run_open_loop(eng, events, sid, cfg.truth_max_age_s)
+                sent_n = len(items)
             else:
-                res, sent_n = run_closed_loop(eng, base, items, sid)
+                res, sent_n = run_closed_loop(
+                    eng, base, items, sid, cfg.truth_max_age_s
+                )
         (out / f"{sid}.ticks.jsonl").write_text(
             "".join(json.dumps(asdict(t)) + "\n" for t in res.ticks)
         )
