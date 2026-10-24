@@ -3880,3 +3880,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The stairwell is where matches to these keyframes help most; dropping them would leave the stair top with fewer views. The floor of the answer is set from the solved height anyway, so the cluster floor only groups retrieval.
 **Consequences.** No HTTP 500 from these keyframes; the index's floors are always integers. The published map files are unchanged.
 **Affects.** `server/api/src/beliefnav_api/localize/index.py`, `server/api/tests/test_localize.py`.
+
+### D-0177: No more campus captures until one final visit that tests the whole app live
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** After the campus day of 2026-10-24 (D-0165, D-0174) Claude proposed more captures: a floor 6 held-out walk with full turns at the stairs, cross-floor routes by stairs and by lift, a tag registration walk, destination walks with a plate pass, the tape spans.
+**Options considered.** Further capture visits during Steps 10 to 13; build on the recordings so far and visit once at the end.
+**Decision.** No more campus captures now. Claude builds the rest of the system on the recordings of 2026-10-15 and 2026-10-24. One campus visit at the end tests the whole app live: search, route, AR arrows, glance cues, arrival at the door; floors 5 and 6 by stairs with the floor belief and camera prompts; the accessibility modes with TalkBack; the measurements (S10.7 tag registration with the same 15 cm papers at the same spots, T1 with the real app per D-0175, T7 with live position, T5 dead zones again); the S10.8 demo video. Claude prepares a step-by-step checklist for that day (about 3 to 4 hours). The team then decides what follows, including the user study (Step 14). The proposed captures are the first candidates for that visit if a gap shows earlier.
+**Reasons.** The team wants to build first and test once with everything in place.
+**Consequences.** Live checks of Steps 10 to 12 move to that visit; everything is tested at home on recordings first. At home the phone cannot reach the server (campus Wi-Fi only), so live screens there end with "unable to connect". Floor 6 and stair-area queries for the `p_correct` calibrator come only from the recordings already made. Work stays one session at a time (D-0031): the server session holds the step now; device parts (S10.4 SceneView, app screens, phone installs) need the laptop with the phone later.
+**Affects.** `STEPS.md` Steps 10 to 13 (live checks), `HANDOFF.md`.
