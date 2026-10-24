@@ -4260,3 +4260,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** No large upload over remote desktop; the map fix needs the server in any case.
 **Consequences.** `HANDOFF.md` section 2 lists the server session's items. Step 11 closes after the final visit's pilot and logs.
 **Affects.** `HANDOFF.md`, D-0189.
+
+### D-0198: No lift edges between floors that no lift joins; floor 6 lift doors wait for the rescan
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11 (S11.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, from the team's building facts in D-0101) |
+
+**Context.** D-0195 asked a server session to find why the six floor 6 Lift door taps of `session_20261015T084619Z` did not become nodes, and to publish a map with lift doors on both floors and lift edges. The taps lie in that session's first two ARCore segments (158 and 1,094 keyframes), which `mapping/configs/pj_block.json` leaves out of the reconstruction on purpose (`exclude_frames`, D-0128, D-0130); only segment 2 (889 images) is in the model. A tap in a segment without an alignment raises `KeyError` in `frame.tap_in_map` and is listed under `taps_not_attached`. Separately, D-0195's shaft rule groups lift doors within 4 m across floors, so it joins the two doors of a PJ lobby, but each lobby has one odd lift and one even lift and no lift joins floors 5 and 6 (D-0101). The router treats a lift edge like any other edge, so a 5 to 6 lift edge would send people to a lift that does not stop there.
+**Options considered.** Rebuild now with the segments put back; place floor 6 lift doors by hand above the floor 5 ones; leave the map as v4 and keep the pipeline from making lift edges between floors no lift joins.
+**Decision.** No new map version now. `NavGraphConfig.lift_floor_step` (1 by default, 2 in `pj_block.json`): a shaft joins only doors on floors a multiple of the step apart. Floor 6 lift doors come from the floor 6 rescan of D-0128 at the final visit, with a POI note at each lift saying which floors it serves (docs/08 §2), and the v2 rebuild without the exclusions (D-0130).
+**Reasons.** Putting the segments back is the rebuild D-0128 left for after the rescan: those segments broke the floor 6 join. Hand-placed doors would add positions nothing measured. On floors 5 and 6 the correct lift edge set is empty, so a new version would have given no lift routes either. The phone keeps D-0195's landings for the belief.
+**Consequences.** Maps v3 and v4 stay as they are; no step-free route joins floors 5 and 6 (as D-0101 says). The phone's `BuildingMap.liftShaft` fallback still groups a lobby's doors across floors, so after a lift ride from floor 5 the belief and the floor question also consider floor 6, which no lift reaches; whether to apply the same step there is left to the team (it is safer for the belief, but a person who leaves the lift on floor 7 and walks down would be off the offered floors).
+**Affects.** `NavGraphConfig`, `navgraph.lift_links`, `mapping/configs/pj_block.json`, `docs/08 §7`, D-0195.

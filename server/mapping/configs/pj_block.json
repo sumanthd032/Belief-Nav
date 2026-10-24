@@ -22,7 +22,8 @@
     "origin_poi_note": "ganesh"
   },
   "navgraph": {
-    "max_node_spacing_m": 2.0
+    "max_node_spacing_m": 2.0,
+    "lift_floor_step": 2
   },
   "localizability": {
     "results": "experiments/E-06-04/results.jsonl",

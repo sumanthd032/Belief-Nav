@@ -748,6 +748,10 @@ class NavGraphConfig(Config):
     # Lift doors on consecutive floors this close horizontally are one shaft
     # and get a lift edge (docs/08 §7).
     lift_stack_radius_m: float = 4.0
+    # Lift doors join only floors this many apart, or a multiple of it: 2
+    # where one lift serves the odd floors and its neighbour the even ones,
+    # as in the PJ block (D-0101), so its lobbies give no 5 to 6 ride.
+    lift_floor_step: int = 1
 
 
 class PublishConfig(Config):

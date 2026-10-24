@@ -15,8 +15,9 @@ Per floor, in M:
    edge along the edge), accessibility from the width.
 
 Stairs edges join the stair nodes of a bridge session's start and end taps
-(``accessible = false``). Lift nodes are kept; a lift edge needs two floors
-served by the same lift, which the PJ floors 5 and 6 do not share (D-0101).
+(``accessible = false``). Lift doors stacked across floors get lift edges,
+only between floors ``lift_floor_step`` apart: the PJ floors 5 and 6 share no
+lift (D-0101).
 """
 
 from __future__ import annotations
@@ -321,7 +322,8 @@ def attach(g: FloorGraph, xz, kind: m.NavNodeKind, cfg: NavGraphConfig) -> str |
 def lift_links(nodes: list[m.NavNode], cfg: NavGraphConfig) -> list[tuple[str, str]]:
     """Lift edges (docs/08 §7): lift doors on different floors within
     ``lift_stack_radius_m`` horizontally belong to one shaft, and every pair of
-    its doors on different floors is joined, lower floor first."""
+    its doors on floors a multiple of ``lift_floor_step`` apart is joined,
+    lower floor first."""
     lifts = [n for n in nodes if n.kind == m.NavNodeKind.LIFT]
     group = list(range(len(lifts)))
 
@@ -341,7 +343,11 @@ def lift_links(nodes: list[m.NavNode], cfg: NavGraphConfig) -> list[tuple[str, s
     out = []
     for i, j in itertools.combinations(range(len(lifts)), 2):
         a, b = lifts[i], lifts[j]
-        if a.floor != b.floor and root(i) == root(j):
+        if (
+            a.floor != b.floor
+            and (b.floor - a.floor) % cfg.lift_floor_step == 0
+            and root(i) == root(j)
+        ):
             out.append((a.id, b.id) if a.floor < b.floor else (b.id, a.id))
     return out
 

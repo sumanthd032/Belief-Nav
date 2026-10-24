@@ -121,6 +121,19 @@ def test_stacked_lift_doors_get_lift_edges(graph):
     assert lifts[(l5, l7)].floor_change == 2
 
 
+def test_odd_and_even_lifts_give_no_ride_between_neighbour_floors(graph):
+    grid, _ = graph
+    cfg = NavGraphConfig(lift_floor_step=2)
+    g5 = navgraph.floor_graph(grid, 5, 0.0, cfg)
+    g6 = navgraph.floor_graph(grid, 6, 3.57, cfg)
+    g7 = navgraph.floor_graph(grid, 7, 7.14, cfg)
+    l5 = navgraph.attach(g5, [20.0, 1.0], NavNodeKind.LIFT, cfg)
+    navgraph.attach(g6, [20.5, 1.0], NavNodeKind.LIFT, cfg)
+    l7 = navgraph.attach(g7, [20.0, 1.0], NavNodeKind.LIFT, cfg)
+    nav = navgraph.to_schema([g5, g6, g7], [], "test", "draft", cfg)
+    assert [(e.u, e.v) for e in nav.edges if e.kind == EdgeKind.LIFT] == [(l5, l7)]
+
+
 def test_a_cut_off_piece_joins_the_main_graph_when_close():
     paths = [line([0, 0], [20, 0]), line([10, 1.6], [10, 6])]  # a landing 1.6 m off
     cfg = NavGraphConfig(path_dilation_m=0.3)
