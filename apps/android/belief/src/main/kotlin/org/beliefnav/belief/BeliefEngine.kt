@@ -937,12 +937,16 @@ class BeliefEngine(
                 since > cfg.commit.degradedAfterS -> IntegrityFlag.DEGRADED
                 else -> IntegrityFlag.AMBIGUOUS
             }
+        val pose = lastPose
+        val shown = committed ?: comps.withIndex().maxByOrNull { w[it.index] }?.value
+        val pl = if (shown != null && pose != null && anc != null) horizontalErrorM(shown, pose, anc) else null
         return BeliefSummary(
             hypotheses = hyps,
             entropyBits = entropyBits(),
             committed = committed != null,
             committedId = committed?.id,
             integrityFlag = flag,
+            horizontalErrorM = pl,
         )
     }
 

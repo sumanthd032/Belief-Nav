@@ -46,4 +46,10 @@ data class BeliefSummary(
     val committed: Boolean,
     @SerialName("committed_id") val committedId: Int? = null,
     @SerialName("integrity_flag") val integrityFlag: IntegrityFlag,
+    /**
+     * Protection level (docs/09 §3.6): semi-major axis of the camera's 95%
+     * horizontal error ellipse under the committed hypothesis, else the
+     * heaviest one; the quantity the commit rule tests. Null without a pose.
+     */
+    @SerialName("horizontal_error_m") val horizontalErrorM: Double? = null,
 )

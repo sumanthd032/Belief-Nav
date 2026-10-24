@@ -60,6 +60,12 @@ class BeliefSummary(Schema):
     committed: bool
     committed_id: int | None = None
     integrity_flag: IntegrityFlag
+    horizontal_error_m: NonNegative | None = Field(
+        default=None,
+        description="protection level (docs/09 §3.6): semi-major axis of the "
+        "camera's 95% horizontal error ellipse under the committed hypothesis, "
+        "else the heaviest one; null without a pose",
+    )
 
     @model_validator(mode="after")
     def _committed_id_present(self) -> BeliefSummary:

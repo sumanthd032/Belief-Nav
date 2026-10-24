@@ -58,7 +58,8 @@ Gaussian4 { mean: Pose4, cov: f64[16] }                 # 4x4, row by row
 Hypothesis { id: u32, comp: Gaussian4, weight: f64, floor: i32, place_node: str,
              born_ts: i64, last_support_ts: i64, source: enum{SERVER, LIFT_REINIT, USER_TAP} }
 BeliefSummary { hypotheses: [Hypothesis] (≤6), entropy_bits: f64, committed: bool,
-                committed_id: u32?, integrity_flag: enum{OK, AMBIGUOUS, DEGRADED, LOST} }
+                committed_id: u32?, integrity_flag: enum{OK, AMBIGUOUS, DEGRADED, LOST},
+                horizontal_error_m: f64? }   # protection level, docs/09 §3.6
 ```
 
 ### 2.2 Localization request / response

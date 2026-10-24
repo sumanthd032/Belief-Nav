@@ -49,6 +49,9 @@ class Tick:
     render_step_m: float | None = None
     """How far the drawn alignment moved content at the camera since the
     previous committed tick (docs/10 P4.2: no visible jump over 0.3 m)."""
+    pl_m: float | None = None
+    """Protection level: the engine's 95% horizontal error bound at the
+    camera under the committed (else heaviest) hypothesis (docs/09 §3.6)."""
 
     @property
     def floor_correct(self) -> bool:
@@ -171,6 +174,7 @@ class Scorer:
                 [(int(h["floor"]), float(h["weight"])) for h in hyps],
                 r_err,
                 r_step,
+                s.get("horizontal_error_m"),
             )
         self.result.ticks.append(tick)
 

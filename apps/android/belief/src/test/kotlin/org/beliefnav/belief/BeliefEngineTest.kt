@@ -158,7 +158,12 @@ class BeliefEngineTest {
         val c = s.engine.committed()
         assertNotNull(c)
         assertEquals(5, c!!.view!!.floor)
-        assertEquals(IntegrityFlag.OK, s.engine.summary().integrityFlag)
+        val summary = s.engine.summary()
+        assertEquals(IntegrityFlag.OK, summary.integrityFlag)
+        // The protection level is the bound the commit rule tested.
+        val pl = summary.horizontalErrorM!!
+        assertEquals(s.engine.horizontalErrorM(c, s.engine.lastPose!!, s.engine.anchor!!), pl, 1e-12)
+        assertTrue(pl <= s.engine.cfg.commit.maxEllipseM)
     }
 
     @Test

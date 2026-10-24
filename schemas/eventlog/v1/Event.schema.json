@@ -101,6 +101,20 @@
         },
         "integrity_flag": {
           "$ref": "#/$defs/IntegrityFlag"
+        },
+        "horizontal_error_m": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "protection level (docs/09 \u00a73.6): semi-major axis of the camera's 95% horizontal error ellipse under the committed hypothesis, else the heaviest one; null without a pose",
+          "title": "Horizontal Error M"
         }
       },
       "required": [
