@@ -4,6 +4,7 @@ import org.beliefnav.active.ActiveSelector
 import org.beliefnav.active.Effort
 import org.beliefnav.active.WeightedView
 import org.beliefnav.belief.BeliefEngine
+import org.beliefnav.belief.CameraView
 import org.beliefnav.belief.RenderSmoother
 import org.beliefnav.contracts.belief.Pose4Msg
 import org.beliefnav.contracts.config.ActiveConfig
@@ -22,6 +23,8 @@ import org.beliefnav.contracts.eventlog.PromptInfo
 import org.beliefnav.contracts.eventlog.SessionStart
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
+import org.beliefnav.frames.Vec3
+import org.beliefnav.routing.ActiveRoute
 import org.beliefnav.routing.CommonPrefix
 import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
@@ -38,7 +41,7 @@ import kotlin.math.hypot
 class DecisionLayer(
     private val engine: BeliefEngine,
     private val cfg: DecisionConfig = DecisionConfig(),
-    routing: RoutingConfig = RoutingConfig(),
+    private val routing: RoutingConfig = RoutingConfig(),
     active: ActiveConfig = ActiveConfig(),
     text: TextEvidenceConfig = TextEvidenceConfig(),
     render: RenderConfig = RenderConfig(),
@@ -71,6 +74,14 @@ class DecisionLayer(
     private var failures = 0
     private var arrived = false
 
+    /** The route being followed while committed (docs/07 §7.3); the app draws and reads out this one. */
+    var activeRoute: ActiveRoute? = null
+        private set
+
+    /** Times the person left the active route and it was planned again; each wants a fresh fix (docs/06 §6.2). */
+    var offRouteReplans = 0
+        private set
+
     /** Observe events that matter to the decision layer (server reachability, destinations). */
     fun onEvent(e: Event) {
         when (e) {
@@ -78,6 +89,8 @@ class DecisionLayer(
                 nextTickNs = Long.MIN_VALUE
                 lastPromptNs = null
                 failures = 0
+                activeRoute = null
+                offRouteReplans = 0
                 arrived = false
             }
 
@@ -181,16 +194,41 @@ class DecisionLayer(
                 render = render,
             )
         }
-        val start = view.place
-        val route = start?.let { router.route(it, dest, RouteConstraints(stepFree), view.heading) }
+        val ahead = follow(tNs, view, dest)
         return event(
             tNs,
             DecisionAction.GUIDE,
             if (realigning) GuidanceState.REALIGNING else GuidanceState.COMMITTED,
             committedFloor = view.floor,
-            routeLengthM = route?.lengthM,
+            routeLengthM = ahead?.remainingM,
             render = render,
         )
+    }
+
+    /**
+     * The rest of the active route for [view] (docs/07 §7.3). It is planned
+     * when there is none or the destination changed, and planned again from
+     * the person's place only when they leave it, so the heading at planning
+     * time picks the way round once.
+     */
+    private fun follow(
+        tNs: Long,
+        view: CameraView,
+        dest: String,
+    ): ActiveRoute.Ahead? {
+        val feet = Vec3(view.eye.x, map.floorY.getValue(view.floor), view.eye.z)
+        val current = activeRoute?.takeIf { it.destination == dest }
+        if (current != null) {
+            if (!current.update(tNs, feet)) return current.ahead(feet)
+            offRouteReplans++
+        }
+        val planned =
+            view.place
+                ?.let { router.route(it, dest, RouteConstraints(stepFree), view.heading) }
+                ?.let { ActiveRoute.of(it, dest, router::position, routing) }
+        activeRoute = planned
+        planned?.update(tNs, feet)
+        return planned?.ahead(feet)
     }
 
     /** The information-seeking common prefix (docs/07 §7.1), or null when none is usable. */

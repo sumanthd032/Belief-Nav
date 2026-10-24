@@ -16,8 +16,6 @@ import org.beliefnav.frames.viewDirection
 import org.beliefnav.frames.viewHeading
 import org.beliefnav.frames.wrapAngle
 import org.beliefnav.map.BuildingMap
-import org.beliefnav.routing.CommonPrefix
-import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -31,7 +29,7 @@ data class ArColors(
 
 /**
  * What the AR layer draws for decision [d] (UX.md 6 and 7): while committed,
- * the world-locked ribbon along the route up to the next stairs or lift, under
+ * the world-locked ribbon along the active route up to the next stairs or lift, under
  * the decision's drawn alignment, with its width and opacity following the
  * committed position error and a turn arrow at the next decision node; under
  * robust guidance, chevrons anchored to the person in ARCore's world along
@@ -42,7 +40,6 @@ fun arScene(
     session: EngineSession,
     map: BuildingMap,
     destination: String?,
-    stepFree: Boolean,
     lowVision: Boolean,
     colors: ArColors,
     style: RouteStyle = RouteStyle(),
@@ -50,7 +47,7 @@ fun arScene(
 ): RouteScene? =
     when (d.state) {
         GuidanceState.COMMITTED, GuidanceState.REALIGNING, GuidanceState.VERIFYING -> {
-            ribbon(d, session, map, destination, stepFree, lowVision, colors, style, ui)
+            ribbon(d, session, map, destination, lowVision, colors, style, ui)
         }
 
         GuidanceState.ROBUST_GUIDE -> {
@@ -67,7 +64,6 @@ private fun ribbon(
     session: EngineSession,
     map: BuildingMap,
     destination: String?,
-    stepFree: Boolean,
     lowVision: Boolean,
     colors: ArColors,
     style: RouteStyle,
@@ -76,14 +72,13 @@ private fun ribbon(
     val render = d.renderMapFromAr ?: return null
     val belief = session.belief
     val c = belief.committed() ?: return null
-    val v = c.view ?: return null
     val dest = d.destination ?: destination ?: return null
-    val start = v.place ?: return null
-    val route = session.decisions.router.route(start, dest, RouteConstraints(stepFree), v.heading) ?: return null
-    val vertical = route.arcs.indexOfFirst { it.edge.kind == EdgeKind.STAIRS || it.edge.kind == EdgeKind.LIFT }
-    val nodes = if (vertical < 0) route.nodes else route.nodes.take(vertical + 1)
+    val ahead = activeAhead(session, map, dest) ?: return null
+    // Up to the start of the first stairs or lift: the ribbon stays on this floor.
+    val vertical = ahead.arcs.indexOfFirst { it.edge.kind == EdgeKind.STAIRS || it.edge.kind == EdgeKind.LIFT }
+    val points = if (vertical < 0) ahead.points else ahead.points.take(vertical + 1)
     val lift = Vec3(0.0, style.liftM, 0.0)
-    val path = CommonPrefix().polyline(v.eye, nodes.map { map.position(it) }).map { it + lift }
+    val path = points.map { it + lift }
 
     // The 95% error ellipse against the commit limit sets width and opacity.
     val pose = belief.lastPose

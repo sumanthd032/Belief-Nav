@@ -10,9 +10,9 @@ import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.gravityInCamera
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
 
@@ -74,7 +74,7 @@ class QueryLoop(
         private set
 
     private val inFlight = AtomicInteger()
-    private val coldWanted = AtomicBoolean(false)
+    private val wanted = ConcurrentLinkedQueue<QueryTrigger>()
     private val offline = OfflineQueue<Held>(cfg)
 
     private class Held(
@@ -91,6 +91,11 @@ class QueryLoop(
         val requestId: String,
     )
 
+    /** Any thread: asks for a query sooner (docs/06 §6.2); the scheduler sees it at the next frame. */
+    fun trigger(t: QueryTrigger) {
+        wanted += t
+    }
+
     /** GL thread: a ticket when the frame at [nowNs] should be sent, else null. */
     fun take(
         nowNs: Long,
@@ -98,7 +103,7 @@ class QueryLoop(
         walkedM: Double,
         committed: Boolean = false,
     ): Ticket? {
-        if (coldWanted.getAndSet(false)) scheduler.trigger(QueryTrigger.COLD_START)
+        while (true) scheduler.trigger(wanted.poll() ?: break)
         val p = scheduler.due(nowNs, committed, walkedM, inFlight.get(), check) ?: return null
         scheduler.sent(nowNs, walkedM)
         inFlight.incrementAndGet()
@@ -173,7 +178,7 @@ class QueryLoop(
 
                 is LocalizeOutcome.MapChanged -> {
                     newMap(outcome.currentMapVersion)?.let { mapVersion = it }
-                    coldWanted.set(true)
+                    wanted += QueryTrigger.COLD_START
                 }
 
                 else -> {}

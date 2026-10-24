@@ -203,6 +203,32 @@ class DecisionLayerTest {
     }
 
     @Test
+    fun `turning on the spot keeps the active route, walking the wrong way plans it again`() {
+        val s = Script()
+        s.decision.destination = "F5-D-CR504"
+        s.commitOnFloor5()
+        s.decision.decide(s.t)
+        val route = s.decision.activeRoute!!
+        // Face the other way at the same place: the route stays.
+        s.heading += PI
+        s.step()
+        s.fix(s.hyp(0, 0.75))
+        val turned = s.decision.decide(s.t)
+        assertTrue(s.decision.activeRoute === route)
+        assertEquals(0, s.decision.offRouteReplans)
+        assertTrue(turned.routeLengthM!! > 15.0)
+        // Walk 8 m back west, away from CR 504: past the 5 m backtrack limit.
+        repeat(32) {
+            s.x -= 0.25
+            s.step()
+            if (it % 4 == 0) s.fix(s.hyp(0, 0.75))
+            s.decision.decide(s.t)
+        }
+        assertEquals(1, s.decision.offRouteReplans)
+        assertTrue(s.decision.activeRoute !== route)
+    }
+
+    @Test
     fun `a new map or a replaced request is not a server failure`() {
         val s = Script()
         s.step()

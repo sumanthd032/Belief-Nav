@@ -34,7 +34,7 @@ class DemoEngineTest {
         for (e in events.filterNot { it is GroundTruth }) {
             for (out in session.feed(e)) {
                 if (out !is DecisionEvent) continue
-                val ahead = out.destination?.let { routeAhead(session, map, it, stepFree = false) }
+                val ahead = out.destination?.let { routeAhead(session, map, it) }
                 views += guidanceView(out, session.belief.floorPosterior(), ahead, views.lastOrNull())
             }
         }

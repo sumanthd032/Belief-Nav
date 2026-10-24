@@ -27,7 +27,10 @@ interface GuidanceSource {
     var paused: Boolean
 }
 
-/** The minimap pose: the committed component, else the heaviest one; null before any. */
+/**
+ * The minimap pose: the committed component, else the heaviest one; null
+ * before any. The route drawn is the active one while committed.
+ */
 fun mapPoseOf(
     session: EngineSession,
     map: BuildingMap,
@@ -36,8 +39,15 @@ fun mapPoseOf(
     val c = session.belief.committed() ?: session.belief.components.maxByOrNull { it.logW } ?: return null
     val v = c.view ?: return null
     val place = v.place
+    val active = destination?.let { activeAhead(session, map, it) }
     val route =
-        if (destination != null && place != null) {
+        if (active != null) {
+            val floors = listOf(v.floor) + active.nodes.map { map.nodes.getValue(it).floor }
+            active.points
+                .zip(floors)
+                .takeWhile { it.second == v.floor }
+                .map { it.first.x to it.first.z }
+        } else if (destination != null && place != null) {
             session.decisions.router
                 .route(place, destination)
                 ?.nodes

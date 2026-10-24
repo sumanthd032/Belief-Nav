@@ -61,7 +61,7 @@ class DemoWalk(
             for (out in session.feed(e)) {
                 if (out !is DecisionEvent) continue
                 val dest = out.destination ?: destination
-                val ahead = dest?.let { routeAhead(session, demo.map, it, stepFree) }
+                val ahead = dest?.let { routeAhead(session, demo.map, it) }
                 _ahead.value = ahead
                 _view.value = guidanceView(out, session.belief.floorPosterior(), ahead, _view.value, cfg)
                 _pose.value = mapPoseOf(session, demo.map, dest)

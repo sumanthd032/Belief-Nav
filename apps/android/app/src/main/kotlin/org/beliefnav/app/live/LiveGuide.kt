@@ -42,6 +42,7 @@ import org.beliefnav.net.QueryFrame
 import org.beliefnav.net.QueryLoop
 import org.beliefnav.net.QueryRecord
 import org.beliefnav.net.QueryScheduler
+import org.beliefnav.net.QueryTrigger
 import org.beliefnav.net.ServerEndpoint
 import org.beliefnav.net.pinnedClient
 import java.io.File
@@ -144,6 +145,10 @@ class LiveGuide(
     private var input: Writer? = null
     private var trace: Writer? = null
     private lateinit var live: LiveEngine
+    private var replans = 0
+
+    @Volatile
+    private var loop: QueryLoop? = null
     private val samples = ArrayList<GuideSample>()
     private var firstNs: Long? = null
     private var lastSampleNs: Long? = null
@@ -208,6 +213,7 @@ class LiveGuide(
                 onSent = { m -> post { publish(live.sent(m.requestId, m.priority, m.tNs, m.arFromCamGl)) } },
                 cfg = query,
             )
+        this.loop = loop
         val gate = FrameGate()
         ar.frameListener = { frame, record ->
             val check = gate.update(record.tNs, record.arFromCamGl, record.tracking)
@@ -313,15 +319,19 @@ class LiveGuide(
         val d = out.filterIsInstance<DecisionEvent>().lastOrNull() ?: return
         lastDecision = d
         committed = d.committedFloor != null
+        // Leaving the route asks for a fix at once (docs/06 §6.2).
+        val n = session.decisions.offRouteReplans
+        if (n > replans) loop?.trigger(QueryTrigger.OFF_ROUTE)
+        replans = n
         if (paused) return
         val target = d.destination ?: dest
-        val ahead = target?.let { routeAhead(session, map, it, stepFree) }
+        val ahead = target?.let { routeAhead(session, map, it) }
         _ahead.value = ahead
         _view.value = guidanceView(d, session.belief.floorPosterior(), ahead, _view.value, ui)
         _pose.value = mapPoseOf(session, map, target)
         // Offline keeps the ribbon drawn before, if any (UX.md 6).
         if (d.state != GuidanceState.DEGRADED && !stopped.get()) {
-            ar.route = arScene(d, session, map, target, stepFree, lowVision, colors, ar.cfg.route, ui)
+            ar.route = arScene(d, session, map, target, lowVision, colors, ar.cfg.route, ui)
         }
     }
 

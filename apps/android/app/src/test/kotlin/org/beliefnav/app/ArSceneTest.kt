@@ -25,6 +25,7 @@ import org.beliefnav.frames.viewDirection
 import org.beliefnav.frames.viewHeading
 import org.beliefnav.map.BundleLoader
 import org.beliefnav.net.LocalizeOutcome
+import org.beliefnav.routing.Router
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.hypot
 
 /** The AR scene built from guidance decisions (UX.md 6, 7). */
@@ -67,7 +69,7 @@ class ArSceneTest {
                 GuidanceState.ROBUST_GUIDE,
                 prefix = PrefixInfo(listOf(PrefixStep(0.0, 4.0), PrefixStep(90.0, 2.0)), 6.0),
             )
-        val s = arScene(d, session, map, null, false, false, colors, style)!!
+        val s = arScene(d, session, map, null, false, colors, style)!!
         assertEquals(PathKind.CHEVRONS, s.kind)
         assertEquals(Se3.IDENTITY, s.arFromScene)
         assertEquals(3, s.path.size)
@@ -86,7 +88,6 @@ class ArSceneTest {
                 map,
                 null,
                 false,
-                false,
                 colors,
                 style,
             ),
@@ -96,7 +97,15 @@ class ArSceneTest {
     @Test
     fun `committed guidance draws the world-locked ribbon from the person along the route`() {
         val start = "F5-C-03"
-        val server = RehearsalServer(map, start, -PI / 2, sleep = {})
+        // Look along the route's first leg, as the app's rehearsal does, and walk it slowly.
+        val firstLeg =
+            Router(map.nav)
+                .route(start, "F4-D-LAB5")!!
+                .nodes
+                .take(2)
+                .map { map.position(it) }
+        val heading = atan2(-(firstLeg[1].x - firstLeg[0].x), -(firstLeg[1].z - firstLeg[0].z))
+        val server = RehearsalServer(map, start, heading, sleep = {})
         val session = EngineSession(map, destination = "F4-D-LAB5")
         val live = LiveEngine(session, "ribbon")
         val k = Intrinsics(500.0, 500.0, 320.0, 240.0, 640, 480)
@@ -111,14 +120,14 @@ class ArSceneTest {
             val answer = server.localize(meta, ByteArray(0)) as LocalizeOutcome.Answer
             repeat(45) { i ->
                 t += 33_333_333L
-                cam = Se3(cam.rotation, cam.translation + forward * (1.0 / 30))
+                cam = Se3(cam.rotation, cam.translation + forward * WALK_PER_FRAME_M)
                 live.frame(t, cam, tracking = true)
                 if (i == 5) live.result(id, 200, answer.rttMs, answer.response)
             }
         }
         val d = live.lastDecision!!
         assertNotNull(d.renderMapFromAr, "state ${d.state}")
-        val s = arScene(d, session, map, "F4-D-LAB5", false, false, colors, style)!!
+        val s = arScene(d, session, map, "F4-D-LAB5", false, colors, style)!!
         assertEquals(PathKind.RIBBON, s.kind)
         assertTrue(s.widthM >= style.widthM && s.widthM <= style.maxWidthM)
         assertTrue(s.opacity > style.minOpacity)
@@ -126,5 +135,10 @@ class ArSceneTest {
         val first = s.arFromScene.transformPoint(s.path.first())
         assertTrue(hypot(first.x - cam.translation.x, first.z - cam.translation.z) < 1.5, "first $first camera ${cam.translation}")
         assertEquals(map.floorY.getValue(5) + style.liftM, s.path.first().y, 0.2)
+    }
+
+    private companion object {
+        // 0.3 m/s at 30 fps: the walk stays on the first leg.
+        const val WALK_PER_FRAME_M = 0.01
     }
 }
