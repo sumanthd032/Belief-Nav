@@ -114,7 +114,7 @@ class AccessibilityTest {
     @Test
     fun home() {
         val demo = runBlocking { DemoData.load(InstrumentationRegistry.getInstrumentation().targetContext) }
-        checkAll { HomeScreen(demo, true, {}, { emptyList() }, {}, {}, {}) }
+        checkAll { HomeScreen(demo, null, true, {}, { emptyList() }, {}, {}, {}) }
     }
 
     @Test
@@ -177,7 +177,7 @@ class AccessibilityTest {
             ) {
                 AboutScreen("pj_sim_worst_v0", true, UiConfig().developerTaps, {}, {}, {})
             } else {
-                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {})
+                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {}, false, {}, {})
             }
         }
 

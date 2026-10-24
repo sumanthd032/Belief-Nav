@@ -26,9 +26,11 @@ import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.DiagnosticsScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
+import org.beliefnav.app.ui.screens.LiveCamera
 import org.beliefnav.app.ui.screens.LiveTestScreen
 import org.beliefnav.app.ui.screens.OcrTestScreen
 import org.beliefnav.app.ui.screens.OnboardingScreen
+import org.beliefnav.app.ui.screens.RehearsalScreen
 import org.beliefnav.app.ui.screens.ResultsScreen
 import org.beliefnav.app.ui.screens.SettingsContent
 import org.beliefnav.app.ui.screens.SoakTestScreen
@@ -49,6 +51,8 @@ fun AppNavHost(
     val demo by vm.demo.collectAsStateWithLifecycle()
     val response by vm.response.collectAsStateWithLifecycle()
     val stops by vm.stops.collectAsStateWithLifecycle()
+    val liveMap by vm.liveMap.collectAsStateWithLifecycle()
+    val rehearsalStart by vm.rehearsalStart.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
     val context = LocalContext.current
     val feedback = remember { GuidanceFeedback(context) }
@@ -66,6 +70,7 @@ fun AppNavHost(
         composable<Home> {
             HomeScreen(
                 demo = demo,
+                liveMapVersion = liveMap?.mapVersion,
                 needOnline = true,
                 onNeed = { text ->
                     vm.askNeed(text, settings.stepFree)
@@ -73,7 +78,7 @@ fun AppNavHost(
                 },
                 searchPlaces = vm::searchPlaces,
                 onPlace = { stop ->
-                    vm.startGuidance(listOf(stop), settings.stepFree)
+                    vm.startGuidance(listOf(stop), settings.stepFree, live = vm.placesAreLive)
                     nav.navigate(Guidance)
                 },
                 onDemoWalk = {
@@ -101,8 +106,10 @@ fun AppNavHost(
             )
         }
         composable<Guidance> {
-            val walk by vm.walk.collectAsStateWithLifecycle()
-            val w = walk
+            val source by vm.source.collectAsStateWithLifecycle()
+            val plan by vm.livePlan.collectAsStateWithLifecycle()
+            val w = source
+            val live = plan
             val view by (w?.view ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             val pose by (w?.pose ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
             val ahead by (w?.ahead ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
@@ -114,7 +121,7 @@ fun AppNavHost(
                 destination = stops.firstOrNull()?.name.orEmpty(),
                 pose = pose,
                 ahead = ahead,
-                nav = demo?.map?.nav,
+                nav = if (live != null) liveMap?.nav else demo?.map?.nav,
                 nextStop =
                     next?.let { n ->
                         stops.firstOrNull()?.let { here -> vm.legDistance(here, n, settings.stepFree) }?.let { n.name to it }
@@ -143,6 +150,11 @@ fun AppNavHost(
                     if (speak) feedback.speak(spoken, settings.speechRate)
                     for (c in cues) feedback.cue(c, sound = speak, haptics = settings.haptics)
                 },
+                camera =
+                    live?.let {
+                        { LiveCamera(attach = { ar -> vm.attachLive(ar, settings.saveGuidanceLogs) }, detach = vm::detachLive) }
+                    },
+                note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
             )
         }
         composable<SettingsScreen> {
@@ -166,7 +178,10 @@ fun AppNavHost(
                 onOcrTest = { nav.navigate(OcrTestRoute) },
                 onSoakTest = { nav.navigate(SoakTestRoute) },
                 onLiveTest = { nav.navigate(LiveTestRoute) },
+                onRehearsal = { nav.navigate(RehearsalRoute) },
                 onGallery = { nav.navigate(StateGallery) },
+                saveLogs = settings.saveGuidanceLogs,
+                onSaveLogs = { on -> change { it.copy(saveGuidanceLogs = on) } },
                 onBack = back,
             )
         }
@@ -177,5 +192,8 @@ fun AppNavHost(
         composable<OcrTestRoute> { OcrTestScreen(back) }
         composable<SoakTestRoute> { SoakTestScreen(back) }
         composable<LiveTestRoute> { LiveTestScreen(back) }
+        composable<RehearsalRoute> {
+            RehearsalScreen(liveMap, rehearsalStart, vm::searchLivePlaces, vm::setRehearsalStart, back)
+        }
     }
 }

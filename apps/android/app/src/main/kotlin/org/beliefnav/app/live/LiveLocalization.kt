@@ -14,7 +14,6 @@ import org.beliefnav.ar.QueryCapture
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.config.QueryConfig
-import org.beliefnav.map.BundleArchive
 import org.beliefnav.net.FrameGate
 import org.beliefnav.net.LocalizeClient
 import org.beliefnav.net.QueryFrame
@@ -24,7 +23,6 @@ import org.beliefnav.net.QueryScheduler
 import org.beliefnav.net.QuerySummary
 import org.beliefnav.net.ServerEndpoint
 import org.beliefnav.net.pinnedClient
-import java.io.File
 import java.time.Instant
 import java.util.Collections
 import java.util.concurrent.ExecutorService
@@ -84,12 +82,13 @@ class LiveLocalization(
     apiKey: String,
     private val deviceId: String,
     private val endpoint: ServerEndpoint = ServerEndpoint.CAMPUS,
-    private val buildingId: String = BUILDING,
+    private val buildingId: String = MapStore.BUILDING,
     private val cfg: QueryConfig = QueryConfig(),
 ) {
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-network") }
     private val client = LocalizeClient(endpoint.baseUrl, apiKey, pinnedClient(endpoint, cfg.timeoutS), cfg)
     private val capture = QueryCapture(ar.cfg.capture)
+    private val maps = MapStore(context.filesDir, buildingId)
     private val records: MutableList<QueryRecord> = Collections.synchronizedList(mutableListOf())
     private val state = MutableStateFlow(LiveState())
     val live: StateFlow<LiveState> = state.asStateFlow()
@@ -165,31 +164,10 @@ class LiveLocalization(
 
     /** The current bundle, checked and installed under the app's files; older versions are removed. */
     private fun installMap(): String {
-        val t0 = System.nanoTime()
-        val info = client.building(buildingId)
-        val bytes = client.bundle(info)
-        val root = File(context.filesDir, "$MAPS_DIR/$buildingId")
-        val map = BundleArchive.install(bytes, File(root, info.mapVersion))
-        root.listFiles()?.filter { it.name != info.mapVersion }?.forEach { it.deleteRecursively() }
-        val download =
-            MapDownload(
-                info.mapVersion,
-                bytes.size,
-                info.bundleSha256,
-                (System.nanoTime() - t0) / NS_PER_MS,
-                map.floors,
-                map.places?.places?.size ?: 0,
-            )
+        val download = maps.download(client).second
         state.update { it.copy(map = download, mapError = null) }
-        return info.mapVersion
+        return download.mapVersion
     }
 
     private fun ArIntrinsics.toContract() = Intrinsics(fx, fy, cx, cy, width, height)
-
-    companion object {
-        /** The MVP building (PRODUCT.md, D-0099). */
-        const val BUILDING = "bmsce_pj"
-        private const val MAPS_DIR = "maps"
-        private const val NS_PER_MS = 1e6
-    }
 }

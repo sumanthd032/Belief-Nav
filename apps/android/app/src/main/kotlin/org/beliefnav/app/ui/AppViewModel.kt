@@ -1,23 +1,43 @@
 package org.beliefnav.app.ui
 
 import android.app.Application
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.demo.DemoWalk
+import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.roundDistance
+import org.beliefnav.app.live.FixSource
+import org.beliefnav.app.live.LiveGuide
+import org.beliefnav.app.live.MapStore
+import org.beliefnav.app.live.RehearsalServer
 import org.beliefnav.app.need.FakeNeedService
+import org.beliefnav.app.settings.DeviceKeyStore
+import org.beliefnav.ar.ArSession
 import org.beliefnav.contracts.api.NeedResponse
+import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
+import org.beliefnav.map.BuildingMap
+import org.beliefnav.net.LocalizeClient
+import org.beliefnav.net.ServerEndpoint
+import org.beliefnav.net.pinnedClient
 import org.beliefnav.routing.PlaceSearch
 import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import kotlin.math.atan2
 
 /** A stop of the plan: navigation node and display name. */
 data class Stop(
@@ -25,9 +45,17 @@ data class Stop(
     val name: String,
 )
 
+/** Live guidance the guidance screen should run with the camera (the stops are on the live map). */
+data class LivePlan(
+    val stepFree: Boolean,
+    /** Set when the home rehearsal stand-in answers instead of the server. */
+    val rehearsalStart: String?,
+)
+
 /**
- * App state shared by the screens: the demo map and walk, the stand-in need
- * service, the current results and the active guidance (S4.3).
+ * App state shared by the screens: the demo map and walk, the building map
+ * installed on the phone, the stand-in need service, the current results and
+ * the active guidance (S4.3, S10.1).
  */
 class AppViewModel(
     app: Application,
@@ -37,8 +65,17 @@ class AppViewModel(
     private val _demo = MutableStateFlow<DemoData?>(null)
     val demo: StateFlow<DemoData?> = _demo.asStateFlow()
     private var needs: FakeNeedService? = null
-    private var places: PlaceSearch? = null
-    private var router: Router? = null
+    private var demoPlaces: PlaceSearch? = null
+    private var demoRouter: Router? = null
+
+    private val maps = MapStore(app.filesDir)
+    private val keys = DeviceKeyStore(app)
+
+    /** The building map downloaded on campus, if any (D-0132); place search and live guidance use it. */
+    private val _liveMap = MutableStateFlow<BuildingMap?>(null)
+    val liveMap: StateFlow<BuildingMap?> = _liveMap.asStateFlow()
+    private var livePlaces: PlaceSearch? = null
+    private var liveRouter: Router? = null
 
     /** Where need searches start: the start of the demo walk. */
     private var startNav: String = DEFAULT_START
@@ -48,9 +85,16 @@ class AppViewModel(
     var needText: String = ""
         private set
 
-    private val _walk = MutableStateFlow<DemoWalk?>(null)
-    val walk: StateFlow<DemoWalk?> = _walk.asStateFlow()
+    private val _source = MutableStateFlow<GuidanceSource?>(null)
+    val source: StateFlow<GuidanceSource?> = _source.asStateFlow()
     private var walkJob: Job? = null
+
+    private val _livePlan = MutableStateFlow<LivePlan?>(null)
+    val livePlan: StateFlow<LivePlan?> = _livePlan.asStateFlow()
+
+    /** Developer: the start place of the home rehearsal, or null for the real server. */
+    private val _rehearsalStart = MutableStateFlow<String?>(null)
+    val rehearsalStart: StateFlow<String?> = _rehearsalStart.asStateFlow()
 
     /** The plan being followed; the first stop is the current destination. */
     private val _stops = MutableStateFlow<List<Stop>>(emptyList())
@@ -60,9 +104,9 @@ class AppViewModel(
         viewModelScope.launch {
             val d = DemoData.load(getApplication())
             val r = Router(d.map.nav)
-            router = r
+            demoRouter = r
             needs = FakeNeedService(d.scene, r)
-            places =
+            demoPlaces =
                 PlaceSearch(
                     d.map.places
                         ?.places
@@ -71,6 +115,32 @@ class AppViewModel(
             startNav = d.walk.filterIsInstance<GroundTruth>().firstNotNullOfOrNull { it.placeNode } ?: DEFAULT_START
             _demo.value = d
         }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { maps.installed() }?.let(::useLiveMap)
+            refreshLiveMap()
+        }
+    }
+
+    /** On campus, installs the server's current map; off campus the request fails quietly and the installed one stays. */
+    private suspend fun refreshLiveMap() {
+        val key = keys.read() ?: return
+        val q = QueryConfig()
+        val endpoint = ServerEndpoint.CAMPUS
+        val fresh =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val client = LocalizeClient(endpoint.baseUrl, key, pinnedClient(endpoint, q.timeoutS), q)
+                    val current = _liveMap.value?.mapVersion
+                    if (client.building(maps.buildingId).mapVersion == current) null else maps.download(client).first
+                }.getOrNull()
+            }
+        fresh?.let(::useLiveMap)
+    }
+
+    private fun useLiveMap(m: BuildingMap) {
+        liveRouter = Router(m.nav)
+        livePlaces = PlaceSearch(m.places?.places.orEmpty())
+        _liveMap.value = m
     }
 
     fun askNeed(
@@ -83,7 +153,15 @@ class AppViewModel(
         _response.value = svc.query(text, startNav, stepFree, answer)
     }
 
-    fun searchPlaces(query: String): List<PlaceSearch.Hit> = places?.search(query).orEmpty()
+    /** Places of the live map when one is installed, else of the demo map. */
+    fun searchPlaces(query: String): List<PlaceSearch.Hit> = (livePlaces ?: demoPlaces)?.search(query).orEmpty()
+
+    /** Places of the live map only, for the rehearsal start. */
+    fun searchLivePlaces(query: String): List<PlaceSearch.Hit> = livePlaces?.search(query).orEmpty()
+
+    fun setRehearsalStart(nav: String?) {
+        _rehearsalStart.value = nav
+    }
 
     /** Walking distance between two stops, rounded as shown (UX.md 8). */
     fun legDistance(
@@ -91,7 +169,7 @@ class AppViewModel(
         to: Stop,
         stepFree: Boolean,
     ): Int? {
-        val r = router ?: return null
+        val r = (if (_livePlan.value != null) liveRouter else demoRouter) ?: return null
         val m = r.route(from.nav, to.nav, RouteConstraints(stepFree))?.lengthM ?: return null
         return roundDistance(m, cfg)
     }
@@ -113,18 +191,86 @@ class AppViewModel(
         return Stop(nav, "")
     }
 
+    /**
+     * Guidance to [stops]. Stops of the live map ([live]) run with the camera
+     * once the guidance screen attaches it; demo stops play the recorded walk.
+     */
     fun startGuidance(
         stops: List<Stop>,
         stepFree: Boolean,
+        live: Boolean = false,
     ) {
-        val d = _demo.value ?: return
+        endGuidance()
         _stops.value = stops
-        play(d, stops.firstOrNull()?.nav, stepFree)
+        if (live && _liveMap.value != null) {
+            _livePlan.value = LivePlan(stepFree, _rehearsalStart.value)
+        } else {
+            val d = _demo.value ?: return
+            play(d, stops.firstOrNull()?.nav, stepFree)
+        }
+    }
+
+    /** Place search results come from the live map when one is installed. */
+    val placesAreLive: Boolean get() = livePlaces != null
+
+    /**
+     * The guidance screen's camera is running: start live guidance on [ar].
+     * The rehearsal stand-in answers when a start is set, else the server with
+     * the phone's key. [eventLog] (team phones) receives the engine input.
+     */
+    fun attachLive(
+        ar: ArSession,
+        eventLog: Boolean,
+    ): LiveGuide? {
+        val plan = _livePlan.value ?: return null
+        val map = _liveMap.value ?: return null
+        val dest = _stops.value.firstOrNull()?.nav
+        val fixes =
+            plan.rehearsalStart?.let { start -> FixSource.Rehearsal(RehearsalServer(map, start, startHeading(map, start, dest))) }
+                ?: keys.read()?.let { FixSource.Server(it, keys.deviceId, maps) }
+                ?: return null
+        val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
+        val kind = if (plan.rehearsalStart != null) "rehearsal" else "guide"
+        val log =
+            if (eventLog) {
+                getApplication<Application>()
+                    .getExternalFilesDir(
+                        null,
+                    )?.let { File(it, "$REPORT_DIR/$kind-${Build.MODEL}-$stamp-events.jsonl") }
+            } else {
+                null
+            }
+        val guide =
+            LiveGuide(ar, map, dest, plan.stepFree, fixes, "$kind-$stamp", Build.MODEL, appVersion(), log, cfg)
+        guide.start()
+        _source.value = guide
+        return guide
+    }
+
+    /** The rehearsal looks along the first leg of the route, so the route starts ahead of the phone. */
+    private fun startHeading(
+        map: BuildingMap,
+        start: String,
+        dest: String?,
+    ): Double {
+        val nodes = dest?.let { liveRouter?.route(start, it)?.nodes }.orEmpty()
+        if (nodes.size < 2) return 0.0
+        val a = map.position(nodes[0])
+        val b = map.position(nodes[1])
+        // Heading h looks along (-sin h, 0, -cos h), as frames.viewDirection.
+        return atan2(-(b.x - a.x), -(b.z - a.z))
+    }
+
+    /** The guidance screen left: stop [guide] if it is still the running one. */
+    fun detachLive(guide: LiveGuide) {
+        guide.stop()
+        if (_source.value === guide) _source.value = null
     }
 
     /** The demo walk to its own recorded destination. */
     fun startDemoWalk(stepFree: Boolean) {
         val d = _demo.value ?: return
+        endGuidance()
         val dest = d.walkDestination
         val name =
             dest?.let { nav ->
@@ -141,14 +287,32 @@ class AppViewModel(
     fun nextStop(stepFree: Boolean) {
         val rest = _stops.value.drop(1)
         _stops.value = rest
-        val d = _demo.value ?: return
-        if (rest.isNotEmpty()) play(d, rest.first().nav, stepFree) else endGuidance()
+        if (rest.isEmpty()) {
+            endGuidance()
+            return
+        }
+        when (val s = _source.value) {
+            is LiveGuide -> {
+                s.setDestination(rest.first().nav)
+            }
+
+            else -> {
+                val d = _demo.value ?: return
+                play(d, rest.first().nav, stepFree)
+            }
+        }
     }
 
     fun endGuidance() {
         walkJob?.cancel()
         walkJob = null
-        _walk.value = null
+        (_source.value as? LiveGuide)?.stop()
+        _source.value = null
+        _livePlan.value = null
+    }
+
+    override fun onCleared() {
+        endGuidance()
     }
 
     private fun play(
@@ -158,11 +322,19 @@ class AppViewModel(
     ) {
         walkJob?.cancel()
         val w = DemoWalk(d, destination, stepFree, cfg)
-        _walk.value = w
+        _source.value = w
         walkJob = viewModelScope.launch { w.run() }
+    }
+
+    private fun appVersion(): String {
+        val app = getApplication<Application>()
+        return runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: UNKNOWN_VERSION
     }
 
     private companion object {
         const val DEFAULT_START = "F5-C-03"
+        const val REPORT_DIR = "reports"
+        const val STAMP = "yyyyMMdd-HHmmss"
+        const val UNKNOWN_VERSION = "unknown"
     }
 }

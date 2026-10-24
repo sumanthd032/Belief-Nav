@@ -55,6 +55,7 @@
     <string name="home_suggestions">Suggestions</string>
     <string name="home_building">Building: %1$s (map %2$s)</string>
     <string name="home_demo_building">Synthetic PJ block (demo)</string>
+    <string name="home_live_building">PJ block, BMSCE</string>
     <string name="home_need_offline">Need search is offline. You can still search by room or name.</string>
     <string name="home_loading">Loading the map</string>
     <string name="home_no_places">No place with that name.</string>
@@ -359,4 +360,14 @@
     <string name="live_last_fix">Last: floor %1$d, p %2$.2f, %3$d inliers, %4$.0f ms</string>
     <string name="live_last_empty">Last: no place found (%1$s)</string>
     <string name="live_last_other">Last: %1$s %2$s</string>
+    <string name="title_rehearsal">Home rehearsal</string>
+    <string name="rehearsal_note">Guidance runs with a stand-in server that places you at the start below, so the AR route, cues and steps can be tried away from campus. Every answer is simulated.</string>
+    <string name="rehearsal_no_map">No building map is on this phone yet. It downloads on campus, at app start or with Live localization.</string>
+    <string name="rehearsal_start_label">Start place</string>
+    <string name="rehearsal_current">Rehearsal starts at %1$s. Choose a destination on Home.</string>
+    <string name="rehearsal_off">Rehearsal is off: guidance asks the server.</string>
+    <string name="action_rehearsal_off">Use the server</string>
+    <string name="dev_save_logs">Save guidance event logs (no images)</string>
+    <string name="guidance_rehearsal_banner">Rehearsal: answers are simulated</string>
+    <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
 </resources>

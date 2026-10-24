@@ -112,7 +112,7 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun Toggle(
+internal fun Toggle(
     label: String,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,

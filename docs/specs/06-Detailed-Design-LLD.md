@@ -206,6 +206,8 @@ Load for each published map version: the global descriptor matrix (`[K x D]` fp1
 | Belief loop | Filter predict (ARCore odometry), evidence updates, decision layer | 10 Hz (predict), on-event (update) |
 | Sensors | IMU/accelerometer listener for motion events; Wi-Fi scan requests | 100-200 Hz / throttled |
 
+The belief loop is one engine thread fed by `LiveEngine` (module `decision`): it turns camera frames into `ar_pose` events at least `LiveConfig.pose_period_s` (0.1 s) apart, plus every tracking change and every query frame, and adds `localize_sent`, `localize_result` and user actions with the time of the newest frame, so event times never decrease. This is the same event stream `beliefnav_eval.session_replay` builds from a recording, so a live session and its replay feed the engine alike. With the Developer switch "Save guidance event logs" on, the input goes to `reports/<kind>-<model>-<time>-events.jsonl` (and the engine's output to `-trace.jsonl`) for the replay runner. The Developer **home rehearsal** swaps the server for a stand-in that places the phone at a chosen map place and answers each query from the ARCore track (`RehearsalConfig`), so guidance, AR and cues run off campus with every answer simulated.
+
 ### 6.1 Frame ring buffer
 Stores the last 3 s of `(t_ns, T_A_Cgl, image intrinsics, texture intrinsics, trackingState)` at 30 Hz. It does **not** store `Image` objects: ARCore throws `ResourceExhaustedException` when an app holds too many.
 

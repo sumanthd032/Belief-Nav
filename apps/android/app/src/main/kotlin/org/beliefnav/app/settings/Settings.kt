@@ -30,6 +30,8 @@ data class AppSettings(
     val haptics: Boolean = true,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val developerUnlocked: Boolean = false,
+    /** Developer: live guidance writes its engine input to `reports/` (team phones, PRIVACY.md). */
+    val saveGuidanceLogs: Boolean = false,
 ) {
     /** Routes avoid stairs for both stair-avoiding and wheelchair users. */
     val stepFree: Boolean get() = mobility != Mobility.WALKING
@@ -55,6 +57,7 @@ class SettingsStore(
         val haptics = booleanPreferencesKey("haptics")
         val theme = stringPreferencesKey("theme")
         val developerUnlocked = booleanPreferencesKey("developer_unlocked")
+        val saveGuidanceLogs = booleanPreferencesKey("save_guidance_logs")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -69,6 +72,7 @@ class SettingsStore(
             haptics = this[Keys.haptics] ?: d.haptics,
             theme = this[Keys.theme]?.let { v -> ThemeChoice.entries.firstOrNull { it.name == v } } ?: d.theme,
             developerUnlocked = this[Keys.developerUnlocked] ?: d.developerUnlocked,
+            saveGuidanceLogs = this[Keys.saveGuidanceLogs] ?: d.saveGuidanceLogs,
         )
     }
 
@@ -82,6 +86,7 @@ class SettingsStore(
         this[Keys.haptics] = s.haptics
         this[Keys.theme] = s.theme.name
         this[Keys.developerUnlocked] = s.developerUnlocked
+        this[Keys.saveGuidanceLogs] = s.saveGuidanceLogs
     }
 
     companion object {

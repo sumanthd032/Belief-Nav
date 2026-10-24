@@ -1,0 +1,278 @@
+package org.beliefnav.app.live
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.beliefnav.app.UiConfig
+import org.beliefnav.app.guidance.GuidanceSource
+import org.beliefnav.app.guidance.GuidanceView
+import org.beliefnav.app.guidance.MapPose
+import org.beliefnav.app.guidance.RouteAhead
+import org.beliefnav.app.guidance.guidanceView
+import org.beliefnav.app.guidance.mapPoseOf
+import org.beliefnav.app.guidance.routeAhead
+import org.beliefnav.ar.ArSession
+import org.beliefnav.ar.QueryCapture
+import org.beliefnav.contracts.api.Intrinsics
+import org.beliefnav.contracts.api.LocalizeMeta
+import org.beliefnav.contracts.config.ConfigHash
+import org.beliefnav.contracts.config.PhoneConfigs
+import org.beliefnav.contracts.config.QueryConfig
+import org.beliefnav.contracts.eventlog.DecisionEvent
+import org.beliefnav.contracts.eventlog.Event
+import org.beliefnav.contracts.eventlog.EventLog
+import org.beliefnav.contracts.eventlog.UserActionKind
+import org.beliefnav.decision.EngineSession
+import org.beliefnav.decision.LiveConfig
+import org.beliefnav.decision.LiveEngine
+import org.beliefnav.map.BuildingMap
+import org.beliefnav.net.FrameGate
+import org.beliefnav.net.LocalizeClient
+import org.beliefnav.net.LocalizeOutcome
+import org.beliefnav.net.QueryFrame
+import org.beliefnav.net.QueryLoop
+import org.beliefnav.net.QueryRecord
+import org.beliefnav.net.QueryScheduler
+import org.beliefnav.net.ServerEndpoint
+import org.beliefnav.net.pinnedClient
+import java.io.File
+import java.io.Writer
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import org.beliefnav.ar.Intrinsics as ArIntrinsics
+
+/** Where live guidance gets its fixes. */
+sealed interface FixSource {
+    /** The campus server, with this phone's key (D-0089). */
+    class Server(
+        val apiKey: String,
+        val deviceId: String,
+        val maps: MapStore,
+        val endpoint: ServerEndpoint = ServerEndpoint.CAMPUS,
+    ) : FixSource
+
+    /** The home rehearsal stand-in (Developer only). */
+    class Rehearsal(
+        val server: RehearsalServer,
+    ) : FixSource
+}
+
+/**
+ * Live guidance (S10.1, S10.2): camera frames and the query path feed the
+ * engine through [LiveEngine], and every decision becomes what the guidance
+ * screen shows, as the demo walk does from a recording. Three threads: the
+ * GL thread takes frames and query tickets, the network thread talks to the
+ * server, and one engine thread runs the belief and decisions in order.
+ *
+ * With [eventLog] set (team phones, PRIVACY.md) the engine input goes to
+ * that file as an event log the replay runner reads; it holds poses and
+ * answers, never images.
+ */
+class LiveGuide(
+    private val ar: ArSession,
+    private val map: BuildingMap,
+    destination: String?,
+    private val stepFree: Boolean,
+    private val fixes: FixSource,
+    private val sessionId: String,
+    private val device: String,
+    private val appVersion: String,
+    private val eventLog: File? = null,
+    private val ui: UiConfig = UiConfig(),
+    private val query: QueryConfig = QueryConfig(),
+    private val liveCfg: LiveConfig = LiveConfig(),
+) : GuidanceSource {
+    private val _view = MutableStateFlow<GuidanceView?>(null)
+    override val view: StateFlow<GuidanceView?> = _view.asStateFlow()
+    private val _pose = MutableStateFlow<MapPose?>(null)
+    override val pose: StateFlow<MapPose?> = _pose.asStateFlow()
+    private val _ahead = MutableStateFlow<RouteAhead?>(null)
+    override val ahead: StateFlow<RouteAhead?> = _ahead.asStateFlow()
+
+    // Live guidance ends when the person ends it, not with a recording.
+    override val finished: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+
+    /** Paused guidance sends no queries and keeps the last instruction, so no new cues play. */
+    @Volatile
+    override var paused: Boolean = false
+
+    private val engineThread: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-engine") }
+    private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-network") }
+    private val capture = QueryCapture(ar.cfg.capture)
+    private val session = EngineSession(map, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
+
+    // Engine thread only.
+    private var dest: String? = destination
+    private var input: Writer? = null
+    private var trace: Writer? = null
+    private lateinit var live: LiveEngine
+
+    @Volatile
+    private var committed = false
+    private val stopped = AtomicBoolean(false)
+
+    @Volatile
+    var lastDecision: DecisionEvent? = null
+        private set
+
+    /** Starts taking frames; the ARCore session must be the one the camera view runs. */
+    fun start() {
+        engineThread.execute {
+            eventLog?.let { f ->
+                f.parentFile?.mkdirs()
+                input = f.bufferedWriter()
+                trace = File(f.parentFile, f.name.replace(EVENTS_SUFFIX, TRACE_SUFFIX)).bufferedWriter()
+            }
+            val hashes =
+                mapOf(
+                    PhoneConfigs.QUERY.name to PhoneConfigs.QUERY.hash(query),
+                    LIVE_COMPONENT to ConfigHash.of(LiveConfig.serializer(), liveCfg),
+                )
+            live = LiveEngine(session, sessionId, configHashes = hashes, cfg = liveCfg, onInput = { write(input, it) })
+        }
+        val localize: (LocalizeMeta, ByteArray) -> LocalizeOutcome
+        val newMap: (String) -> String?
+        val deviceId: String
+        when (val f = fixes) {
+            is FixSource.Server -> {
+                val client = LocalizeClient(f.endpoint.baseUrl, f.apiKey, pinnedClient(f.endpoint, query.timeoutS), query)
+                localize = client::localize
+                // The engine keeps the map it started with; the next guidance uses the new one.
+                newMap = {
+                    runCatching {
+                        f.maps
+                            .download(client)
+                            .second.mapVersion
+                    }.getOrNull()
+                }
+                deviceId = f.deviceId
+            }
+
+            is FixSource.Rehearsal -> {
+                localize = f.server::localize
+                newMap = { null }
+                deviceId = REHEARSAL_DEVICE
+            }
+        }
+        val loop =
+            QueryLoop(
+                QueryScheduler(query),
+                deviceId,
+                map.mapVersion,
+                localize,
+                network,
+                newMap,
+                ::onRecord,
+                onSent = { m -> post { publish(live.sent(m.requestId, m.priority, m.tNs, m.arFromCamGl)) } },
+                cfg = query,
+            )
+        val gate = FrameGate()
+        ar.frameListener = { frame, record ->
+            val check = gate.update(record.tNs, record.arFromCamGl, record.tracking)
+            val ticket = if (paused) null else loop.take(record.tNs, check, gate.walkedM, committed)
+            val t = record.tNs
+            val pose = record.arFromCamGl
+            post { publish(live.frame(t, pose, record.tracking, record.failure, ticket != null)) }
+            if (ticket != null) {
+                val planes = capture.grab(frame)
+                if (planes == null) {
+                    loop.drop(ticket)
+                } else {
+                    ar.frameWorker.execute {
+                        val e = runCatching { capture.encode(planes, record.image) }.getOrNull()
+                        if (e ==
+                            null
+                        ) {
+                            loop.drop(ticket)
+                        } else {
+                            loop.send(ticket, QueryFrame(t, pose, e.intrinsics.toContract(), e.jpeg, e.encodeMs))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The next stop of the plan becomes the destination. */
+    fun setDestination(nav: String) {
+        post {
+            dest = nav
+            publish(live.user(UserActionKind.DESTINATION_SELECTED, nav))
+        }
+    }
+
+    /** Stops taking frames and closes the event log; returns at once. Later calls do nothing. */
+    fun stop(reason: String = "user") {
+        if (!stopped.compareAndSet(false, true)) return
+        ar.frameListener = null
+        network.shutdown()
+        post {
+            if (::live.isInitialized) publish(live.end(reason))
+            input?.close()
+            trace?.close()
+            input = null
+            trace = null
+        }
+        engineThread.shutdown()
+    }
+
+    private fun onRecord(r: QueryRecord) {
+        val status =
+            when (r.outcome) {
+                "answer" -> HTTP_OK
+                "map_changed" -> HTTP_CONFLICT
+                "superseded" -> HTTP_GONE
+                else -> r.status ?: NO_HTTP
+            }
+        val rtt = r.rttMs ?: (System.currentTimeMillis() - r.sentUnixMs).toDouble()
+        post { publish(live.result(r.meta.requestId, status, rtt, r.response, r.detail)) }
+    }
+
+    /** Runs [block] on the engine thread; after [stop] has shut it down, late frames and answers are dropped. */
+    private fun post(block: () -> Unit) {
+        try {
+            engineThread.execute(block)
+        } catch (_: RejectedExecutionException) {
+        }
+    }
+
+    /** Engine thread: logs the trace and turns the newest decision into the screen's state. */
+    private fun publish(out: List<Event>) {
+        for (e in out) write(trace, e)
+        val d = out.filterIsInstance<DecisionEvent>().lastOrNull() ?: return
+        lastDecision = d
+        committed = d.committedFloor != null
+        if (paused) return
+        val target = d.destination ?: dest
+        val ahead = target?.let { routeAhead(session, map, it, stepFree) }
+        _ahead.value = ahead
+        _view.value = guidanceView(d, session.belief.floorPosterior(), ahead, _view.value, ui)
+        _pose.value = mapPoseOf(session, map, target)
+    }
+
+    private fun write(
+        w: Writer?,
+        e: Event,
+    ) {
+        w ?: return
+        w.write(EventLog.formatLine(e))
+        w.write("\n")
+    }
+
+    private fun ArIntrinsics.toContract() = Intrinsics(fx, fy, cx, cy, width, height)
+
+    private companion object {
+        const val HTTP_OK = 200
+        const val HTTP_CONFLICT = 409
+        const val HTTP_GONE = 410
+
+        /** No HTTP answer: a timeout or no network. */
+        const val NO_HTTP = 0
+        const val LIVE_COMPONENT = "live"
+        const val REHEARSAL_DEVICE = "rehearsal"
+        const val EVENTS_SUFFIX = "-events.jsonl"
+        const val TRACE_SUFFIX = "-trace.jsonl"
+    }
+}

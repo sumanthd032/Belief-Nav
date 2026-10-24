@@ -36,7 +36,10 @@ fun DeveloperScreen(
     onOcrTest: () -> Unit,
     onSoakTest: () -> Unit,
     onLiveTest: () -> Unit,
+    onRehearsal: () -> Unit,
     onGallery: () -> Unit,
+    saveLogs: Boolean,
+    onSaveLogs: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
@@ -55,6 +58,8 @@ fun DeveloperScreen(
             Button(onOcrTest, m) { Text(stringResource(R.string.title_t3)) }
             Button(onSoakTest, m) { Text(stringResource(R.string.title_t1)) }
             Button(onLiveTest, m) { Text(stringResource(R.string.title_live)) }
+            Button(onRehearsal, m) { Text(stringResource(R.string.title_rehearsal)) }
+            Toggle(stringResource(R.string.dev_save_logs), saveLogs, onSaveLogs)
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
             Text(stringResource(R.string.dev_note))
         }

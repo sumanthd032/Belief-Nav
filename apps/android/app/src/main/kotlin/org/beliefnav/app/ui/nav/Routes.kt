@@ -48,3 +48,6 @@ object SoakTestRoute
 
 @Serializable
 object LiveTestRoute
+
+@Serializable
+object RehearsalRoute

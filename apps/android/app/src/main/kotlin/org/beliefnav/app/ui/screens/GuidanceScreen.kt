@@ -51,11 +51,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
-import org.beliefnav.app.demo.MapPose
 import org.beliefnav.app.feedback.Cue
 import org.beliefnav.app.feedback.cuesFor
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.Instruction
+import org.beliefnav.app.guidance.MapPose
 import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.guidance.turnOf
@@ -86,6 +86,10 @@ fun GuidanceScreen(
     onDoesNotWork: () -> Unit,
     /** Speaks a sentence and plays the cues of a change, when given. */
     onFeedback: ((spoken: String, cues: List<Cue>) -> Unit)? = null,
+    /** The live camera view with its AR content, drawn under everything; the demo has none. */
+    camera: (@Composable () -> Unit)? = null,
+    /** A short note under the instruction, such as the rehearsal notice. */
+    note: String? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
@@ -99,7 +103,9 @@ fun GuidanceScreen(
     }
     // The prompt gets the space between the status row and the sheet, and the
     // sheet is capped and scrolls, so at large font sizes nothing covers Skip.
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Tokens.Brand.ink)))) {
+    val backdrop = if (camera == null) Modifier.background(Brush.verticalGradient(listOf(Color.Black, Tokens.Brand.ink))) else Modifier
+    BoxWithConstraints(Modifier.fillMaxSize().then(backdrop)) {
+        camera?.invoke()
         val sheetMax = maxHeight * SHEET_MAX_SHARE
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -114,11 +120,13 @@ fun GuidanceScreen(
                 if (showMinimap && nav != null && pose != null) Minimap(nav, pose)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.guidance_demo_backdrop),
-                    color = Color.White.copy(alpha = BACKDROP_ALPHA),
-                    modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
-                )
+                if (camera == null) {
+                    Text(
+                        stringResource(R.string.guidance_demo_backdrop),
+                        color = Color.White.copy(alpha = BACKDROP_ALPHA),
+                        modifier = Modifier.align(Alignment.Center).padding(Spacing.xl),
+                    )
+                }
                 val prompt = view?.promptYawDeg
                 if (prompt != null && skipped != prompt) {
                     PromptOverlay(prompt, view) { skipped = prompt }
@@ -148,6 +156,7 @@ fun GuidanceScreen(
                         onWorks,
                         onDoesNotWork,
                     )
+                    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
