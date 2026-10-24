@@ -263,9 +263,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0192 | Camera prompts: one open at a time, and the aligned query at the routine size | Decision | Minor | 11 | Accepted |
 | D-0193 | When the floor question after a lift opens and closes | Decision | Minor | 11 | Accepted |
 | D-0194 | Prompt pilot design: six spots in rotation, a logged prompt policy | Decision | Minor | 11 | Accepted |
-| D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Accepted |
+| D-0195 | Lift shafts from lift doors stacked across floors | Decision | Minor | 11 | Superseded by D-0198, D-0199 |
 | D-0196 | The floor question shows at least 10 s | Decision | Minor | 11 | Accepted |
 | D-0197 | Step 11's real-data work runs in a server session | Plan change | Minor | 11 | Accepted |
+| D-0198 | No lift edges between floors that no lift joins; floor 6 lift doors wait for the rescan | Decision | Minor | 11 | Accepted |
+| D-0199 | The phone joins floors by the map's lift edges only | Decision | Minor | 11 | Accepted |
 
 ---
 
@@ -4216,7 +4218,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 | Step | 11 (S11.1, S11.7) |
 | Type | Decision |
 | Size | Minor |
-| Status | Accepted |
+| Status | Superseded by D-0198 (pipeline) and D-0199 (phone) |
 | Decided by | Claude (technical default; the spec, docs/08 §7, already asks for lift edges) |
 
 **Context.** On the phone the floor question never opened after a 56 s camera cover at the floor 5 lift in the rehearsal. The mapping pipeline turns Lift door taps into `LIFT` nodes but adds no `LIFT` edges, so in maps v3 and v4 every lift door is a shaft of its own with one floor: the floor question has nothing to offer, the lift restart after a ride (S11.1) places hypotheses only on the floor it started from, and no route uses a lift. docs/08 §7 asks for a clique of lift edges over each shaft.
@@ -4277,3 +4279,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Putting the segments back is the rebuild D-0128 left for after the rescan: those segments broke the floor 6 join. Hand-placed doors would add positions nothing measured. On floors 5 and 6 the correct lift edge set is empty, so a new version would have given no lift routes either. The phone keeps D-0195's landings for the belief.
 **Consequences.** Maps v3 and v4 stay as they are; no step-free route joins floors 5 and 6 (as D-0101 says). The phone's `BuildingMap.liftShaft` fallback still groups a lobby's doors across floors, so after a lift ride from floor 5 the belief and the floor question also consider floor 6, which no lift reaches; whether to apply the same step there is left to the team (it is safer for the belief, but a person who leaves the lift on floor 7 and walks down would be off the offered floors).
 **Affects.** `NavGraphConfig`, `navgraph.lift_links`, `mapping/configs/pj_block.json`, `docs/08 §7`, D-0195.
+
+### D-0199: The phone joins floors by the map's lift edges only
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11 (S11.1, S11.7) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** D-0195 made the phone treat lift doors stacked across floors as one shaft and land a lift ride on floors without a door. The server session (D-0198) found that each PJ lobby has an odd and an even lift (D-0101), so no lift joins floors 5 and 6: after a ride from floor 5 the belief placed a floor 6 hypothesis and the floor question offered floor 6, neither possible.
+**Options considered.** Follow the map only; give the phone a lift floor step (2 for the PJ block) and keep inventing landings that many floors apart; keep D-0195 as it is.
+**Decision.** Follow the map only. `BuildingMap.liftShaft` follows lift edges and nothing else; `liftLandings` gives the shaft's doors, one per floor. The floor question offers the ridden lift's floors, or every floor some lift joins to another when the lift is unknown, and is not asked when fewer than two mapped floors are possible. `MotionConfig.lift_stack_radius_m` and `lift_landing_radius_m` are removed; D-0196's minimum time on screen stays.
+**Reasons.** The map is the only place that can say which floors a lift serves (lift edges, with `lift_floor_step` and the lift notes of the rescan, D-0198); a phone setting would apply to every building alike.
+**Consequences.** With maps v3 and v4 (lift doors on floor 5 only, no lift edges) a lift ride restarts on floor 5 and the floor question does not appear in the PJ block; it worked on the phone under D-0195 (E-11-03) and returns where a lift joins mapped floors. A person who leaves a lift on an unmapped floor is outside the map either way.
+**Affects.** `BuildingMap`, `BeliefEngine` lift restart, `DecisionLayer` floor question, `MotionConfig` (Kotlin and Python), `docs/07 §3.4c`.

@@ -489,7 +489,7 @@ class BeliefEngineTest {
     }
 
     @Test
-    fun `a map with lift doors on one floor still restarts on every floor`() {
+    fun `a lift whose doors the map links to no other floor restarts on its own floor`() {
         val s = Script(m = floor5Lifts(map))
         s.x = 42.0
         s.step()
@@ -499,13 +499,13 @@ class BeliefEngineTest {
         s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
         s.engine.onEvent(MotionEvent(s.t, MotionKind.LIFT, s.t - 9_000_000_000L, s.t, floorH))
         s.step()
+        // No floor the map does not say the lift reaches (D-0199).
         assertEquals(
-            setOf(4, 5, 6),
+            setOf(5),
             s.engine.components
                 .mapNotNull { it.view?.floor }
                 .toSet(),
         )
-        assertTrue(s.floorP(6) > s.floorP(5), "a 3.6 m rise points up: P(6) = ${s.floorP(6)}")
     }
 
     @Test

@@ -77,8 +77,17 @@ class DecisionLayer(
     private val questionLossNs = (cfg.floorQuestionLossS * NS_PER_S).toLong()
     private val liftRecentNs = (cfg.floorQuestionLiftRecentS * NS_PER_S).toLong()
     private val liftRadius = engine.cfg.motion.liftDoorRadiusM
-    private val liftStack = engine.cfg.motion.liftStackRadiusM
-    private val liftReach = engine.cfg.motion.liftLandingRadiusM
+
+    // Floors some lift joins to another mapped floor: what the floor question
+    // offers when the ridden lift is unknown.
+    private val servedFloors =
+        map.liftDoors.values
+            .flatten()
+            .map { d -> map.liftLandings(d.id).map { it.floor } }
+            .filter { it.size >= 2 }
+            .flatten()
+            .distinct()
+            .sorted()
 
     /**
      * The destination as a navigation node id. A new one (the next stop of a
@@ -222,14 +231,15 @@ class DecisionLayer(
     }
 
     /**
-     * Opens the floor question with the landings of the lift [near] the
-     * camera was at; with none known, or only one, every mapped floor.
+     * Opens the floor question with the floors the lift [near] the camera
+     * was at stops on, or, with that lift unknown, every floor some lift joins
+     * to another; not when fewer than two mapped floors are possible (D-0199).
      */
     private fun openFloorQuestion(
         tNs: Long,
         near: Pair<Long, List<Int>>?,
     ) {
-        val floors = near?.second?.takeIf { it.size >= 2 } ?: map.floors
+        val floors = near?.second ?: servedFloors
         if (floors.size < 2) return
         floorQuestion = floors
         floorQuestionNs = tNs
@@ -257,7 +267,7 @@ class DecisionLayer(
         val v = hyps.maxByOrNull { it.weight }?.view ?: return
         val door = map.liftDoors[v.floor].orEmpty().minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) } ?: return
         if (hypot(door.xyz[0] - v.eye.x, door.xyz[2] - v.eye.z) > liftRadius) return
-        nearLift = tNs to map.liftLandings(door.id, liftStack, liftReach).map { it.floor }
+        nearLift = tNs to map.liftLandings(door.id).map { it.floor }
     }
 
     fun decide(tNs: Long): DecisionEvent {

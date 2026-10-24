@@ -41,10 +41,7 @@ private data class LookAlikeQuery(
     val exclusionM: Double,
 )
 
-/**
- * Where a lift from one door lets people out on [floor]: at [position], facing
- * out as door [door] does (D-0195).
- */
+/** Where a lift from one door lets people out on [floor]: at door [door], at [position] (D-0199). */
 data class LiftLanding(
     val floor: Int,
     val position: Vec3,
@@ -126,76 +123,28 @@ class BuildingMap(
             .flatMap { listOf(it.u to it.v, it.v to it.u) }
             .groupBy({ it.first }, { it.second })
 
-    /**
-     * The doors of the shaft of [doorId]: it and every door its lift edges
-     * reach. A door without lift edges (maps whose graph links floors by stairs
-     * only) takes, on every other floor, the nearest lift door within
-     * [stackRadiusM] horizontally: the door stacked above or below it.
-     */
-    fun liftShaft(
-        doorId: String,
-        stackRadiusM: Double,
-    ): Set<String> {
+    /** The doors of the shaft of [doorId]: it and every door its lift edges reach (D-0199). */
+    fun liftShaft(doorId: String): Set<String> {
         val seen = linkedSetOf(doorId)
-        if (liftLinks[doorId].isNullOrEmpty()) {
-            val door = nodes.getValue(doorId)
-            for ((floor, doors) in liftDoors) {
-                if (floor == door.floor) continue
-                doors
-                    .map { it to hypot(it.xyz[0] - door.xyz[0], it.xyz[2] - door.xyz[2]) }
-                    .filter { it.second <= stackRadiusM }
-                    .minByOrNull { it.second }
-                    ?.let { seen += it.first.id }
-            }
-            return seen
-        }
         val todo = ArrayDeque(listOf(doorId))
         while (todo.isNotEmpty()) for (n in liftLinks[todo.removeFirst()].orEmpty()) if (seen.add(n)) todo.addLast(n)
         return seen
     }
 
     /**
-     * Where the lift of [doorId] stops, one landing per floor (D-0195): the
-     * shaft's door (doors stacked within [stackRadiusM]) on each floor it has
-     * one; on any other floor, the walkable point nearest the spot straight
-     * above or below the door, when within [landingRadiusM] (maps that miss a
-     * floor's lift doors, or whose corridor there was not walked).
+     * Where the lift of [doorId] stops: one landing per floor its shaft has a
+     * door on, at the door nearest [doorId] horizontally (D-0199). Only lift
+     * edges in the map join floors; a door without them lands on its own
+     * floor only.
      */
-    fun liftLandings(
-        doorId: String,
-        stackRadiusM: Double,
-        landingRadiusM: Double,
-    ): List<LiftLanding> {
+    fun liftLandings(doorId: String): List<LiftLanding> {
         val door = nodes.getValue(doorId)
-        val out =
-            liftShaft(doorId, stackRadiusM)
-                .map { nodes.getValue(it) }
-                .groupBy { it.floor }
-                .map { (f, ds) ->
-                    ds.minBy { hypot(it.xyz[0] - door.xyz[0], it.xyz[2] - door.xyz[2]) }.let { LiftLanding(f, position(it), it.id) }
-                }.toMutableList()
-        for (f in floors) {
-            if (out.any { it.floor == f }) continue
-            nearestWalkable(Vec3(door.xyz[0], floorY.getValue(f), door.xyz[2]), f)
-                ?.takeIf { hypot(it.x - door.xyz[0], it.z - door.xyz[2]) <= landingRadiusM }
-                ?.let { out += LiftLanding(f, it, doorId) }
-        }
-        return out.sortedBy { it.floor }
-    }
-
-    /** [p] itself inside the walkable space of [floor], else the nearest point of a corridor's centre line; null without any. */
-    fun nearestWalkable(
-        p: Vec3,
-        floor: Int,
-    ): Vec3? {
-        val segs = segments[floor] ?: return null
-        val s = segs.minByOrNull { max(0.0, pointSegmentDistance(p, it.a, it.b) - it.halfWidth) } ?: return null
-        if (pointSegmentDistance(p, s.a, s.b) <= s.halfWidth) return p
-        val abx = s.b.x - s.a.x
-        val abz = s.b.z - s.a.z
-        val len2 = abx * abx + abz * abz
-        val t = if (len2 == 0.0) 0.0 else (((p.x - s.a.x) * abx + (p.z - s.a.z) * abz) / len2).coerceIn(0.0, 1.0)
-        return Vec3(s.a.x + t * abx, p.y, s.a.z + t * abz)
+        return liftShaft(doorId)
+            .map { nodes.getValue(it) }
+            .groupBy { it.floor }
+            .map { (f, ds) ->
+                ds.minBy { hypot(it.xyz[0] - door.xyz[0], it.xyz[2] - door.xyz[2]) }.let { LiftLanding(f, position(it), it.id) }
+            }.sortedBy { it.floor }
     }
 
     /** Height of one storey: the smallest gap between consecutive floors; null for a one-floor map. */

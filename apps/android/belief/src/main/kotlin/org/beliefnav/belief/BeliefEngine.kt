@@ -635,18 +635,16 @@ class BeliefEngine(
     }
 
     /**
-     * Where the person can leave the lift (D-0076, D-0195): the landings of
+     * Where the person can leave the lift (D-0076, D-0199): the landings of
      * the shaft whose door was nearest the camera before the ride [e] under
      * the most likely hypothesis, within `lift_door_radius_m`; the landings of
      * every lift door when that is unknown.
      */
     private fun rideLandings(e: MotionEvent): List<LiftLanding> {
-        val stack = cfg.motion.liftStackRadiusM
-        val reach = cfg.motion.liftLandingRadiusM
         val all =
             map.liftDoors.values
                 .flatten()
-                .flatMap { map.liftLandings(it.id, stack, reach) }
+                .flatMap { map.liftLandings(it.id) }
         val pose = poses.lastOrNull { it.first <= e.startTNs }?.second ?: return all
         val best = comps.maxByOrNull { it.logW } ?: return all
         val v = cameraView(best, pose)
@@ -656,7 +654,7 @@ class BeliefEngine(
                 .minByOrNull { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) }
                 ?.takeIf { hypot(it.xyz[0] - v.eye.x, it.xyz[2] - v.eye.z) <= cfg.motion.liftDoorRadiusM }
                 ?: return all
-        return map.liftLandings(door.id, stack, reach)
+        return map.liftLandings(door.id)
     }
 
     /**

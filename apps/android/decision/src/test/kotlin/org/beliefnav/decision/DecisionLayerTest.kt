@@ -264,7 +264,6 @@ class DecisionLayerTest {
         assertEquals(listOf(4, 5, 6), lossAt(40.0, 12))
         assertNull(lossAt(40.0, 3))
         assertNull(lossAt(12.0, 12))
-        // A map linking floors by stairs only still knows the stacked doors (map v4).
         val stairsOnly =
             BuildingMap(
                 map.nav.copy(edges = map.nav.edges.filter { it.kind != EdgeKind.LIFT }),
@@ -274,8 +273,9 @@ class DecisionLayerTest {
                 map.calibration,
                 map.places,
             )
-        assertEquals(listOf(4, 5, 6), lossAt(40.0, 12, stairsOnly))
-        // Lift doors on one floor only (map v3): every mapped floor is offered.
+        // Stacked doors the map does not link (the PJ block's odd and even lifts): no question (D-0199).
+        assertNull(lossAt(40.0, 12, stairsOnly))
+        // Lift doors on one floor only (maps v3 and v4).
         val oneFloor =
             BuildingMap(
                 stairsOnly.nav.copy(
@@ -288,7 +288,7 @@ class DecisionLayerTest {
                 map.calibration,
                 map.places,
             )
-        assertEquals(listOf(4, 5, 6), lossAt(40.0, 12, oneFloor))
+        assertNull(lossAt(40.0, 12, oneFloor))
     }
 
     @Test
