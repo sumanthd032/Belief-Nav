@@ -19,8 +19,10 @@ Last updated: 2026-10-24 (campus day done; data packed for the server, section 1
 ## 2. Next action
 **Campus day 2026-10-24 done (details in section 13).** Done: the phone's server key, the third floor 5 walk, route walks 3a and 3c, T7, the T8 lift loop, live localization on floor 5 and through the stairs, TalkBack, the Studio check from the Wi-Fi, the tag survey (prints are 15 cm), P3.6 at 8 spots. Skipped by the team: route 3b, T1 (D-0175), the plate pass, the tape spans. Everything is packed on the laptop as `~/bn-data/uploads/campus_20261024.zip` (2.1 GB, 22,099 files, sha256 `b9dc3760...00df`; paths relative to `$BELIEFNAV_DATA`: `sessions/`, `device/SM-A566E/live-*.json`, `experiments/p36/rtt.csv`).
 
+**Server session 2026-10-24 (afternoon UTC):** the upload is on the server (all six parts and the joined zip matched their sha256, 12 sessions, 8 live reports and `rtt.csv` unpacked into `~/bn-data`; parts, zip and the Windows copies deleted). The HTTP 500 is fixed (D-0176, `444d0c2`): three stair keyframes in v3 had no floor; `beliefnav-api` restarted, health 0 failed. The laptop copies of the zip can be deleted. Now on item 3.
+
 **Next, in order:**
-1. **Upload (team, as on 2026-10-15):** Chrome Remote Desktop takes files up to 500 MB, so the zip is split into five 450 MiB parts in `~/bn-data/upload/crd/` on the laptop: `campus_20261024.zip.part00` to `part04` plus `campus_20261024.SHA256SUMS` (6 files). The team uploads all six; they land on the Windows Desktop (or `OneDrive/Desktop`, or Downloads). In WSL:
+1. **Done.** Upload (team, as on 2026-10-15):** Chrome Remote Desktop takes files up to 500 MB, so the zip is split into five 450 MiB parts in `~/bn-data/upload/crd/` on the laptop: `campus_20261024.zip.part00` to `part04` plus `campus_20261024.SHA256SUMS` (6 files). The team uploads all six; they land on the Windows Desktop (or `OneDrive/Desktop`, or Downloads). In WSL:
    ```
    mkdir -p ~/bn-data/upload && cd ~/bn-data/upload
    ls /mnt/c/Users/*/{Desktop,OneDrive/Desktop,Downloads}/campus_20261024.* 2>/dev/null | wc -l    # expect 6
@@ -30,7 +32,7 @@ Last updated: 2026-10-24 (campus day done; data packed for the server, section 1
    cd ~/bn-data && unzip -n upload/campus_20261024.zip && rm upload/campus_20261024.*
    ```
    A part that fails the check is uploaded again. The laptop copies (`~/bn-data/uploads/campus_20261024.zip`, `~/bn-data/upload/crd/`) are deleted only after the server check passes; the sessions stay in the laptop's `~/bn-data/sessions/`.
-2. **Server session, first:** the HTTP 500 from `/v1/localize` (20 in the stairwell run, 1 in the morning; times and request ids in section 13): read the `beliefnav-api` journal, reproduce with a test, fix, restart.
+2. **Done (D-0176).** The HTTP 500 from `/v1/localize` (20 in the stairwell run, 1 in the morning; times and request ids in section 13): read the `beliefnav-api` journal, reproduce with a test, fix, restart.
 3. Then the processing listed under "Afterwards" in the checklist below: server fixes on the route walks, the third walk as the calibrator test, the confident wrong-floor answers at the floor 6 stair top (calibrator on floor 6 and stair views), tag poses in M with `tag_size_m = 0.150`, T7 and T8 analysis, the P3.6 report, the live reports as S10.2 replay inputs.
 
 **Step 10 started 2026-10-23.** Done on the server (all pushed, CI-tested):
