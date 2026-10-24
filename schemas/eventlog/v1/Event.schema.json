@@ -300,6 +300,18 @@
           ],
           "default": null,
           "title": "Committed Floor"
+        },
+        "render_T_M_A": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pose4"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the rate-limited T_{M<-A} the guidance is drawn with (docs/07 \u00a72.5), while committed"
         }
       },
       "required": [

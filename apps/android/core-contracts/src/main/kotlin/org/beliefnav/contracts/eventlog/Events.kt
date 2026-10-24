@@ -13,6 +13,7 @@ import org.beliefnav.contracts.api.VerifyMeta
 import org.beliefnav.contracts.api.VerifyResponse
 import org.beliefnav.contracts.api.WifiObservation
 import org.beliefnav.contracts.belief.BeliefSummary
+import org.beliefnav.contracts.belief.Pose4Msg
 
 // Event logs for replay (ARCHITECTURE §7.4), mirroring
 // beliefnav_core.schemas.eventlog. One event per line; the first is a
@@ -209,6 +210,8 @@ data class DecisionEvent(
     val prefix: PrefixInfo? = null,
     @SerialName("route_length_m") val routeLengthM: Double? = null,
     @SerialName("committed_floor") val committedFloor: Int? = null,
+    /** The rate-limited T_{M<-A} the guidance is drawn with (docs/07 §2.5), while committed. */
+    @SerialName("render_T_M_A") val renderMapFromAr: Pose4Msg? = null,
 ) : Event()
 
 @Serializable

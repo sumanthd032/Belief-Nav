@@ -5,6 +5,7 @@ import org.beliefnav.active.Effort
 import org.beliefnav.active.WeightedView
 import org.beliefnav.belief.BeliefEngine
 import org.beliefnav.belief.RenderSmoother
+import org.beliefnav.contracts.belief.Pose4Msg
 import org.beliefnav.contracts.config.ActiveConfig
 import org.beliefnav.contracts.config.DecisionConfig
 import org.beliefnav.contracts.config.RenderConfig
@@ -141,18 +142,21 @@ class DecisionLayer(
         val view = committed.view ?: return event(tNs, DecisionAction.INITIALIZE, GuidanceState.LOCATING)
         val anchor = engine.anchor
         val pose = engine.lastPose
-        val realigning =
+        val drawn =
             if (anchor != null && pose != null) {
-                smoother.update(anchor.mapFromAr(committed.g.pose), pose.translation, 1.0 / cfg.rateHz).realigning
+                smoother.update(anchor.mapFromAr(committed.g.pose), pose.translation, 1.0 / cfg.rateHz)
             } else {
-                false
+                null
             }
+        val realigning = drawn?.realigning ?: false
+        val render = drawn?.mapFromAr?.let { Pose4Msg(it.tx, it.ty, it.tz, it.yaw) }
         if (dest == null) {
             return event(
                 tNs,
                 DecisionAction.GUIDE,
                 if (realigning) GuidanceState.REALIGNING else GuidanceState.COMMITTED,
                 committedFloor = view.floor,
+                render = render,
             )
         }
         val target = map.nodes.getValue(dest)
@@ -160,10 +164,17 @@ class DecisionLayer(
         val dist = hypot(target.xyz[0] - view.eye.x, target.xyz[2] - view.eye.z)
         if (sameFloor && dist <= cfg.arrivalDistanceM) {
             arrived = true
-            return event(tNs, DecisionAction.ARRIVED, GuidanceState.ARRIVED, committedFloor = view.floor)
+            return event(tNs, DecisionAction.ARRIVED, GuidanceState.ARRIVED, committedFloor = view.floor, render = render)
         }
         if (sameFloor && dist <= cfg.verifyDistanceM) {
-            return event(tNs, DecisionAction.VERIFY, GuidanceState.VERIFYING, committedFloor = view.floor, routeLengthM = dist)
+            return event(
+                tNs,
+                DecisionAction.VERIFY,
+                GuidanceState.VERIFYING,
+                committedFloor = view.floor,
+                routeLengthM = dist,
+                render = render,
+            )
         }
         val start = view.place
         val route = start?.let { router.route(it, dest, RouteConstraints(stepFree), view.heading) }
@@ -173,6 +184,7 @@ class DecisionLayer(
             if (realigning) GuidanceState.REALIGNING else GuidanceState.COMMITTED,
             committedFloor = view.floor,
             routeLengthM = route?.lengthM,
+            render = render,
         )
     }
 
@@ -203,7 +215,8 @@ class DecisionLayer(
         prefix: PrefixInfo? = null,
         routeLengthM: Double? = null,
         committedFloor: Int? = null,
-    ) = DecisionEvent(tNs, action, state, destination, prompt, prefix, routeLengthM, committedFloor)
+        render: Pose4Msg? = null,
+    ) = DecisionEvent(tNs, action, state, destination, prompt, prefix, routeLengthM, committedFloor, render)
 
     private companion object {
         const val NS_PER_S = 1e9

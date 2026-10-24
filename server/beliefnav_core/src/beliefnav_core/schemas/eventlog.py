@@ -26,7 +26,7 @@ from beliefnav_core.schemas.api import (
     VerifyResponse,
     WifiObservation,
 )
-from beliefnav_core.schemas.belief import BeliefSummary
+from beliefnav_core.schemas.belief import BeliefSummary, Pose4
 from beliefnav_core.schemas.common import Id, MapVersion, Mat4, Schema, SchemaVersion
 
 
@@ -215,6 +215,11 @@ class DecisionEvent(EventBase):
     prefix: PrefixInfo | None = None
     route_length_m: Annotated[float, Field(ge=0.0)] | None = None
     committed_floor: int | None = None
+    render_T_M_A: Pose4 | None = Field(
+        default=None,
+        description="the rate-limited T_{M<-A} the guidance is drawn with "
+        "(docs/07 §2.5), while committed",
+    )
 
 
 class TruthSource(StrEnum):
