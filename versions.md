@@ -92,7 +92,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 
 ## Kotlin and Android
 
-The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. Step 10 adds SceneView.
+The version catalog `apps/android/gradle/libs.versions.toml` holds these versions. AR rendering uses OpenGL ES 3 from the platform, with no rendering library (D-0182).
 
 | Component | Version | Since |
 |---|---|---|

@@ -19,7 +19,7 @@ Belief-Nav/
 │   │   ├── routing/              # pure Kotlin/JVM: line-graph A*, common-prefix guidance, off-route
 │   │   ├── decision/             # pure Kotlin/JVM: dual-belief decision layer (docs/07 §8)
 │   │   ├── replay/               # JVM command-line runner: feeds event logs through the engine modules
-│   │   ├── ar/                   # ARCore session, frame ring buffer, renderer (SceneView)
+│   │   ├── ar/                   # ARCore session, frame ring buffer, renderer (OpenGL ES 3)
 │   │   ├── need/                 # need UI, verification controller
 │   │   ├── capture/              # mapping-session recorder
 │   │   ├── net/                  # API client, retries, map-version pinning
@@ -247,7 +247,7 @@ Implements docs/07 §2-3 with `J ≤ 6`, double precision, and 4×4 matrices (EJ
   - **Lift:** tracking state `PAUSED`/`STOPPED` > 3 s, or the vertical acceleration pattern (+0.3 m/s² → ~0 → −0.3 m/s² within 4-30 s) with low step cadence. On exit, reinitialize the hypotheses on the served floors (docs/07 §3.4c).
 
 ### 6.4 Rendering, glance mode and thermal adaptation
-SceneView (Filament) world-locked entities under one parent node whose transform is `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5. If SceneView proves unstable on the device, fall back to the ARCore OpenGL sample renderer.
+The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera background and owns the ARCore session) draws the world-locked route meshes after the camera image, all under one transform `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5 (D-0182).
 
 **Glance mode (default).** Users are not expected to hold the phone up for a whole route.
 - World-locked AR is shown when the phone is raised, at decision points, and on demand.
@@ -295,7 +295,7 @@ This is the recorder of docs/08 §3. **First-run duty:** enumerate the ARCore `C
 
 | Item | Budget | Notes |
 |---|---|---|
-| Phone render loop | ≥ 30 fps | ARCore + SceneView; heavy work off the GL thread |
+| Phone render loop | ≥ 30 fps | ARCore + the app's OpenGL ES 3 renderer; heavy work off the GL thread |
 | On-device OCR | ≤ 150 ms per call at ≤ 1 Hz | ML Kit v2 Latin; Kannada script not supported by ML Kit (server OCR handles mapping) |
 | JPEG encode: routine VGA / high-res ≈1080p | ≤ 15 ms / ≤ 50 ms | Off the GL thread |
 | Camera-texture readback (≈1080p, on demand) | ≤ 30 ms | Only for prompts, OCR and the low-texture fallback |

@@ -535,7 +535,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S10.1 Query path (P4.1).** Ring buffer, query scheduler with the schedule of `docs/06 §6.2` (every 1.5 s while not committed, with `DecisionConfig.routine_query_period_s` set to that interval, D-0075), network client with map-version pinning and offline queueing (HTTP 410 means the request was replaced, D-0152). The response carries the `p_correct` version and its base rate, which the belief uses for the fix odds; calibrators are refitted after any new mapping run before it goes live (D-0158). The app logs its on-device OCR readings with the query frames, and the replay runner fits `ocr_eps_read` and `ocr_eps_mis` against the map's text anchors and the reference truth (D-0153).
 - **S10.2 Live alignment (P4.2).** The Step 2 EKF on real fixes; no visible jumps above 0.3 m per frame.
 - **S10.3 Routing on the phone (P4.3).** Line-graph A*, off-route, named search from the bundle.
-- **S10.4 Rendering (P4.4).** SceneView ribbon, arrows, labels, minimap; at least 30 fps.
+- **S10.4 Rendering (P4.4).** Ribbon, arrows, labels and minimap, drawn by the app's own OpenGL ES 3 renderer (D-0182); at least 30 fps.
 - **S10.5 Glance mode.** Voice and haptic cues between decision points; phone-down tolerance (T7 re-run with live localization).
 - **S10.6 Accessibility modes live.** Low-vision audio-first guidance, high-contrast AR. Step-free routing returns with wheelchair mode (D-0167).
 - **S10.7 Registration measurement (P4.5).** AprilTag checkpoints, held by hand at marked spots (D-0166): a survey walk gives each tag's pose in M, a registration walk with the app gives the error; median and p90 at five tags.

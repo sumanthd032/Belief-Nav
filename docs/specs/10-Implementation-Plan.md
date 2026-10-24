@@ -64,7 +64,7 @@ Estimated total: **~30-36 weeks** of steady work. Claude Code shortens the codin
 | P4.1 Frame ring buffer, query scheduler, client with map-version pinning | Unit tests with a fake clock |
 | P4.2 4-DoF EKF + gravity and Mahalanobis gates + rate-limited correction | Synthetic tests pass; on device, no visible jumps > 0.3 m/frame |
 | P4.3 Line-graph A* + off-route detection + named-destination search | Unit tests (turn optimality); field test |
-| P4.4 SceneView rendering: ribbon, arrows, labels, minimap | ≥ 30 fps on the A56 |
+| P4.4 AR rendering (OpenGL ES 3): ribbon, arrows, labels, minimap | ≥ 30 fps on the A56 |
 | P4.5 AR registration measurement tool (AprilTag checkpoints) | Median/p90 registration error at 5 tags reported |
 | **MVP gate** | A visitor can be guided on one floor to named destinations; NFR-ACC-02 measured; demo video |
 

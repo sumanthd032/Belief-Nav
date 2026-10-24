@@ -106,7 +106,7 @@ One app with three modes. **User mode** is what visitors see. **Capture mode** i
 | Module | Kind | Responsibility |
 |---|---|---|
 | `app` | Android | Jetpack Compose UI, navigation, dependency injection, settings, onboarding, accessibility modes, text-to-speech and haptics |
-| `ar` | Android | ARCore session, camera configuration, frame ring buffer (poses, intrinsics, timestamps; no image objects), high-resolution texture readback, SceneView rendering |
+| `ar` | Android | ARCore session, camera configuration, frame ring buffer (poses, intrinsics, timestamps; no image objects), high-resolution texture readback, route rendering in OpenGL ES 3 (D-0182) |
 | `capture` | Android | Mapping-session recorder (`docs/08 §3`): Recording API with a custom pose track, or JPEG frames; IMU; Wi-Fi; depth; operator annotations |
 | `net` | Android | API client (OkHttp, kotlinx.serialization), retries, priority queue, offline queueing, map-version pinning, bundle download |
 | `need` | Android | Need input (text, speech), candidate list, clarifying questions, verification controller |
@@ -520,7 +520,7 @@ Exact versions are pinned in `versions.md` when each component is first used.
 
 | Layer | Choice |
 |---|---|
-| Android app | Kotlin, Jetpack Compose with Material 3, Coroutines and Flow, ARCore SDK, SceneView (Filament), ML Kit Text Recognition v2, OkHttp, kotlinx.serialization, Room (logs), Android text-to-speech |
+| Android app | Kotlin, Jetpack Compose with Material 3, Coroutines and Flow, ARCore SDK, OpenGL ES 3 (AR rendering), ML Kit Text Recognition v2, OkHttp, kotlinx.serialization, Room (logs), Android text-to-speech |
 | Phone engine | Pure Kotlin/JVM modules, EJML or hand-written 4x4 math, JUnit 5 |
 | Server | Python 3.12, uv, FastAPI, Uvicorn, Pydantic v2, pytest, ruff |
 | Vision | PyTorch, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, pycolmap / COLMAP 4.x, OpenCV, RoMa v2 (fallback) |

@@ -80,7 +80,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0009 | Needs are grounded with conformal search sets from a local model | Decision | Major | Design | Accepted |
 | D-0010 | Destination choice is an expected-cost search with certified verification | Decision | Major | Design | Accepted |
 | D-0011 | Turn-aware routing on the line graph, path-based off-route detection | Decision | Minor | Design | Accepted |
-| D-0012 | Native Android (Kotlin) with SceneView/Filament | Decision | Major | Design | Accepted |
+| D-0012 | Native Android (Kotlin) with SceneView/Filament | Decision | Major | Design | Accepted; renderer part superseded by D-0182 |
 | D-0013 | Licence policy for the deployable stack | Decision | Minor | Design | Accepted, relaxed during development by D-0027 |
 | D-0014 | Images are not retained by default | Decision | Major | Design | Accepted |
 | D-0015 | A remote Windows workstation running the stack in WSL2 | Decision | Major | Design | Accepted as fallback candidate (see D-0026) |
@@ -134,7 +134,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0063 | Report: simulated PJ floors rebuilt, Steps 2 and 3 rerun | Step report | n/a | 3 (after close) | Closed |
 | D-0064 | Voice input uses on-device speech recognition only | Decision | Minor | 4 | Accepted |
 | D-0065 | Walking device tests run when the builds are ready | Decision | Minor | 4 | Accepted |
-| D-0066 | Step 4 AR session and capture use ARCore's OpenGL path | Decision | Minor | 4 | Accepted |
+| D-0066 | Step 4 AR session and capture use ARCore's OpenGL path | Decision | Minor | 4 | Accepted; SceneView part superseded by D-0182 |
 | D-0067 | Android build set-up: SDK levels and an optional app module | Decision | Minor | 4 | Accepted |
 | D-0068 | Mock data for the Step 4 screens: demo walk and stand-in need service | Decision | Minor | 4 | Accepted |
 | D-0069 | Capture session format: contracts with their own version, JSON lines and CSV | Decision | Minor | 4 | Accepted |
@@ -244,6 +244,13 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0173 | A Developer live localization test runs the S10.1 query path on the phone before the belief uses it | Decision | Minor | 10 | Accepted |
 | D-0174 | The campus day also records route walks across floors and a live run through stairs and a lift | Plan change | Minor | 10, 11 | Accepted |
 | D-0175 | The T1 soak is not run on the campus day; it runs with the AR guidance load in S10.5 | Decision | Minor | 10 | Accepted |
+| D-0176 | Stair keyframes without a floor take the floor below their camera in the localization index | Decision | Minor | 10 | Accepted |
+| D-0177 | No more campus captures until one final visit that tests the whole app live | Plan change | Major | 10 | Accepted |
+| D-0178 | The stacked stairwell look-alike is handled in the belief (S11.1), not by refitting p_correct now | Decision | Minor | 10 | Accepted |
+| D-0179 | Checkpoint tags are 15.0 cm, and their poses come from the survey views, not the plates | Decision | Minor | 10 | Accepted |
+| D-0180 | The GPU graphics clock is locked to 1800 to 3090 MHz on the server | Decision | Minor | 10 | Accepted |
+| D-0181 | Map v4 adds the east door of LAB 501 | Decision | Minor | 10 | Accepted |
+| D-0182 | The AR route is drawn by the app's own OpenGL ES renderer, not SceneView | Decision | Major | 10 | Accepted |
 
 ---
 
@@ -469,7 +476,7 @@ These decisions were made during the design and feasibility work recorded in the
 | Step | Design |
 | Type | Decision |
 | Size | Major |
-| Status | Accepted |
+| Status | Accepted; renderer part superseded by D-0182 |
 | Decided by | Team |
 
 **Context.** The app needs low-level ARCore access (camera configs, CPU images, timestamps, Recording API) and a custom belief and decision loop.
@@ -1645,7 +1652,7 @@ Nothing was skipped. The OpenAPI document moves to Step 9, where the FastAPI app
 | Step | 4 (start) |
 | Type | Decision |
 | Size | Minor |
-| Status | Accepted |
+| Status | Accepted; SceneView part superseded by D-0182 |
 | Decided by | Claude (technical default) |
 
 **Context.** docs/06 §6.4 names SceneView (Filament) for AR rendering, with the ARCore OpenGL sample renderer as the fallback. Step 4 needs the camera texture itself: the asynchronous OES to FBO to PBO readback of docs/17 H3 (test T2) and capture mode, which SceneView hides behind Filament's own context.
@@ -3965,3 +3972,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Visitors coming up the stairs by n5_38 reach the east door in 3.6 m instead of 18.1 m, and the S10.7 checkpoint for tag 0 sits at a door the map knows.
 **Consequences.** The phone gets HTTP 409 on its next query and downloads v4. Floor 5 is still one graph piece; floor 6 keeps its two pieces. Experiments E-10-01 to E-10-06 ran on v3, whose localization data v4 shares.
 **Affects.** `$BELIEFNAV_DATA/maps/bmsce_pj/bmsce_pj_v4-dbde2ed8`, `$BELIEFNAV_DATA/studio/drafts/dbbb4e031736a`.
+
+### D-0182: The AR route is drawn by the app's own OpenGL ES renderer, not SceneView
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 (S10.4) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Claude's recommendation) |
+
+**Context.** D-0012 chose SceneView (Filament) for AR rendering, with the ARCore OpenGL renderer as the fallback, and D-0066 kept SceneView as the plan for the Step 10 ribbon, arrows and labels. Since Step 4 the app's `ar` module owns the ARCore session through its own `GLSurfaceView` renderer: camera background, frame ring, the 1920x1080 CPU image mode, the T2 readback, capture mode and the S10.1 query path all hang off it. SceneView's AR view creates and runs its own ARCore session.
+**Options considered.** SceneView for the guidance screen (ready-made materials and 3D models; a second ARCore session path beside the one capture and queries use, several MB of native libraries, and its own lifecycle on Android 16 and the Exynos GPU); extending the app's renderer with the route ribbon, arrows and labels in OpenGL ES 3 (one owner of the camera and its timestamps; flat, simple geometry; no new library; the drawing code is written and maintained in the project).
+**Decision.** Extend the app's own renderer. The route ribbon, turn arrows, labels and the egocentric prefix cue are drawn in OpenGL ES 3 inside `ArRenderer`, under one transform `T_{A<-M}` from the belief (docs/06 §6.4). No SceneView or Filament dependency is added.
+**Reasons.** One ARCore session owner keeps the query pairing of CLAUDE.md rule 2 in one place; the route geometry of docs/06 §6.4 is flat; no extra native library or heat on a phone that throttles at 38 to 42 C (E-04-05).
+**Consequences.** S10.4 writes the shaders and meshes; glTF models are out. Depth occlusion near decision points, when enabled, samples the ARCore depth texture in the same shaders.
+**Affects.** `docs/05`, `docs/06 §1, §6.4, §8`, `docs/10` P4.4, `docs/16`, `docs/17`, `ARCHITECTURE.md`, `PROJECT.md`, `STEPS.md` S10.4, `versions.md`; `apps/android/ar`.

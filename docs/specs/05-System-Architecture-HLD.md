@@ -50,7 +50,7 @@ flowchart TB
     ACT[Active Disambiguator\ninformation-gain prompts]
     RP[Route Planner\nturn-aware A* on line graph]
     POL[Dual-Belief Decision Layer\nguide / disambiguate / verify / ask]
-    GUI[Guidance & AR Renderer\nSceneView/Filament, occlusion, uncertainty cues]
+    GUI[Guidance & AR Renderer\nOpenGL ES 3, occlusion, uncertainty cues]
     NUI[Need UI\ntext / speech, clarifications]
     VER[Verification Controller]
     LOG[Study Logger + Replay]
@@ -226,7 +226,7 @@ flowchart LR
 
 | Layer | Choice | Why |
 |---|---|---|
-| Android app | Kotlin, Jetpack Compose, Coroutines/Flow, ARCore SDK (latest), SceneView (Filament) for AR rendering, ML Kit Text Recognition v2 (bundled), OkHttp + kotlinx.serialization, Room (logs) | Native ARCore access, mature AR rendering on Filament, offline OCR |
+| Android app | Kotlin, Jetpack Compose, Coroutines/Flow, ARCore SDK (latest), OpenGL ES 3 for AR rendering (the app's own renderer), ML Kit Text Recognition v2 (bundled), OkHttp + kotlinx.serialization, Room (logs) | Native ARCore access, one owner of the camera for rendering and queries, offline OCR |
 | Server API | Python 3.11/3.12, `uv`, FastAPI + Uvicorn, Pydantic v2 | Simple, typed, async |
 | Vision | PyTorch (CUDA 13 build for Blackwell), hloc, LightGlue + ALIKED/SuperPoint, MegaLoc (or SALAD/BoQ), PoseLib (gravity-checked PnP, LO-RANSAC), pycolmap / COLMAP 4.x | Current best practice for learned-feature localization |
 | Semantics | Open-vocab detector (OWLv2 / Florence-2: Apache-2.0 / MIT), SAM 2, SigLIP-2/CLIP, Depth-Anything-V2-metric / MoGe-class monocular depth, docTR OCR (or PaddleOCR) | Open-source, runs on one GPU |

@@ -375,7 +375,7 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | Network | Campus Wi-Fi (BMS_Students) straight to the server's campus address on port 8443 (D-0081) | p50 round trip at most 80 ms; 3 to 9 ms measured on the 5th floor of the PJ block (E-05-09) |
 | Evaluation kit | AprilTags, laser distance meter, tape, power bank, archive HDD | Total station borrowed from Civil Engineering |
 
-**Software stack.** Phone: Kotlin, Jetpack Compose, ARCore, SceneView (Filament), ML Kit text recognition, OkHttp. Server: Python 3.12 with uv, FastAPI, PyTorch, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, COLMAP 4.x, docTR, one vision-language model served by vLLM. Map Studio: React, TypeScript, Three.js. Versions are pinned in `versions.md`.
+**Software stack.** Phone: Kotlin, Jetpack Compose, ARCore, OpenGL ES 3, ML Kit text recognition, OkHttp. Server: Python 3.12 with uv, FastAPI, PyTorch, hloc, LightGlue, ALIKED, MegaLoc, PoseLib, COLMAP 4.x, docTR, one vision-language model served by vLLM. Map Studio: React, TypeScript, Three.js. Versions are pinned in `versions.md`.
 
 **Cost.** About 25,000 to 35,000 rupees minimum, 45,000 to 70,000 comfortable, assuming the GPU machine is provided. No paid AI API is used: every model runs locally.
 

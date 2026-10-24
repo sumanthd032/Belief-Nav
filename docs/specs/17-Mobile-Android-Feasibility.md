@@ -47,7 +47,7 @@
 | Work | Rate | Cost (estimate) | Note |
 |---|---|---|---|
 | ARCore tracking + camera | 30 fps | The dominant, fixed cost of any ARCore app | Not ours to optimize |
-| Rendering (ribbon, arrows, labels) via Filament | 30 fps | Light GPU load | Simple geometry |
+| Rendering (ribbon, arrows, labels) in OpenGL ES 3 | 30 fps | Light GPU load | Simple geometry |
 | ARCore Depth API (occlusion) | 30 fps | Noticeable CPU/GPU on depth-from-motion devices | **Off by default** (H9) |
 | On-device OCR (ML Kit, VGA) | ≤ 1 Hz | ~50-150 ms per call | ≈ 5-15% of one core |
 | Routine query encode (VGA JPEG) | ≤ 1 Hz | ~10-20 ms | Negligible |
