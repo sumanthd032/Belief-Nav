@@ -3946,7 +3946,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Options considered.** Lock the GPU clocks on Windows; a keep-warm loop in `beliefnav-api` that keeps the GPU busy; accept the 35 to 40 ms.
 **Decision.** Lock the graphics clock to 1800 to 3090 MHz with `server/deploy/windows/gpu-clocks.ps1` (administrator PowerShell), applied now and by a task at every start of Windows (setup skill F6b).
 **Reasons.** No code change, and the lock costs only a little idle power. WSL cannot change clocks, so the team runs it.
-**Consequences.** After the team runs it, Claude repeats the E-10-05 timing (back to back against 1.5 s apart); if the gap remains, the memory clock or the keep-warm loop is next.
+**Consequences.** Measured after the graphics lock (2026-10-24): queries 1.5 s apart 155 ms against 127 ms back to back (was 170 against 136); the retrieval model alone 45 ms against 13 ms. A small GPU task every 0.1 s did not help. Clock samples showed the cause: between queries the GPU sits in P5 or P3 with the memory clock at 810 or 7001 MHz, and reaches 13365 MHz only under sustained load. The script therefore also locks the memory clock at 14001 MHz (the card's only supported value); the team runs it again, and Claude repeats the timing.
 **Affects.** `server/deploy/windows/gpu-clocks.ps1`, `.claude/skills/setup-server/SKILL.md`, E-10-05.
 
 ### D-0181: Map v4 adds the east door of LAB 501

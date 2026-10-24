@@ -209,10 +209,10 @@ Get-NetFirewallHyperVRule -Name BeliefNav-8443 | Select-Object Name, Action, Loc
 ```
 The GUID is WSL's VM creator ID. To close the API again: `Remove-NetFirewallHyperVRule -Name BeliefNav-8443`.
 
-F6b. GPU clock lock (team, PowerShell **as administrator**; E-10-05, D-0180). Routine queries arrive about 1.5 s apart, and an idle GPU clocks down between them, which costs about 35 to 40 ms per query. `server/deploy/windows/gpu-clocks.ps1` locks the graphics clock to 1800 to 3090 MHz now and registers the "BeliefNav GPU clocks" task, which applies it again at every start of Windows. WSL cannot do this (nvidia-smi answers "does not have permission"). Copy it to the Windows desktop (`cp server/deploy/windows/gpu-clocks.ps1 /mnt/c/Users/PC-07/Desktop/`), then in an administrator PowerShell:
+F6b. GPU clock lock (team, PowerShell **as administrator**; E-10-05, D-0180). Routine queries arrive about 1.5 s apart, and an idle GPU clocks down between them, which costs about 35 to 40 ms per query. `server/deploy/windows/gpu-clocks.ps1` locks the graphics clock to 1800 to 3090 MHz and the memory clock to 14001 MHz now and registers the "BeliefNav GPU clocks" task, which applies it again at every start of Windows. WSL cannot do this (nvidia-smi answers "does not have permission"). Copy it to the Windows desktop (`cp server/deploy/windows/gpu-clocks.ps1 /mnt/c/Users/PC-07/Desktop/`), then in an administrator PowerShell:
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Desktop\gpu-clocks.ps1"
 ```
-It prints the task state and the current clock (at least 1800 MHz while idle). Undo: `nvidia-smi -rgc` and `Unregister-ScheduledTask -TaskName 'BeliefNav GPU clocks'`.
+It prints the task state and the clocks (at least 1800 MHz graphics and 14001 MHz memory while idle). Undo: `nvidia-smi -rgc`, `nvidia-smi -rmc` and `Unregister-ScheduledTask -TaskName 'BeliefNav GPU clocks'`.
 
 F7. Check (Claude): `curl --cacert ~/.config/beliefnav/tls/server.crt https://127.0.0.1:8443/healthz`, then `tools/server-health.sh`, whose `inbound` line must PASS. From a laptop or phone on campus Wi-Fi, `https://10.127.10.230:8443/healthz` answers (a certificate warning in a browser is expected).
