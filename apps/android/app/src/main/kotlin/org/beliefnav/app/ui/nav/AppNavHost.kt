@@ -36,6 +36,7 @@ import org.beliefnav.app.ui.screens.SettingsContent
 import org.beliefnav.app.ui.screens.SoakTestScreen
 import org.beliefnav.app.ui.screens.StateGallery
 import org.beliefnav.app.ui.screens.StudyScreen
+import org.beliefnav.app.ui.screens.arColors
 
 /** The app's navigation graph (UX.md section 4). */
 @Composable
@@ -152,7 +153,15 @@ fun AppNavHost(
                 },
                 camera =
                     live?.let {
-                        { LiveCamera(attach = { ar -> vm.attachLive(ar, settings.saveGuidanceLogs) }, detach = vm::detachLive) }
+                        {
+                            LiveCamera(
+                                lowVision = settings.lowVision,
+                                attach = { ar ->
+                                    vm.attachLive(ar, settings.saveGuidanceLogs, settings.lowVision, arColors(settings.lowVision))
+                                },
+                                detach = vm::detachLive,
+                            )
+                        }
                     },
                 note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
             )

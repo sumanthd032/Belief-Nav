@@ -4,10 +4,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.beliefnav.app.UiConfig
+import org.beliefnav.app.guidance.ArColors
 import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.MapPose
 import org.beliefnav.app.guidance.RouteAhead
+import org.beliefnav.app.guidance.arScene
 import org.beliefnav.app.guidance.guidanceView
 import org.beliefnav.app.guidance.mapPoseOf
 import org.beliefnav.app.guidance.routeAhead
@@ -21,6 +23,7 @@ import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.EventLog
+import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.eventlog.UserActionKind
 import org.beliefnav.decision.EngineSession
 import org.beliefnav.decision.LiveConfig
@@ -60,9 +63,10 @@ sealed interface FixSource {
 }
 
 /**
- * Live guidance (S10.1, S10.2): camera frames and the query path feed the
- * engine through [LiveEngine], and every decision becomes what the guidance
- * screen shows, as the demo walk does from a recording. Three threads: the
+ * Live guidance (S10.1, S10.2, S10.4): camera frames and the query path feed
+ * the engine through [LiveEngine], and every decision becomes what the
+ * guidance screen shows, as the demo walk does from a recording, and the AR
+ * route the renderer draws. Three threads: the
  * GL thread takes frames and query tickets, the network thread talks to the
  * server, and one engine thread runs the belief and decisions in order.
  *
@@ -79,6 +83,8 @@ class LiveGuide(
     private val sessionId: String,
     private val device: String,
     private val appVersion: String,
+    private val colors: ArColors,
+    private val lowVision: Boolean = false,
     private val eventLog: File? = null,
     private val ui: UiConfig = UiConfig(),
     private val query: QueryConfig = QueryConfig(),
@@ -207,6 +213,7 @@ class LiveGuide(
     fun stop(reason: String = "user") {
         if (!stopped.compareAndSet(false, true)) return
         ar.frameListener = null
+        ar.route = null
         network.shutdown()
         post {
             if (::live.isInitialized) publish(live.end(reason))
@@ -250,6 +257,10 @@ class LiveGuide(
         _ahead.value = ahead
         _view.value = guidanceView(d, session.belief.floorPosterior(), ahead, _view.value, ui)
         _pose.value = mapPoseOf(session, map, target)
+        // Offline keeps the ribbon drawn before, if any (UX.md 6).
+        if (d.state != GuidanceState.DEGRADED && !stopped.get()) {
+            ar.route = arScene(d, session, map, target, stepFree, lowVision, colors, ar.cfg.route, ui)
+        }
     }
 
     private fun write(

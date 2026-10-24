@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.demo.DemoWalk
+import org.beliefnav.app.guidance.ArColors
 import org.beliefnav.app.guidance.GuidanceSource
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.live.FixSource
@@ -221,6 +222,8 @@ class AppViewModel(
     fun attachLive(
         ar: ArSession,
         eventLog: Boolean,
+        lowVision: Boolean,
+        colors: ArColors,
     ): LiveGuide? {
         val plan = _livePlan.value ?: return null
         val map = _liveMap.value ?: return null
@@ -241,7 +244,7 @@ class AppViewModel(
                 null
             }
         val guide =
-            LiveGuide(ar, map, dest, plan.stepFree, fixes, "$kind-$stamp", Build.MODEL, appVersion(), log, cfg)
+            LiveGuide(ar, map, dest, plan.stepFree, fixes, "$kind-$stamp", Build.MODEL, appVersion(), colors, lowVision, log, cfg)
         guide.start()
         _source.value = guide
         return guide

@@ -249,7 +249,7 @@ Implements docs/07 §2-3 with `J ≤ 6`, double precision, and 4×4 matrices (EJ
   - **Lift:** tracking state `PAUSED`/`STOPPED` > 3 s, or the vertical acceleration pattern (+0.3 m/s² → ~0 → −0.3 m/s² within 4-30 s) with low step cadence. On exit, reinitialize the hypotheses on the served floors (docs/07 §3.4c).
 
 ### 6.4 Rendering, glance mode and thermal adaptation
-The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera background and owns the ARCore session) draws the world-locked route meshes after the camera image, all under one transform `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5 (D-0182).
+The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera background and owns the ARCore session) draws the world-locked route meshes after the camera image, all under one transform `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5 (D-0182). The decision event carries that transform (`render_T_M_A`); the app turns each decision into a route scene (`arScene`: ribbon in M, or chevrons in A) and the renderer meshes it once per change. The distance label is Compose text placed each frame where the renderer projects the label point. Sizes and fades live in `RouteStyle` (part of `ArConfig`).
 
 **Glance mode (default).** Users are not expected to hold the phone up for a whole route.
 - World-locked AR is shown when the phone is raised, at decision points, and on demand.

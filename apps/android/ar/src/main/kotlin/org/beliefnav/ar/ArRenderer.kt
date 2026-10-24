@@ -2,6 +2,7 @@ package org.beliefnav.ar
 
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
+import android.opengl.Matrix
 import android.os.SystemClock
 import com.google.ar.core.Camera
 import com.google.ar.core.CameraIntrinsics
@@ -22,8 +23,8 @@ import javax.microedition.khronos.opengles.GL10
 
 /**
  * The GL thread of the AR session (docs/06 6): session.update(), the camera
- * background, frame statistics, and a pose display refreshed every
- * [ArConfig.hudPeriodMs]. Heavy work never runs here.
+ * background, the AR route of [scene] (D-0182), frame statistics, and a pose
+ * display refreshed every [ArConfig.hudPeriodMs]. Heavy work never runs here.
  */
 class ArRenderer internal constructor(
     private val session: Session,
@@ -33,10 +34,20 @@ class ArRenderer internal constructor(
     private val textureSize: Size?,
     private val rotation: () -> Int,
     private val onFrame: (Frame, FrameRecord) -> Unit,
+    /** The route to draw now, or null. */
+    private val scene: () -> RouteScene?,
+    /** Where the turn label sits on the view this frame, or null when hidden. */
+    private val onLabel: (ScreenLabel?) -> Unit,
     private val onHud: (HudState) -> Unit,
 ) : GLSurfaceView.Renderer {
     private val background = CameraBackground()
     private val readback = TextureReadback(cfg.capture.pixelBuffers)
+    private val route = RouteLayer(cfg.route)
+    private val view = FloatArray(MAT4)
+    private val projection = FloatArray(MAT4)
+    private val viewProjection = FloatArray(MAT4)
+    private val point = FloatArray(VEC4)
+    private val clip = FloatArray(VEC4)
 
     /** A running device test, stepped once per frame; cleared when it finishes. */
     @Volatile
@@ -62,6 +73,7 @@ class ArRenderer internal constructor(
     ) {
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         background.create()
+        route.create()
         session.setCameraTextureName(background.textureId)
         textureSize?.let { readback.create(background.textureId, it.width, it.height) }
     }
@@ -99,6 +111,7 @@ class ArRenderer internal constructor(
         background.draw(frame)
         val camera = frame.camera
         val tracking = camera.trackingState == TrackingState.TRACKING
+        drawRoute(camera, tracking)
         if (frame.timestamp != 0L) {
             stats.add(frame.timestamp, end - start, end, SystemClock.elapsedRealtimeNanos(), tracking)
             val pair = IntrinsicsPair(camera.imageIntrinsics.toData(), camera.textureIntrinsics.toData())
@@ -117,6 +130,39 @@ class ArRenderer internal constructor(
             lastHudNs = end
             onHud(hud(camera, tracking))
         }
+    }
+
+    /** Tracking lost freezes nothing in the map but hides the route, so it never drifts on screen (docs/06 §9). */
+    private fun drawRoute(
+        camera: Camera,
+        tracking: Boolean,
+    ) {
+        val s = scene()
+        if (s == null || !tracking) {
+            onLabel(null)
+            return
+        }
+        camera.getViewMatrix(view, 0)
+        camera.getProjectionMatrix(projection, 0, cfg.route.nearM.toFloat(), cfg.route.farM.toFloat())
+        val pose = camera.pose
+        route.draw(s, view, projection, Vec3(pose.tx().toDouble(), pose.ty().toDouble(), pose.tz().toDouble()))
+        onLabel(label(s))
+    }
+
+    /** The turn label's place on the view, or null when it is behind the camera or has no distance. */
+    private fun label(s: RouteScene): ScreenLabel? {
+        val t = s.turn ?: return null
+        val d = t.distanceM ?: return null
+        val p = s.arFromScene.transformPoint(t.labelAt)
+        point[0] = p.x.toFloat()
+        point[1] = p.y.toFloat()
+        point[2] = p.z.toFloat()
+        point[3] = 1f
+        Matrix.multiplyMM(viewProjection, 0, projection, 0, view, 0)
+        Matrix.multiplyMV(clip, 0, viewProjection, 0, point, 0)
+        val w = clip[3]
+        if (w <= 0f) return null
+        return ScreenLabel((clip[0] / w + 1f) / 2f, (1f - clip[1] / w) / 2f, d)
     }
 
     private fun hud(
@@ -141,6 +187,8 @@ class ArRenderer internal constructor(
         const val NO_ROTATION = -1
         const val QUARTER_TURN = 90
         const val NS_PER_MS = 1_000_000L
+        const val MAT4 = 16
+        const val VEC4 = 4
     }
 }
 

@@ -370,4 +370,5 @@
     <string name="dev_save_logs">Save guidance event logs (no images)</string>
     <string name="guidance_rehearsal_banner">Rehearsal: answers are simulated</string>
     <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
+    <string name="ar_distance">%1$d m</string>
 </resources>

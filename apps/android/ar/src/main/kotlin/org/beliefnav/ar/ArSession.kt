@@ -43,6 +43,14 @@ class ArSession(
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-frame-worker") }
     private val hudState = MutableStateFlow(HudState.START)
     val hud: StateFlow<HudState> = hudState.asStateFlow()
+    private val labelState = MutableStateFlow<ScreenLabel?>(null)
+
+    /** Where the AR turn label sits on the view, for a text overlay; null when hidden. */
+    val label: StateFlow<ScreenLabel?> = labelState.asStateFlow()
+
+    /** The AR route the renderer draws (D-0182); null draws only the camera. Set from any thread. */
+    @Volatile
+    var route: RouteScene? = null
     private var renderer: ArRenderer? = null
 
     init {
@@ -81,6 +89,8 @@ class ArSession(
             selectedMode?.texture,
             rotation,
             { f, r -> frameListener?.invoke(f, r) },
+            { route },
+            { labelState.value = it },
         ) { hudState.value = it }.also { renderer = it }
 
     /**
