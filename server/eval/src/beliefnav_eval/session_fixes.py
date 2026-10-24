@@ -13,8 +13,9 @@ to the other queries' top fixes within a window of path around each query
 ``ground_truth --refine`` registers those frames on the map's own points at
 full resolution near the prior (the truth of D-0148); a second pass with
 ``--truth`` judges every answer against it. A candidate is correct on the
-floor from the ARCore height (the start floor plus whole storeys climbed;
-stairs only, a lift ride breaks it) and within ``correct_m`` and
+floor from the operator's Set floor taps where the session has them, else
+from the ARCore height (the start floor plus whole storeys climbed; stairs
+only, a lift ride breaks it), and within ``correct_m`` and
 ``correct_deg`` of the truth. Queries on a stair flight (between the Stairs
 start and Stairs end taps) get no floor verdict. Queries without truth count
 for the floor figures only.
@@ -123,6 +124,23 @@ def height_floors(
 ) -> np.ndarray:
     """Floor from the ARCore height: the start floor plus whole storeys."""
     return start_floor + np.round((ys - y0) / storey_m).astype(int)
+
+
+def tap_floors(ann: list[dict], ts: list[int], start_floor: int) -> np.ndarray | None:
+    """Floor from the operator's Set floor taps (the last one at or before
+    each time), or None when the session has none. A lift ride breaks the
+    ARCore height (E-10-04), so taps win where they exist."""
+    taps = sorted((a["t_ns"], a["floor"]) for a in ann if a["kind"] == "FLOOR")
+    if not taps:
+        return None
+    out = []
+    for t in ts:
+        f = start_floor
+        for tt, ff in taps:
+            if tt <= t:
+                f = ff
+        out.append(f)
+    return np.array(out, dtype=int)
 
 
 def reference_poses(
@@ -391,6 +409,9 @@ def run(
                 [np.asarray(r["T_A_Cgl"]).reshape(4, 4)[1, 3] for r in picked]
             )
             hf = height_floors(ys, y0, meta["start_floor"], storey)
+            tapped = tap_floors(ann, [r["t_ns"] for r in picked], meta["start_floor"])
+            if tapped is not None:
+                hf = tapped
             spans = stair_spans(ann)
             rows = []
             for r, f in zip(picked, hf, strict=True):
@@ -419,6 +440,7 @@ def run(
                         "reason": None if resp.reason is None else resp.reason.value,
                         "latency_ms": resp.latency_ms.model_dump(),
                         "hypotheses": [_hyp(h) for h in resp.hypotheses],
+                        "response": resp.model_dump(mode="json"),
                         "candidates": [
                             {
                                 **{k: v for k, v in d.items() if k != "cov6"},

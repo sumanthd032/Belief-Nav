@@ -145,3 +145,15 @@ def test_truth_replaces_the_window_and_stairs_have_no_floor_verdict():
     assert rows[2]["hypotheses"][0]["right_floor"] is None
     assert rows[2]["hypotheses"][0]["correct"] is True
     assert rows[0]["hypotheses"][0]["correct"] is None
+
+
+def test_set_floor_taps_win_over_the_height():
+    from beliefnav_eval.session_fixes import tap_floors
+
+    ann = [
+        {"t_ns": 5, "kind": "FLOOR", "floor": 5},
+        {"t_ns": 40, "kind": "FLOOR", "floor": 7},
+        {"t_ns": 30, "kind": "POI"},
+    ]
+    assert tap_floors(ann, [1, 10, 39, 40, 90], 5).tolist() == [5, 5, 5, 7, 7]
+    assert tap_floors([{"t_ns": 1, "kind": "POI"}], [1], 5) is None
