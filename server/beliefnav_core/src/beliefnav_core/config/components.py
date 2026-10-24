@@ -974,8 +974,10 @@ class RegistrationConfig(Config):
     """AR registration checkpoints (S10.7, P4.5, NFR-ACC-02, D-0166)."""
 
     tag_family: str = "tag36h11"
-    # Edge of the black square, as printed on A4.
-    tag_size_m: float = 0.16
+    # Edge of the black square. The sheets of 2026-10-24 were printed with
+    # fit to page (93.75%) and measure 15.0 cm (D-0179); the same sheets serve
+    # the final visit, so new prints of ``sheets`` match them at 100%.
+    tag_size_m: float = 0.150
     # One tag per checkpoint, each placed by a floor 5 door plate: the sheet's
     # side edge on the door frame, its top edge under the plate.
     checkpoints: tuple[tuple[int, str], ...] = (
@@ -986,6 +988,18 @@ class RegistrationConfig(Config):
         (4, "ta_f5_ISEUGCR506_2"),
     )
     print_dpi: int = 300
+    # Survey of the tag poses in M (``apriltags survey``): views with a tag
+    # side of at least survey_min_side_px whose corners reproject within
+    # survey_max_reproj_px; each session carried into M by a heading and
+    # offset fitted to its own top answers (p_correct at least
+    # survey_min_p_correct, right floor), RANSAC within survey_align_tol_m.
+    survey_min_side_px: float = 60.0
+    survey_max_reproj_px: float = 1.0
+    survey_min_p_correct: float = 0.5
+    survey_align_tol_m: float = 1.0
+    survey_align_iterations: int = 500
+    survey_align_min_support: int = 4
+    seed: int = 0
 
 
 # Mirrored in Kotlin (core-contracts).
