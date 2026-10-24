@@ -44,6 +44,11 @@ class Tick:
     prefix_m: float | None = None
     components: list[tuple[int, float]] = field(default_factory=list)
     """(floor, weight) of every hypothesis, for the floor posterior."""
+    render_error_m: float | None = None
+    """Horizontal error of the camera as drawn (the rate-limited alignment)."""
+    render_step_m: float | None = None
+    """How far the drawn alignment moved content at the camera since the
+    previous committed tick (docs/10 P4.2: no visible jump over 0.3 m)."""
 
     @property
     def floor_correct(self) -> bool:
@@ -72,6 +77,7 @@ class Scorer:
         self.t0: int | None = None
         self.truth: ev.GroundTruth | None = None
         self.ar_pos: np.ndarray | None = None
+        self.render: np.ndarray | None = None
 
     def observe(self, e: Schema) -> None:
         if self.t0 is None:
@@ -113,6 +119,7 @@ class Scorer:
         true_cam = fr.transform_point(fr.from_row_major(self.truth.T_M_A), self.ar_pos)
         prefix = d.prefix.length_m if d.prefix else None
         if not hyps:
+            self.render = None
             tick = Tick(
                 t_s,
                 False,
@@ -137,6 +144,7 @@ class Scorer:
                 fr.pose4_to_matrix([m["tx"], m["ty"], m["tz"], m["yaw"]]), self.ar_pos
             )
             err = math.hypot(cam[0] - true_cam[0], cam[2] - true_cam[2])
+            r_err, r_step = self._render(d, true_cam)
             tick = Tick(
                 t_s,
                 bool(s["committed"]),
@@ -150,8 +158,27 @@ class Scorer:
                 abs(cam[1] - true_cam[1]),
                 prefix,
                 [(int(h["floor"]), float(h["weight"])) for h in hyps],
+                r_err,
+                r_step,
             )
         self.result.ticks.append(tick)
+
+    def _render(
+        self, d: ev.DecisionEvent, true_cam: np.ndarray
+    ) -> tuple[float | None, float | None]:
+        if d.render_T_M_A is None:
+            self.render = None
+            return None, None
+        r = d.render_T_M_A
+        t = fr.pose4_to_matrix([r.tx, r.ty, r.tz, r.yaw])
+        cam = fr.transform_point(t, self.ar_pos)
+        err = math.hypot(cam[0] - true_cam[0], cam[2] - true_cam[2])
+        step = None
+        if self.render is not None:
+            prev = fr.transform_point(self.render, self.ar_pos)
+            step = float(np.linalg.norm(cam - prev))
+        self.render = t
+        return err, step
 
 
 def run_open_loop(

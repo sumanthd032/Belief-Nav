@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pytest
 
 from beliefnav_core import frames as fr
 from beliefnav_core.schemas import eventlog as ev
@@ -64,3 +65,28 @@ def test_t7_measures_the_delay_to_commit_after_a_raise():
     r = t7(ticks, 10.0, SessionReplayConfig())
     assert r["commit_delay_s"] == 2.0 and r["commit_ok"]
     assert r["committed_misleading"] == 1
+
+
+def test_drawn_alignment_error_and_step():
+    from beliefnav_core.schemas.belief import Pose4
+    from beliefnav_eval.runs import Scorer
+
+    sc = Scorer("s")
+    sc.ar_pos = np.array([1.0, 1.4, 0.0])
+    true_cam = np.array([1.0, 1.4, 0.0])
+
+    def dec(tx):
+        return ev.DecisionEvent(
+            t_ns=0,
+            action=ev.DecisionAction.GUIDE,
+            state=ev.GuidanceState.COMMITTED,
+            render_T_M_A=Pose4(tx=tx, ty=0.0, tz=0.0, yaw=0.0),
+        )
+
+    assert sc._render(dec(0.2), true_cam) == (pytest.approx(0.2), None)
+    err, step = sc._render(dec(0.6), true_cam)
+    assert err == pytest.approx(0.6) and step == pytest.approx(0.4)
+    none = ev.DecisionEvent(
+        t_ns=0, action=ev.DecisionAction.INITIALIZE, state=ev.GuidanceState.AMBIGUOUS
+    )
+    assert sc._render(none, true_cam) == (None, None) and sc.render is None

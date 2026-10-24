@@ -40,6 +40,9 @@ from beliefnav_core.schemas import eventlog as ev
 from beliefnav_eval import runs
 from beliefnav_eval.session_fixes import load_session
 
+# docs/10 P4.2: no visible jump of the drawn content over this per frame.
+P42_JUMP_M = 0.3
+
 
 class SessionReplayConfig(Config):
     pose_period_s: float = 0.1
@@ -185,7 +188,18 @@ def summarize(res: runs.SessionResult) -> dict:
     with_best = [t for t in ticks if t.best_floor is not None]
     committed = [t for t in ticks if t.committed]
     errs = [t.error_m for t in committed if math.isfinite(t.error_m)]
+    drawn = [t.render_error_m for t in committed if t.render_error_m is not None]
+    steps = [t.render_step_m for t in committed if t.render_step_m is not None]
     return {
+        "drawn_error_median_m": float(np.median(drawn)) if drawn else None,
+        "drawn_error_p90_m": float(np.percentile(drawn, 90)) if drawn else None,
+        "drawn_step_max_m": float(max(steps)) if steps else None,
+        "drawn_jumps": sum(1 for x in steps if x > P42_JUMP_M),
+        "drawn_jump_times_s": [
+            round(t.t_s, 1)
+            for t in committed
+            if t.render_step_m is not None and t.render_step_m > P42_JUMP_M
+        ],
         "ticks": len(ticks),
         "ticks_with_belief": len(with_best),
         "wrong_floor_ticks": sum(1 for t in with_best if not t.floor_correct),
