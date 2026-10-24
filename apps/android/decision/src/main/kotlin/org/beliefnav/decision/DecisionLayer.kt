@@ -22,7 +22,6 @@ import org.beliefnav.contracts.eventlog.PromptInfo
 import org.beliefnav.contracts.eventlog.SessionStart
 import org.beliefnav.contracts.eventlog.UserAction
 import org.beliefnav.contracts.eventlog.UserActionKind
-import org.beliefnav.frames.Pose4
 import org.beliefnav.routing.CommonPrefix
 import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
@@ -52,9 +51,6 @@ class DecisionLayer(
     private val prefix = CommonPrefix(routing)
     private val selector = ActiveSelector(map, active, text)
     private val smoother = RenderSmoother(render)
-
-    /** The rate-limited T_{M<-A} the AR route is drawn with (docs/07 §2.5); null before the first commit. */
-    val drawAlignment: Pose4? get() = smoother.current
     private val minWeight = routing.prefixMinWeight
     private val effort = if (stepFree) Effort.WHEELCHAIR else Effort.WALKING
     private val defaultLoc = engine.cfg.mixture.defaultPDetect

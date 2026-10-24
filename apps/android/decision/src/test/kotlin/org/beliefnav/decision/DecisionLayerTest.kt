@@ -218,11 +218,11 @@ class DecisionLayerTest {
     @Test
     fun `once committed, the AR route is drawn with the committed alignment`() {
         val s = Script()
-        assertNull(s.decision.drawAlignment)
         s.decision.destination = "F5-D-CR504"
+        s.step()
+        assertNull(s.decision.decide(s.t).renderMapFromAr)
         s.commitOnFloor5()
-        s.decision.decide(s.t)
-        val drawn = s.decision.drawAlignment!!
+        val drawn = s.decision.decide(s.t).renderMapFromAr!!
         assertEquals(s.truth.tx, drawn.tx, 0.3)
         assertEquals(s.truth.tz, drawn.tz, 0.3)
         assertEquals(s.truth.yaw, drawn.yaw, 0.05)
