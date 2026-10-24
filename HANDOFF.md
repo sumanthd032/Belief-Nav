@@ -30,7 +30,9 @@ Last updated: 2026-10-24 (server session: campus data processed, E-10-01 to E-10
 
 **S10.2 on recordings done (E-10-07):** decision events carry the drawn alignment (`render_T_M_A`); no jump above 0.3 m (max 0.13 m per 2 Hz decision tick); drawn error against map truth 0.14 to 0.16 m median on floor 5, 0.56 m on 3a's climb. For S10.4 (laptop): run `RenderSmoother` every frame, not at the decision rate. The on-device P4.2 check is on the final visit.
 
-**Next for the server session:** the tag registration measurement code for S10.7 (reads `$BELIEFNAV_DATA/experiments/s10_tag_survey/tags.json`). Device parts (S10.4 SceneView, app wiring of the query loop into the belief, phone installs) wait for the laptop with the phone.
+**S10.7 code done (E-10-08 dry run):** `beliefnav_eval.registration` measures the error per committed tag view from a session and its decision events (`render_T_M_A`); the dry run on the survey sessions gives median 0.12 m, p90 0.40 m (not independent). **For the final visit the app needs (laptop):** a registration walk that runs the live query loop and the belief, writes the decision events (with `render_T_M_A`) and saves frames (study mode with the team's consent), so `registration` can read them; tag 4 (CR 506) needs a survey recording with a longer corridor look-around first.
+
+**Next for the server session:** whatever the laptop work leaves (S11 groundwork, D-0178 stacked look-alike in the belief, after the team agrees to start Step 11 work early); otherwise hand the step to the laptop (reads `$BELIEFNAV_DATA/experiments/s10_tag_survey/tags.json`). Device parts (S10.4 SceneView, app wiring of the query loop into the belief, phone installs) wait for the laptop with the phone.
 
 **Next, in order:**
 1. **Done.** Upload (team, as on 2026-10-15):** Chrome Remote Desktop takes files up to 500 MB, so the zip is split into five 450 MiB parts in `~/bn-data/upload/crd/` on the laptop: `campus_20261024.zip.part00` to `part04` plus `campus_20261024.SHA256SUMS` (6 files). The team uploads all six; they land on the Windows Desktop (or `OneDrive/Desktop`, or Downloads). In WSL:
