@@ -3863,3 +3863,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team saw no heat problem in the campus walks. The guidance load T1 is meant to measure does not exist yet, so a soak today would measure a load the app will not have.
 **Consequences.** Frame rate, jank and memory under the guidance load stay unmeasured until S10.5; the 19% jank of E-04-05 is the open risk there.
 **Affects.** `HANDOFF.md` campus checklist, S10.5.
+
+### D-0176: Stair keyframes without a floor take the floor below their camera in the localization index
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** On 2026-10-24, 21 live queries got HTTP 500 from `/v1/localize`, all in or near the stairwell (05:17:31 UTC once, 07:46:26 to 07:47:52 UTC twenty times). The journal shows one cause: `place_clusters` called `int(None)`. Map v3 holds three stair-bridge keyframes with `"floor": null` (sessions `20261015T093337Z` and `20261015T093608Z`); a query that retrieved one of them failed.
+**Options considered.** Drop floorless keyframes from the index; give them the floor below their camera from the map's floor levels; let clustering skip them.
+**Decision.** `MapIndex.load` gives each floorless keyframe the floor whose level is nearest below its camera centre (`keyframe_floors`, the same rule as `floor_of` for answers). On v3 all three sit 0.9 to 1.5 m above floor 6 (camera heights 4.93 to 5.47 m, floor 6 at 3.99 m) and become floor 6. A map with floorless keyframes and no floor levels is refused at load.
+**Reasons.** The stairwell is where matches to these keyframes help most; dropping them would leave the stair top with fewer views. The floor of the answer is set from the solved height anyway, so the cluster floor only groups retrieval.
+**Consequences.** No HTTP 500 from these keyframes; the index's floors are always integers. The published map files are unchanged.
+**Affects.** `server/api/src/beliefnav_api/localize/index.py`, `server/api/tests/test_localize.py`.

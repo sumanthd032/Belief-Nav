@@ -98,16 +98,17 @@ class MapIndex:
                 [n["id"] for n in on],
                 np.array([[n["xyz"][0], n["xyz"][2]] for n in on]),
             )
-        floors = np.array([r["floor"] for r in rows])
+        frame = json.loads((vdir / "frame.json").read_text())
+        floor_y = {int(k): float(v) for k, v in frame["floor_y_m"].items()}
+        floors = keyframe_floors([r["floor"] for r in rows], centers[:, 1], floor_y)
         places = []
-        for r, c in zip(rows, centers, strict=True):
-            ids_f, xz = nodes.get(r["floor"], ([], np.zeros((0, 2))))
+        for f, c in zip(floors, centers, strict=True):
+            ids_f, xz = nodes.get(int(f), ([], np.zeros((0, 2))))
             places.append(
                 ids_f[int(np.argmin(np.linalg.norm(xz - c[[0, 2]], axis=1)))]
                 if len(ids_f)
-                else f"floor_{r['floor']}"
+                else f"floor_{f}"
             )
-        frame = json.loads((vdir / "frame.json").read_text())
         out = cls(
             map_version=manifest["map_version"],
             names=[r["image"] for r in rows],
@@ -118,7 +119,7 @@ class MapIndex:
             point_ids=point_ids,
             xyz=kept,
             nodes=nodes,
-            floor_y={int(k): float(v) for k, v in frame["floor_y_m"].items()},
+            floor_y=floor_y,
             local_h5=vdir / "features" / "local.h5",
             cache_size=cfg.local_feature_cache,
         )
@@ -174,8 +175,30 @@ class MapIndex:
 
     def floor_of(self, y: float, fallback: int) -> int:
         """The floor whose level is nearest below a camera at height ``y``."""
-        if not self.floor_y:
-            return fallback
-        below = {f: v for f, v in self.floor_y.items() if v <= y}
-        pool = below or self.floor_y
-        return max(pool, key=lambda f: pool[f])
+        return floor_below(self.floor_y, y, fallback)
+
+
+def floor_below(floor_y: dict[int, float], y: float, fallback: int) -> int:
+    """The floor whose level is nearest below height ``y`` (the lowest floor
+    when ``y`` is below all of them)."""
+    if not floor_y:
+        return fallback
+    below = {f: v for f, v in floor_y.items() if v <= y}
+    pool = below or floor_y
+    return max(pool, key=lambda f: pool[f])
+
+
+def keyframe_floors(
+    floors: list[int | None], heights: np.ndarray, floor_y: dict[int, float]
+) -> np.ndarray:
+    """Integer floor per keyframe. Keyframes taken on a stair flight carry no
+    floor in the map; they get the floor below their camera, so retrieval and
+    place clustering always see an integer floor."""
+    out = []
+    for f, y in zip(floors, heights, strict=True):
+        if f is None:
+            if not floor_y:
+                raise ValueError("a keyframe has no floor and the map no floor levels")
+            f = floor_below(floor_y, float(y), 0)
+        out.append(int(f))
+    return np.array(out, dtype=np.int64)

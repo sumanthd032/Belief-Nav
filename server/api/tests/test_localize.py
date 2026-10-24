@@ -17,7 +17,7 @@ from PIL import Image
 from beliefnav_api.app import create_app
 from beliefnav_api.keys import KeyStore
 from beliefnav_api.localize import geometry as geo
-from beliefnav_api.localize.index import MapIndex
+from beliefnav_api.localize.index import MapIndex, keyframe_floors
 from beliefnav_api.localize.pipeline import Localizer
 from beliefnav_api.localize.routes import LocalizeService
 from beliefnav_api.localize.service import LocalizeQueue, Superseded
@@ -163,6 +163,27 @@ def test_place_clusters_keep_the_best_cluster_of_every_floor():
     places = ["a", "b", "c", "d", "e"]
     cl = geo.place_clusters(top, sims, floors, places, max_clusters=2, per_cluster=2)
     assert [(c.floor, c.place) for c in cl] == [(5, "a"), (6, "e")]
+
+
+def test_stair_keyframes_without_a_floor_take_the_floor_below():
+    # Map v3 holds three stair-bridge keyframes with "floor": null; retrieving
+    # one made place_clusters call int(None), the HTTP 500 of 2026-10-24.
+    floor_y = {5: 0.0, 6: 3.57}
+    heights = np.array([1.4, 2.9, 4.6, 5.0])
+    floors = keyframe_floors([5, None, None, 6], heights, floor_y)
+    assert floors.tolist() == [5, 5, 6, 6]
+    assert floors.dtype == np.int64
+    cl = geo.place_clusters(
+        np.arange(4),
+        np.array([0.9, 0.8, 0.7, 0.6]),
+        floors,
+        ["n5_0", "n5_1", "n6_0", "n6_1"],
+        max_clusters=4,
+        per_cluster=2,
+    )
+    assert {c.floor for c in cl} == {5, 6}
+    with pytest.raises(ValueError):
+        keyframe_floors([None], np.array([1.0]), {})
 
 
 def test_alias_margin_and_gravity_error():
