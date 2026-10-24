@@ -391,4 +391,10 @@
     <string name="settings_building">Building</string>
     <string name="settings_building_change">%1$s. Change or add a building</string>
     <string name="settings_building_none">Demo building. Choose a real building</string>
+    <string name="action_where_am_i">Where am I?</string>
+    <string name="action_read_sign">Read the sign</string>
+    <string name="where_near">You are on floor %1$d, near %2$s. %3$s</string>
+    <string name="where_floor">You are on floor %1$d. %2$s</string>
+    <string name="where_unsure">I am not sure where you are yet. %1$s</string>
+    <string name="sign_none">No text in view. Point the camera at the sign and hold still.</string>
 </resources>

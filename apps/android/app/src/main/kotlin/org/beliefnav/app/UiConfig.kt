@@ -18,6 +18,10 @@ data class UiConfig(
     val demoSpeed: Double = 1.0,
     /** Taps on the version number that unlock the developer menu (UX.md 5.7). */
     val developerTaps: Int = 7,
+    /** "Where am I?" names the nearest place within this distance on the same floor (UX.md 9.1). */
+    val nearbyPlaceMaxM: Double = 10.0,
+    /** "Read the sign" speaks text the phone read at most this long ago. */
+    val signFreshS: Double = 3.0,
     /** The start screen's QR reader: one camera frame this often, scaled to this long side (D-0185). */
     val qrScanPeriodMs: Long = 300,
     val qrScanLongSide: Int = 960,

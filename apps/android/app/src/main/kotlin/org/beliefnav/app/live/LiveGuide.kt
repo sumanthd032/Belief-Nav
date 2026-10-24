@@ -183,6 +183,11 @@ class LiveGuide(
 
     @Volatile
     private var hot = false
+
+    /** The text of the newest sign read and when (System.nanoTime), for "Read the sign" (UX.md 9.1). */
+    @Volatile
+    var lastSign: Pair<Long, List<String>> = 0L to emptyList()
+        private set
     private val capture = QueryCapture(ar.cfg.capture)
     private val session = EngineSession(map, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
 
@@ -366,6 +371,7 @@ class LiveGuide(
         try {
             val r = reader ?: return
             val read = r.read(planes.toNv21(1), rotationDeg)
+            lastSign = System.nanoTime() to read.lines
             val strings = read.read.map { OcrString(it.text, it.confidence, it.box) }
             post {
                 ocrMs += read.ms

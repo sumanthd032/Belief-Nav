@@ -21,6 +21,8 @@ import org.beliefnav.app.BeliefNavApplication
 import org.beliefnav.app.R
 import org.beliefnav.app.feedback.GuidanceFeedback
 import org.beliefnav.app.guidance.Glance
+import org.beliefnav.app.guidance.nearbyPlace
+import org.beliefnav.app.live.LiveGuide
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.DEMO_BUILDING
 import org.beliefnav.app.settings.SettingsStore
@@ -34,6 +36,7 @@ import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
 import org.beliefnav.app.ui.screens.LiveCamera
 import org.beliefnav.app.ui.screens.LiveTestScreen
+import org.beliefnav.app.ui.screens.LowVisionTools
 import org.beliefnav.app.ui.screens.OcrTestScreen
 import org.beliefnav.app.ui.screens.OnboardingScreen
 import org.beliefnav.app.ui.screens.RehearsalScreen
@@ -215,6 +218,23 @@ fun AppNavHost(
                     },
                 note = if (live?.rehearsalStart != null) stringResource(R.string.guidance_rehearsal_banner) else null,
                 glance = glance,
+                lowVision =
+                    if (settings.lowVision) {
+                        val map = if (live != null) liveMap else demo?.map
+                        LowVisionTools(
+                            nearby = pose?.let { p -> map?.let { nearbyPlace(it, p, vm.cfg.nearbyPlaceMaxM) } },
+                            sign =
+                                (w as? LiveGuide)?.let { g ->
+                                    {
+                                        val (at, lines) = g.lastSign
+                                        if ((System.nanoTime() - at) / NS_PER_S <= vm.cfg.signFreshS) lines else emptyList()
+                                    }
+                                },
+                            speak = { feedback.speak(it, settings.speechRate) },
+                        )
+                    } else {
+                        null
+                    },
             )
         }
         composable<SettingsScreen> {
@@ -266,3 +286,5 @@ fun AppNavHost(
         }
     }
 }
+
+private const val NS_PER_S = 1e9

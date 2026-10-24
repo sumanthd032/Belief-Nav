@@ -14,6 +14,21 @@ data class MapPose(
     val route: List<Pair<Double, Double>>,
 )
 
+/** The nearest public place to [pose] on its floor within [maxM], for "Where am I?" (UX.md 9.1). */
+fun nearbyPlace(
+    map: BuildingMap,
+    pose: MapPose,
+    maxM: Double,
+): String? =
+    map.places
+        ?.places
+        ?.filter { it.floor == pose.floor && it.navNode in map.nodes }
+        ?.map { p -> p to map.nodes.getValue(p.navNode).let { kotlin.math.hypot(it.xyz[0] - pose.x, it.xyz[2] - pose.z) } }
+        ?.filter { it.second <= maxM }
+        ?.minByOrNull { it.second }
+        ?.first
+        ?.name
+
 /** What the guidance screen follows: the recorded demo walk or the live phone. */
 interface GuidanceSource {
     val view: StateFlow<GuidanceView?>

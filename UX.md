@@ -249,7 +249,7 @@ General requirements in every mode: TalkBack labels on every control, logical fo
 - High-contrast theme, 22 sp base text, 56 dp targets, 32 dp icons.
 - **Audio first:** every instruction, prompt and state change is spoken; earcons for "turn now", "aligned" and "arrived". Speech rate adjustable.
 - **Stronger haptics** with distinct patterns (section 10).
-- **Read the sign:** a button that reads aloud the text the camera currently sees (on-device OCR).
+- **Read the sign:** a button that reads aloud the text the camera currently sees (on-device OCR): the newest sign the phone read within the last 3 seconds, or a hint to point the camera at the sign.
 - AR elements drawn larger and in yellow on black edges (section 7).
 - Need input by voice is offered first.
 - The minimap is hidden by default (it is not useful at low vision); a spoken "Where am I?" button gives floor, nearby room and next instruction.

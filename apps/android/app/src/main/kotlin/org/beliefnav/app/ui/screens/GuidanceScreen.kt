@@ -58,6 +58,7 @@ import org.beliefnav.app.UiConfig
 import org.beliefnav.app.feedback.Cue
 import org.beliefnav.app.feedback.cuesFor
 import org.beliefnav.app.feedback.shouldSpeak
+import org.beliefnav.app.guidance.Chip
 import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.Instruction
@@ -99,6 +100,8 @@ fun GuidanceScreen(
     note: String? = null,
     /** How the phone is held: lowered or away shows a large arrow instead of AR (glance mode). */
     glance: Glance = Glance.RAISED,
+    /** Low-vision mode's spoken tools (UX.md 9.1); null hides them. */
+    lowVision: LowVisionTools? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
@@ -172,12 +175,49 @@ fun GuidanceScreen(
                         onWorks,
                         onDoesNotWork,
                     )
+                    lowVision?.let { LowVisionButtons(it, view, pose, spoken) }
                     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
     }
     if (steps) StepsDialog(ahead, cfg) { steps = false }
+}
+
+/** What low-vision mode's spoken tools need (UX.md 9.1). */
+class LowVisionTools(
+    /** The nearest place to the person, if any is close. */
+    val nearby: String?,
+    /** The newest sign text the phone read recently; null when sign reading is not running (the demo). */
+    val sign: (() -> List<String>)?,
+    val speak: (String) -> Unit,
+)
+
+/** "Where am I?" (floor, nearest place, next instruction) and "Read the sign", spoken (UX.md 9.1). */
+@Composable
+private fun LowVisionButtons(
+    tools: LowVisionTools,
+    view: GuidanceView?,
+    pose: MapPose?,
+    spoken: String?,
+) {
+    val next = spoken.orEmpty()
+    val where =
+        when {
+            pose == null || view?.chip !is Chip.Committed -> stringResource(R.string.where_unsure, next)
+            tools.nearby != null -> stringResource(R.string.where_near, pose.floor, tools.nearby, next)
+            else -> stringResource(R.string.where_floor, pose.floor, next)
+        }
+    val none = stringResource(R.string.sign_none)
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinedButton({ tools.speak(where) }, target) { Text(stringResource(R.string.action_where_am_i)) }
+        tools.sign?.let { read ->
+            OutlinedButton({ tools.speak(read().joinToString(". ").ifBlank { none }) }, target) {
+                Text(stringResource(R.string.action_read_sign))
+            }
+        }
+    }
 }
 
 /** The instruction, notes and actions of the bottom sheet. */
