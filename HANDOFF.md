@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-23 (server checked for the campus day of 2026-10-24; Step 10 stays with the laptop session)
+Last updated: 2026-10-24 (campus day done; data packed for the server, section 13)
 
 ---
 
@@ -17,6 +17,13 @@ Last updated: 2026-10-23 (server checked for the campus day of 2026-10-24; Step 
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Campus day 2026-10-24 done (details in section 13).** Done: the phone's server key, the third floor 5 walk, route walks 3a and 3c, T7, the T8 lift loop, live localization on floor 5 and through the stairs, TalkBack, the Studio check from the Wi-Fi, the tag survey (prints are 15 cm), P3.6 at 8 spots. Skipped by the team: route 3b, T1 (D-0175), the plate pass, the tape spans. Everything is packed on the laptop as `~/bn-data/uploads/campus_20261024.zip` (2.1 GB, 22,099 files, sha256 `b9dc3760...00df`; paths relative to `$BELIEFNAV_DATA`: `sessions/`, `device/SM-A566E/live-*.json`, `experiments/p36/rtt.csv`).
+
+**Next, in order:**
+1. **Upload (team):** Chrome Remote Desktop file transfer of the zip to the server's Windows Downloads. In WSL: `mkdir -p ~/bn-data/uploads && mv /mnt/c/Users/*/Downloads/campus_20261024.zip ~/bn-data/uploads/`, check `sha256sum`, then `cd ~/bn-data && unzip -n uploads/campus_20261024.zip` (never overwrites).
+2. **Server session, first:** the HTTP 500 from `/v1/localize` (20 in the stairwell run, 1 in the morning; times and request ids in section 13): read the `beliefnav-api` journal, reproduce with a test, fix, restart.
+3. Then the processing listed under "Afterwards" in the checklist below: server fixes on the route walks, the third walk as the calibrator test, the confident wrong-floor answers at the floor 6 stair top (calibrator on floor 6 and stair views), tag poses in M with `tag_size_m = 0.150`, T7 and T8 analysis, the P3.6 report, the live reports as S10.2 replay inputs.
+
 **Step 10 started 2026-10-23.** Done on the server (all pushed, CI-tested):
 - `/v1/localize` answers carry `calibrator` (`p_correct_version`, `prior_correct`), and the belief reads `p_correct` against that base rate (D-0158, `2121ddf`).
 - `QueryConfig` (phone component `query`) and the 1.5 s routine period, also in the simulator (D-0168, `b19bc7b`).
@@ -295,3 +302,5 @@ The team chose floors 5 and 6, everything on one day, two people, scanning appro
   Every session starts with a corridor look-around before the tag. `081707Z` (1 s, empty) was deleted from the phone and the laptop at the team's request. The earlier false starts `053122Z`, `055011Z`, `055655Z`, `070801Z` stay on the phone only, not copied.
 - **The printed tags are 15 cm, not 16 cm** (printed with fit to page, about 93.75%). The team measured about 15 cm; the views agree: the size that makes each tag's position most consistent across its ARCore-tracked views is 15.0 cm over all tags (tags 1 to 4 alone: 15.2, 15.6, 15.0, 15.1 cm; tag 0 alone 12.5 cm, a weak fit, the sheet probably moved during its 38 s). **Process this survey with `tag_size_m = 0.150`** (`RegistrationConfig`, record the change as a decision) and **reuse the same printouts for the registration walk.** Script: scratch `tagsize.py`, to become part of S10.7.
 - **P3.6 at CR 502, floor 5 (13:55 IST):** 100 of 100 ok, p50 13.5 ms, p95 100.8 ms, same access point `4c:23:1a:77:66:a1` at 79% as the 11:55 run, so that run was relabelled `floor 5, CR 502` in `rtt.csv` (the laptop had stayed in CR 502). Together: 200 requests, p50 14.0 ms, p95 121.2 ms.
+- **Item 10, P3.6 (13:50 to 14:05 IST), 8 spots, 900 requests, 1 failed:** p50 16.0 ms, p95 207 ms overall. Floor 5: CR 502 (two runs), near the stairs by LAB 501, near the HOD office, the sitting area in the middle corridor, near T 502: no failures, p50 14 to 20 ms, p95 103 to 234 ms. Floor 6: near the stairs by ML LAB 604 (p95 92 ms), near CR 601 (1 timeout at 3 s, 6 requests over 1 s, p95 1.19 s, the laptop held a 24% access point), near CR 605 (p95 399 ms). The laptop often keeps a weak access point instead of roaming. The team also saw the Wi-Fi drop near a lab (which one to ask). Summary: `python3 tools/latency_walk.py --summary`.
+- **Packed for the server:** `~/bn-data/uploads/campus_20261024.zip`, sha256 `b9dc376071b501ce03652145de00cf85d9bbed6d96dbf39fc1fc9ca0aa0400df`: the 12 sessions above (third walk, 3a, 3c, two T7, T8, six tag sessions), all `live-*20261024*.json` reports, `rtt.csv`.
