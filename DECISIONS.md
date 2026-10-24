@@ -3931,3 +3931,37 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The tags were held where people stood, not at a fixed offset from the plates, and one plate in the map belongs to the other door of the same room. The survey views give each tag's pose to a few centimetres where the session localized well.
 **Consequences.** S10.7 reads tag poses from `$BELIEFNAV_DATA/experiments/s10_tag_survey/tags.json`. The map lacks LAB 501's east door; the team can add it in Map Studio (a door of an existing room).
 **Affects.** `server/beliefnav_core/src/beliefnav_core/config/components.py`, `fixtures/config/defaults.json`, `server/eval/src/beliefnav_eval/apriltags.py`, E-10-03.
+
+### D-0180: The GPU graphics clock is locked to 1800 to 3090 MHz on the server
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted (applied when the team runs the script) |
+| Decided by | Team |
+
+**Context.** Live `/v1/localize` answers took p50 149 to 198 ms on the server against 107 ms offline. The same queries 1.5 s apart take 170 ms instead of 136 ms back to back (retrieval 34 ms instead of 17): the idle GPU clocks down to 217 MHz between routine queries (E-10-05).
+**Options considered.** Lock the GPU clocks on Windows; a keep-warm loop in `beliefnav-api` that keeps the GPU busy; accept the 35 to 40 ms.
+**Decision.** Lock the graphics clock to 1800 to 3090 MHz with `server/deploy/windows/gpu-clocks.ps1` (administrator PowerShell), applied now and by a task at every start of Windows (setup skill F6b).
+**Reasons.** No code change, and the lock costs only a little idle power. WSL cannot change clocks, so the team runs it.
+**Consequences.** After the team runs it, Claude repeats the E-10-05 timing (back to back against 1.5 s apart); if the gap remains, the memory clock or the keep-warm loop is next.
+**Affects.** `server/deploy/windows/gpu-clocks.ps1`, `.claude/skills/setup-server/SKILL.md`, E-10-05.
+
+### D-0181: Map v4 adds the east door of LAB 501
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Claude made the draft and published it) |
+
+**Context.** The tag survey (E-10-03) showed that LAB 501 has a second, east door at about x 0.6, z -30.2 in M, 14 m east of the door in map v3; tag 0 was held there.
+**Options considered.** Leave the map as it is; add the door as a second place of the room, as CR 506's second door is modelled.
+**Decision.** Studio draft `dbbb4e031736a` (from v3) adds door node `n5_271` at the tag's position, edge `e382` (1.6 m, to corridor node `n5_136`, width 0.9 m) and place `s_room_iseuglab501eastdoor` "ISE-UG-LAB 501, east door" (alias LAB 501, unverified). Published as **`bmsce_pj_v4-dbde2ed8`**, calibrators carried from v3 (same reconstruction, D-0170).
+**Reasons.** Visitors coming up the stairs by n5_38 reach the east door in 3.6 m instead of 18.1 m, and the S10.7 checkpoint for tag 0 sits at a door the map knows.
+**Consequences.** The phone gets HTTP 409 on its next query and downloads v4. Floor 5 is still one graph piece; floor 6 keeps its two pieces. Experiments E-10-01 to E-10-06 ran on v3, whose localization data v4 shares.
+**Affects.** `$BELIEFNAV_DATA/maps/bmsce_pj/bmsce_pj_v4-dbde2ed8`, `$BELIEFNAV_DATA/studio/drafts/dbbb4e031736a`.
