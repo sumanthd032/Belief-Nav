@@ -54,6 +54,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 64-bit ARM phones only, like the A56 (D-0187).
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     // Two apps from one code base (PRODUCT.md §9, D-0186): the visitor app keeps

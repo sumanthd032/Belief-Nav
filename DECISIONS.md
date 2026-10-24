@@ -255,6 +255,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0184 | T1 runs at home on the guidance load with the rehearsal, not on campus | Plan change | Minor | 10 | Accepted |
 | D-0185 | Location codes are short codes the server resolves to a building | Decision | Major | 10 | Accepted |
 | D-0186 | The visitor app keeps the app id; the map-maker app is a second flavour | Decision | Major | 10 | Accepted |
+| D-0187 | The app is built for 64-bit ARM phones only | Decision | Minor | 10 | Accepted |
 
 ---
 
@@ -4061,4 +4062,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The store app keeps its identity; the team phone keeps its key and map in the visitor app.
 **Consequences.** Gradle task names gain the flavour (`assembleVisitorBenchmark`, `assembleMapmakerDebug`); the map-maker app needs the device key typed once; CI and `CLAUDE.md` commands follow.
 **Affects.** `apps/android/app/build.gradle.kts`, CI, `CLAUDE.md`, `HANDOFF.md`.
+
+### D-0187: The app is built for 64-bit ARM phones only
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Step | 10 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** With ML Kit barcode scanning (D-0185) the visitor APK reached 98 MB, most of it native code for four processor types (64-bit and 32-bit ARM, 64-bit and 32-bit Intel). The Galaxy A56, like nearly every current Android phone, runs 64-bit ARM; the project avoids the emulator (CLAUDE.md).
+**Options considered.** Build for `arm64-v8a` only (a much smaller file; no install on 32-bit phones or the emulator); keep all four (installs everywhere).
+**Decision.** `abiFilters` `arm64-v8a` in the app's default config. A store release later can use Play's per-device splits instead.
+**Reasons.** Faster installs over USB and on campus; no supported phone is lost.
+**Consequences.** The app does not install on 32-bit phones or x86 emulators.
+**Affects.** `apps/android/app/build.gradle.kts`.
 
