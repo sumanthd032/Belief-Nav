@@ -247,8 +247,7 @@ Implements docs/07 §2-3 with `J ≤ 6`, double precision, and 4×4 matrices (EJ
 - **Text evidence:** match OCR strings against `text_anchors.json` (a hash map by normalized text, plus a BK-tree for fuzzy lookup).
 - **Wi-Fi evidence:** `wifi_fp_summary.bin` (per place: top-20 BSSID means/σ). This is optional, and the module is disabled if the file is absent.
 - **Motion events:**
-  - **Stairs:** |Δy| > 2.2 m within 60 s while walking, then a floor shift by `round(Δy/h)`.
-  - **Lift:** tracking state `PAUSED`/`STOPPED` > 3 s, or the vertical acceleration pattern (+0.3 m/s² → ~0 → −0.3 m/s² within 4-30 s) with low step cadence. On exit, reinitialize the hypotheses on the served floors (docs/07 §3.4c).
+  - **Stairs and lifts** come from the tracked ARCore height (`MotionDetector` in `belief`, fed by `LiveEngine`, so the events enter the event log): an episode of at least 2.2 m within 60 s, joined across landings, is a lift when its peak vertical speed reaches 0.7 m/s, else stairs (docs/07 §3.4c, E-11-01). After a lift the hypotheses restart at the doors of the shaft ridden. A long tracking loss gives no event (no barometer); answers and the floor question carry it.
 
 ### 6.4 Rendering, glance mode and thermal adaptation
 The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera background and owns the ARCore session) draws the world-locked route meshes after the camera image, all under one transform `T̃_{A←M} = T̃_{M←A}⁻¹`, the rate-limited correction of docs/07 §2.5 (D-0182). The decision event carries that transform (`render_T_M_A`); the app turns each decision into a route scene (`arScene`: ribbon in M, or chevrons in A) and the renderer meshes it once per change. The distance label is Compose text placed each frame where the renderer projects the label point. Sizes and fades live in `RouteStyle` (part of `ArConfig`).

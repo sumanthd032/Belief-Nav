@@ -347,6 +347,31 @@ class BeliefEngineTest {
     }
 
     @Test
+    fun `a short break on a stairwell landing keeps the floor history`() {
+        val s = Script()
+        s.step()
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        repeat(10) {
+            s.y += floorH / 20
+            s.step(dt = 0.3)
+        }
+        // 1.5 s without features on the landing (E-11-01), then the second flight.
+        s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
+        s.t += 1_500_000_000L
+        s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
+        repeat(10) {
+            s.y += floorH / 20
+            s.step(dt = 0.3)
+        }
+        repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
+        repeat(4) {
+            s.step()
+            s.fix(s.hyp(-1, 0.93))
+            assertTrue(s.floorP(6) > 0.5, "after a stacked answer P(6) = ${s.floorP(6)}")
+        }
+    }
+
+    @Test
     fun `a wrong start on a stacked floor still gives way to the true floor`() {
         val s = Script()
         s.step()
@@ -365,12 +390,12 @@ class BeliefEngineTest {
     }
 
     @Test
-    fun `a break in tracking clears the floor history`() {
+    fun `a long break in tracking clears the floor history`() {
         val s = Script()
         s.step()
         repeat(6) { s.walkAndFix({ s.hyp(0, 0.9) }) }
         s.engine.onEvent(TrackingChange(s.t + 1, TrackingState.PAUSED))
-        s.t += 1_000_000_000L
+        s.t += 5_000_000_000L
         s.engine.onEvent(TrackingChange(s.t, TrackingState.TRACKING))
         // After the break, floor 6 answers are not held against the long floor 5 history.
         repeat(4) { s.walkAndFix({ s.hyp(1, 0.9) }) }

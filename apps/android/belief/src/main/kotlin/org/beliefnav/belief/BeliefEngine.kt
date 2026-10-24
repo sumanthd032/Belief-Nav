@@ -127,6 +127,7 @@ class BeliefEngine(
     // While ARCore tracks without a break, the alignment cannot jump by a
     // storey, so these answers weigh any hypothesis that moves the floor.
     private val history = ArrayDeque<PastAnswer>()
+    private var lostSinceNs: Long? = null
 
     fun onEvent(e: Event) {
         nowNs = max(nowNs, e.tNs)
@@ -157,6 +158,7 @@ class BeliefEngine(
         lastSupportNs = null
         lastMapCheckNs = null
         history.clear()
+        lostSinceNs = null
     }
 
     // Views and weights
@@ -526,8 +528,7 @@ class BeliefEngine(
                 floorsBeforeLift = floorPosterior()
                 floorsBeforeLiftNs = e.tNs
             }
-            // A break in tracking ends the stretch whose alignment is one (D-0178).
-            history.clear()
+            if (lostSinceNs == null) lostSinceNs = e.tNs
             tracking = e.state
             lastPose = null
             return
@@ -535,7 +536,12 @@ class BeliefEngine(
         if (tracking != TrackingState.TRACKING) {
             tracking = TrackingState.TRACKING
             for (c in comps) c.g = Ekf4.inflateForReset(c.g, cfg.filter)
+            // A long break ends the stretch whose alignment is one (D-0178); a
+            // short one, as on a stairwell landing, keeps ARCore's world (E-11-01).
+            val lost = lostSinceNs
+            if (lost != null && e.tNs - lost >= secondsToNs(cfg.motion.shortLossS)) history.clear()
         }
+        lostSinceNs = null
     }
 
     /** Map matching (docs/07 §3.4c): penalise cameras outside walkable space. */

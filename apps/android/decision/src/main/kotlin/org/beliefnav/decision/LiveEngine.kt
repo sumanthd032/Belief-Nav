@@ -2,6 +2,7 @@ package org.beliefnav.decision
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.beliefnav.belief.MotionDetector
 import org.beliefnav.contracts.SCHEMA_VERSION
 import org.beliefnav.contracts.api.LocalizeResponse
 import org.beliefnav.contracts.api.OcrString
@@ -49,6 +50,8 @@ class LiveEngine(
     private val cfg: LiveConfig = LiveConfig(),
     /** Every input event in order, for the session's event log. */
     private val onInput: (Event) -> Unit = {},
+    /** Stairs and lift episodes from the tracked height (S11.3); null leaves floor changes to other evidence. */
+    private val motion: MotionDetector? = MotionDetector(),
 ) {
     private val periodNs = (cfg.posePeriodS * NS_PER_S).toLong()
     private var lastNs: Long? = null
@@ -94,6 +97,7 @@ class LiveEngine(
             out += feed(ArPose(tNs, arFromCamGl.toRowMajor().toList(), state))
             lastPoseNs = tNs
         }
+        motion?.onPose(tNs, arFromCamGl.translation, tracking)?.let { out += feed(it) }
         return out
     }
 

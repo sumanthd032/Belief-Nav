@@ -10,12 +10,16 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import org.beliefnav.belief.MotionDetector
 import org.beliefnav.contracts.ContractJson
+import org.beliefnav.contracts.capture.CaptureFrame
+import org.beliefnav.contracts.config.MotionConfig
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.EventLog
 import org.beliefnav.decision.EngineConfigs
 import org.beliefnav.decision.EngineSession
+import org.beliefnav.frames.Vec3
 import org.beliefnav.map.BundleLoader
 import org.beliefnav.net.FrameCheck
 import org.beliefnav.net.QueryScheduler
@@ -25,9 +29,11 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.io.Writer
 import kotlin.system.exitProcess
+import org.beliefnav.contracts.capture.TrackingState as CaptureTracking
 
 private const val USAGE = """usage: replay --bundle DIR (--log FILE [--out FILE] | --interactive)
               [--config FILE] [--destination NODE] [--step-free] [--no-prompts]
+       replay motion SESSION_DIR...
 
 Batch mode replays an event log and writes the trace (JSON lines) to --out or
 standard output. Interactive mode reads one event per line from standard input
@@ -115,7 +121,43 @@ fun serve(
     }
 }
 
+/**
+ * `replay motion SESSION_DIR...`: the phone's floor-change detector (S11.3)
+ * over capture sessions' frames, one JSON line per detected episode.
+ */
+fun motion(
+    sessions: List<File>,
+    out: Writer,
+    cfg: MotionConfig = MotionConfig(),
+) {
+    for (dir in sessions) {
+        val detector = MotionDetector(cfg)
+        File(dir, "frames.jsonl").forEachLine { line ->
+            if (line.isBlank()) return@forEachLine
+            val f = ContractJson.decodeFromString(CaptureFrame.serializer(), line)
+            val t = f.arFromCamGl
+            detector.onPose(f.tNs, Vec3(t[3], t[7], t[11]), f.tracking == CaptureTracking.TRACKING)?.let { e ->
+                val o =
+                    mapOf(
+                        "session" to JsonPrimitive(dir.name),
+                        "kind" to JsonPrimitive(e.kind.name),
+                        "start_t_ns" to JsonPrimitive(e.startTNs),
+                        "end_t_ns" to JsonPrimitive(e.endTNs),
+                        "dy_m" to JsonPrimitive(e.dyM),
+                    )
+                out.write(ContractJson.encodeToString(JsonObject.serializer(), JsonObject(o)))
+                out.write("\n")
+            }
+        }
+    }
+    out.flush()
+}
+
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "motion") {
+        motion(args.drop(1).map(::File), OutputStreamWriter(System.out).buffered())
+        return
+    }
     val opts =
         try {
             parseOptions(args)

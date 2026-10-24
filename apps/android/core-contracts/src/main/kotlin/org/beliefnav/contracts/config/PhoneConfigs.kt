@@ -125,6 +125,24 @@ data class MotionConfig(
     @SerialName("lift_dy_sd_m") val liftDySdM: Double = 2.0,
     /** The ridden shaft is the lift door within this distance of the camera before the ride (D-0076); else every door. */
     @SerialName("lift_door_radius_m") val liftDoorRadiusM: Double = 10.0,
+    /**
+     * Floor-change detection on the phone (S11.3): an episode starts when the
+     * tracked height changes faster than the start rate over one second, and
+     * ends after a level hold below the end rate.
+     */
+    @SerialName("episode_start_rate_m_s") val episodeStartRateMS: Double = 0.15,
+    @SerialName("episode_end_rate_m_s") val episodeEndRateMS: Double = 0.08,
+    @SerialName("level_hold_s") val levelHoldS: Double = 2.0,
+    /** An episode short of a storey stays open across a level pause this long: the landing between two flights (E-11-01). */
+    @SerialName("landing_max_s") val landingMaxS: Double = 8.0,
+    /** A peak 1 s vertical speed at least this is a lift ride: lifts reach 1.2 m/s, stairs 0.25 to 0.35 (E-11-01). */
+    @SerialName("lift_min_rate_m_s") val liftMinRateMS: Double = 0.7,
+    /**
+     * A tracking break shorter than this keeps ARCore's world: stairwell
+     * landings lose tracking for 1 to 2.5 s with the height continuous
+     * (E-11-01). Longer breaks (pocket, lift) end the stretch.
+     */
+    @SerialName("short_loss_s") val shortLossS: Double = 3.0,
     /** Typical camera height above the floor when leaving a lift. */
     @SerialName("lift_eye_height_m") val liftEyeHeightM: Double = 1.4,
     /** Vertical over horizontal motion above this counts as stairs for process noise. */
