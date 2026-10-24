@@ -3,12 +3,14 @@ package org.beliefnav.decision
 import org.beliefnav.contracts.api.LocalizeHypothesis
 import org.beliefnav.contracts.api.LocalizeLatency
 import org.beliefnav.contracts.api.LocalizeResponse
+import org.beliefnav.contracts.api.OcrString
 import org.beliefnav.contracts.api.Priority
 import org.beliefnav.contracts.eventlog.ArPose
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.GuidanceState
 import org.beliefnav.contracts.eventlog.LocalizeResult
 import org.beliefnav.contracts.eventlog.LocalizeSent
+import org.beliefnav.contracts.eventlog.OcrResult
 import org.beliefnav.contracts.eventlog.SessionStart
 import org.beliefnav.contracts.eventlog.TrackingChange
 import org.beliefnav.contracts.eventlog.TrackingState
@@ -80,6 +82,21 @@ class LiveEngineTest {
         assertEquals(t0 + 5 * frameNs, result.tNs)
         assertEquals(0.0, result.rttMs)
         assertEquals(inputs.map { it.tNs }.sorted(), inputs.map { it.tNs })
+    }
+
+    @Test
+    fun `text reads go in at the newest frame time with their own frame`() {
+        val inputs = mutableListOf<Event>()
+        val live = engine(inputs)
+        assertTrue(live.ocr(t0, emptyList(), highRes = true).isEmpty())
+        live.frame(t0, Se3.IDENTITY, tracking = true, queryFrame = true)
+        live.frame(t0 + 3 * frameNs, Se3.IDENTITY, tracking = true)
+        live.ocr(t0, listOf(OcrString("CR 504", 0.9, listOf(1.0, 2.0, 3.0, 4.0))), highRes = true)
+        val read = inputs.filterIsInstance<OcrResult>().single()
+        assertEquals(t0 + 3 * frameNs, read.tNs)
+        assertEquals(t0, read.frameTNs)
+        assertTrue(read.highRes)
+        assertEquals("CR 504", read.strings.single().text)
     }
 
     @Test

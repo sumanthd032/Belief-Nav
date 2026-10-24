@@ -7,11 +7,20 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.Closeable
 
+/** One line read: its text, ML Kit's confidence, and its box (left, top, right, bottom) in upright image pixels. */
+data class ReadLine(
+    val text: String,
+    val confidence: Double,
+    val box: List<Double>,
+)
+
 /** The lines read in one image and how long reading took. */
 data class TextRead(
-    val lines: List<String>,
+    val read: List<ReadLine>,
     val ms: Double,
-)
+) {
+    val lines: List<String> get() = read.map { it.text }
+}
 
 /**
  * On-device text recognition with ML Kit's bundled Latin model (docs/06
@@ -35,7 +44,14 @@ class TextReader : Closeable {
     private fun run(image: InputImage): TextRead {
         val start = System.nanoTime()
         val text = Tasks.await(recognizer.process(image))
-        val lines = text.textBlocks.flatMap { b -> b.lines.map { it.text } }
+        val lines =
+            text.textBlocks.flatMap { b ->
+                b.lines.map { l ->
+                    val r = l.boundingBox
+                    val box = r?.let { listOf(it.left, it.top, it.right, it.bottom).map(Int::toDouble) } ?: emptyList()
+                    ReadLine(l.text, l.confidence.toDouble(), box)
+                }
+            }
         return TextRead(lines, (System.nanoTime() - start) / NS_PER_MS)
     }
 

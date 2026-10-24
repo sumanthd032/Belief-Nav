@@ -4,12 +4,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.beliefnav.contracts.SCHEMA_VERSION
 import org.beliefnav.contracts.api.LocalizeResponse
+import org.beliefnav.contracts.api.OcrString
 import org.beliefnav.contracts.api.Priority
 import org.beliefnav.contracts.eventlog.ArPose
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
 import org.beliefnav.contracts.eventlog.LocalizeResult
 import org.beliefnav.contracts.eventlog.LocalizeSent
+import org.beliefnav.contracts.eventlog.OcrResult
 import org.beliefnav.contracts.eventlog.SessionEnd
 import org.beliefnav.contracts.eventlog.SessionMode
 import org.beliefnav.contracts.eventlog.SessionStart
@@ -61,8 +63,9 @@ class LiveEngine(
     val started: Boolean get() = lastNs != null
 
     /**
-     * One camera frame. [queryFrame] marks the frame of a request, whose pose
-     * the engine always gets. Frames older than the newest one are ignored.
+     * One camera frame. [queryFrame] marks the frame of a request or a text
+     * read, whose pose the engine always gets. Frames older than the newest
+     * one are ignored.
      */
     fun frame(
         tNs: Long,
@@ -113,6 +116,17 @@ class LiveEngine(
         response: LocalizeResponse? = null,
         error: String? = null,
     ): List<Event> = feedAtNow { LocalizeResult(it, requestId, httpStatus, rttMs.coerceAtLeast(0.0), response, error) }
+
+    /**
+     * Text the phone read in the frame at [frameTNs] (docs/07 §4); empty reads
+     * count too, for the fit of the reader's miss rate (D-0153). [highRes]
+     * marks an image at the high-resolution size, whose legibility ranges apply.
+     */
+    fun ocr(
+        frameTNs: Long,
+        strings: List<OcrString>,
+        highRes: Boolean,
+    ): List<Event> = feedAtNow { OcrResult(it, frameTNs, highRes, strings) }
 
     fun user(
         action: UserActionKind,

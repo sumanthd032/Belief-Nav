@@ -257,7 +257,7 @@ The app's own OpenGL ES 3 renderer (`ArRenderer`, the one that draws the camera 
 - Between decision points, guidance uses **audio (TTS) and haptic** turn cues. Speech follows `shouldSpeak`: a new state, kind or direction of instruction, the turn coming within 5 m, the turn itself, and the distance again after every 10 m walked, never every metre.
 - When the phone is lowered, ARCore usually keeps tracking if the camera sees the floor. When it is pocketed or occluded, the belief is inflated, an optional step + gyro dead-reckoning bridge covers ≤ 20-30 s, and the app relocalizes as soon as the phone is raised (test T7, docs/17).
 
-**Thermal-adaptive policy.** Monitor `PowerManager.getCurrentThermalStatus()` and `getThermalHeadroom()`. As headroom drops:
+**Thermal-adaptive policy.** Monitor `PowerManager.getCurrentThermalStatus()` and `getThermalHeadroom()`. In live guidance the phone reads signs on its own thread from the full camera image (high resolution) at most once a second while raised and tracking, and every read, empty or not, goes to the engine as an `ocr` event (`GuideConfig`). As headroom drops:
 1. Lower the OCR rate (1 → 0.3 Hz).
 2. Lower the routine query rate.
 3. Turn Depth occlusion off.

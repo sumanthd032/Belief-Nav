@@ -24,9 +24,13 @@ import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Measured
 import org.beliefnav.ar.QueryCapture
 import org.beliefnav.ar.RouteScene
+import org.beliefnav.ar.TextReader
 import org.beliefnav.ar.Thermal
+import org.beliefnav.ar.YuvPlanes
+import org.beliefnav.ar.toNv21
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
+import org.beliefnav.contracts.api.OcrString
 import org.beliefnav.contracts.config.ConfigHash
 import org.beliefnav.contracts.config.PhoneConfigs
 import org.beliefnav.contracts.config.QueryConfig
@@ -74,6 +78,19 @@ sealed interface FixSource {
     ) : FixSource
 }
 
+/** Rates of the live loop's own work and how heat slows it (docs/06 §6.4 and §8). */
+@Serializable
+data class GuideConfig(
+    /** On-device text reading at most this often (docs/06 §8: at most 1 Hz). */
+    @SerialName("ocr_period_s") val ocrPeriodS: Double = 1.0,
+    /** From this PowerManager thermal status (2: moderate) the thermal policy slows the reading. */
+    @SerialName("hot_thermal_status") val hotThermalStatus: Int = 2,
+    /** The reading period when hot: the first step of the thermal policy, 1 to 0.3 Hz. */
+    @SerialName("hot_ocr_period_s") val hotOcrPeriodS: Double = 3.3,
+    /** How often the thermal state is read. */
+    @SerialName("thermal_check_s") val thermalCheckS: Double = 5.0,
+)
+
 /** The phone while guiding, once per statistics window: frame rate and heat (S10.4, docs/06 §6.4). */
 @Serializable
 data class GuideSample(
@@ -93,6 +110,11 @@ data class GuideSummary(
     val rehearsal: Boolean,
     val samples: List<GuideSample>,
     @SerialName("ar_config") val arConfig: ArConfig,
+    @SerialName("guide_config") val guideConfig: GuideConfig,
+    /** Text reads sent to the engine and their median time; thermal checks (one per thermal_check_s) that found the phone hot. */
+    @SerialName("ocr_reads") val ocrReads: Int,
+    @SerialName("ocr_ms_p50") val ocrMsP50: Double?,
+    @SerialName("hot_checks") val hotChecks: Int,
 )
 
 /**
@@ -126,6 +148,7 @@ class LiveGuide(
     private val query: QueryConfig = QueryConfig(),
     private val liveCfg: LiveConfig = LiveConfig(),
     glanceCfg: GlanceConfig = GlanceConfig(),
+    private val guide: GuideConfig = GuideConfig(),
 ) : GuidanceSource {
     private val _view = MutableStateFlow<GuidanceView?>(null)
     override val view: StateFlow<GuidanceView?> = _view.asStateFlow()
@@ -145,6 +168,17 @@ class LiveGuide(
 
     private val engineThread: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-engine") }
     private val network: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-network") }
+
+    // Text reading has its own thread, so query encoding never waits behind it.
+    private val ocrThread: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "beliefnav-ocr") }
+    private val ocrBusy = AtomicBoolean(false)
+    private var reader: TextReader? = null
+
+    // GL thread only.
+    private var lastOcrNs: Long? = null
+
+    @Volatile
+    private var hot = false
     private val capture = QueryCapture(ar.cfg.capture)
     private val session = EngineSession(map, stepFree = stepFree, destination = destination, device = device, appVersion = appVersion)
 
@@ -160,6 +194,9 @@ class LiveGuide(
     @Volatile
     private var loop: QueryLoop? = null
     private val samples = ArrayList<GuideSample>()
+    private val ocrMs = ArrayList<Double>()
+    private var lastHeatNs: Long? = null
+    private var hotChecks = 0
     private var firstNs: Long? = null
     private var lastSampleNs: Long? = null
     private val sampleNs = (ar.cfg.statsWindow.toDouble() / ar.cfg.targetFps * NS_PER_S).toLong()
@@ -224,23 +261,37 @@ class LiveGuide(
                 cfg = query,
             )
         this.loop = loop
+        reader = runCatching { TextReader() }.getOrNull()
         val gate = FrameGate()
         ar.frameListener = { frame, record ->
             val check = gate.update(record.tNs, record.arFromCamGl, record.tracking)
             val ticket = if (paused) null else loop.take(record.tNs, check, gate.walkedM, committed)
             val t = record.tNs
             val pose = record.arFromCamGl
+            // Signs are read while the camera looks along the corridor (glance mode), at most once a period.
+            val period = ((if (hot) guide.hotOcrPeriodS else guide.ocrPeriodS) * NS_PER_S).toLong()
+            val ocrDue =
+                reader != null && !paused && record.tracking && _glance.value == Glance.RAISED &&
+                    !ocrBusy.get() && lastOcrNs.let { it == null || t - it >= period }
+            val planes = if (ticket != null || ocrDue) capture.grab(frame) else null
+            val ocrNow = ocrDue && planes != null
             post {
-                publish(live.frame(t, pose, record.tracking, record.failure, ticket != null))
+                publish(live.frame(t, pose, record.tracking, record.failure, ticket != null || ocrNow))
                 sample(t)
+                heat(t)
                 val g = glances.update(t, record.tracking, Math.toDegrees(viewPitch(pose.rotation)))
                 if (g != _glance.value) {
                     _glance.value = g
                     showRoute()
                 }
             }
+            if (ocrNow) {
+                lastOcrNs = t
+                ocrBusy.set(true)
+                val rotation = ar.imageRotationDeg()
+                ocrThread.execute { readText(t, planes!!, rotation) }
+            }
             if (ticket != null) {
-                val planes = capture.grab(frame)
                 if (planes == null) {
                     loop.drop(ticket)
                 } else {
@@ -273,6 +324,8 @@ class LiveGuide(
         ar.frameListener = null
         ar.route = null
         network.shutdown()
+        runCatching { ocrThread.execute { reader?.close() } }
+        ocrThread.shutdown()
         post {
             if (::live.isInitialized) publish(live.end(reason))
             input?.close()
@@ -296,6 +349,36 @@ class LiveGuide(
         post { publish(live.result(r.meta.requestId, status, rtt, r.response, r.detail)) }
     }
 
+    /** OCR thread: the full camera image read upright (high resolution, E-04-06), sent to the engine even when empty. */
+    private fun readText(
+        frameTNs: Long,
+        planes: YuvPlanes,
+        rotationDeg: Int,
+    ) {
+        try {
+            val r = reader ?: return
+            val read = r.read(planes.toNv21(1), rotationDeg)
+            val strings = read.read.map { OcrString(it.text, it.confidence, it.box) }
+            post {
+                ocrMs += read.ms
+                publish(live.ocr(frameTNs, strings, highRes = true))
+            }
+        } catch (_: Exception) {
+            // A failed read is skipped; the next period tries again.
+        } finally {
+            ocrBusy.set(false)
+        }
+    }
+
+    /** Engine thread: the thermal policy's first step reads signs less often when the phone runs hot. */
+    private fun heat(tNs: Long) {
+        val last = lastHeatNs
+        if (last != null && tNs - last < guide.thermalCheckS * NS_PER_S) return
+        lastHeatNs = tNs
+        hot = (thermal()?.status ?: 0) >= guide.hotThermalStatus
+        if (hot) hotChecks++
+    }
+
     /** Engine thread: AR only while the phone is raised (glance mode, docs/06 §6.4). */
     private fun showRoute() {
         if (!stopped.get()) ar.route = scene.takeIf { _glance.value == Glance.RAISED }
@@ -316,7 +399,22 @@ class LiveGuide(
         val f = eventLog ?: return
         val end = samples.lastOrNull()?.tS ?: 0.0
         val tail = GuideSample(end, ar.measured(), thermal())
-        val s = GuideSummary(sessionId, device, appVersion, map.mapVersion, fixes is FixSource.Rehearsal, samples + tail, ar.cfg)
+        val sorted = ocrMs.sorted()
+        val p50 = sorted.getOrNull(sorted.size / 2)
+        val s =
+            GuideSummary(
+                sessionId,
+                device,
+                appVersion,
+                map.mapVersion,
+                fixes is FixSource.Rehearsal,
+                samples + tail,
+                ar.cfg,
+                guide,
+                ocrMs.size,
+                p50,
+                hotChecks,
+            )
         runCatching {
             File(
                 f.parentFile,
