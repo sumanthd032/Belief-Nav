@@ -84,6 +84,16 @@ def test_engine_runs_simulated_sessions():
     assert all(r.duration_s > 0 for r in results)
 
 
+@pytest.mark.skipif(not engine.available(), reason="replay runner not built")
+def test_engine_answers_the_phone_query_schedule():
+    from beliefnav_core.paths import fixtures_dir
+
+    with engine.Engine(fixtures_dir() / "buildings/pj_sim_worst") as eng:
+        due = [eng.query_due(int(t * 1e9), 0.0) for t in (0.0, 0.5, 1.6)]
+        late = eng.query_due(int(2.0 * 1e9), 0.0, tracking=False)
+    assert due == ["COLD", None, "NORMAL"] and late is None
+
+
 def test_floor_posterior_sums_components_per_floor():
     comps = [(5, 0.6), (5, 0.2), (6, 0.2)]
     assert metrics.floor_posterior(comps, [4, 5, 6]) == pytest.approx([0, 0.8, 0.2])

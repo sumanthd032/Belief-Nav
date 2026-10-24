@@ -2,11 +2,15 @@
 (S10.2; the T7 and T8 field tests of docs/17).
 
 Events come from a recorded session and its ``session_fixes`` rows: ARCore
-poses at ``pose_period_s`` with every tracking change, one request per
-query frame, and the server's answer after its own latency plus
-``network_s``. The reference is the same as in ``session_fixes`` (map truth
-where it exists, else the ARCore window fit), given to the scorer as
-``GroundTruth`` with the floor from the ARCore height.
+poses at ``pose_period_s`` with every tracking change, and the server's
+answer after its own latency plus ``network_s``. By default the loop is
+closed: at each recorded query frame the replay runner's copy of the phone's
+``QueryScheduler`` decides, from the belief's committed state, whether the
+phone would have sent it (every 1.5 s while not committed, every 8 s or 6 m
+while committed); ``--open-loop`` sends every recorded query. The reference
+is the same as in ``session_fixes`` (map truth where it exists, else the
+ARCore window fit), given to the scorer as ``GroundTruth`` with the floor of
+the fix rows.
 
 T7 (phone down): for each raise time given, the delay to the first
 committed tick after it and whether any committed tick in the following
@@ -47,10 +51,13 @@ class SessionReplayConfig(Config):
 
 def events_of(
     sdir: Path, rows: list[dict], map_version: str, cfg: SessionReplayConfig
-) -> list:
+) -> tuple[list, list[tuple[int, float, object, object]]]:
+    """The session's events without queries, and per query (time order) its
+    time, the ARCore path walked by then, the request and the answer."""
     meta, frames, _ = load_session(sdir)
     t0 = frames[0]["t_ns"]
     out: list[tuple[int, int, object]] = []
+    items: list[tuple[int, float, object, object]] = []
     seq = iter(range(10**9))
 
     def add(e):
@@ -70,8 +77,17 @@ def events_of(
     queries = {r["t_ns"] for r in rows}
     period = round(cfg.pose_period_s * 1e9)
     last_t, state = None, None
+    walked, prev, walked_at = 0.0, None, {}
     for f in frames:
         t, tr = int(f["t_ns"]), f["tracking"]
+        if tr == "TRACKING":
+            c = np.asarray(f["T_A_Cgl"]).reshape(4, 4)[:3, 3]
+            if prev is not None:
+                walked += float(np.linalg.norm(c - prev))
+            prev = c
+        else:
+            prev = None
+        walked_at[t] = walked
         if tr != state:
             add(ev.TrackingChange(t_ns=t, state=tr))
             state = tr
@@ -92,30 +108,64 @@ def events_of(
                 )
             )
         rid = UUID(int=k + 1)
-        add(
-            ev.LocalizeSent(
-                t_ns=t,
-                request_id=rid,
-                priority=api.Priority.NORMAL,
-                frame_t_ns=t,
-                T_A_Cgl=r["T_A_Cgl"],
-            )
+        sent = ev.LocalizeSent(
+            t_ns=t,
+            request_id=rid,
+            priority=api.Priority.NORMAL,
+            frame_t_ns=t,
+            T_A_Cgl=r["T_A_Cgl"],
         )
         resp = api.LocalizeResponse.model_validate(
             {**r["response"], "request_id": str(rid), "map_version": map_version}
         )
         lat = resp.latency_ms.total / 1000.0 + cfg.network_s
-        add(
-            ev.LocalizeResult(
-                t_ns=t + round(lat * 1e9),
-                request_id=rid,
-                http_status=200,
-                rtt_ms=lat * 1000.0,
-                response=resp,
-            )
+        result = ev.LocalizeResult(
+            t_ns=t + round(lat * 1e9),
+            request_id=rid,
+            http_status=200,
+            rtt_ms=lat * 1000.0,
+            response=resp,
         )
+        items.append((t, walked_at.get(t, walked), sent, result))
     add(ev.SessionEnd(t_ns=int(frames[-1]["t_ns"]) + 1, reason="replay"))
-    return [e for *_, e in sorted(out, key=lambda x: (x[0], x[1]))]
+    return [e for *_, e in sorted(out, key=lambda x: (x[0], x[1]))], items
+
+
+def run_closed_loop(eng, base: list, items: list, sid: str) -> tuple:
+    """Feeds the session in time order; at each recorded query the runner's
+    scheduler decides whether it is sent. Returns the scored result and the
+    number of queries sent."""
+    import heapq
+
+    scorer = runs.Scorer(sid)
+    pending: list[tuple[int, int, object]] = []
+    seq = iter(range(10**9))
+    q = 0
+    sent_n = 0
+
+    def feed(e):
+        scorer.observe(e)
+        if not isinstance(e, ev.GroundTruth):
+            scorer.outputs(eng.feed(e))
+
+    for e in base:
+        while True:
+            next_q = items[q][0] if q < len(items) else None
+            next_r = pending[0][0] if pending else None
+            ts = [x for x in (next_q, next_r) if x is not None and x <= e.t_ns]
+            if not ts:
+                break
+            if next_r is not None and next_r == min(ts):
+                feed(heapq.heappop(pending)[2])
+                continue
+            t, walked, sent, result = items[q]
+            q += 1
+            if eng.query_due(t, walked, in_flight=len(pending)) is not None:
+                feed(sent)
+                heapq.heappush(pending, (result.t_ns, next(seq), result))
+                sent_n += 1
+        feed(e)
+    return scorer.result, sent_n
 
 
 def t7(ticks: list[runs.Tick], raise_s: float, cfg: SessionReplayConfig) -> dict:
@@ -154,6 +204,7 @@ def run(
     raises: dict[str, list[float]],
     cfg: SessionReplayConfig,
     exp_id: str | None = None,
+    open_loop: bool = False,
 ) -> dict:
     from beliefnav_eval.engine import Engine
 
@@ -173,22 +224,31 @@ def run(
                 )
     map_version = json.loads((bundle / "manifest.json").read_text())["map_version"]
     out.mkdir(parents=True, exist_ok=True)
-    doc: dict = {"config": cfg.model_dump(), "bundle": str(bundle), "sessions": {}}
+    doc: dict = {
+        "config": cfg.model_dump(),
+        "bundle": str(bundle),
+        "loop": "open" if open_loop else "closed",
+        "sessions": {},
+    }
     for sdir in sessions:
         sid = json.loads((sdir / "session.json").read_text())["session_id"]
         rs = sorted((r for r in rows if r["session"] == sid), key=lambda r: r["t_ns"])
         for r in rs:
             r["truth_T_M_Ccv"] = truth.get((sid, int(r["t_ns"])))
-        events = events_of(sdir, rs, map_version, cfg)
-        (out / f"{sid}.events.jsonl").write_text(
-            "".join(e.model_dump_json(exclude_none=True) + "\n" for e in events)
-        )
+        base, items = events_of(sdir, rs, map_version, cfg)
         with Engine(bundle, prompts=False) as eng:
-            res = runs.run_open_loop(eng, events, sid)
+            if open_loop:
+                events = sorted(
+                    base + [x for _, _, a, b in items for x in (a, b)],
+                    key=lambda e: e.t_ns,
+                )
+                res, sent_n = runs.run_open_loop(eng, events, sid), len(items)
+            else:
+                res, sent_n = run_closed_loop(eng, base, items, sid)
         (out / f"{sid}.ticks.jsonl").write_text(
             "".join(json.dumps(asdict(t)) + "\n" for t in res.ticks)
         )
-        s = summarize(res)
+        s = {"queries_recorded": len(items), "queries_sent": sent_n, **summarize(res)}
         s["t7"] = [t7(res.ticks, x, cfg) for x in raises.get(sid, [])]
         doc["sessions"][sid] = s
         print(sid, json.dumps(s))
@@ -206,6 +266,7 @@ def run(
                     "fixes": str(fixes_dir),
                     "sessions": [str(x) for x in sessions],
                     "raises": raises,
+                    "loop": doc["loop"],
                 },
             ),
             out,
@@ -226,13 +287,23 @@ def main(argv: list[str] | None = None) -> int:
         help="SESSION_ID:SECONDS, a moment the phone was raised (T7)",
     )
     ap.add_argument("--exp-id", default=None, help="writes run.json (E-<step>-<nn>)")
+    ap.add_argument("--open-loop", action="store_true", help="send every query")
     ap.add_argument("sessions", type=Path, nargs="+")
     a = ap.parse_args(argv)
     raises: dict[str, list[float]] = {}
     for x in a.raises:
         sid, t = x.rsplit(":", 1)
         raises.setdefault(sid, []).append(float(t))
-    run(a.sessions, a.fixes, a.bundle, a.out, raises, SessionReplayConfig(), a.exp_id)
+    run(
+        a.sessions,
+        a.fixes,
+        a.bundle,
+        a.out,
+        raises,
+        SessionReplayConfig(),
+        a.exp_id,
+        a.open_loop,
+    )
     return 0
 
 

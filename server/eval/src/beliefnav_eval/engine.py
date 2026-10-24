@@ -91,6 +91,37 @@ class Engine:
             raise RuntimeError(f"replay runner stopped: {err[-2000:]}")
         return json.loads(reply)["out"]
 
+    def query_due(
+        self,
+        t_ns: int,
+        walked_m: float,
+        in_flight: int = 0,
+        tracking: bool = True,
+        angular_speed_deg_s: float = 0.0,
+        pitch_deg: float = 0.0,
+    ) -> str | None:
+        """The phone's query schedule at ``t_ns``: the priority to send with
+        (the runner records the send), or None to wait."""
+        line = json.dumps(
+            {
+                "type": "query_due",
+                "t_ns": t_ns,
+                "walked_m": walked_m,
+                "in_flight": in_flight,
+                "tracking": tracking,
+                "angular_speed_deg_s": angular_speed_deg_s,
+                "pitch_deg": pitch_deg,
+            }
+        )
+        assert self.proc.stdin is not None and self.proc.stdout is not None
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+        reply = self.proc.stdout.readline()
+        if not reply:
+            err = self.proc.stderr.read() if self.proc.stderr else ""
+            raise RuntimeError(f"replay runner stopped: {err[-2000:]}")
+        return json.loads(reply)["due"]
+
     def close(self) -> None:
         if self.proc.stdin:
             self.proc.stdin.close()

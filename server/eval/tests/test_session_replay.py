@@ -37,15 +37,18 @@ def test_events_follow_tracking_and_answer_after_the_server_time(tmp_path):
         }
     ]
     cfg = SessionReplayConfig()
-    events = events_of(tmp_path, rows, "b_v1-aaaa", cfg)
+    events, items = events_of(tmp_path, rows, "b_v1-aaaa", cfg)
     kinds = [type(e).__name__ for e in events]
     assert kinds[0] == "SessionStart" and kinds[-1] == "SessionEnd"
     changes = [e.state for e in events if isinstance(e, ev.TrackingChange)]
     assert [str(c) for c in changes] == ["TRACKING", "PAUSED", "TRACKING"]
-    res = next(e for e in events if isinstance(e, ev.LocalizeResult))
+    assert any(isinstance(e, ev.GroundTruth) for e in events)
+    assert not any(isinstance(e, ev.LocalizeResult) for e in events)
+    ((t, walked, sent, res),) = items
+    assert t == 66_000_000 and walked == 0.0
+    assert isinstance(sent, ev.LocalizeSent) and sent.request_id == res.request_id
     assert res.t_ns == 66_000_000 + round((0.1 + cfg.network_s) * 1e9)
     assert res.response.map_version == "b_v1-aaaa"
-    assert any(isinstance(e, ev.GroundTruth) for e in events)
 
 
 def test_t7_measures_the_delay_to_commit_after_a_raise():

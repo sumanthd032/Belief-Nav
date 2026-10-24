@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":decision"))
+    implementation(project(":net"))
 }
 
 application {

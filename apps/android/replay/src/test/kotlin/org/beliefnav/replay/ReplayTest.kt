@@ -96,6 +96,29 @@ class ReplayTest {
     }
 
     @Test
+    fun `query_due follows the phone's schedule`() {
+        fun due(
+            tS: Double,
+            tracking: Boolean = true,
+        ) = """{"type":"query_due","t_ns":${(tS * 1e9).toLong()},"walked_m":0.0,"in_flight":0,""" +
+            """"tracking":$tracking,"angular_speed_deg_s":0.0,"pitch_deg":0.0}"""
+        val input = listOf(due(0.0), due(0.5), due(1.0), due(1.6), due(3.2, tracking = false), due(3.3)).joinToString("\n")
+        val out = StringWriter()
+        serve(EngineSession(map), BufferedReader(StringReader(input)), out)
+        val answers =
+            out.toString().lines().filter { it.isNotBlank() }.map {
+                Json
+                    .parseToJsonElement(it)
+                    .jsonObject
+                    .getValue("due")
+                    .let { d -> if (d is JsonNull) null else d.toString().trim('"') }
+            }
+        // The first query is cold; 0.5 s is inside the minimum gap; 1.0 s is
+        // before the routine period; then every period while not committed.
+        assertEquals(listOf("COLD", null, null, "NORMAL", null, "NORMAL"), answers)
+    }
+
+    @Test
     fun `configs parse, change the hash and reject unknown components`() {
         val custom = EngineConfigs(belief = BeliefConfig(mixture = MixtureConfig(maxHypotheses = 3)))
         val text = """{"belief": ${PhoneConfigs.BELIEF.toJson(custom.belief)}}"""
