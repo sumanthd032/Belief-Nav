@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-24 (laptop session: Step 10 device parts, live guidance and the AR route)
+Last updated: 2026-10-24 evening (laptop session: Step 10 device parts done; final-visit checklist in section 2)
 
 ---
 
@@ -45,7 +45,25 @@ Last updated: 2026-10-24 (laptop session: Step 10 device parts, live guidance an
 
 **Later on 2026-10-24 (laptop, all pushed):** D-0183 (team): Developer switch "Record camera images during guidance" (capture session beside guidance for the S10.7 registration walk; off at every app start). D-0184 (team): T1 at home on the rehearsal. On-phone sign reading in the live loop (`7007bcb`: full camera image, at most 1 Hz while raised, every read an `ocr` event; 3.3 s period from thermal status moderate). Developer rehearsal and image switch now live for the process (`b5ca165`: Back on Home closes the activity on the A56 and had cleared them). E-10-11: image recording beside guidance at 29.8 fps; sign reading found CR 504 and LAB 501 in 8 of 8 reads of a printed target (118 ms). E-10-12: T1 partial, 13.8 of 30 min, every limit met (30 fps, thermal 0, headroom flat at 0.70, one 1.9 s loss).
 
-**Still open in Step 10 (laptop):** the full 30 min of T1 (or the team's choice to count the final visit's guidance time); S10.6 low-vision "Where am I?" and "Read the sign" buttons (UX.md 9.1); thermal policy steps 2 to 4 (query rate, depth, render resolution; only step 1 is in); the final-visit checklist (D-0177, include: registration walk with the image switch, T7 with live fixes, T5, TalkBack, the S10.8 demo video, OCR logs for the D-0153 fit); S10.8. Testing tip: launch with `adb shell monkey -p org.beliefnav.app -c android.intent.category.LAUNCHER 1`.
+**Evening of 2026-10-24 (laptop, all pushed):** D-0185 (team): location codes, `GET /v1/codes/{code}` and `python -m beliefnav_api.codes` (`b4b143e`; **the server needs `git pull` and a restart, then a code: see the checklist**). Start screen "Choose a building": QR poster (`beliefnav://code/CODE`, ML Kit barcode 17.3.0 on the AR camera) or typed code, saved buildings, demo building, Settings row, building name on Home (`7d0de24`). D-0186 (team): flavours `visitor` (`org.beliefnav.app`, no capture mode) and `mapmaker` (`org.beliefnav.app.mapmaker`, "BeliefNav Maps") (`c55416c`); APK paths now `app/build/outputs/apk/visitor/benchmark/app-visitor-benchmark.apk`. Low vision "Where am I?" and "Read the sign" (`570410c`). Thermal policy step 2: routine query periods double from status moderate (`c04b3ca`, style fix `7e87a9c`; `c04b3ca` alone fails ktlint in CI). **Not yet on the phone:** everything after `b5ca165` (the phone was unplugged); install the visitor benchmark build next time. The phone's existing map has no `building.json`, so Home names it `bmsce_pj` until it is loaded once by its code.
+
+**Still open in Step 10:** the team's choice for the rest of T1 (count the visit's logged guidance time, or a full 30 min at home); the APK holds native code for four CPU types (98 MB), `abiFilters` arm64-v8a would cut it (team's call); everything on the visit checklist below; then `/step-close 10`.
+
+**Final campus visit checklist (D-0177), about 3 to 4 hours.**
+Before, on the server (remote desktop): `cd ~/beliefnav && git pull && systemctl --user restart beliefnav-api`, wait 20 s, `tools/server-health.sh` (map `bmsce_pj_v4-dbde2ed8` current and calibrated); `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env python -m beliefnav_api.codes set PJBMSC bmsce_pj --name "PJ block, BMSCE"`; print a QR poster holding `beliefnav://code/PJBMSC` (any QR generator; the code can also be typed).
+Before, on the laptop: `git pull`; build and install the visitor benchmark build (CLAUDE.md commands); phone charged and cool; Developer, Save guidance event logs on; the five 15 cm tag papers of 2026-10-24 (D-0179); tape for marking the tag spots; a second phone or camera for the demo video.
+At the visit, in this order:
+1. **Start screen:** scan the poster on floor 5; the map downloads (v4) and Home shows "PJ block, BMSCE". Note the time it took.
+2. **Guided walk on floor 5 (S10.2, S10.3, S10.4):** from LAB 501 search S-520 and follow it: ribbon on the floor, arrows, the turn label, glance mode (lower and raise), the arrival. Then a second route of the team's choice. Watch for jumps of the ribbon (target under 0.3 m per frame).
+3. **Registration walk (S10.7, NFR-ACC-02):** tags held at the five marked spots of the survey (tag 4 at CR 506 also needs a survey recording with a longer corridor look-around first, in Capture mode of the map-maker app or a plain Test session). Developer, Record camera images on; guided walk past all five tags, stopping about 5 s facing each while the status says the floor; then the switch off.
+4. **T7 with live fixes:** during a guided walk lower the phone 10 s, pocket it 20 s, then 30 s, raising it after each; note the clock times.
+5. **T5 dead zones:** guided walk through both floor 5 lift lobbies (no BMS_Students there); note what the app shows and how fast it recovers after the lobby.
+6. **Accessibility:** Settings, larger text and spoken guidance on; a guided walk using "Where am I?" and "Read the sign" at a door plate; TalkBack on for the main flow.
+7. **Floors 5 and 6 by the stairs (Step 11 preview):** guidance to a floor 6 room from floor 5.
+8. **T1:** keep event logs on all day; the summaries give frame rate and heat for every guided minute.
+9. **Demo video (S10.8):** one take of the whole flow: poster scan, search, AR guidance with a turn, glance mode, arrival.
+After: `tools/pull-device-reports.sh` and `tools/pull-sessions.sh`, upload to the server as before (D-0094); then the registration measurement (`beliefnav_eval.registration` with the session and its `-trace.jsonl`), T7 and T5 from the event logs, the OCR fit of D-0153 from the `ocr` events, the drawn-alignment jumps (E-10-07 method) on the live logs, and the Step 10 close.
+Testing tip: launch with `adb shell monkey -p org.beliefnav.app -c android.intent.category.LAUNCHER 1`, not `am start -n`.
 
 **Earlier plan for the phone (done above):** install the benchmark build (`adb install -r app/build/outputs/apk/benchmark/app-benchmark.apk`; same key, so the server key and the v3 map stay), check Capture mode still opens, then a home rehearsal walk: Developer, Home rehearsal, start at a floor 5 corridor place, Save guidance event logs on, Home, search a room, walk a few metres. Check: the ribbon sits on the floor and stays put while turning, the turn arrow and label, 30 fps or more (Diagnostics HUD, or the frame times in the log), heat. Then S10.5 glance mode (AR when raised, cues between decision points), S10.6 low-vision audio-first and high-contrast AR, the S10.7 device side (a registration walk that saves frames with consent, as the server note above asks), and the final-visit checklist (D-0177).
 
