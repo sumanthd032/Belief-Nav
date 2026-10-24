@@ -372,4 +372,6 @@
     <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
     <string name="ar_distance">%1$d m</string>
     <string name="glance_raise">Raise the phone to continue</string>
+    <string name="dev_record_images">Record camera images during guidance</string>
+    <string name="dev_record_images_note">For the registration walk (D-0183): team phone only, with only team members in view. Saves a capture session with images; off again whenever the app starts.</string>
 </resources>

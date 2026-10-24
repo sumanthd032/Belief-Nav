@@ -28,6 +28,7 @@ import org.beliefnav.ar.TextReader
 import org.beliefnav.ar.Thermal
 import org.beliefnav.ar.YuvPlanes
 import org.beliefnav.ar.toNv21
+import org.beliefnav.capture.CaptureRecorder
 import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.OcrString
@@ -128,7 +129,9 @@ data class GuideSummary(
  * With [eventLog] set (team phones, PRIVACY.md) the engine input goes to
  * that file as an event log the replay runner reads, the engine output to
  * `-trace.jsonl` and frame rate and heat samples to `-summary.json`; they hold
- * poses and answers, never images.
+ * poses and answers, never images. With [recorder] set (the Developer switch
+ * of D-0183, team phones only) the frames also go to a capture session with
+ * images, for the S10.7 registration walk.
  */
 class LiveGuide(
     private val ar: ArSession,
@@ -142,6 +145,7 @@ class LiveGuide(
     private val colors: ArColors,
     private val lowVision: Boolean = false,
     private val eventLog: File? = null,
+    private val recorder: CaptureRecorder? = null,
     /** The phone's thermal state now, for the summary. */
     private val thermal: () -> Thermal? = { null },
     private val ui: UiConfig = UiConfig(),
@@ -262,8 +266,10 @@ class LiveGuide(
             )
         this.loop = loop
         reader = runCatching { TextReader() }.getOrNull()
+        recorder?.start(listen = false)
         val gate = FrameGate()
         ar.frameListener = { frame, record ->
+            recorder?.frame(frame, record)
             val check = gate.update(record.tNs, record.arFromCamGl, record.tracking)
             val ticket = if (paused) null else loop.take(record.tNs, check, gate.walkedM, committed)
             val t = record.tNs
@@ -326,6 +332,8 @@ class LiveGuide(
         network.shutdown()
         runCatching { ocrThread.execute { reader?.close() } }
         ocrThread.shutdown()
+        // Draining the image encoder can take seconds: not on the caller's thread.
+        recorder?.let { r -> Thread({ runCatching { r.stop() } }, "beliefnav-recorder-stop").start() }
         post {
             if (::live.isInitialized) publish(live.end(reason))
             input?.close()

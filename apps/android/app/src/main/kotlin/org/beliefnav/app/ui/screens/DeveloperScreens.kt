@@ -11,6 +11,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,6 +41,8 @@ fun DeveloperScreen(
     onGallery: () -> Unit,
     saveLogs: Boolean,
     onSaveLogs: (Boolean) -> Unit,
+    recordImages: Boolean,
+    onRecordImages: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
@@ -60,6 +63,8 @@ fun DeveloperScreen(
             Button(onLiveTest, m) { Text(stringResource(R.string.title_live)) }
             Button(onRehearsal, m) { Text(stringResource(R.string.title_rehearsal)) }
             Toggle(stringResource(R.string.dev_save_logs), saveLogs, onSaveLogs)
+            Toggle(stringResource(R.string.dev_record_images), recordImages, onRecordImages)
+            Text(stringResource(R.string.dev_record_images_note), style = MaterialTheme.typography.bodySmall)
             Button(onGallery, m) { Text(stringResource(R.string.title_state_gallery)) }
             Text(stringResource(R.string.dev_note))
         }

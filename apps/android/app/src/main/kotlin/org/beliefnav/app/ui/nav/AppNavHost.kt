@@ -55,6 +55,7 @@ fun AppNavHost(
     val stops by vm.stops.collectAsStateWithLifecycle()
     val liveMap by vm.liveMap.collectAsStateWithLifecycle()
     val rehearsalStart by vm.rehearsalStart.collectAsStateWithLifecycle()
+    val recordImages by vm.recordImages.collectAsStateWithLifecycle()
     val helpDeskName = stringResource(R.string.action_go_help_desk)
     val context = LocalContext.current
     val feedback = remember { GuidanceFeedback(context) }
@@ -194,6 +195,8 @@ fun AppNavHost(
                 onGallery = { nav.navigate(StateGallery) },
                 saveLogs = settings.saveGuidanceLogs,
                 onSaveLogs = { on -> change { it.copy(saveGuidanceLogs = on) } },
+                recordImages = recordImages,
+                onRecordImages = vm::setRecordImages,
                 onBack = back,
             )
         }

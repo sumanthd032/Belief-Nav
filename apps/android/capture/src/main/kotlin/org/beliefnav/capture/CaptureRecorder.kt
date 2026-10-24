@@ -108,6 +108,9 @@ class CaptureRecorder(
     @Volatile
     private var armed = false
 
+    // False when another user of the AR session (live guidance) passes the frames in.
+    private var listens = true
+
     private val state = MutableStateFlow(CaptureStatus(floor = floor))
     val status: StateFlow<CaptureStatus> = state.asStateFlow()
 
@@ -146,11 +149,22 @@ class CaptureRecorder(
         )
     }
 
-    /** Arms the recorder; the streams start with the first tracked frame. The AR session must be resumed. */
-    fun start() {
+    /**
+     * Arms the recorder; the streams start with the first tracked frame. The
+     * AR session must be resumed. With [listen] false the caller already owns
+     * [ArSession.frameListener] and passes every frame to [frame].
+     */
+    fun start(listen: Boolean = true) {
         armed = true
-        ar.frameListener = ::onFrame
+        listens = listen
+        if (listen) ar.frameListener = ::onFrame
     }
+
+    /** GL thread: one frame, for a caller that started the recorder without listening. */
+    fun frame(
+        frame: Frame,
+        record: FrameRecord,
+    ) = onFrame(frame, record)
 
     /** GL thread, first tracked frame. */
     private fun begin() {
@@ -178,7 +192,7 @@ class CaptureRecorder(
         val began = running
         running = false
         armed = false
-        ar.frameListener = null
+        if (listens) ar.frameListener = null
         if (began) {
             if (settings.path == CapturePath.RECORDING) runCatching { ar.stopRecording() }
             imu.stop()

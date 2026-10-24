@@ -25,7 +25,11 @@ import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Thermal
+import org.beliefnav.capture.CaptureRecorder
+import org.beliefnav.capture.CaptureSettings
+import org.beliefnav.capture.SessionPlan
 import org.beliefnav.contracts.api.NeedResponse
+import org.beliefnav.contracts.capture.SessionKind
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
 import org.beliefnav.map.BuildingMap
@@ -97,6 +101,18 @@ class AppViewModel(
     /** Developer: the start place of the home rehearsal, or null for the real server. */
     private val _rehearsalStart = MutableStateFlow<String?>(null)
     val rehearsalStart: StateFlow<String?> = _rehearsalStart.asStateFlow()
+
+    /**
+     * Developer (D-0183): record camera images during live guidance, for the
+     * S10.7 registration walk. Held in memory only, so it is off whenever the
+     * app starts and cannot be left on by accident.
+     */
+    private val _recordImages = MutableStateFlow(false)
+    val recordImages: StateFlow<Boolean> = _recordImages.asStateFlow()
+
+    fun setRecordImages(on: Boolean) {
+        _recordImages.value = on
+    }
 
     /** The plan being followed; the first stop is the current destination. */
     private val _stops = MutableStateFlow<List<Stop>>(emptyList())
@@ -244,6 +260,18 @@ class AppViewModel(
             } else {
                 null
             }
+        val app = getApplication<Application>()
+        val recorder =
+            if (_recordImages.value) {
+                val floor = dest?.let { map.nodes[it]?.floor } ?: map.floors.first()
+                val plan = SessionPlan(SessionKind.TEST, maps.buildingId, floor, "$kind-$stamp", appVersion())
+                app
+                    .getExternalFilesDir(
+                        null,
+                    )?.let { CaptureRecorder(app, ar, CaptureSettings(depth = false), plan, File(it, SESSIONS_DIR)) }
+            } else {
+                null
+            }
         val guide =
             LiveGuide(
                 ar,
@@ -257,6 +285,7 @@ class AppViewModel(
                 colors,
                 lowVision,
                 log,
+                recorder,
                 { runCatching { Thermal.of(getApplication(), ar.cfg) }.getOrNull() },
                 cfg,
             )
@@ -352,6 +381,9 @@ class AppViewModel(
     private companion object {
         const val DEFAULT_START = "F5-C-03"
         const val REPORT_DIR = "reports"
+
+        /** Where capture mode keeps sessions; `tools/pull-sessions.sh` copies them. */
+        const val SESSIONS_DIR = "sessions"
         const val STAMP = "yyyyMMdd-HHmmss"
         const val UNKNOWN_VERSION = "unknown"
     }

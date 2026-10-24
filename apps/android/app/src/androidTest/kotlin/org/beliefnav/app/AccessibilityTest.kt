@@ -177,7 +177,7 @@ class AccessibilityTest {
             ) {
                 AboutScreen("pj_sim_worst_v0", true, UiConfig().developerTaps, {}, {}, {})
             } else {
-                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {}, false, {}, {})
+                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {}, false, {}, false, {}, {})
             }
         }
 
