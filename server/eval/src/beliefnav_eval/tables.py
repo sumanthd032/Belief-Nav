@@ -250,6 +250,23 @@ def render_rq4(d: Path) -> str:
                 ],
                 prow,
             ),
+            "",
+            "Clarification policy (D-0059), on needs whose set exceeds K_max: the "
+            "realized walk plus the question's effort (clarify_cost_m).",
+            "",
+            table(
+                ["policy", "needs", "mean cost m", "help desk", "asked"],
+                [
+                    [
+                        name,
+                        r["n"],
+                        num(r["mean_cost_m"]),
+                        pct(r["p_fallback"]),
+                        pct(r["asked"]),
+                    ]
+                    for name, r in doc.get("clarification", {}).items()
+                ],
+            ),
         ]
     )
 
@@ -370,6 +387,40 @@ def render_s13_6(d: Path) -> str:
     return "\n".join(parts)
 
 
+def produce_failures(d: Path) -> None:
+    """The coded episodes are a person's (here Claude's) judgement from
+    images, not a computation; the codes file is the input."""
+    src = data_root() / "experiments/s13_failures/codes.json"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "codes.json").write_text(src.read_text())
+
+
+def render_failures(d: Path) -> str:
+    from collections import Counter
+
+    doc = json.loads((d / "codes.json").read_text())
+    eps = doc["episodes"]
+    kinds = sorted({e["kind"] for e in eps})
+    prim = Counter(e["primary"] for e in eps)
+    contrib = Counter(c for e in eps for c in e["contributing"])
+    rows = []
+    for cause, n in prim.most_common():
+        by = Counter(e["kind"] for e in eps if e["primary"] == cause)
+        rows.append([cause, n, contrib.get(cause, 0), *[by.get(k, 0) for k in kinds]])
+    for cause, n in contrib.items():
+        if cause not in prim:
+            rows.append([cause, 0, n, *[0 for _ in kinds]])
+    return "\n".join(
+        [
+            "## Failure taxonomy (docs/09 §7)",
+            "",
+            f"{len(eps)} localization failures: {doc['source']}.",
+            "",
+            table(["cause", "primary", "also present", *kinds], rows),
+        ]
+    )
+
+
 @dataclass(frozen=True)
 class Table:
     name: str
@@ -383,6 +434,7 @@ TABLES = (
     Table("rq4", produce_rq4, render_rq4),
     Table("s13_5", produce_s13_5, render_s13_5),
     Table("s13_6", produce_s13_6, render_s13_6),
+    Table("failures", produce_failures, render_failures),
 )
 
 

@@ -211,6 +211,82 @@ def policies(rows, th, lam, need_cfg, dist, help_nav) -> dict:
     }
 
 
+def walk(p, members, satisfies, true_d0, fail0, need_cfg) -> tuple[float, bool]:
+    """Realized metres along the DP order of ``members`` to the first
+    satisfying place, else on to the help desk; and whether it failed."""
+    from beliefnav_need.search import plan
+
+    if len(members) == 0:
+        return fail0, True
+    order = plan(p, members, need_cfg).order
+    walked, here = 0.0, None
+    for j in order:
+        walked += true_d0[j] if here is None else p.d[here, j]
+        here = j
+        if satisfies[j]:
+            return walked, False
+    return walked + p.fail[here], True
+
+
+def clarification(rows, th, lam, need_cfg, dist, help_nav) -> dict:
+    """D-0059: ask whenever the set exceeds ``max_set_size`` (served) against
+    ask only when the expected DP walk saved exceeds ``clarify_cost_m``."""
+    from beliefnav_need.search import plan
+
+    res: dict[str, list] = {"always ask": [], "ask when worth it": []}
+    for d, it in rows:
+        p = it.problem
+        if p.exclusive or not it.satisfiable:
+            continue
+        m = np.asarray(choose_set(p, th, lam, need_cfg), dtype=np.int64)
+        if len(m) <= need_cfg.max_set_size:
+            continue
+        q = choose_question(
+            [p.places[int(k)] for k in m], p.p[m], need_cfg.clarify_max_options
+        )
+        if q is None:
+            continue
+        navs = [pl.nav_node for pl in p.places]
+        true_d0 = dist.matrix([d["start_node"]], navs)[0]
+        fail0 = dist.between(d["start_node"], help_nav) + need_cfg.fallback_penalty_m
+        answer = next(
+            (
+                g
+                for o, g in zip(q.options, q.groups, strict=True)
+                if o != OTHER and it.satisfies[m[list(g)]].any()
+            ),
+            q.groups[q.options.index(OTHER)] if OTHER in q.options else q.groups[0],
+        )
+        narrowed = m[list(answer)]
+        asked = walk(p, narrowed, it.satisfies, true_d0, fail0, need_cfg)
+        full = walk(p, m, it.satisfies, true_d0, fail0, need_cfg)
+        w = p.p[m]
+        expected_after = sum(
+            w[list(g)].sum()
+            / max(w.sum(), 1e-12)
+            * plan(p, m[list(g)], need_cfg).expected_cost
+            for g in q.groups
+        )
+        worth = (
+            plan(p, m, need_cfg).expected_cost - expected_after
+            > need_cfg.clarify_cost_m
+        )
+        cost = need_cfg.clarify_cost_m
+        res["always ask"].append((asked[0] + cost, asked[1], True))
+        res["ask when worth it"].append(
+            (asked[0] + cost, asked[1], True) if worth else (full[0], full[1], False)
+        )
+    return {
+        name: {
+            "n": len(v),
+            "mean_cost_m": float(np.mean([c for c, _, _ in v])) if v else None,
+            "p_fallback": float(np.mean([f for _, f, _ in v])) if v else None,
+            "asked": float(np.mean([a for _, _, a in v])) if v else None,
+        }
+        for name, v in res.items()
+    }
+
+
 def run(out: Path, cfg: Rq4Config, exp_id: str | None = None) -> dict:
     from beliefnav_api.serve import ServeConfig, cache_key
     from beliefnav_eval.pj_need_eval import PjNeedEvalConfig, items, pipeline
@@ -241,6 +317,7 @@ def run(out: Path, cfg: Rq4Config, exp_id: str | None = None) -> dict:
         "baselines": baselines(rows, th, fitted.lam, need_cfg, cfg, dist),
         "ranking": ranking(rows, cfg),
         "policies": policies(rows, th, fitted.lam, need_cfg, dist, help_nav),
+        "clarification": clarification(rows, th, fitted.lam, need_cfg, dist, help_nav),
     }
     out.mkdir(parents=True, exist_ok=True)
     (out / "rq4.json").write_text(json.dumps(doc, indent=1) + "\n")
