@@ -165,7 +165,11 @@ def evaluate(results: list[dict]) -> dict:
     }
     # NEES of the top position on correct answers, with the truth's own
     # uncertainty added to the covariance.
-    nees = [t["nees_pos"] for t in answered if t["right_floor"] and t["err_m"] <= d]
+    nees = [
+        t["nees_pos"]
+        for t in answered
+        if t["right_floor"] and t["err_m"] <= d and "nees_pos" in t
+    ]
     out["nees_pos"] = (
         {"median": float(np.median(nees)), "mean": float(np.mean(nees)), "n": len(nees)}
         if nees

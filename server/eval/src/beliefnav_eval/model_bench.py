@@ -472,23 +472,15 @@ def triangulate_tracks(
     return point_ids, xyz
 
 
-def pipeline_local(
-    feature: str,
-    map_dir: Path,
-    gt_dir: Path,
-    out: Path,
-    spacing_m: float,
-    floor: int = 5,
-) -> dict:
-    """``feature``'s map of ``floor`` triangulated at the map's poses, and the
-    held-out queries localized on it by the server pipeline."""
+def feature_map(feature: str, map_dir: Path, floor: int = 5):
+    """``feature``'s map of ``floor`` triangulated at the published map's
+    poses (equally built for every feature): the index, the models, the
+    keyframe upright turns and build facts."""
     import pycolmap
     from PIL import Image
 
     from beliefnav_api.localize.index import MapIndex
-    from beliefnav_api.localize.pipeline import Localizer
     from beliefnav_core.config import LocalizationConfig
-    from beliefnav_eval.localize_eval import evaluate, judge, query, spaced
     from beliefnav_map.features import upright_turns
 
     data_root = Path.home() / "bn-data"
@@ -510,7 +502,7 @@ def pipeline_local(
     sel = [j for j, f in enumerate(base.floors) if f == floor]
     models = FeatureModels(feature)
     t0 = time.time()
-    feats, poses, intr = [], [], []
+    feats, poses, intr, kf_turns = [], [], [], []
     for j in sel:
         name = base.names[j]
         r = rows[name]
@@ -520,6 +512,7 @@ def pipeline_local(
             if k and k.get("T_A_Cgl")
             else 0
         )
+        kf_turns.append(turns)
         with Image.open(data_root / name) as im:
             feats.append(models.local(np.asarray(im.convert("RGB")), turns))
         poses.append(np.asarray(r["T_M_cam_cv"]).reshape(4, 4))
@@ -579,6 +572,31 @@ def pipeline_local(
         )
         for n, f in enumerate(feats)
     }
+    info = {
+        "map_points": len(xyz),
+        "keyframes": len(sel),
+        "pairs": len(pairs),
+        "extract_s": t_extract,
+        "match_s": t_match,
+    }
+    return ix, models, kf_turns, info
+
+
+def pipeline_local(
+    feature: str,
+    map_dir: Path,
+    gt_dir: Path,
+    out: Path,
+    spacing_m: float,
+    floor: int = 5,
+) -> dict:
+    """``feature``'s map of ``floor`` (``feature_map``) and the held-out
+    queries localized on it by the server pipeline."""
+    from beliefnav_api.localize.pipeline import Localizer
+    from beliefnav_core.config import LocalizationConfig
+    from beliefnav_eval.localize_eval import evaluate, judge, query, spaced
+
+    ix, models, _, info = feature_map(feature, map_dir, floor)
     loc = Localizer(ix, models, LocalizationConfig())
     gt = [
         json.loads(line)
@@ -613,16 +631,7 @@ def pipeline_local(
             }
         )
     m = evaluate(results[1:])
-    m.update(
-        {
-            "feature": feature,
-            "map_points": len(xyz),
-            "keyframes": len(sel),
-            "pairs": len(pairs),
-            "extract_s": t_extract,
-            "match_s": t_match,
-        }
-    )
+    m.update({"feature": feature, **info})
     print(
         "pipeline",
         feature,

@@ -75,6 +75,40 @@ class Step2Config(Config):
     decision_rate_hz: float = 2.0
 
 
+def belief_ablations(base: BeliefConfig) -> dict[str, BeliefConfig]:
+    """docs/09 §3.3: FULL and each ablation, one factor changed at a time."""
+
+    def fused(**betas: float) -> BeliefConfig:
+        return base.model_copy(update={"fusion": FusionConfig(**betas)})
+
+    return {
+        "full": base,
+        "-text": fused(beta_text=0.0),
+        "-Wi-Fi": fused(beta_wifi=0.0),
+        "-motion": fused(beta_motion=0.0),
+        "-map matching": fused(beta_map=0.0),
+        "-floor answer": fused(beta_answer=0.0),
+        "-all non-visual": fused(
+            beta_text=0.0, beta_wifi=0.0, beta_motion=0.0, beta_map=0.0, beta_answer=0.0
+        ),
+        "-p_D": base.model_copy(
+            update={
+                "mixture": base.mixture.model_copy(
+                    update={"use_negative_evidence": False}
+                )
+            }
+        ),
+        "-gravity gate": base.model_copy(
+            update={
+                "filter": base.filter.model_copy(update={"gravity_gate_deg": 180.0})
+            }
+        ),
+        "-multi-hypothesis": base.model_copy(
+            update={"mixture": MixtureConfig(max_hypotheses=1)}
+        ),
+    }
+
+
 def _belief(base: BeliefConfig, **commit: Any) -> dict[str, Any]:
     b = base.model_copy(
         update={"commit": base.commit.model_copy(update=commit)} if commit else {}
@@ -280,35 +314,7 @@ def run(cfg: Step2Config, report_dir: Path) -> None:
     )
 
     # E-02-03: cue ablations (worst case).
-    def fused(**betas: float) -> BeliefConfig:
-        return base.model_copy(update={"fusion": FusionConfig(**betas)})
-
-    ablations: dict[str, BeliefConfig] = {
-        "full": base,
-        "-text": fused(beta_text=0.0),
-        "-Wi-Fi": fused(beta_wifi=0.0),
-        "-motion": fused(beta_motion=0.0),
-        "-map matching": fused(beta_map=0.0),
-        "-floor answer": fused(beta_answer=0.0),
-        "-all non-visual": fused(
-            beta_text=0.0, beta_wifi=0.0, beta_motion=0.0, beta_map=0.0, beta_answer=0.0
-        ),
-        "-p_D": base.model_copy(
-            update={
-                "mixture": base.mixture.model_copy(
-                    update={"use_negative_evidence": False}
-                )
-            }
-        ),
-        "-gravity gate": base.model_copy(
-            update={
-                "filter": base.filter.model_copy(update={"gravity_gate_deg": 180.0})
-            }
-        ),
-        "-multi-hypothesis": base.model_copy(
-            update={"mixture": MixtureConfig(max_hypotheses=1)}
-        ),
-    }
+    ablations = belief_ablations(base)
     abl_rows = []
     abl_doc = {}
     for name, belief in ablations.items():
