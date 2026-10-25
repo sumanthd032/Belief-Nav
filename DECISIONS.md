@@ -4479,3 +4479,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** An uncalibrated probability is never served (docs/07 §9). With the code and the fit ready, the visit's frames turn into a served verifier with one command. On campus frames the model answers in 55 to 120 ms once warm.
 **Consequences.** Until the visit's frames are fitted, arrival checks read only the phone's text, as before. A phone held sideways sends a frame the rotation turns the wrong way, since `VerifyMeta` carries no roll; adding the roll is a contract change for later if the frames show it matters.
 **Affects.** `beliefnav_need.vlm_verify`, `beliefnav_need.service.StubVerifier`, `beliefnav_eval.verify_calib`, `beliefnav_api.serve`, `beliefnav_api.app`.
+
+### D-0210: Map Studio v1 reviews captioned proposals and what places offer
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.1, S12.2) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** Map Studio (Step 8) already reviews detector proposals with their crops and edits names, aliases, opening hours, services, access and timetables. P7.2 asks for objects, knowledge and timetables reviewed at no more than 2 hours a floor. The S12.1 pass (E-12-03) adds captions, the model's check of the detector's label and suggested affordances; the need service reads affordances, which Studio could not edit.
+**Options considered.** Rerun the places stage inside the mapping run so new drafts pick the proposals up; attach the S12.1 proposals to a draft explicitly and merge the ones the map already has.
+**Decision.** `DraftStore.put_proposals` (through `python -m beliefnav_api.knowledge RULES --proposals FILE`) replaces an undecided draft's proposals and merges at once, as duplicates, those within `StudioConfig.proposal_same_place_m` (1.5 m) of a place of their floor that carries their class. An accepted proposal keeps its caption and the affordances the reviewer leaves in its "Offers visitors" field (the suggestions by default). Every place gets an "Offers visitors" field. Rooms without timetables keep their availability prior (D-0206).
+**Reasons.** The mapping run behind the published maps stays untouched (E-12-03); the merge keeps the review to what the map lacks, which is what bounds a floor's review time.
+**Consequences.** Draft `dbe534dd1c9e4` (from v5, knowledge rules applied) holds 227 proposals to review (156 on floor 5, 71 on floor 6; the model agrees with 80) after 102 were merged. P7.2 is measured when the team reviews a floor and times it.
+**Affects.** `DraftStore.decide`, `DraftStore.put_proposals`, Studio `Decision`, `beliefnav_api.knowledge`, `StudioConfig`, Map Studio `ProposalPanel` and `PlacePanel`.
