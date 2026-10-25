@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-25 (server session: Step 11 real-data items done; the laptop holds Step 11 again)
+Last updated: 2026-10-25 (laptop: S12.6 live need search to the server, with a re-plan once guidance knows the position)
 
 ---
 
@@ -18,6 +18,13 @@ Last updated: 2026-10-25 (server session: Step 11 real-data items done; the lapt
 
 ## 2. Next action
 **Step 12 started 2026-10-25 (laptop, D-0200 to D-0203).** Today the server's `/v1/need` answers from the simulated building of Step 3, `/v1/verify` is the OCR stand-in, and the phone's need search is the on-phone demo stand-in on the demo map. Laptop work first, in order: S12.6 the phone's need flow to the server in live mode; S12.5 the phone side of the arrival check (a frame at the door to `/v1/verify`, the Bayes update, the next option) and the "Verification frames" panel in the map-maker app (D-0202). Then a server session: S12.3 the need service on the PJ map with the resident Qwen3-VL and the model-drafted needs for the team to check (D-0203), S12.4 sets and plans on real data, the server verifier of S12.5, S12.1 the reduced proposal pass (D-0201), and S12.2 in Map Studio. **Waiting for the team:** office hours and timetables (CSV `room,day,start,end,label`) if available; which place "ask at the help desk" points to (the ISE department office?); when a server session can run; someone for about 30 to 45 minutes of verification frames at the visit.
+
+**S12.6 on the laptop (2026-10-25, after a power cut mid-session), pushed:**
+- `5b04018` `net` `NeedClient` for `POST /v1/need` and `/v1/verify` (retries and backoff as for fixes, 409 as a map change), `QueryConfig.need_timeout_s` 20 s and `verify_timeout_s` 10 s.
+- `c864a72` server: an empty belief means "position not known yet" (team, D-0204): the first leg is each place's mean walking cost from anywhere, `dist_m` 0, no distance in explanations. **Needs a server session:** `git pull` and `systemctl --user restart beliefnav-api`; until then the phone gets HTTP 422 for such a request and shows need search as offline.
+- `31349fc` app: with a live building, need search goes to the server (the home rehearsal answers with an on-phone stand-in on the installed map, matching place names). The start is the belief of guidance if at most 2 min old (`NeedFlowConfig`, new phone config component), else empty. Results list in plan order, floors only without a position, offline and map-updated states, Home keeps the field with the offline note. Guidance from a plan made without a position sends the need again at the first commit and follows the new order for places not yet tried. Also fixed: the device accessibility test did not compile since S11.8 (Developer screen arguments).
+- Tests: `./gradlew check` passes, the device test code compiles; Python 860 pass. **Not yet tried on the phone.**
+- Next on the laptop: S12.5 phone side (the frame at the door to `/v1/verify`, Bayes update, next option, arrival screens of UX.md 5.6) and the "Verification frames" panel (D-0202).
 
 **Server session for Step 11 done (2026-10-25, D-0197), all pushed; the laptop holds Step 11 again.** On the laptop: `git pull`. Results:
 1. **Set up:** health 0 failed, GPU environment synced, replay runner rebuilt, `beliefnav-api` restarted (19:44 UTC), Python tests 863 pass.
