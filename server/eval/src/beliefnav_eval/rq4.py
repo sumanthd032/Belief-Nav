@@ -225,7 +225,8 @@ def walk(p, members, satisfies, true_d0, fail0, need_cfg) -> tuple[float, bool]:
         here = j
         if satisfies[j]:
             return walked, False
-    return walked + p.fail[here], True
+    # An empty order: the DP sends the person straight to the help desk.
+    return (fail0 if here is None else walked + p.fail[here]), True
 
 
 def clarification(rows, th, lam, need_cfg, dist, help_nav) -> dict:

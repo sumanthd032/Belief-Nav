@@ -235,6 +235,28 @@ def run_ours(cfg, qs, qjpeg) -> dict:
     return m
 
 
+def run_deployed(out: Path, cfg: Rq1Config) -> dict:
+    """Ours as served: the published map (its own reconstruction, denser than
+    the equally built ones), through ``localize_eval``."""
+    from beliefnav_eval.localize_eval import run as localize_eval
+
+    rep = localize_eval(
+        data_root() / cfg.map_dir,
+        data_root() / cfg.gt_dir,
+        out,
+        ["default"],
+        cfg.spacing_m,
+        cfg.width_px,
+        cfg.jpeg_quality,
+        None,
+    )
+    m = rep["variants"]["default"]
+    m.update(
+        {"system": "Ours (published map)", "retrieval": "megaloc", "local": "aliked"}
+    )
+    return m
+
+
 def run(out: Path, cfg: Rq1Config, exp_id: str | None = None) -> dict:
     from beliefnav_eval.model_bench import feature_map
 
@@ -248,6 +270,7 @@ def run(out: Path, cfg: Rq1Config, exp_id: str | None = None) -> dict:
     ours = run_ours(cfg, qs, qjpeg)
     rows["Ours-SH"] = {**ours, "system": "Ours-SH"}
     rows["Ours-MH"] = {**ours, "system": "Ours-MH"}
+    rows["Ours (published map)"] = run_deployed(out / "deployed", cfg)
     doc = {"config": cfg.model_dump(), "queries": len(qs) - 1, "systems": rows}
     out.mkdir(parents=True, exist_ok=True)
     (out / "rq1.json").write_text(json.dumps(doc, indent=1) + "\n")

@@ -26,6 +26,7 @@ import ssl
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
@@ -129,9 +130,15 @@ def load_test(cfg: S136Config, key: str, map_version: str) -> dict:
     ctx = ssl.create_default_context(cafile=os.path.expanduser(cfg.cert))
     boundary = "beliefnavload"
 
-    def post(jpeg: bytes, meta) -> float:
+    def post(jpeg: bytes, meta, device: str = "load-0") -> float:
+        # One device per client: the API keeps one request in flight per
+        # device and answers an older one with 410 (replaced).
         m = meta.model_copy(
-            update={"map_version": map_version, "request_id": uuid.uuid4()}
+            update={
+                "map_version": map_version,
+                "request_id": uuid.uuid4(),
+                "device_id": device,
+            }
         )
         body = (
             (
@@ -164,14 +171,24 @@ def load_test(cfg: S136Config, key: str, map_version: str) -> dict:
         mem = [gpu_memory_mb()]
         lock = threading.Lock()
 
-        def worker(c: int, lat: list[float], lock: threading.Lock) -> None:
+        errors: list[str] = []
+
+        def worker(
+            c: int, lat: list[float], errors: list[str], lock: threading.Lock
+        ) -> None:
             for i in range(cfg.queries_per_client):
-                ms = post(*frames[(c * 17 + i) % len(frames)])
+                try:
+                    ms = post(*frames[(c * 17 + i) % len(frames)], device=f"load-{c}")
+                except urllib.error.HTTPError as e:
+                    with lock:
+                        errors.append(str(e.code))
+                    continue
                 with lock:
                     lat.append(ms)
 
         threads = [
-            threading.Thread(target=worker, args=(c, lat, lock)) for c in range(n)
+            threading.Thread(target=worker, args=(c, lat, errors, lock))
+            for c in range(n)
         ]
         t0 = time.perf_counter()
         for t in threads:
@@ -186,6 +203,7 @@ def load_test(cfg: S136Config, key: str, map_version: str) -> dict:
             "latency_p95_ms": float(np.percentile(lat, 95)),
             "gpu_memory_max_mb": max(mem),
             "requests": len(lat),
+            "errors": errors,
         }
         print(n, out[str(n)])
     return out
