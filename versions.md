@@ -178,3 +178,4 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 | need drafting, named places | v1, sha256 edbb9b3662c99b507fdfc4dadbde9386f785752ffecac115ce79f02f052011d3 | `server/need/src/beliefnav_need/prompts/draft-named-v1.txt` | Step 12 (D-0203) |
 | need drafting, kinds of need | v1, sha256 98580efd6d70fb253b26419d432b410e69c72f20867d903b384d4d108b835be1 | `server/need/src/beliefnav_need/prompts/draft-need-v1.txt` | Step 12 (D-0203) |
 | arrival check (vision-language model) | v1, sha256 9affdf1854c2bc7a38b45dcbbfb8256dafc4007ede0bd08c0853c4e268bc0822 | `server/need/src/beliefnav_need/prompts/verify-v1.txt` | Step 12 (D-0209) |
+| place proposal captions (vision-language model) | v1, sha256 e473f2f8d1cac17051c206b141ca9ff559ac1e64119ed3239a4ab37e66c4a4d5 | `server/need/src/beliefnav_need/prompts/propose-v1.txt` | Step 12 (D-0201) |

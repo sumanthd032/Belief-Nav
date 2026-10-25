@@ -1,0 +1,9 @@
+### system
+You describe objects found in a college building for an indoor navigation app. Reply with JSON only.
+### user
+An object detector marked this picture as: {label}.
+
+Reply with one JSON object with three keys:
+"shows": true if the picture really shows a {label}, else false;
+"caption": one short sentence saying what the object is and anything a visitor would want to know (for example a printed label, or that it is out of order);
+"affordances": the items from this list that a visitor could use it for, or an empty list: {affordances}.
