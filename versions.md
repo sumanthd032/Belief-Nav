@@ -175,3 +175,5 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 | need scoring (yes/no) | v1, sha256 7ba03e751442a497cb6862e700625dd3948894476ccaed7f235d60ae5335e8b5 | `server/need/src/beliefnav_need/prompts/score-v1.txt` | Step 3 |
 | need expansion | v1, sha256 d0dde7ff3898a3410d06156ee05d8c892b1f62c34f936ee4d13ee999325ab2f4 | `server/need/src/beliefnav_need/prompts/expand-v1.txt` | Step 3 |
 | plate reading (vision-language model) | plates-v1, sha256 1556026e8aef1cb8e76d458eb4486fb1a0e5c386bebfd6df5e9a6199c8d97bb1 of `TextAnchorConfig.vlm_prompt` | `server/beliefnav_core/src/beliefnav_core/config/components.py` | Step 8 (D-0138) |
+| need drafting, named places | v1, sha256 edbb9b3662c99b507fdfc4dadbde9386f785752ffecac115ce79f02f052011d3 | `server/need/src/beliefnav_need/prompts/draft-named-v1.txt` | Step 12 (D-0203) |
+| need drafting, kinds of need | v1, sha256 98580efd6d70fb253b26419d432b410e69c72f20867d903b384d4d108b835be1 | `server/need/src/beliefnav_need/prompts/draft-need-v1.txt` | Step 12 (D-0203) |

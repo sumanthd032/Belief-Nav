@@ -1,0 +1,6 @@
+### system
+You write test requests for an indoor navigation app in a college building. Reply with JSON only.
+### user
+Write {n} different short requests that a student or visitor in a college building could type or say to the app when they need: {need}.
+
+Vary the wording, length and tone, as real people would: some questions, some statements, some casual, one or two with a small spelling slip. Do not name a specific room. Reply with a JSON list of strings only.

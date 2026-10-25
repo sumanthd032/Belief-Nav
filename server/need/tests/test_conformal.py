@@ -120,3 +120,21 @@ def world_time():
     from beliefnav_sim.need_world import IST
 
     return datetime(2026, 10, 17, 17, 0, tzinfo=IST)
+
+
+def test_kinds_of_place_follow_the_words_people_answer_with():
+    from beliefnav_need.cards import PlaceCard
+    from beliefnav_need.clarify import kind_of
+
+    def card(label, kind="ROOM", caption=""):
+        return PlaceCard("x", kind, label, 5, "n", (), (), (), caption)
+
+    assert kind_of(card("ISE-UG-LAB 504")) == "A computer lab"
+    assert kind_of(card("ISE-UG-CR 506, second door")) == "A classroom"
+    assert kind_of(card("Dr. Roopa R, Harini S (S-508)")) == "A faculty cabin"
+    assert kind_of(card("Shobana T S (S-523)", caption="Faculty page: x")) == (
+        "A faculty cabin"
+    )
+    assert kind_of(card("Ladies rest room, south-west")) == "Ladies rest room"
+    assert kind_of(card("Drinking water 507", "POI")) == "Drinking water"
+    assert kind_of(card("Direction sign", "POI")) == "Direction sign"

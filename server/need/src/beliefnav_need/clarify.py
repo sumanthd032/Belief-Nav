@@ -8,6 +8,7 @@ probabilities. Answers beyond ``max_options`` are merged into one.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -33,10 +34,21 @@ class Question:
 
 
 def kind_of(place: PlaceCard) -> str:
+    """The kind a person would name: a classroom, lab or faculty cabin by the
+    word in its label ("ISE-UG-LAB 504"), otherwise the label without what
+    tells places of one kind apart ("Ladies rest room, south-west", "Drinking
+    water 507" and "Shoe rack (S-508)" give "Ladies rest room", "Drinking
+    water" and "Shoe rack")."""
     if place.kind == "ROOM":
-        head = place.label.split()[0].rstrip(".").upper()
-        return ROOM_KINDS.get(head, place.label)
-    return place.label
+        words = re.findall(r"[A-Za-z]+", place.label.upper())
+        # "Dr." names a cabin only at the start; CR and LAB anywhere.
+        if (words and words[0] == "DR") or "Faculty page" in place.caption:
+            return ROOM_KINDS["DR"]
+        hit = next((ROOM_KINDS[w] for w in words if w in ("CR", "LAB")), None)
+        if hit is not None:
+            return hit
+    base = re.sub(r"\s*\(.*?\)", "", place.label.split(",")[0])
+    return re.sub(r"\s+[A-Z]*-?\d+\w*$", "", base).strip() or place.label
 
 
 def _question(

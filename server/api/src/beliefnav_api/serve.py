@@ -8,10 +8,14 @@ systemd unit); this process fits the need pipeline on it and serves
 ``/healthz``, ``/v1/need`` and ``/v1/verify`` on port 8443 with the
 self-signed certificate that the app pins (docs/11 §5).
 
-Until Step 6 maps the PJ block, the place data come from the simulated need
-world. Fitting the calibrator, the classifier and the conformal thresholds
-calls the model a few thousand times, so the fitted state is cached under
+The need service answers on the current map of ``ServeConfig.need_building``
+with its knowledge rules (``server/need/configs/<building>.json``, D-0207,
+D-0208); without a published map or rules it answers on the simulated need
+world. The calibrator, the classifier and the conformal thresholds are fitted
+on the simulated world (building-independent features); fitting calls the
+model a few thousand times, so the fitted state is cached under
 ``$BELIEFNAV_DATA/models/need-fitted`` and keyed by everything it depends on.
+A new map version needs a restart of the service.
 """
 
 from __future__ import annotations
@@ -72,6 +76,8 @@ class ServeConfig(Config):
     alphas: tuple[float, ...] = (0.05, 0.1, 0.2)
     lam: float = 0.5
     vllm_wait_s: float = 900.0
+    # The building the need service answers on (D-0208); "" for the simulator.
+    need_building: str = "bmsce_pj"
 
 
 def data_root() -> Path:
@@ -163,8 +169,45 @@ def build(cfg: ServeConfig) -> tuple[NeedService, StubVerifier]:
         with cache.open("wb") as fh:
             pickle.dump((pipe.calibrator, pipe.classifier, fitted), fh)
         log.info("fitted in %.0f s, cached at %s", time.time() - t0, cache)
-    service = NeedService(pipe, world.nav, world.help_desk, fitted, need_cfg)
+    served = served_building(cfg)
+    if served is None:
+        service = NeedService(pipe, world.nav, world.help_desk, fitted, need_cfg)
+    else:
+        scene, nav, help_desk = served
+        live = NeedPipeline(
+            scene,
+            {},  # no timetables in the building (D-0206)
+            model,
+            Retriever(cards(scene), embedder, need_cfg),
+            need_cfg,
+            calibrator=pipe.calibrator,
+            classifier=pipe.classifier,
+        )
+        service = NeedService(live, nav, help_desk, fitted, need_cfg)
+    log.info("need service on %s", service.map_version)
     return service, StubVerifier(fitted.verifier)
+
+
+def served_building(cfg: ServeConfig, rules_dir: Path | None = None):
+    """Scene graph, navigation graph and help desk of the building's current
+    map, or None when it has no published map or no knowledge rules."""
+    from beliefnav_core.paths import repo_root
+    from beliefnav_core.schemas import maps as m
+    from beliefnav_need.knowledge import KnowledgeRules
+
+    b = cfg.need_building
+    rules = (rules_dir or repo_root() / "server/need/configs") / f"{b}.json"
+    maps = MapStore(data_root() / "maps")
+    version = maps.current(b) if b else None
+    if version is None or not rules.exists():
+        return None
+    bundle = maps.version_dir(b, version) / "bundle"
+    scene = m.SceneGraph.model_validate_json((bundle / "scene_graph.json").read_text())
+    nav = m.NavGraph.model_validate_json((bundle / "nav_graph.json").read_text())
+    help_desk = KnowledgeRules.load(rules).help_desk
+    if help_desk not in {n.id for n in scene.nodes}:
+        raise ValueError(f"help desk {help_desk} is not in {version}")
+    return scene, nav, help_desk
 
 
 def main() -> None:
