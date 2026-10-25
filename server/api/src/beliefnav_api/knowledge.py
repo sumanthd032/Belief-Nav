@@ -17,7 +17,7 @@ from pathlib import Path
 from beliefnav_api.studio.drafts import DraftStore
 from beliefnav_core.config import StudioConfig
 from beliefnav_core.mapstore import MapStore
-from beliefnav_need.knowledge import KnowledgeRules, apply
+from beliefnav_need.knowledge import KnowledgeRules, apply, merge_duplicates
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,6 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("rules", type=Path)
     ap.add_argument("--user", default="claude")
     ap.add_argument("--publish", action="store_true")
+    ap.add_argument(
+        "--merge-duplicates",
+        action="store_true",
+        help="merge points of interest entered twice (StudioConfig)",
+    )
     ap.add_argument(
         "--proposals",
         type=Path,
@@ -37,6 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     drafts = DraftStore(data / "studio" / "drafts", maps, data)
     meta = drafts.create(rules.building_id, None, a.user)
     scene, touched = apply(drafts.product(meta["id"], "scene_graph"), rules)
+    if a.merge_duplicates:
+        sc = StudioConfig()
+        scene, merged = merge_duplicates(
+            scene, sc.duplicate_place_m, sc.duplicate_never
+        )
+        for keep, others in merged:
+            print(f"merged {others} into {keep}")
     drafts.put_product(meta["id"], "scene_graph", scene.model_dump(mode="json"), a.user)
     print(json.dumps({"draft": meta["id"], "base": meta["base_version"]}))
     if a.proposals:

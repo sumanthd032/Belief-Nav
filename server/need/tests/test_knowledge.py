@@ -89,3 +89,40 @@ def test_the_rules_file_of_the_pj_block_loads():
 
     r = KnowledgeRules.load(repo_root() / "server/need/configs/bmsce_pj.json")
     assert r.help_desk == "s_room_iseofficeugandpg" and len(r.rules) > 10
+
+
+def test_places_entered_twice_become_one():
+    from beliefnav_need.knowledge import kind_key, merge_duplicates
+
+    def poi(i, label, x, aff=(), floor=5):
+        n = node(i, label, kind=m.SceneKind.POI)
+        return n.model_copy(
+            update={"xyz": [x, 0.0, 0.0], "affordances": list(aff), "floor": floor}
+        )
+
+    scene = SCENE.model_copy(
+        update={
+            "nodes": [
+                poi("s_n5_1", "Drinking water 507", 0.0),
+                poi("s_poi_f5_9", "Drinking water", 0.4, ["drinking water"]),
+                poi("s_poi_f5_8", "Drinking water", 1.7),  # 1.3 m on: joins
+                poi("s_poi_f5_7", "Lift", 0.1),
+                poi("s_poi_f5_6", "Lift", 0.2),
+                poi("s_poi_f6_1", "Drinking water", 0.0, floor=6),
+                poi("s_poi_f5_5", "Bench", 0.2),
+            ]
+        }
+    )
+    assert kind_key("Shoe racks lab 504") == "shoe rack lab"
+    new, merged = merge_duplicates(scene, 1.5, ("lift", "stair"))
+    assert merged == [("s_n5_1", ["s_poi_f5_8", "s_poi_f5_9"])]
+    kept = next(n for n in new.nodes if n.id == "s_n5_1")
+    assert kept.aliases == ["Drinking water"]
+    assert kept.affordances == ["drinking water"]
+    assert {n.id for n in new.nodes} == {
+        "s_n5_1",
+        "s_poi_f5_7",
+        "s_poi_f5_6",
+        "s_poi_f6_1",
+        "s_poi_f5_5",
+    }

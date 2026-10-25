@@ -1058,6 +1058,11 @@ class StudioConfig(Config):
     # A place proposal this close to a place of its floor that already carries
     # its class is merged as a duplicate when proposals reach a draft (S12.2).
     proposal_same_place_m: float = 1.5
+    # Two points of interest of one kind this close on one floor are one place
+    # entered twice (a scan tap and an accepted proposal); merged on request
+    # (team, 2026-10-25). Lifts and stairs are separate doors, never merged.
+    duplicate_place_m: float = 1.5
+    duplicate_never: tuple[str, ...] = ("lift", "stair")  # kind keys (kind_key)
 
 
 class RegistrationConfig(Config):

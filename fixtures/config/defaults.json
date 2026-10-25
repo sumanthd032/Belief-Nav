@@ -476,7 +476,12 @@
         "127.0.0.1",
         "::1"
       ],
-      "proposal_same_place_m": 1.5
+      "proposal_same_place_m": 1.5,
+      "duplicate_place_m": 1.5,
+      "duplicate_never": [
+        "lift",
+        "stair"
+      ]
     },
     "registration": {
       "tag_family": "tag36h11",
@@ -706,7 +711,7 @@
     "text_anchors": "797a323d103faf00bf51315ae9ee6b7797007b10e337efd240985b4241ea8183",
     "nav_graph": "3a4cc1dd3e16586b32bf12467db0707fa72c4e985f168fb943d8cbc656f675a4",
     "publish": "51bd9ca46bec86fd224232787e540d00e0a81f216a41274e14e7e9fcffe81044",
-    "studio": "65e343a6f25f3341a5055f7c99d88622d676a1b8bb948ff11dc8ed41a17236d6",
+    "studio": "b6ca2b1395b36aabc0374a6e7f3d0b99f85abc8179393051d02d67899a47b711",
     "registration": "7b7c88981dfa24a1c866306c80d08954f8a76eb9839e5f61d84d43474379dfcf",
     "localizability": "e6edd05f33844fa29b737c727496257f5ca29a9520e59f2c237f9821ee526c74",
     "pois": "b8e0545bdc537bde56420cb8842683bd0b88964d43b8b204f786fc881e66dbf1",
