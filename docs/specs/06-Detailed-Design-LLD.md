@@ -119,7 +119,8 @@ NavEdge { id, u, v, length_m, bidirectional: bool, accessible: bool, width_m: f6
 ```text
 NeedRequest  { request_id: uuid, map_version, text, lang: "en"|"kn"|..., time_local: iso8601,
                belief: [{place_node, floor, weight}] (the belief's places and weights; empty when the phone does not know where it is yet), constraints: {step_free: bool, avoid_stairs: bool},
-               alpha: f64 = 0.1, clarification_answer: str? , session_id }
+               alpha: f64 = 0.1, clarification_answer: str? , session_id,
+               tried: [scene_node] = [] }   # places of this search already tried; set and plan leave them out
 NeedResponse { status: enum{OK, CLARIFY, EMPTY},
                clarifying_question: str?, options: [str]?,
                candidates: [{ scene_node, name, floor, s_semantic, a_avail, p_satisfy,
@@ -132,9 +133,12 @@ The phone sends the belief of its guidance when it is at most `NeedFlowConfig.be
 
 ### 2.6 Verification
 ```text
-VerifyRequest  { request_id: uuid, map_version, scene_node, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}, image: JPEG, ocr: [...] }
-VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str }
+VerifyRequest  { request_id: uuid, map_version, scene_node, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}, image: JPEG, ocr: [...],
+                 prior: f64? }   # the place's p_satisfy in the plan being followed
+VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, evidence: str,
+                 next: enum{ARRIVED, ASK, NEXT}, p_after: f64? }
 ```
+The server takes the step of docs/07 §6.3 with the same function the evaluation replays (`beliefnav_need.verify.next_step`), so the live loop is the certified one: YES gives `ARRIVED`, UNSURE gives `ASK`, NO gives `ASK` while the posterior `p_after` stays at `NeedConfig.replan_threshold` or more and `NEXT` otherwise (D-0205).
 
 ### 2.6a Buildings and bundles
 ```text

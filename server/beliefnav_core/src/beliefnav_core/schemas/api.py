@@ -223,6 +223,9 @@ class NeedRequest(Schema):
     constraints: NeedConstraints = Field(default_factory=NeedConstraints)
     alpha: Annotated[float, Field(gt=0.0, lt=1.0)] = NeedConfig().alpha
     clarification_answer: str | None = None
+    tried: list[Id] = []
+    """Places of this search already tried; the plan is solved over the rest
+    (docs/07 §6.3)."""
 
 
 class NeedStatus(StrEnum):
@@ -292,6 +295,9 @@ class VerifyMeta(Schema):
     scene_node: Id
     question_template: QuestionTemplate
     ocr: list[OcrString] = []
+    prior: Probability | None = None
+    """The place's ``p_satisfy`` in the plan being followed; the server turns
+    it into the posterior and the next step (docs/07 §6.3)."""
 
 
 class VerifyAnswer(StrEnum):
@@ -300,8 +306,22 @@ class VerifyAnswer(StrEnum):
     UNSURE = "UNSURE"
 
 
+class VerifyNext(StrEnum):
+    """What the phone does after a check (docs/07 §6.3)."""
+
+    ARRIVED = "ARRIVED"
+    """The place looks right; the person confirms with "Works" or "Does not work"."""
+    ASK = "ASK"
+    """Real doubt: the person is asked with one tap."""
+    NEXT = "NEXT"
+    """The place fails; the plan goes on from here."""
+
+
 class VerifyResponse(Schema):
     request_id: UUID
     p_yes: Probability
     answer: VerifyAnswer
     evidence: str
+    next: VerifyNext
+    p_after: Probability | None = None
+    """``P(the place satisfies | answer)`` from the request's prior."""

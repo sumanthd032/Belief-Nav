@@ -273,6 +273,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0202 | Verification frames are taken in the map-maker app | Decision | Minor | 12 | Accepted |
 | D-0203 | Real need phrasings: the model drafts, the team checks | Decision | Minor | 12 | Accepted |
 | D-0204 | A live need search starts at once and re-plans when guidance knows the position | Decision | Minor | 12 | Accepted |
+| D-0205 | The server decides the step after an arrival check; re-plans name the places tried | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4390,3 +4391,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** No extra step and no camera before the results; the plan is corrected within seconds of walking with the camera.
 **Consequences.** The set chosen without a position can differ a little from the one at the true position, because the set score is cost-aware; the re-plan replaces it, and the coverage guarantee is stated for plans made with a position. The server change (an empty belief is accepted) needs a server session (`git pull`, restart `beliefnav-api`); until then such a request gets HTTP 422 and the phone shows need search as offline.
 **Affects.** S12.6, `docs/06 §2.5`, `docs/07 §6.1`, `UX.md 5.3`.
+
+
+### D-0205: The server decides the step after an arrival check; re-plans name the places tried
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, reported to the team) |
+
+**Context.** After an arrival check (S12.5) the place's probability is updated by Bayes' rule with the verifier's measured sensitivity and specificity, and the search stops, asks the person, or goes on (docs/07 §6.3). The evaluation replay `run_search`, which Learn-then-Test certifies (docs/07 §6.4), already holds this rule in Python, and the calibration lives on the server. The DP that re-solves the plan is also Python only.
+**Options considered.** The phone applies the update and the thresholds in Kotlin; the server applies them and answers with the step.
+**Decision.** `VerifyMeta` carries the place's `prior` (its `p_satisfy` in the plan); `VerifyResponse` carries `next` (`ARRIVED`, `ASK`, `NEXT`) and `p_after`, taken by `beliefnav_need.verify.next_step`, which `run_search` also uses. After `NEXT`, or a "Does not work" from the person, the phone sends the need again from its position with `NeedRequest.tried` listing the places already tried; the service leaves them out of the set and solves the DP over the rest.
+**Reasons.** One implementation of the rule (D-0023), and the live loop is the one the guarantee is certified for.
+**Consequences.** Contracts gain optional fields (`prior`, `p_after`, `tried`) and `next`; the Kotlin side defaults `next` to `ASK`, so an older server leaves the decision to the person. The version stays 1.1.0 (additions only). The server change needs a server session to take effect.
+**Affects.** S12.5, `docs/06 §2.5`, `docs/06 §2.6`, `docs/07 §6.3`.

@@ -189,6 +189,8 @@ data class NeedRequest(
     val constraints: NeedConstraints = NeedConstraints(),
     val alpha: Double = 0.1,
     @SerialName("clarification_answer") val clarificationAnswer: String? = null,
+    /** Places of this search already tried; the plan is solved over the rest (docs/07 §6.3). */
+    val tried: List<String> = emptyList(),
 )
 
 @Serializable
@@ -243,10 +245,16 @@ data class VerifyMeta(
     @SerialName("scene_node") val sceneNode: String,
     @SerialName("question_template") val questionTemplate: QuestionTemplate,
     val ocr: List<OcrString> = emptyList(),
+    /** The place's p_satisfy in the plan being followed; the server turns it into the posterior and the next step (docs/07 §6.3). */
+    val prior: Double? = null,
 )
 
 @Serializable
 enum class VerifyAnswer { YES, NO, UNSURE }
+
+/** What the phone does after a check (docs/07 §6.3): confirm the arrival, ask the person with one tap, or go on to the next place. */
+@Serializable
+enum class VerifyNext { ARRIVED, ASK, NEXT }
 
 @Serializable
 data class VerifyResponse(
@@ -254,4 +262,8 @@ data class VerifyResponse(
     @SerialName("p_yes") val pYes: Double,
     val answer: VerifyAnswer,
     val evidence: String,
+    /** The person decides when a server without this field answers. */
+    val next: VerifyNext = VerifyNext.ASK,
+    /** P(the place satisfies | answer) from the request's prior. */
+    @SerialName("p_after") val pAfter: Double? = null,
 )

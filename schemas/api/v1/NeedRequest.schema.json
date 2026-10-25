@@ -112,6 +112,15 @@
       ],
       "default": null,
       "title": "Clarification Answer"
+    },
+    "tried": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Tried",
+      "type": "array"
     }
   },
   "required": [

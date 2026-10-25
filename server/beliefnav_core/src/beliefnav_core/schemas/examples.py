@@ -200,6 +200,7 @@ def _verify_meta() -> api.VerifyMeta:
         scene_node="F1-R-XEROX",
         question_template=api.QuestionTemplate.OPEN,
         ocr=[api.OcrString(text="XEROX", conf=0.97, box=[100.0, 80.0, 220.0, 120.0])],
+        prior=0.846,
     )
 
 
@@ -209,6 +210,8 @@ def _verify_response() -> api.VerifyResponse:
         p_yes=0.91,
         answer=api.VerifyAnswer.YES,
         evidence="The shutter is up and a person is at the counter.",
+        next=api.VerifyNext.ARRIVED,
+        p_after=0.97,
     )
 
 

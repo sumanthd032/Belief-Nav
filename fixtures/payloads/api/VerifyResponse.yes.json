@@ -2,5 +2,7 @@
   "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334455",
   "p_yes": 0.91,
   "answer": "YES",
-  "evidence": "The shutter is up and a person is at the counter."
+  "evidence": "The shutter is up and a person is at the counter.",
+  "next": "ARRIVED",
+  "p_after": 0.97
 }

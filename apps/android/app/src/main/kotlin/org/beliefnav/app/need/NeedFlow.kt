@@ -35,13 +35,17 @@ sealed interface NeedState {
     data object MapChanged : NeedState
 }
 
-/** The request for [q] from [belief] (empty: position not known, D-0204), at local time [now]. */
+/**
+ * The request for [q] from [belief] (empty: position not known, D-0204), at
+ * local time [now]; the places already [tried] are left out of the answer.
+ */
 fun needRequest(
     q: NeedQuery,
     belief: List<BeliefPlace>,
     mapVersion: String,
     sessionId: String,
     now: ZonedDateTime,
+    tried: Collection<String> = emptyList(),
     requestId: String = UUID.randomUUID().toString(),
 ): NeedRequest =
     NeedRequest(
@@ -53,6 +57,7 @@ fun needRequest(
         belief = belief,
         constraints = NeedConstraints(stepFree = q.stepFree),
         clarificationAnswer = q.answer,
+        tried = tried.toList(),
     )
 
 fun needState(

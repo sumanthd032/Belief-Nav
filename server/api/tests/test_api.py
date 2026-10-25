@@ -89,6 +89,21 @@ def test_need_without_a_position_leaves_distances_out(client, service):
         assert " m away" not in c["explanation"]
 
 
+def test_tried_places_are_left_out_of_the_plan(client, service):
+    first = client.post("/v1/need", json=need(service, "Where is the xerox?")).json()
+    order = first["plan"]["order"]
+    body = client.post(
+        "/v1/need", json=need(service, "Where is the xerox?", tried=order[:1])
+    ).json()
+    assert order[0] not in body["plan"]["order"]
+    assert order[0] not in {c["scene_node"] for c in body["candidates"]}
+    every = client.post(
+        "/v1/need", json=need(service, "Where is the xerox?", tried=order)
+    ).json()
+    assert every["status"] == "EMPTY"
+    assert every["plan"]["fallback"] == "F5-R-OFFICE"
+
+
 def test_named_place_is_a_lookup(client, service):
     body = client.post("/v1/need", json=need(service, "Take me to CR 504")).json()
     jsonschema.validate(body, schema("NeedResponse"))
@@ -188,9 +203,10 @@ def test_verify_reads_closed_signs_and_updates_availability(client, service):
 
 
 @pytest.mark.parametrize(
-    ("ocr", "answer"), [(["OPEN"], "YES"), (["Room 504"], "UNSURE")]
+    ("ocr", "answer", "step"),
+    [(["OPEN"], "YES", "ARRIVED"), (["Room 504"], "UNSURE", "ASK")],
 )
-def test_verify_answers(client, service, ocr, answer):
+def test_verify_answers(client, service, ocr, answer, step):
     r = client.post(
         "/v1/verify",
         data={"meta": meta(service, ocr)},
@@ -198,6 +214,23 @@ def test_verify_answers(client, service, ocr, answer):
     )
     service.pipe.cache.clear()
     assert r.json()["answer"] == answer
+    assert r.json()["next"] == step
+
+
+@pytest.mark.parametrize(("prior", "step"), [(0.05, "NEXT"), (0.995, "ASK")])
+def test_a_no_fails_the_place_unless_doubt_remains(client, service, prior, step):
+    r = client.post(
+        "/v1/verify",
+        data={"meta": meta(service, ["CLOSED"], prior=prior)},
+        files={"image": ("f.jpg", JPEG, "image/jpeg")},
+    )
+    service.pipe.cache.clear()
+    body = r.json()
+    jsonschema.validate(body, schema("VerifyResponse"))
+    assert body["answer"] == "NO"
+    assert body["next"] == step
+    calib = service.fitted.verifier
+    assert body["p_after"] == pytest.approx(calib.posterior(prior, said_yes=False))
 
 
 def test_verify_rejects_bad_input(client, service):

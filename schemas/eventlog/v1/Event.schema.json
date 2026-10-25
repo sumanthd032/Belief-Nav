@@ -1081,6 +1081,15 @@
           ],
           "default": null,
           "title": "Clarification Answer"
+        },
+        "tried": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Tried",
+          "type": "array"
         }
       },
       "required": [
@@ -1652,6 +1661,20 @@
           },
           "title": "Ocr",
           "type": "array"
+        },
+        "prior": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prior"
         }
       },
       "required": [
@@ -1662,6 +1685,16 @@
       ],
       "title": "VerifyMeta",
       "type": "object"
+    },
+    "VerifyNext": {
+      "description": "What the phone does after a check (docs/07 \u00a76.3).",
+      "enum": [
+        "ARRIVED",
+        "ASK",
+        "NEXT"
+      ],
+      "title": "VerifyNext",
+      "type": "string"
     },
     "VerifyOutcome": {
       "additionalProperties": false,
@@ -1712,13 +1745,31 @@
         "evidence": {
           "title": "Evidence",
           "type": "string"
+        },
+        "next": {
+          "$ref": "#/$defs/VerifyNext"
+        },
+        "p_after": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P After"
         }
       },
       "required": [
         "request_id",
         "p_yes",
         "answer",
-        "evidence"
+        "evidence",
+        "next"
       ],
       "title": "VerifyResponse",
       "type": "object"

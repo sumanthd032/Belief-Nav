@@ -390,7 +390,7 @@ class AppViewModel(
         val q = needQuery ?: return
         val map = _liveMap.value ?: return
         viewModelScope.launch {
-            val out = callNeed(needRequest(q, places, map.mapVersion, needSession, ZonedDateTime.now()))
+            val out = callNeed(needRequest(q, places, map.mapVersion, needSession, ZonedDateTime.now(), tried))
             val r = (out as? ServiceOutcome.Answer)?.response ?: return@launch
             if (r.status != NeedStatus.OK || needQuery !== q || _livePlan.value == null) return@launch
             val stops = stopsOf(r, tried)

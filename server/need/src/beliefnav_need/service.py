@@ -28,7 +28,7 @@ from beliefnav_need.conformal import MondrianThresholds
 from beliefnav_need.distances import Distances
 from beliefnav_need.pipeline import NeedPipeline
 from beliefnav_need.search import SearchProblem, build_problem, choose_set, plan
-from beliefnav_need.verify import VerifierCalibration
+from beliefnav_need.verify import VerifierCalibration, next_step
 
 # Affordances quoted in an explanation.
 EXPLAIN_AFFORDANCES = 3
@@ -164,6 +164,9 @@ class NeedService:
                 if req.clarification_answer not in q.options:
                     raise RequestError("the answer is not one of the options")
                 members = members[list(q.answer(req.clarification_answer))]
+        if req.tried:
+            gone = set(req.tried)
+            members = members[[prob.places[int(k)].id not in gone for k in members]]
         if len(members) == 0:
             return api.NeedResponse(
                 request_id=req.request_id,
@@ -241,6 +244,14 @@ class StubVerifier:
             prior = pipe.cfg.default_availability_prior if prior is None else prior
             post = self.calib.posterior(prior, answer is api.VerifyAnswer.YES)
             pipe.cache.record(meta.scene_node, t, post)
+        step, p_after = next_step(
+            self.calib, answer, meta.prior, pipe.cfg.replan_threshold
+        )
         return api.VerifyResponse(
-            request_id=meta.request_id, p_yes=p, answer=answer, evidence=evidence
+            request_id=meta.request_id,
+            p_yes=p,
+            answer=answer,
+            evidence=evidence,
+            next=step,
+            p_after=p_after,
         )

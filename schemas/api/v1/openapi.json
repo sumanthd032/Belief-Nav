@@ -915,6 +915,15 @@
             "format": "date-time",
             "title": "Time Local",
             "type": "string"
+          },
+          "tried": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Tried",
+            "type": "array"
           }
         },
         "required": [
@@ -1117,6 +1126,16 @@
         "title": "VerifyAnswer",
         "type": "string"
       },
+      "VerifyNext": {
+        "description": "What the phone does after a check (docs/07 \u00a76.3).",
+        "enum": [
+          "ARRIVED",
+          "ASK",
+          "NEXT"
+        ],
+        "title": "VerifyNext",
+        "type": "string"
+      },
       "VerifyResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1126,6 +1145,22 @@
           "evidence": {
             "title": "Evidence",
             "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/VerifyNext"
+          },
+          "p_after": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P After"
           },
           "p_yes": {
             "maximum": 1.0,
@@ -1143,7 +1178,8 @@
           "request_id",
           "p_yes",
           "answer",
-          "evidence"
+          "evidence",
+          "next"
         ],
         "title": "VerifyResponse",
         "type": "object"

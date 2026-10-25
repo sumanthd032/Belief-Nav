@@ -76,6 +76,20 @@
       },
       "title": "Ocr",
       "type": "array"
+    },
+    "prior": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prior"
     }
   },
   "required": [

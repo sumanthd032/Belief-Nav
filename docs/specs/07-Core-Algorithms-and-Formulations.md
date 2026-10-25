@@ -285,6 +285,7 @@ q(S, c) = 1 − p_c / (1 − Σ_{m ∈ S} p_m)          (exclusive outcomes: one
 3. The outcome updates `p_c` by Bayes' rule, using the verifier's measured sensitivity/specificity (§9): `p_c ← P(sat | o) = p_c·P(o|sat) / [p_c·P(o|sat) + (1−p_c)·P(o|¬sat)]`.
 4. If the posterior falls below 0.2, the target is marked failed and the DP is re-solved from the current location over the remaining candidates. If a "no" leaves the posterior at 0.2 or more, the verifier is too weak to decide and the person is asked with one tap. For a named room the person reads the door plate, so no verifier is needed.
 5. The user can always override ("this works" / "not this one"). Overrides are logged as labels.
+6. The verification service applies steps 3 and 4 and answers with the step (arrived, ask, next place); the phone then sends the need again from its position, leaving out the places already tried, and the need service solves the DP over the rest (D-0205).
 
 ### 6.4 End-to-end outcome guarantee (verifier-aware)
 **Why a simple union bound is not enough.** Suppose the user walks the planned order and verification's false-negative rate on true satisfiers is ε_v. A union bound `P(success) ≥ 1 − α − ε_v` looks natural, but it ignores two effects:

@@ -28,7 +28,8 @@ class NeedFlowTest {
     fun `the request carries the need, the belief and local time with its offset`() {
         val q = NeedQuery("I need to print my assignment", "black and white", stepFree = true)
         val belief = listOf(BeliefPlace("F3-C-07", 3, 0.66), BeliefPlace("F2-C-07", 2, 0.34))
-        val r = needRequest(q, belief, "bmsce_ise-v0.1-0f3a9c21", "s-20261011-01", ist, "6f1c2d3e-4a5b-4c6d-8e7f-001122334457")
+        val r =
+            needRequest(q, belief, "bmsce_ise-v0.1-0f3a9c21", "s-20261011-01", ist, requestId = "6f1c2d3e-4a5b-4c6d-8e7f-001122334457")
         val fixture = ContractJson.decodeFromString(NeedRequest.serializer(), File(fixtures, "NeedRequest.printing.json").readText())
         assertEquals(fixture, r)
         assertEquals("2026-10-12T10:15:00+05:30", r.timeLocal)

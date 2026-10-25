@@ -22,5 +22,6 @@
     "avoid_stairs": false
   },
   "alpha": 0.1,
-  "clarification_answer": "black and white"
+  "clarification_answer": "black and white",
+  "tried": []
 }

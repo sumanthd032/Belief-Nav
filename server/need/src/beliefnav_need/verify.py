@@ -19,6 +19,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from beliefnav_core.config import NeedConfig
+from beliefnav_core.schemas import api
 from beliefnav_need.planner import GreedyRule, plan_dp, plan_greedy
 from beliefnav_need.search import SearchProblem
 
@@ -57,6 +58,31 @@ class VerifierCalibration:
             num = p * (1.0 - self.sensitivity)
             den = num + (1.0 - p) * self.specificity
         return float(num / den) if den > 0.0 else p
+
+
+def next_step(
+    calib: VerifierCalibration,
+    answer: api.VerifyAnswer,
+    prior: float | None,
+    replan_threshold: float,
+) -> tuple[api.VerifyNext, float | None]:
+    """The step after a check and the place's posterior (docs/07 §6.3).
+
+    A yes stops the search at the place. A no fails it unless the posterior of
+    the prior stays at ``replan_threshold`` or more; then the person, who can
+    see the place, is asked with one tap. An unsure answer keeps the prior and
+    asks. Without a prior a no fails the place. The live service and
+    ``run_search`` both take their steps here.
+    """
+    if answer is api.VerifyAnswer.UNSURE:
+        return api.VerifyNext.ASK, prior
+    said_yes = answer is api.VerifyAnswer.YES
+    post = None if prior is None else calib.posterior(prior, said_yes)
+    if said_yes:
+        return api.VerifyNext.ARRIVED, post
+    if post is not None and post >= replan_threshold:
+        return api.VerifyNext.ASK, post
+    return api.VerifyNext.NEXT, post
 
 
 @dataclass(frozen=True)
@@ -137,11 +163,12 @@ def run_search(
             order = _replan(problem, p, left, here, cfg, rule)
             continue
         said_yes = verifier(c, sat) >= calib.tau
-        if said_yes:
+        answer = api.VerifyAnswer.YES if said_yes else api.VerifyAnswer.NO
+        step, _ = next_step(calib, answer, float(p[c]), cfg.replan_threshold)
+        if step is api.VerifyNext.ARRIVED:
             end: End = "satisfied" if sat else "false_accept"
             return SearchOutcome(end, walked, visits, checks, c)
-        post = calib.posterior(p[c], said_yes=False)
-        if post >= cfg.replan_threshold:
+        if step is api.VerifyNext.ASK:
             # Real doubt: ask the person with one tap; they can see the place.
             checks += 1
             if sat:
