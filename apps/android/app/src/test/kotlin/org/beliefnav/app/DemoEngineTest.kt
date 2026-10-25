@@ -79,6 +79,10 @@ class DemoEngineTest {
         assertEquals(NeedStatus.EMPTY, nothing.status)
         assertEquals("F5-R-OFFICE", nothing.plan!!.fallback)
 
+        val first = water.plan!!.order.first()
+        val rest = svc.need(ask("I need drinking water").copy(tried = listOf(first)))
+        assertTrue(first !in rest.plan!!.order)
+
         // Without a position (D-0204) the places come back without distances.
         val unknown = svc.need(ask("I need drinking water", belief = emptyList()))
         assertEquals(water.candidates.map { it.sceneNode }.toSet(), unknown.candidates.map { it.sceneNode }.toSet())

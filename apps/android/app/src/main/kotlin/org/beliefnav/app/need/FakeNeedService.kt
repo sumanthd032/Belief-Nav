@@ -58,7 +58,8 @@ class FakeNeedService(
         val wanted = LEXICON.filter { (_, cues) -> cues.any { cue -> words.any { it.startsWith(cue) } } }.keys
         val stepFree = req.constraints.stepFree || req.constraints.avoidStairs
         val starts = req.belief.map { (byId[it.placeNode]?.navNode ?: it.placeNode) to it.weight }
-        var matches = places.filter { p -> p.affordances.any { it in wanted } }
+        // Places already tried are left out, as the server does (D-0205).
+        var matches = places.filter { p -> p.id !in req.tried && p.affordances.any { it in wanted } }
         if (matches.isEmpty()) {
             return NeedResponse(
                 req.requestId,
