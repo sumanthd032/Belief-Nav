@@ -197,6 +197,21 @@
       },
       "Decision": {
         "properties": {
+          "affordances": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "kept on an accepted place; default: the suggested ones",
+            "title": "Affordances"
+          },
           "decision": {
             "pattern": "^(accept|reject|merge)$",
             "title": "Decision",
