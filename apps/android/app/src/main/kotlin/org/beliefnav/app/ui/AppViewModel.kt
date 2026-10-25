@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.demo.DemoWalk
 import org.beliefnav.app.guidance.ArColors
 import org.beliefnav.app.guidance.GuidanceSource
+import org.beliefnav.app.guidance.GuidanceView
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.live.FixSource
 import org.beliefnav.app.live.LiveGuide
@@ -26,12 +28,16 @@ import org.beliefnav.app.live.MapStore
 import org.beliefnav.app.live.RehearsalServer
 import org.beliefnav.app.live.SavedBuilding
 import org.beliefnav.app.live.parseLocationCode
+import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.need.NeedQuery
 import org.beliefnav.app.need.NeedState
+import org.beliefnav.app.need.checkOutcome
 import org.beliefnav.app.need.needRequest
 import org.beliefnav.app.need.needState
+import org.beliefnav.app.need.questionFor
 import org.beliefnav.app.need.remainingOrder
+import org.beliefnav.app.need.verifyMeta
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Thermal
@@ -42,6 +48,8 @@ import org.beliefnav.contracts.api.BeliefPlace
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.api.NeedStatus
+import org.beliefnav.contracts.api.VerifyMeta
+import org.beliefnav.contracts.api.VerifyResponse
 import org.beliefnav.contracts.belief.BeliefSummary
 import org.beliefnav.contracts.capture.SessionKind
 import org.beliefnav.contracts.config.DecisionConfig
@@ -49,6 +57,8 @@ import org.beliefnav.contracts.config.NeedFlowConfig
 import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
+import org.beliefnav.contracts.eventlog.GuidanceState
+import org.beliefnav.contracts.map.SceneKind
 import org.beliefnav.decision.needBelief
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.LocalizeClient
@@ -138,6 +148,7 @@ class AppViewModel(
 
     /** The live map's places by scene node (need answers name scene nodes), and the rehearsal's need stand-in. */
     private var livePlaceNav: Map<String, String> = emptyMap()
+    private var livePlaceKind: Map<String, SceneKind> = emptyMap()
     private var rehearsalNeeds: FakeNeedService? = null
 
     /** Where need searches start: the start of the demo walk. */
@@ -169,6 +180,14 @@ class AppViewModel(
     /** Places of the plan already tried ("Does not work"); a re-plan leaves them out. */
     private val tried = mutableSetOf<String>()
     private var beliefJob: Job? = null
+
+    /** The arrival check at the current stop of a need's plan (UX.md 5.6). */
+    private val _check = MutableStateFlow<ArrivalCheck?>(null)
+    val check: StateFlow<ArrivalCheck?> = _check.asStateFlow()
+
+    /** The place whose check has started, so each stop is checked once. */
+    private var checkedPlace: String? = null
+    private var viewJob: Job? = null
 
     private val _source = MutableStateFlow<GuidanceSource?>(null)
     val source: StateFlow<GuidanceSource?> = _source.asStateFlow()
@@ -312,6 +331,7 @@ class AppViewModel(
         liveRouter = r
         livePlaces = PlaceSearch(places)
         livePlaceNav = places.associate { it.sceneNode to it.navNode }
+        livePlaceKind = places.associate { it.sceneNode to it.kind }
         rehearsalNeeds = FakeNeedService.ofPlaces(places, r)
         _liveMap.value = m
     }
@@ -367,6 +387,73 @@ class AppViewModel(
             val e = ServerEndpoint.CAMPUS
             runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS), q).need(req) }
                 .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
+        }
+    }
+
+    /** The verifier: the server with the phone's key; the rehearsal cannot reach it, so there the person decides. */
+    private suspend fun callVerify(
+        meta: VerifyMeta,
+        jpeg: ByteArray,
+    ): ServiceOutcome<VerifyResponse> {
+        if (_rehearsalStart.value != null) return ServiceOutcome.Unavailable(null, "rehearsal")
+        val key = keys.read() ?: return ServiceOutcome.Rejected(HTTP_UNAUTHORIZED, "no device key")
+        return withContext(Dispatchers.IO) {
+            val q = QueryConfig()
+            val e = ServerEndpoint.CAMPUS
+            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS), q).verify(meta, jpeg) }
+                .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
+        }
+    }
+
+    /**
+     * Near a place of a need's plan, one frame of it goes to the verifier and
+     * the server's step follows (docs/07 §6.3, D-0205). A named room is not
+     * checked: the person reads its door plate.
+     */
+    private fun onView(
+        guide: LiveGuide,
+        v: GuidanceView,
+    ) {
+        if (v.state != GuidanceState.VERIFYING && v.state != GuidanceState.ARRIVED) return
+        val stop = _stops.value.firstOrNull() ?: return
+        val place = stop.place ?: return
+        if (place == checkedPlace) return
+        val r = (_need.value as? NeedState.Answered)?.response ?: return
+        if (r.conformal == null) return
+        val map = _liveMap.value ?: return
+        checkedPlace = place
+        val template = questionFor(livePlaceKind[place])
+        val prior = r.candidates.firstOrNull { it.sceneNode == place }?.pSatisfy
+        _check.value = ArrivalCheck.Checking(template)
+        guide.takeCheckFrame { jpeg, ocr ->
+            viewModelScope.launch {
+                val out = callVerify(verifyMeta(place, template, prior, ocr, map.mapVersion), jpeg)
+                if (_stops.value.firstOrNull()?.place != place) return@launch
+                when (val c = checkOutcome(out, stop.name, template)) {
+                    is ArrivalCheck.Failed -> failed(c)
+                    else -> _check.value = c
+                }
+            }
+        }
+    }
+
+    /**
+     * The verifier failed the current place: guidance goes on to the next one
+     * with a short note (UX.md 5.6). At the last place the note stays, so the
+     * person can end or go to the help desk.
+     */
+    private fun failed(c: ArrivalCheck.Failed) {
+        val next = _stops.value.getOrNull(1)
+        if (next == null) {
+            _check.value = c
+            return
+        }
+        nextStop(_livePlan.value?.stepFree ?: false)
+        val shown = c.copy(next = next.name)
+        _check.value = shown
+        viewModelScope.launch {
+            delay((cfg.checkNoteS * MS_PER_S).toLong())
+            if (_check.value === shown) _check.value = null
         }
     }
 
@@ -543,6 +630,8 @@ class AppViewModel(
         _source.value = guide
         beliefJob?.cancel()
         beliefJob = viewModelScope.launch { guide.belief.collect { s -> s?.let(::onBelief) } }
+        viewJob?.cancel()
+        viewJob = viewModelScope.launch { guide.view.collect { v -> v?.let { onView(guide, it) } } }
         return guide
     }
 
@@ -588,6 +677,7 @@ class AppViewModel(
             .firstOrNull()
             ?.place
             ?.let { tried += it }
+        _check.value = null
         val rest = _stops.value.drop(1)
         _stops.value = rest
         if (rest.isEmpty()) {
@@ -597,6 +687,8 @@ class AppViewModel(
         when (val s = _source.value) {
             is LiveGuide -> {
                 s.setDestination(rest.first().nav)
+                // The server solves the plan again from here over the places not yet tried (D-0205).
+                if (needIsLive) freshBelief().takeIf { it.isNotEmpty() }?.let(::replan)
             }
 
             else -> {
@@ -611,7 +703,11 @@ class AppViewModel(
         walkJob = null
         beliefJob?.cancel()
         beliefJob = null
+        viewJob?.cancel()
+        viewJob = null
         pendingReplan = false
+        _check.value = null
+        checkedPlace = null
         (_source.value as? LiveGuide)?.stop()
         _source.value = null
         _livePlan.value = null
@@ -647,5 +743,6 @@ class AppViewModel(
         const val UNKNOWN_VERSION = "unknown"
         const val HTTP_UNAUTHORIZED = 401
         const val NS_PER_S = 1e9
+        const val MS_PER_S = 1000.0
     }
 }

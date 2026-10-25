@@ -70,6 +70,7 @@ import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.Turn
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.guidance.turnOf
+import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.app.ui.theme.Tokens
@@ -111,6 +112,8 @@ fun GuidanceScreen(
     onSkipPrompt: (() -> Unit)? = null,
     /** The floor question's answer, null for "Not sure" (docs/07 §3.4c). */
     onFloorAnswer: (Int?) -> Unit = {},
+    /** The arrival check at a place of a need's plan (UX.md 5.6); its question is answered with [onWorks] or [onDoesNotWork]. */
+    check: ArrivalCheck? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
     var skipped by remember { mutableStateOf<Double?>(null) }
@@ -129,6 +132,10 @@ fun GuidanceScreen(
     val question = stringResource(R.string.floor_question)
     LaunchedEffect(view?.floorQuestion != null) {
         if (view?.floorQuestion != null) onFeedback?.invoke(question, emptyList())
+    }
+    val checkSpoken = checkText(check, destination)
+    LaunchedEffect(check) {
+        if (check is ArrivalCheck.Ask || check is ArrivalCheck.Failed) onFeedback?.invoke(checkSpoken, emptyList())
     }
     val holdStill = stringResource(R.string.prompt_hold_still)
     val thanks = stringResource(R.string.prompt_thanks)
@@ -212,6 +219,7 @@ fun GuidanceScreen(
                         onEnd,
                         onWorks,
                         onDoesNotWork,
+                        check,
                     )
                     lowVision?.let { LowVisionButtons(it, view, pose, spoken) }
                     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -272,12 +280,15 @@ private fun GuidanceSheet(
     onEnd: () -> Unit,
     onWorks: () -> Unit,
     onDoesNotWork: () -> Unit,
+    check: ArrivalCheck?,
 ) {
-    val arrived = view?.state == GuidanceState.ARRIVED
+    val asking = check is ArrivalCheck.Ask
+    val arrived = !asking && (view?.state == GuidanceState.ARRIVED || check is ArrivalCheck.Confirmed)
     val text =
         when {
-            view == null -> stringResource(R.string.chip_locating)
+            asking -> checkText(check, destination).orEmpty()
             arrived -> stringResource(R.string.arrival_confirm, destination)
+            view == null -> stringResource(R.string.chip_locating)
             else -> instructionText(view.instruction, destination)
         }
     Text(
@@ -289,6 +300,9 @@ private fun GuidanceSheet(
                 if (spoken != null && !arrived) contentDescription = spoken
             },
     )
+    if (check is ArrivalCheck.Failed) {
+        Text(checkText(check, destination).orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
     if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note))
     if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note))
     if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt))
@@ -296,7 +310,10 @@ private fun GuidanceSheet(
     if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished))
     val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        if (arrived) {
+        if (asking) {
+            Button(onWorks, target) { Text(stringResource(R.string.action_yes)) }
+            OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_no)) }
+        } else if (arrived) {
             Button(onWorks, target) { Text(stringResource(R.string.action_works)) }
             OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_does_not_work)) }
         } else {

@@ -22,6 +22,8 @@ data class UiConfig(
     val nearbyPlaceMaxM: Double = 10.0,
     /** "Read the sign" speaks text the phone read at most this long ago. */
     val signFreshS: Double = 3.0,
+    /** A failed arrival check's note stays this long while guidance goes on to the next place (UX.md 5.6). */
+    val checkNoteS: Double = 8.0,
     /** The start screen's QR reader: one camera frame this often, scaled to this long side (D-0185). */
     val qrScanPeriodMs: Long = 300,
     val qrScanLongSide: Int = 960,

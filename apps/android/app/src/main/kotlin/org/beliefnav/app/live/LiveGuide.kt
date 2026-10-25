@@ -78,6 +78,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import org.beliefnav.ar.Intrinsics as ArIntrinsics
 
@@ -222,6 +223,13 @@ class LiveGuide(
     @Volatile
     var lastSign: Pair<Long, List<String>> = 0L to emptyList()
         private set
+
+    // The newest read as sent to the engine, for an arrival check (System.nanoTime).
+    @Volatile
+    private var lastRead: Pair<Long, List<OcrString>> = 0L to emptyList()
+
+    // An arrival check waiting for its frame (S12.5): the next tracked frame with the phone raised.
+    private val checkWanted = AtomicReference<((ByteArray, List<OcrString>) -> Unit)?>(null)
     private val capture = QueryCapture(ar.cfg.capture)
     private val engineCfg = EngineConfigs(decision = decision)
     private val session =
@@ -349,7 +357,11 @@ class LiveGuide(
                         reader != null && !paused && record.tracking && _glance.value == Glance.RAISED &&
                             !ocrBusy.get() && lastOcrNs.let { it == null || t - it >= period }
                     )
-            val planes = if (ticket != null || ocrDue) capture.grab(frame) else null
+            val checkDue = !paused && record.tracking && _glance.value == Glance.RAISED && checkWanted.get() != null
+            val planes = if (ticket != null || ocrDue || checkDue) capture.grab(frame) else null
+            if (checkDue && planes != null) {
+                checkWanted.getAndSet(null)?.let { onCheck -> ar.frameWorker.execute { encodeCheck(planes, record.image, onCheck) } }
+            }
             val ocrNow = ocrDue && planes != null
             val promptOcr = forced && ocrNow
             if (promptOcr) wantPromptOcr = false
@@ -395,6 +407,32 @@ class LiveGuide(
                 }
             }
         }
+    }
+
+    /**
+     * Takes one frame for an arrival check (docs/07 §6.3): the next frame
+     * while tracking with the phone raised, as a query-sized JPEG, with the
+     * text read in the last `UiConfig.signFreshS`. [onFrame] runs on a
+     * worker thread; a newer request replaces one still waiting.
+     */
+    fun takeCheckFrame(onFrame: (jpeg: ByteArray, ocr: List<OcrString>) -> Unit) {
+        checkWanted.set(onFrame)
+    }
+
+    private fun encodeCheck(
+        planes: YuvPlanes,
+        image: ArIntrinsics,
+        onFrame: (ByteArray, List<OcrString>) -> Unit,
+    ) {
+        val e = runCatching { capture.encode(planes, image) }.getOrNull()
+        if (e == null) {
+            // Try again on a later frame.
+            checkWanted.compareAndSet(null, onFrame)
+            return
+        }
+        val (at, read) = lastRead
+        val fresh = (System.nanoTime() - at) / NS_PER_S <= ui.signFreshS
+        onFrame(e.jpeg, if (fresh) read else emptyList())
     }
 
     /** The floor question's answer, or "Not sure" (null); the question leaves the screen at once (docs/07 §3.4c). */
@@ -553,6 +591,7 @@ class LiveGuide(
             val read = r.read(planes.toNv21(1), rotationDeg)
             lastSign = System.nanoTime() to read.lines
             val strings = read.read.map { OcrString(it.text, it.confidence, it.box) }
+            lastRead = System.nanoTime() to strings
             post {
                 ocrMs += read.ms
                 publish(live.ocr(frameTNs, strings, highRes = true))

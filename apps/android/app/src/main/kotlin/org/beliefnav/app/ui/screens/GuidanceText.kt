@@ -8,6 +8,8 @@ import org.beliefnav.app.guidance.Instruction
 import org.beliefnav.app.guidance.PromptTarget
 import org.beliefnav.app.guidance.Turn
 import org.beliefnav.app.guidance.VerticalKind
+import org.beliefnav.app.need.ArrivalCheck
+import org.beliefnav.contracts.api.QuestionTemplate
 
 /** The sentence for an instruction (UX.md section 8: full sentences, no concatenation). */
 @Composable
@@ -155,4 +157,45 @@ fun chipText(c: Chip): String =
         Chip.Offline -> {
             stringResource(R.string.chip_offline)
         }
+    }
+
+/**
+ * The one-tap question or the failure note of an arrival check at
+ * [destination] (UX.md 5.6); null for other checks.
+ */
+@Composable
+fun checkText(
+    check: ArrivalCheck?,
+    destination: String,
+): String? =
+    when (check) {
+        is ArrivalCheck.Ask -> {
+            stringResource(askText(check.template), destination)
+        }
+
+        is ArrivalCheck.Failed -> {
+            val failed = stringResource(failedText(check.template), check.name)
+            val then = check.next?.let { stringResource(R.string.check_failed_next, it) } ?: stringResource(R.string.arrival_none_left)
+            "$failed $then"
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun askText(t: QuestionTemplate): Int =
+    when (t) {
+        QuestionTemplate.OPEN -> R.string.check_ask_open
+        QuestionTemplate.PRESENT -> R.string.check_ask_present
+        QuestionTemplate.WORKING -> R.string.check_ask_working
+        QuestionTemplate.FREE_SEAT -> R.string.check_ask_seat
+    }
+
+private fun failedText(t: QuestionTemplate): Int =
+    when (t) {
+        QuestionTemplate.OPEN -> R.string.check_failed_open
+        QuestionTemplate.PRESENT -> R.string.check_failed_present
+        QuestionTemplate.WORKING -> R.string.check_failed_working
+        QuestionTemplate.FREE_SEAT -> R.string.check_failed_seat
     }

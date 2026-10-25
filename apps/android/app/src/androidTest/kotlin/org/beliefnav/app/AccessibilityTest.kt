@@ -23,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.live.SavedBuilding
+import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.app.need.NeedState
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.ui.CodeLoad
@@ -44,6 +45,8 @@ import org.beliefnav.contracts.api.NeedCandidate
 import org.beliefnav.contracts.api.NeedPlan
 import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.api.NeedStatus
+import org.beliefnav.contracts.api.QuestionTemplate
+import org.beliefnav.contracts.eventlog.GuidanceState
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -185,6 +188,34 @@ class AccessibilityTest {
                 onEnd = {},
                 onWorks = {},
                 onDoesNotWork = {},
+            )
+        }
+
+    @Test
+    fun arrivalChecks() =
+        checkAll(pages = 3) { p ->
+            val check =
+                when (p) {
+                    0 -> ArrivalCheck.Ask(QuestionTemplate.OPEN)
+                    1 -> ArrivalCheck.Confirmed(QuestionTemplate.PRESENT)
+                    else -> ArrivalCheck.Failed("Copy counter", QuestionTemplate.OPEN, "LAB 1")
+                }
+            GuidanceScreen(
+                view = galleryViews.first { it.state == GuidanceState.VERIFYING },
+                destination = "Copy counter",
+                pose = null,
+                ahead = null,
+                nav = null,
+                nextStop = "LAB 1" to 40,
+                finished = false,
+                paused = false,
+                showMinimap = false,
+                cfg = UiConfig(),
+                onPause = {},
+                onEnd = {},
+                onWorks = {},
+                onDoesNotWork = {},
+                check = check,
             )
         }
 

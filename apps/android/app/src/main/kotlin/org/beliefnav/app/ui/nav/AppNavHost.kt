@@ -173,6 +173,7 @@ fun AppNavHost(
             val finished by (w?.finished ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
             val glance by (w?.glance ?: remember { MutableStateFlow(Glance.RAISED) }).collectAsStateWithLifecycle()
             val prompt by (w?.prompt ?: remember { MutableStateFlow(null) }).collectAsStateWithLifecycle()
+            val check by vm.check.collectAsStateWithLifecycle()
             var paused by remember(w) { mutableStateOf(false) }
             val next = stops.getOrNull(1)
             GuidanceScreen(
@@ -230,6 +231,7 @@ fun AppNavHost(
                 prompt = prompt,
                 onSkipPrompt = if (live != null) ({ w?.skipPrompt() }) else null,
                 onFloorAnswer = { w?.answerFloor(it) },
+                check = check,
                 lowVision =
                     if (settings.lowVision) {
                         val map = if (live != null) liveMap else demo?.map

@@ -153,6 +153,15 @@
     <string name="arrival_confirm">You have arrived. %1$s is here.</string>
     <string name="arrival_next">Next: %1$s, %2$d&#160;m.</string>
     <string name="arrival_none_left">No other place in the plan. The help desk can help.</string>
+    <string name="check_ask_open">Is %1$s open?</string>
+    <string name="check_ask_present">Is %1$s here?</string>
+    <string name="check_ask_working">Is %1$s working?</string>
+    <string name="check_ask_seat">Is there a free seat at %1$s?</string>
+    <string name="check_failed_open">%1$s looks closed.</string>
+    <string name="check_failed_present">%1$s does not seem to be here.</string>
+    <string name="check_failed_working">%1$s does not seem to work.</string>
+    <string name="check_failed_seat">No free seat at %1$s.</string>
+    <string name="check_failed_next">Next: %1$s.</string>
 
     <!-- Spoken guidance and TalkBack announcements (UX.md sections 6 and 8): distances in words. -->
     <string name="speak_locating">Finding where you are.</string>

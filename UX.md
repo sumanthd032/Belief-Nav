@@ -185,7 +185,9 @@ After a lift ride the screen asks "Which floor did you get off at?" with one lar
 ### 5.6 Arrival and verification
 - Near the place: "Checking the library printer..." with a small camera viewfinder hint.
 - Confirmed: "You have arrived. The printer is here." with "Works" and "Does not work" buttons.
-- Failed: "The counter looks closed. Next: vending machine, 40 m." The route updates without a new screen.
+- Failed: "The counter looks closed. Next: vending machine, 40 m." The route updates without a new screen. At the last place of the plan the note stays and ends with "No other place in the plan. The help desk can help."
+- Unsure, or no answer from the server: one question with Yes and No, such as "Is the counter open?" (a room) or "Is the water dispenser here?" (any other place). Yes counts as "Works", No as "Does not work". The question is spoken in voice mode.
+- A room asked for by name is not checked: the person reads the door plate.
 
 ### 5.7 Settings
 Mobility (walking, avoid stairs; wheelchair shown as coming soon), vision (larger text and spoken guidance, high contrast), voice (speed, on or off), haptics, units (metres), privacy (what is sent, what is kept), about (version, map version, licences). Developer menu after seven taps on the version.
