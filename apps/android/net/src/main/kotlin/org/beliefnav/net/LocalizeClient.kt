@@ -158,6 +158,8 @@ class LocalizeClient(
     private companion object {
         val JPEG = "image/jpeg".toMediaType()
         const val MAX_DETAIL = 300
-        val Lenient = Json(from = ContractJson) { ignoreUnknownKeys = true }
     }
 }
+
+/** Server answers decoded so that fields a newer server adds do not break an installed app. */
+internal val Lenient = Json(from = ContractJson) { ignoreUnknownKeys = true }
