@@ -5,51 +5,31 @@ This chapter presents the results in the order the system was built: the applica
 
 \section{Application Snapshots}
 
-% RESULT: replace the three screenshot figures with Midnight Glass screenshots taken on the
-% phone at the final visit (list in HANDOFF.md, item 13 of the visit checklist), and drop
-% the sentence about the state gallery's placeholder camera view.
+% RESULT: add Midnight Glass screenshots taken live on campus at the final visit (list in
+% HANDOFF.md, item 13 of the visit checklist): ambiguous floors, a camera prompt, the AR
+% ribbon, glance mode, the arrival check, low-vision mode and capture mode.
 
-The screenshots in this section were taken on the Galaxy A56 running the release-speed build of the app. Figure~\ref{fig:screens-home} shows the need flow: the user types a need, answers one clarifying question because the first candidate set was too large, and receives three places with the plan and the expected walk. The details sheet states the coverage promise in plain words: one of the places in the list works at least 90 times out of 100.
+The screenshots in this section were taken on the Galaxy A56 running the visitor app on 25 October 2026. Figure~\ref{fig:screens-home} shows how a visitor starts: the building is chosen by scanning its QR poster or typing its code, and Home offers the building's quick needs. Choosing ``Drinking water'' gives the places in their visiting order with the plan; without a recent position the rows show floors only, and distances appear once the phone knows where it is. The details of a place state the coverage promise in plain words: one of the places in the list works at least 90 times out of 100.
 
 \begin{figure}[H]
  \centering
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/home_need.png}\caption{Home with a need}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/clarify.png}\caption{Clarifying question}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/results.png}\caption{Places and plan}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/result_detail.png}\caption{Why this place}\end{subfigure}
- \caption{The need flow on the Galaxy A56}
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_building.jpg}\caption{Choose a building}\end{subfigure}\hfill
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_home.jpg}\caption{Home}\end{subfigure}\hfill
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_results.jpg}\caption{Places and plan}\end{subfigure}\hfill
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_detail.jpg}\caption{Why this place}\end{subfigure}
+ \caption{Choosing a building and the need flow on the Galaxy A56}
  \label{fig:screens-home}
 \end{figure}
 
-Figure~\ref{fig:screens-states} shows the nine guidance states. While the floor is uncertain the chip is amber and names the candidate floors; the app either asks for a camera view of a room number, with an arrow at the screen edge and a Skip button, or gives a walking instruction with the note ``This is right on either floor''. Once committed, the chip turns teal and shows the floor with a check mark. On arrival the user confirms with one tap, and the app names the next stop in case the place does not work. In these snapshots the camera view is replaced by a placeholder, because they were captured from the app's state gallery rather than during a walk.
+Figure~\ref{fig:screens-states} shows guidance and the settings. While the phone does not yet know where it is, the sheet asks the user to hold the phone up and look along the corridor; once the belief is committed, the chip shows the floor, the minimap shows the position, and the sheet gives the next turn and the distance to the place, with Pause, Steps and End. These two screens come from the home rehearsal, in which a stand-in server answers from the ARCore track (the sheet says so), so the camera shows a room rather than the PJ block. Settings hold the building, the way the user gets around, the vision modes, voice and vibration.
 
 \begin{figure}[H]
  \centering
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_1_locating.png}\caption{Locating}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_2_ambiguous.png}\caption{Ambiguous}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_3_prompting.png}\caption{Prompting}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_4_robust.png}\caption{Robust guide}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_5_committed.png}\caption{Committed}\end{subfigure}
-
- \vspace{0.3cm}
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_6_realigning.png}\caption{Re-aligning}\end{subfigure}\hspace{0.02\textwidth}
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_7_verifying.png}\caption{Verifying}\end{subfigure}\hspace{0.02\textwidth}
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_8_arrived.png}\caption{Arrived}\end{subfigure}\hspace{0.02\textwidth}
- \begin{subfigure}[t]{0.185\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/state_9_degraded.png}\caption{Degraded}\end{subfigure}
- \caption{The nine guidance states}
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_locating.jpg}\caption{Finding the position}\end{subfigure}\hspace{0.04\textwidth}
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_guidance.jpg}\caption{Committed guidance}\end{subfigure}\hspace{0.04\textwidth}
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_settings.jpg}\caption{Settings}\end{subfigure}
+ \caption{Guidance in the home rehearsal, and the settings}
  \label{fig:screens-states}
-\end{figure}
-
-Figure~\ref{fig:screens-tools} shows the settings screen, low-vision mode with larger text and the high-contrast theme, and the tools for map makers: the capture-mode setup with session types and recording options, and the diagnostics screen reporting 30 frames per second with a 1920x1080 camera image.
-
-\begin{figure}[H]
- \centering
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/settings.png}\caption{Settings}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/home_lowvision.png}\caption{Low-vision mode}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/capture_setup.png}\caption{Capture setup}\end{subfigure}\hfill
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/diagnostics.png}\caption{Diagnostics}\end{subfigure}
- \caption{Settings, low-vision mode, capture mode and diagnostics}
- \label{fig:screens-tools}
 \end{figure}
 
 \section{The Phone: Galaxy A56}
