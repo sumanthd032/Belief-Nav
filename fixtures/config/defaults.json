@@ -6,6 +6,7 @@
     "belief",
     "clock",
     "decision",
+    "need_flow",
     "query",
     "render",
     "routing"
@@ -198,6 +199,11 @@
       "queued_max_age_s": 10.0,
       "need_timeout_s": 20.0,
       "verify_timeout_s": 10.0
+    },
+    "need_flow": {
+      "belief_max_age_s": 120.0,
+      "belief_min_weight": 0.05,
+      "belief_max_places": 8
     },
     "validator": {
       "drop_factor": 1.5,
@@ -686,6 +692,7 @@
     "decision": "243a86e7c3a108e581dc036c4110b16d9caa3568bc052fa9fa485107f6c42fb3",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
     "query": "d29b1b0ebc6d31fc417db6b4158e2e53e72b845d75c6b16ba5fdc7b2eb677161",
+    "need_flow": "a9becaa7c482656ed5a79beaaf09d0f8a6336b80178a7817eb90e57f1ea8b655",
     "validator": "29243038ac83b565d858ad76edabb39bbf66f56807c3d6096eb16a685f8ae917",
     "keyframes": "dcc24d202ac0e946b6b86a63206011151a61f2e7b7a14db3a8bbeb463aa595ed",
     "features": "db8a5fe32e22a461a52b425bbbb34f4a4dbb7e7bb547050f31eb02f08c1134f1",

@@ -36,10 +36,12 @@ import org.beliefnav.contracts.api.Intrinsics
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.OcrString
 import org.beliefnav.contracts.api.Priority
+import org.beliefnav.contracts.belief.BeliefSummary
 import org.beliefnav.contracts.config.ConfigHash
 import org.beliefnav.contracts.config.DecisionConfig
 import org.beliefnav.contracts.config.PhoneConfigs
 import org.beliefnav.contracts.config.QueryConfig
+import org.beliefnav.contracts.eventlog.BeliefUpdate
 import org.beliefnav.contracts.eventlog.DecisionAction
 import org.beliefnav.contracts.eventlog.DecisionEvent
 import org.beliefnav.contracts.eventlog.Event
@@ -193,6 +195,10 @@ class LiveGuide(
     override val glance: StateFlow<Glance> = _glance.asStateFlow()
     private val _prompt = MutableStateFlow<PromptView?>(null)
     override val prompt: StateFlow<PromptView?> = _prompt.asStateFlow()
+
+    /** The belief at the newest decision tick; a need search starts from it (D-0204). */
+    private val _belief = MutableStateFlow<BeliefSummary?>(null)
+    val belief: StateFlow<BeliefSummary?> = _belief.asStateFlow()
 
     /** Paused guidance sends no queries and keeps the last instruction, so no new cues play. */
     @Volatile
@@ -628,6 +634,7 @@ class LiveGuide(
     /** Engine thread: logs the trace and turns the newest decision into the screen's state. */
     private fun publish(out: List<Event>) {
         for (e in out) write(trace, e)
+        out.filterIsInstance<BeliefUpdate>().lastOrNull()?.let { _belief.value = it.summary }
         val d = out.filterIsInstance<DecisionEvent>().lastOrNull() ?: return
         lastDecision = d
         committed = d.committedFloor != null

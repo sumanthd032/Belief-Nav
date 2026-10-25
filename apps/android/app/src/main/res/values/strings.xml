@@ -19,6 +19,8 @@
     <string name="action_finish_onboarding">Start</string>
     <string name="action_settings">Settings</string>
     <string name="action_search">Search</string>
+    <string name="action_search_by_name">Search by room or name</string>
+    <string name="action_try_again">Try again</string>
     <string name="action_start">Start</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
@@ -75,6 +77,9 @@
     <string name="results_plan_two">Plan: try 1, then 2 if needed</string>
     <string name="results_plan_more">Plan: try 1, then the others in order if needed</string>
     <string name="results_walk">About %1$d&#160;m of walking expected</string>
+    <string name="results_no_position">Distances show once the app knows where you are.</string>
+    <string name="results_asking">Looking for places that can help</string>
+    <string name="results_map_changed">The building map was updated. Try again in a moment.</string>
     <string name="results_empty">I could not find a place for that. The help desk can help.</string>
     <string name="details_why">Why this place: %1$s</string>
     <plurals name="details_coverage">

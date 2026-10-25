@@ -2,6 +2,7 @@ package org.beliefnav.app.ui
 
 import android.app.Application
 import android.os.Build
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -26,21 +27,34 @@ import org.beliefnav.app.live.RehearsalServer
 import org.beliefnav.app.live.SavedBuilding
 import org.beliefnav.app.live.parseLocationCode
 import org.beliefnav.app.need.FakeNeedService
+import org.beliefnav.app.need.NeedQuery
+import org.beliefnav.app.need.NeedState
+import org.beliefnav.app.need.needRequest
+import org.beliefnav.app.need.needState
+import org.beliefnav.app.need.remainingOrder
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Thermal
 import org.beliefnav.capture.CaptureRecorder
 import org.beliefnav.capture.CaptureSettings
 import org.beliefnav.capture.SessionPlan
+import org.beliefnav.contracts.api.BeliefPlace
+import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
+import org.beliefnav.contracts.api.NeedStatus
+import org.beliefnav.contracts.belief.BeliefSummary
 import org.beliefnav.contracts.capture.SessionKind
 import org.beliefnav.contracts.config.DecisionConfig
+import org.beliefnav.contracts.config.NeedFlowConfig
 import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.contracts.eventlog.GroundTruth
+import org.beliefnav.decision.needBelief
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.LocalizeClient
+import org.beliefnav.net.NeedClient
 import org.beliefnav.net.ServerEndpoint
+import org.beliefnav.net.ServiceOutcome
 import org.beliefnav.net.pinnedClient
 import org.beliefnav.routing.PlaceSearch
 import org.beliefnav.routing.RouteConstraints
@@ -48,13 +62,16 @@ import org.beliefnav.routing.Router
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import kotlin.math.atan2
 
-/** A stop of the plan: navigation node and display name. */
+/** A stop of the plan: navigation node, display name and, for a need's plan, the place (scene node). */
 data class Stop(
     val nav: String,
     val name: String,
+    val place: String? = null,
 )
 
 /** How loading a building by its location code ended (D-0185). */
@@ -95,7 +112,7 @@ class AppViewModel(
 
     private val _demo = MutableStateFlow<DemoData?>(null)
     val demo: StateFlow<DemoData?> = _demo.asStateFlow()
-    private var needs: FakeNeedService? = null
+    private var demoNeeds: FakeNeedService? = null
     private var demoPlaces: PlaceSearch? = null
     private var demoRouter: Router? = null
 
@@ -119,13 +136,39 @@ class AppViewModel(
     private var livePlaces: PlaceSearch? = null
     private var liveRouter: Router? = null
 
+    /** The live map's places by scene node (need answers name scene nodes), and the rehearsal's need stand-in. */
+    private var livePlaceNav: Map<String, String> = emptyMap()
+    private var rehearsalNeeds: FakeNeedService? = null
+
     /** Where need searches start: the start of the demo walk. */
     private var startNav: String = DEFAULT_START
 
-    private val _response = MutableStateFlow<NeedResponse?>(null)
-    val response: StateFlow<NeedResponse?> = _response.asStateFlow()
+    private val needCfg = NeedFlowConfig()
+
+    /** The session id of this app run's need requests. */
+    private val needSession = "app-" + UUID.randomUUID()
+    private val _need = MutableStateFlow<NeedState?>(null)
+    val need: StateFlow<NeedState?> = _need.asStateFlow()
+
+    /** The last need search found the server out of reach (UX.md 5.2). */
+    private val _needOffline = MutableStateFlow(false)
+    val needOffline: StateFlow<Boolean> = _needOffline.asStateFlow()
     var needText: String = ""
         private set
+    private var needQuery: NeedQuery? = null
+
+    /** The current need answer is for the live map (server or rehearsal), not the demo. */
+    private var needIsLive = false
+
+    /** The newest belief of live guidance as need places, and when (elapsedRealtimeNanos). */
+    private var lastBelief: Pair<Long, List<BeliefPlace>>? = null
+
+    /** The plan was made without a position: ask again once guidance commits one (D-0204). */
+    private var pendingReplan = false
+
+    /** Places of the plan already tried ("Does not work"); a re-plan leaves them out. */
+    private val tried = mutableSetOf<String>()
+    private var beliefJob: Job? = null
 
     private val _source = MutableStateFlow<GuidanceSource?>(null)
     val source: StateFlow<GuidanceSource?> = _source.asStateFlow()
@@ -182,7 +225,7 @@ class AppViewModel(
             val d = DemoData.load(getApplication())
             val r = Router(d.map.nav)
             demoRouter = r
-            needs = FakeNeedService(d.scene, r)
+            demoNeeds = FakeNeedService.ofScene(d.scene, r)
             demoPlaces =
                 PlaceSearch(
                     d.map.places
@@ -264,19 +307,99 @@ class AppViewModel(
     }
 
     private fun useLiveMap(m: BuildingMap) {
-        liveRouter = Router(m.nav)
-        livePlaces = PlaceSearch(m.places?.places.orEmpty())
+        val r = Router(m.nav)
+        val places = m.places?.places.orEmpty()
+        liveRouter = r
+        livePlaces = PlaceSearch(places)
+        livePlaceNav = places.associate { it.sceneNode to it.navNode }
+        rehearsalNeeds = FakeNeedService.ofPlaces(places, r)
         _liveMap.value = m
     }
 
+    /** Asks for [text] (with the [answer] to a clarifying question); the results screen follows [need]. */
     fun askNeed(
         text: String,
         stepFree: Boolean,
         answer: String? = null,
     ) {
-        val svc = needs ?: return
+        val q = NeedQuery(text, answer, stepFree)
+        needQuery = q
         needText = text
-        _response.value = svc.query(text, startNav, stepFree, answer)
+        _need.value = NeedState.Asking
+        viewModelScope.launch {
+            val s = ask(q)
+            if (needQuery === q) _need.value = s
+        }
+    }
+
+    private suspend fun ask(q: NeedQuery): NeedState {
+        val map = _liveMap.value
+        if (map == null) {
+            needIsLive = false
+            val d = _demo.value ?: return NeedState.Offline
+            val svc = demoNeeds ?: return NeedState.Offline
+            val start = BeliefPlace(startNav, d.map.nodes[startNav]?.floor ?: d.map.floors.first(), 1.0)
+            return NeedState.Answered(svc.need(needRequest(q, listOf(start), d.map.mapVersion, needSession, ZonedDateTime.now())), true)
+        }
+        needIsLive = true
+        val belief = freshBelief()
+        val out = callNeed(needRequest(q, belief, map.mapVersion, needSession, ZonedDateTime.now()))
+        _needOffline.value = out is ServiceOutcome.Unavailable || out is ServiceOutcome.Rejected
+        if (out is ServiceOutcome.MapChanged) _building.value?.let { refreshLiveMap(it.buildingId) }
+        return needState(out, positionKnown = belief.isNotEmpty())
+    }
+
+    /** The live belief when it is recent enough, else empty: position not known (D-0204). */
+    private fun freshBelief(): List<BeliefPlace> {
+        val (at, places) = lastBelief ?: return emptyList()
+        return if ((SystemClock.elapsedRealtimeNanos() - at) / NS_PER_S <= needCfg.beliefMaxAgeS) places else emptyList()
+    }
+
+    /** The need service: the stand-in during the home rehearsal, else the server with the phone's key. */
+    private suspend fun callNeed(req: NeedRequest): ServiceOutcome<NeedResponse> {
+        if (_rehearsalStart.value != null) {
+            val svc = rehearsalNeeds ?: return ServiceOutcome.Unavailable(null, "no places on the map")
+            return ServiceOutcome.Answer(svc.need(req), 0.0)
+        }
+        val key = keys.read() ?: return ServiceOutcome.Rejected(HTTP_UNAUTHORIZED, "no device key")
+        return withContext(Dispatchers.IO) {
+            val q = QueryConfig()
+            val e = ServerEndpoint.CAMPUS
+            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS), q).need(req) }
+                .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
+        }
+    }
+
+    /** Live guidance's belief: kept for the next need search, and the trigger of a pending re-plan. */
+    private fun onBelief(s: BeliefSummary) {
+        val places = needBelief(s, needCfg)
+        if (places.isEmpty()) return
+        lastBelief = SystemClock.elapsedRealtimeNanos() to places
+        if (s.committed && pendingReplan) {
+            pendingReplan = false
+            replan(places)
+        }
+    }
+
+    /**
+     * Sends the need again from the committed position and follows the new
+     * order for the places not yet tried (D-0204); a failed or changed answer
+     * keeps the plan being followed.
+     */
+    private fun replan(places: List<BeliefPlace>) {
+        val q = needQuery ?: return
+        val map = _liveMap.value ?: return
+        viewModelScope.launch {
+            val out = callNeed(needRequest(q, places, map.mapVersion, needSession, ZonedDateTime.now()))
+            val r = (out as? ServiceOutcome.Answer)?.response ?: return@launch
+            if (r.status != NeedStatus.OK || needQuery !== q || _livePlan.value == null) return@launch
+            val stops = stopsOf(r, tried)
+            if (stops.isEmpty()) return@launch
+            _need.value = NeedState.Answered(r, positionKnown = true)
+            val before = _stops.value.firstOrNull()?.nav
+            _stops.value = stops
+            if (stops.first().nav != before) (_source.value as? LiveGuide)?.setDestination(stops.first().nav)
+        }
     }
 
     /** Places of the live map when one is installed, else of the demo map. */
@@ -300,21 +423,32 @@ class AppViewModel(
         return roundDistance(m, cfg)
     }
 
-    /** The stops of the current results, in plan order. */
-    fun planStops(): List<Stop> {
-        val r = _response.value ?: return emptyList()
-        val svc = needs ?: return emptyList()
+    private fun navOf(place: String): String? = if (needIsLive) livePlaceNav[place] else demoNeeds?.navNodeOf(place)
+
+    private fun stopsOf(
+        r: NeedResponse,
+        tried: Set<String>,
+    ): List<Stop> {
         val names = r.candidates.associate { it.sceneNode to it.name }
-        return r.plan
-            ?.order
-            .orEmpty()
-            .mapNotNull { id -> svc.navNodeOf(id)?.let { Stop(it, names[id] ?: id) } }
+        return remainingOrder(r, tried).mapNotNull { id -> navOf(id)?.let { Stop(it, names[id] ?: id, id) } }
     }
 
-    fun helpDesk(): Stop? {
-        val r = _response.value ?: return null
-        val nav = needs?.navNodeOf(r.plan?.fallback ?: return null) ?: return null
-        return Stop(nav, "")
+    /** Guidance along the current results' plan; a plan made without a position is redone once guidance has one. */
+    fun startPlan(stepFree: Boolean) {
+        val s = _need.value as? NeedState.Answered ?: return
+        tried.clear()
+        startGuidance(stopsOf(s.response, emptySet()), stepFree, live = needIsLive)
+        pendingReplan = needIsLive && !s.positionKnown
+    }
+
+    /** Guidance to the help desk of the current results, named [name]. */
+    fun startHelpDesk(
+        name: String,
+        stepFree: Boolean,
+    ) {
+        val s = _need.value as? NeedState.Answered ?: return
+        val nav = navOf(s.response.plan?.fallback ?: return) ?: return
+        startGuidance(listOf(Stop(nav, name)), stepFree, live = needIsLive)
     }
 
     /**
@@ -407,6 +541,8 @@ class AppViewModel(
             )
         guide.start()
         _source.value = guide
+        beliefJob?.cancel()
+        beliefJob = viewModelScope.launch { guide.belief.collect { s -> s?.let(::onBelief) } }
         return guide
     }
 
@@ -448,6 +584,10 @@ class AppViewModel(
 
     /** "Does not work": move on to the next stop of the plan. */
     fun nextStop(stepFree: Boolean) {
+        _stops.value
+            .firstOrNull()
+            ?.place
+            ?.let { tried += it }
         val rest = _stops.value.drop(1)
         _stops.value = rest
         if (rest.isEmpty()) {
@@ -469,6 +609,9 @@ class AppViewModel(
     fun endGuidance() {
         walkJob?.cancel()
         walkJob = null
+        beliefJob?.cancel()
+        beliefJob = null
+        pendingReplan = false
         (_source.value as? LiveGuide)?.stop()
         _source.value = null
         _livePlan.value = null
@@ -502,5 +645,7 @@ class AppViewModel(
         const val SESSIONS_DIR = "sessions"
         const val STAMP = "yyyyMMdd-HHmmss"
         const val UNKNOWN_VERSION = "unknown"
+        const val HTTP_UNAUTHORIZED = 401
+        const val NS_PER_S = 1e9
     }
 }

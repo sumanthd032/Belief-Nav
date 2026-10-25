@@ -23,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.beliefnav.app.demo.DemoData
 import org.beliefnav.app.live.SavedBuilding
+import org.beliefnav.app.need.NeedState
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.ui.CodeLoad
 import org.beliefnav.app.ui.screens.AboutScreen
@@ -125,27 +126,45 @@ class AccessibilityTest {
 
     @Test
     fun results() =
-        checkAll(pages = 3) { p ->
-            val r =
+        checkAll(pages = 6) { p ->
+            val s =
                 when (p) {
                     0 -> {
-                        ok
+                        NeedState.Answered(ok, positionKnown = true)
                     }
 
                     1 -> {
-                        NeedResponse(
-                            "r2",
-                            NeedStatus.CLARIFY,
-                            clarifyingQuestion = "Which floor would suit you?",
-                            options = listOf("Floor 4", "Floor 5"),
+                        NeedState.Answered(ok, positionKnown = false)
+                    }
+
+                    2 -> {
+                        NeedState.Answered(
+                            NeedResponse(
+                                "r2",
+                                NeedStatus.CLARIFY,
+                                clarifyingQuestion = "Which floor would suit you?",
+                                options = listOf("Floor 4", "Floor 5"),
+                            ),
+                            positionKnown = true,
                         )
                     }
 
+                    3 -> {
+                        NeedState.Answered(
+                            NeedResponse("r3", NeedStatus.EMPTY, plan = NeedPlan(emptyList(), 30.0, "F5-R-OFFICE")),
+                            positionKnown = true,
+                        )
+                    }
+
+                    4 -> {
+                        NeedState.Offline
+                    }
+
                     else -> {
-                        NeedResponse("r3", NeedStatus.EMPTY, plan = NeedPlan(emptyList(), 30.0, "F5-R-OFFICE"))
+                        NeedState.MapChanged
                     }
                 }
-            ResultsScreen("printer", r, UiConfig(), {}, {}, {}, {})
+            ResultsScreen("printer", s, UiConfig(), {}, {}, {}, {}, {})
         }
 
     @Test
@@ -196,7 +215,7 @@ class AccessibilityTest {
             ) {
                 AboutScreen("pj_sim_worst_v0", true, UiConfig().developerTaps, {}, {}, {})
             } else {
-                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {}, false, {}, false, {}, {})
+                DeveloperScreen({}, {}, {}, {}, {}, {}, {}, {}, false, {}, false, {}, null, {}, { null }, {})
             }
         }
 

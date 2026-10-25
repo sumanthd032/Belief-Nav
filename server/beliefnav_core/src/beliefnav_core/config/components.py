@@ -376,6 +376,19 @@ class QueryConfig(Config):
     verify_timeout_s: float = 10.0
 
 
+class NeedFlowConfig(Config):
+    """How the phone asks for a need (S12.6, D-0204): the belief it sends as
+    the start, and how old that belief may be."""
+
+    # A belief from guidance at most this old starts a need search; an older
+    # one is not sent (the position is then not known yet).
+    belief_max_age_s: float = 120.0
+    # Places of the belief below this weight are left out; at most
+    # belief_max_places are sent.
+    belief_min_weight: float = 0.05
+    belief_max_places: int = 8
+
+
 class RenderConfig(Config):
     """Rate-limited AR alignment for drawing (docs/07 §2.5)."""
 
@@ -1091,6 +1104,7 @@ PHONE_COMPONENTS: dict[str, type[Config]] = {
     "decision": DecisionConfig,
     "render": RenderConfig,
     "query": QueryConfig,
+    "need_flow": NeedFlowConfig,
 }
 
 SERVER_COMPONENTS: dict[str, type[Config]] = {

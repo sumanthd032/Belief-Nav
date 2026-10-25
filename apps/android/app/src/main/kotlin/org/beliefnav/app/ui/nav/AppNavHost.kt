@@ -61,7 +61,8 @@ fun AppNavHost(
     val back: () -> Unit = { nav.popBackStack() }
     val change: ((AppSettings) -> AppSettings) -> Unit = { f -> scope.launch { store.update(f) } }
     val demo by vm.demo.collectAsStateWithLifecycle()
-    val response by vm.response.collectAsStateWithLifecycle()
+    val needState by vm.need.collectAsStateWithLifecycle()
+    val needOffline by vm.needOffline.collectAsStateWithLifecycle()
     val stops by vm.stops.collectAsStateWithLifecycle()
     val liveMap by vm.liveMap.collectAsStateWithLifecycle()
     val rehearsalStart by vm.rehearsalStart.collectAsStateWithLifecycle()
@@ -126,7 +127,7 @@ fun AppNavHost(
             HomeScreen(
                 demo = demo,
                 liveBuilding = building?.let { b -> liveMap?.let { b.name to it.mapVersion } },
-                needOnline = true,
+                needOnline = !needOffline,
                 onNeed = { text ->
                     vm.askNeed(text, settings.stepFree)
                     nav.navigate(Results)
@@ -146,17 +147,18 @@ fun AppNavHost(
         composable<Results> {
             ResultsScreen(
                 need = vm.needText,
-                response = response,
+                state = needState,
                 cfg = vm.cfg,
                 onAnswer = { vm.askNeed(vm.needText, settings.stepFree, it) },
                 onStart = {
-                    vm.startGuidance(vm.planStops(), settings.stepFree)
+                    vm.startPlan(settings.stepFree)
                     nav.navigate(Guidance)
                 },
                 onHelpDesk = {
-                    vm.helpDesk()?.let { vm.startGuidance(listOf(it.copy(name = helpDeskName)), settings.stepFree) }
+                    vm.startHelpDesk(helpDeskName, settings.stepFree)
                     nav.navigate(Guidance)
                 },
+                onRetry = { vm.askNeed(vm.needText, settings.stepFree) },
                 onBack = back,
             )
         }

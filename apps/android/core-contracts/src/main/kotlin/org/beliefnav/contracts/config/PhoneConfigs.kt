@@ -311,6 +311,16 @@ data class QueryConfig(
     @SerialName("verify_timeout_s") val verifyTimeoutS: Double = 10.0,
 )
 
+/** How the phone asks for a need (S12.6, D-0204): the belief it sends as the start, and how old that belief may be. */
+@Serializable
+data class NeedFlowConfig(
+    /** A belief from guidance at most this old starts a need search; an older one is not sent. */
+    @SerialName("belief_max_age_s") val beliefMaxAgeS: Double = 120.0,
+    /** Places of the belief below this weight are left out; at most `belief_max_places` are sent. */
+    @SerialName("belief_min_weight") val beliefMinWeight: Double = 0.05,
+    @SerialName("belief_max_places") val beliefMaxPlaces: Int = 8,
+)
+
 /** Rate-limited AR alignment for drawing (docs/07 §2.5). */
 @Serializable
 data class RenderConfig(

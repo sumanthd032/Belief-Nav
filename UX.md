@@ -124,7 +124,7 @@ Wireframes are schematic; the real layout follows the tokens above.
 ```
 - Need field and named search are separate on purpose: names work offline from the bundle; needs use the server.
 - Suggestion chips come from the formative study's most common needs.
-- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name."
+- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again; the results screen then shows the same note with a "Search by room or name" button.
 
 ### 5.3 Need results and plan
 ```
@@ -151,6 +151,9 @@ Wireframes are schematic; the real layout follows the tokens above.
 - The header line "one of these should work" carries the coverage promise in plain words; the exact level (for example 90 percent) is in the details sheet.
 - **Clarifying question** replaces the list when needed: "A full meal, or a quick snack?" as large chips.
 - **Empty set:** "I could not find a place for that. The help desk on the ground floor can help." with a route button.
+- The list follows the plan's visiting order, so "try 1, then 2" reads down the list.
+- **No position yet** (no guidance in the last two minutes): rows show the floor only, and the walking line reads "Distances show once the app knows where you are." When guidance first knows the position, the plan is worked out again from there and the route follows the new order without a new screen (D-0204).
+- **Map updated:** "The building map was updated. Try again in a moment." with "Try again", while the app fetches the new map.
 
 ### 5.4 Guidance (one screen, several states)
 The camera fills the screen. A bottom sheet holds the instruction, a status chip and controls. The sheet has a collapsed height of about one third of the screen.

@@ -59,6 +59,7 @@ fun HomeScreen(
     demo: DemoData?,
     /** The current building's name and map version; place search and guidance use its map (S10.3). */
     liveBuilding: Pair<String, String>?,
+    /** False after a need search found the server out of reach: the field stays, with the offline note (UX.md 5.2). */
     needOnline: Boolean,
     onNeed: (String) -> Unit,
     searchPlaces: (String) -> List<PlaceSearch.Hit>,
@@ -112,57 +113,54 @@ fun HomeScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            if (needOnline) {
-                OutlinedTextField(
-                    value = need,
-                    onValueChange = { need = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.home_need_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (need.isNotBlank()) onNeed(need) }),
-                    trailingIcon = {
-                        IconButton({ if (need.isNotBlank()) onNeed(need) }) {
-                            Icon(Icons.Filled.Search, stringResource(R.string.action_search))
-                        }
+            if (!needOnline) Text(stringResource(R.string.home_need_offline))
+            OutlinedTextField(
+                value = need,
+                onValueChange = { need = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.home_need_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (need.isNotBlank()) onNeed(need) }),
+                trailingIcon = {
+                    IconButton({ if (need.isNotBlank()) onNeed(need) }) {
+                        Icon(Icons.Filled.Search, stringResource(R.string.action_search))
+                    }
+                },
+            )
+            if (voice.available) {
+                OutlinedButton(
+                    onClick = {
+                        val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        if (granted) listen() else permission.launch(Manifest.permission.RECORD_AUDIO)
                     },
-                )
-                if (voice.available) {
-                    OutlinedButton(
-                        onClick = {
-                            val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                            if (granted) listen() else permission.launch(Manifest.permission.RECORD_AUDIO)
-                        },
-                        enabled = !listening,
+                    enabled = !listening,
+                    modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                ) {
+                    Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
+                    Text(
+                        stringResource(if (listening) R.string.voice_listening else R.string.action_speak),
+                        Modifier.padding(start = Spacing.s),
+                    )
+                }
+                if (denied) Text(stringResource(R.string.voice_no_permission))
+            }
+            Text(stringResource(R.string.home_suggestions), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                for (id in listOf(
+                    R.string.suggest_water,
+                    R.string.suggest_printer,
+                    R.string.suggest_washroom,
+                    R.string.suggest_seat,
+                    R.string.suggest_lecturer,
+                )) {
+                    val text = stringResource(id)
+                    SuggestionChip(
+                        onClick = { onNeed(text) },
+                        label = { Text(text) },
                         modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
-                        Text(
-                            stringResource(if (listening) R.string.voice_listening else R.string.action_speak),
-                            Modifier.padding(start = Spacing.s),
-                        )
-                    }
-                    if (denied) Text(stringResource(R.string.voice_no_permission))
+                    )
                 }
-                Text(stringResource(R.string.home_suggestions), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    for (id in listOf(
-                        R.string.suggest_water,
-                        R.string.suggest_printer,
-                        R.string.suggest_washroom,
-                        R.string.suggest_seat,
-                        R.string.suggest_lecturer,
-                    )) {
-                        val text = stringResource(id)
-                        SuggestionChip(
-                            onClick = { onNeed(text) },
-                            label = { Text(text) },
-                            modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
-                        )
-                    }
-                }
-            } else {
-                Text(stringResource(R.string.home_need_offline))
             }
             Text(
                 stringResource(R.string.home_place_label),

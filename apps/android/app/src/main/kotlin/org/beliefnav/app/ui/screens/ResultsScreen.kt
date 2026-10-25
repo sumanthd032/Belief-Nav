@@ -33,26 +33,34 @@ import androidx.compose.ui.semantics.semantics
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.guidance.roundDistance
+import org.beliefnav.app.need.NeedState
+import org.beliefnav.app.need.inPlanOrder
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.contracts.api.NeedCandidate
-import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.api.NeedStatus
 import kotlin.math.roundToInt
 
-/** Need results and plan (UX.md 5.3), the clarifying question, or the empty set. */
+/**
+ * Need results and plan (UX.md 5.3), the clarifying question, or the empty
+ * set; while the server is out of reach, the offline note. Without the
+ * phone's position the rows show floors only (D-0204).
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ResultsScreen(
     need: String,
-    response: NeedResponse?,
+    state: NeedState?,
     cfg: UiConfig,
     onAnswer: (String) -> Unit,
     onStart: () -> Unit,
     onHelpDesk: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
     var details by remember { mutableStateOf<NeedCandidate?>(null) }
+    val answered = state as? NeedState.Answered
+    val response = answered?.response
     ScreenScaffold(need, onBack) { padding ->
         Column(
             Modifier
@@ -62,12 +70,28 @@ fun ResultsScreen(
                 .padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            when (response?.status) {
-                null -> {
-                    Text(stringResource(R.string.home_loading))
+            when {
+                state == null || state == NeedState.Asking -> {
+                    Text(stringResource(R.string.results_asking))
                 }
 
-                NeedStatus.CLARIFY -> {
+                state == NeedState.Offline -> {
+                    Text(stringResource(R.string.home_need_offline), style = MaterialTheme.typography.bodyLarge)
+                    Button(onBack, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
+                        Text(stringResource(R.string.action_search_by_name))
+                    }
+                }
+
+                state == NeedState.MapChanged -> {
+                    Text(stringResource(R.string.results_map_changed), style = MaterialTheme.typography.bodyLarge)
+                    Button(onRetry, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
+                        Text(stringResource(R.string.action_try_again))
+                    }
+                }
+
+                response == null -> {}
+
+                response.status == NeedStatus.CLARIFY -> {
                     Text(
                         response.clarifyingQuestion.orEmpty(),
                         style = MaterialTheme.typography.headlineSmall,
@@ -82,25 +106,34 @@ fun ResultsScreen(
                     }
                 }
 
-                NeedStatus.EMPTY -> {
+                response.status == NeedStatus.EMPTY -> {
                     Text(stringResource(R.string.results_empty), style = MaterialTheme.typography.bodyLarge)
                     Button(onHelpDesk, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
                         Text(stringResource(R.string.action_go_help_desk))
                     }
                 }
 
-                NeedStatus.OK -> {
+                else -> {
                     Text(
                         stringResource(R.string.title_results),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(stringResource(R.string.results_promise), style = MaterialTheme.typography.bodyMedium)
-                    response.candidates.forEachIndexed { i, c ->
+                    val known = answered.positionKnown
+                    inPlanOrder(response).forEachIndexed { i, c ->
                         ListItem(
                             leadingContent = { Text("${i + 1}", style = MaterialTheme.typography.titleLarge) },
                             headlineContent = { Text(c.name) },
-                            supportingContent = { Text(stringResource(R.string.results_row, c.floor, roundDistance(c.distM, cfg))) },
+                            supportingContent = {
+                                Text(
+                                    if (known) {
+                                        stringResource(R.string.results_row, c.floor, roundDistance(c.distM, cfg))
+                                    } else {
+                                        stringResource(R.string.chip_floor, c.floor)
+                                    },
+                                )
+                            },
                             trailingContent = { Likelihood(c.pSatisfy, cfg) },
                             modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget).clickableRow { details = c },
                         )
@@ -112,7 +145,11 @@ fun ResultsScreen(
                             else -> R.string.results_plan_more
                         }
                     Text(stringResource(plan), style = MaterialTheme.typography.bodyLarge)
-                    response.plan?.let { Text(stringResource(R.string.results_walk, roundDistance(it.expectedCostM, cfg))) }
+                    if (known) {
+                        response.plan?.let { Text(stringResource(R.string.results_walk, roundDistance(it.expectedCostM, cfg))) }
+                    } else {
+                        Text(stringResource(R.string.results_no_position), style = MaterialTheme.typography.bodyMedium)
+                    }
                     Button(onStart, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
                         Text(stringResource(R.string.action_start))
                     }
