@@ -69,7 +69,7 @@ private fun LivePanel(ar: ArSession) {
     val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
     val target48 = Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)
     Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(R.string.live_note), style = MaterialTheme.typography.titleMedium)
                 val map = live.map
@@ -104,7 +104,7 @@ private fun LivePanel(ar: ArSession) {
                 problem?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 if (!hasKey) {
                     OutlinedTextField(

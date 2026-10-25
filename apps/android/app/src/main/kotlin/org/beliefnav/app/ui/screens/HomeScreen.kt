@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +66,7 @@ import org.beliefnav.routing.PlaceSearch
  * spoken, a bento of quick needs, or a place by name; names work offline
  * from the bundle.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     demo: DemoData?,
@@ -100,12 +103,7 @@ fun HomeScreen(
     val c = MaterialTheme.colorScheme
     val target = LocalDimens.current.touchTarget
     val buildingName = liveBuilding?.first ?: stringResource(R.string.home_demo_building)
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(c.surface)
-            .brandGlow(isMidnight()),
-    ) {
+    GlowScreen {
         Column(
             Modifier
                 .fillMaxSize()
@@ -114,45 +112,58 @@ fun HomeScreen(
                 .padding(horizontal = Spacing.l, vertical = Spacing.m),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                BrandMark()
-                Text(
-                    stringResource(R.string.title_home),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                val changeBuilding = stringResource(R.string.home_change_building, buildingName)
-                GlassCard(
-                    Modifier
-                        .heightIn(min = target)
-                        .semantics { contentDescription = changeBuilding },
-                    shape = CircleShape,
-                    onClick = onBuilding,
+            // The building pill and settings wrap under the name when text is large (low-vision mode).
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                Row(
+                    Modifier.heightIn(min = target),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = Spacing.m).heightIn(min = target),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_pin),
-                            contentDescription = null,
-                            tint = c.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            buildingName,
-                            Modifier.width(BUILDING_PILL_TEXT),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    BrandMark()
+                    Text(stringResource(R.string.title_home), style = MaterialTheme.typography.titleLarge, maxLines = 1)
                 }
-                val settings = stringResource(R.string.action_settings)
-                GlassCard(Modifier.size(target).semantics { contentDescription = settings }, shape = CircleShape, onClick = onSettings) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_sliders), contentDescription = null, modifier = Modifier.size(20.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    val changeBuilding = stringResource(R.string.home_change_building, buildingName)
+                    GlassCard(
+                        Modifier
+                            .heightIn(min = target)
+                            .semantics { contentDescription = changeBuilding },
+                        shape = CircleShape,
+                        onClick = onBuilding,
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = Spacing.m).heightIn(min = target),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_pin),
+                                contentDescription = null,
+                                tint = c.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                buildingName,
+                                Modifier.width(BUILDING_PILL_TEXT),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    val settings = stringResource(R.string.action_settings)
+                    GlassCard(
+                        Modifier.size(target).semantics { contentDescription = settings },
+                        shape = CircleShape,
+                        onClick = onSettings,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(R.drawable.ic_sliders), contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }

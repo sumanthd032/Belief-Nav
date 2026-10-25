@@ -296,7 +296,7 @@ private fun RecordingControls(
     val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
     val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
     Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     if (status.waiting) {
@@ -320,7 +320,7 @@ private fun RecordingControls(
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             if (verify) {
                 VerifyPanel(r, searchPlaces) { verify = false }
                 return@Surface

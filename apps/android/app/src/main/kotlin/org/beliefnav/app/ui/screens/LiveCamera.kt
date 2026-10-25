@@ -148,6 +148,7 @@ private fun Notice(
         modifier.padding(Spacing.l),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface.copy(alpha = NOTICE_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(Modifier.padding(Spacing.m)) { content() }
     }

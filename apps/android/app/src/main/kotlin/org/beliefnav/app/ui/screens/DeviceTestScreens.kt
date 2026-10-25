@@ -123,7 +123,7 @@ private fun OcrPanel(ar: ArSession) {
     val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
     val target48 = Modifier.heightIn(min = LocalDimens.current.touchTarget)
     Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(hud.test ?: "", style = MaterialTheme.typography.titleMedium)
                 for (c in T3Report.cells(attempts.toList())) {
@@ -132,7 +132,7 @@ private fun OcrPanel(ar: ArSession) {
                 attempts.lastOrNull()?.let { Text(stringResource(R.string.t3_last, it.text)) }
             }
         }
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 OutlinedTextField(target, { target = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.t3_target)) })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -200,7 +200,7 @@ private fun SoakPanel(ar: ArSession) {
     val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
     val target48 = Modifier.heightIn(min = LocalDimens.current.touchTarget)
     Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(hud.test ?: stringResource(R.string.t1_idle), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.diag_rate_simple, hud.fps))
@@ -214,7 +214,7 @@ private fun SoakPanel(ar: ArSession) {
                 saved?.let { Text(stringResource(R.string.diag_saved, it)) }
             }
         }
-        Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Text(stringResource(R.string.t1_unplug))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {

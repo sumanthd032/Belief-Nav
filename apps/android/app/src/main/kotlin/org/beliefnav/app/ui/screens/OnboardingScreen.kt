@@ -56,12 +56,7 @@ fun OnboardingScreen(
     onDone: () -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .brandGlow(isMidnight()),
-    ) {
+    GlowScreen {
         Column(
             Modifier
                 .fillMaxSize()

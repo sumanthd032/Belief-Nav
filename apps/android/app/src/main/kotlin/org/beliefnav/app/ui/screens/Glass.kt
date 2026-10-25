@@ -6,7 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -67,6 +69,17 @@ fun Modifier.brandGlow(on: Boolean): Modifier =
             )
         }
     }
+
+/**
+ * A whole screen on the ground colour with the brand glow; it sets the text
+ * colour too, which a bare background would leave black.
+ */
+@Composable
+fun GlowScreen(content: @Composable BoxScope.() -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize().brandGlow(isMidnight()), content = content)
+    }
+}
 
 /** A glass panel: the container colour and a thin border; [tint] colours both with an accent. */
 @Composable

@@ -192,12 +192,7 @@ fun BuildingScreen(
     if (onBack != null) {
         ScreenScaffold(stringResource(R.string.title_building), onBack) { padding -> body(Modifier.padding(padding)) }
     } else {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-                .brandGlow(isMidnight()),
-        ) {
+        GlowScreen {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Row(Modifier.padding(start = Spacing.l, top = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
                     BrandMark()

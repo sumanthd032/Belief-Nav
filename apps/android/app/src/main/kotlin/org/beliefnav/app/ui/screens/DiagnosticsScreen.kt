@@ -89,7 +89,12 @@ private fun ArPanel() {
     Box(Modifier.fillMaxSize()) {
         ArCameraView(ar, Modifier.fillMaxSize(), onProblem = { problem = it })
         val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
-        Surface(Modifier.align(Alignment.TopStart).padding(Spacing.m), color = panel, shape = MaterialTheme.shapes.medium) {
+        Surface(
+            Modifier.align(Alignment.TopStart).padding(Spacing.m),
+            color = panel,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = MaterialTheme.shapes.medium,
+        ) {
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     if (hud.failure == null && hud.tracking == TRACKING) {
@@ -115,7 +120,7 @@ private fun ArPanel() {
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             saved?.let {
-                Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+                Surface(color = panel, contentColor = MaterialTheme.colorScheme.onSurface, shape = MaterialTheme.shapes.medium) {
                     Text(stringResource(R.string.diag_saved, it), Modifier.padding(Spacing.m))
                 }
             }

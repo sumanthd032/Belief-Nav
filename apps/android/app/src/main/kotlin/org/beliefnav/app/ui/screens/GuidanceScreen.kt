@@ -216,6 +216,7 @@ fun GuidanceScreen(
                     .heightIn(max = sheetMax),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) SHEET_GLASS_ALPHA else 1f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
@@ -468,6 +469,7 @@ private fun FloorQuestion(
         modifier.padding(Spacing.l),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
@@ -606,6 +608,7 @@ private fun GlanceCard(
         modifier.padding(Spacing.l).clearAndSetSemantics {},
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -679,6 +682,7 @@ private fun Minimap(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface.copy(alpha = MINIMAP_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Canvas(Modifier.size(MINIMAP_DP.dp).padding(Spacing.s).semantics { contentDescription = description }) {

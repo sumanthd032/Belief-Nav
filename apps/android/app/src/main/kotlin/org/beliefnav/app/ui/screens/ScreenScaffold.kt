@@ -33,12 +33,7 @@ fun ScreenScaffold(
     onBack: (() -> Unit)?,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .brandGlow(isMidnight()),
-    ) {
+    GlowScreen {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
