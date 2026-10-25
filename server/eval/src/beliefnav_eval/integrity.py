@@ -215,7 +215,10 @@ def run(
     guides: list[tuple[Path, int]] = (),
     lives: list[Path] = (),
     exp_id: str | None = None,
+    belief=None,
 ) -> dict:
+    """``belief``: a ``BeliefConfig`` to run instead of the default (S13.5:
+    without the multi-cue belief)."""
     from beliefnav_eval.engine import Engine
     from beliefnav_eval.live_replay import LiveReplayConfig, events_of
     from beliefnav_eval.live_replay import load as load_live
@@ -242,7 +245,8 @@ def run(
         jobs.append((p.stem, events, cfg.truth_max_age_s))
 
     sessions: dict[str, dict] = {}
-    with Engine(bundle, prompts=False) as eng:
+    configs = {"belief": belief.model_dump(mode="json")} if belief else None
+    with Engine(bundle, configs, prompts=False) as eng:
         for name, events, age in jobs:
             sessions[name] = score(runs.run_open_loop(eng, events, name, age), cfg)
     out.mkdir(parents=True, exist_ok=True)

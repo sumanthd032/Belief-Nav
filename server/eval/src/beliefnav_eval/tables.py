@@ -73,6 +73,12 @@ def produce_rq4(d: Path) -> None:
     run(d, Rq4Config(), "E-13-04")
 
 
+def produce_s13_5(d: Path) -> None:
+    from beliefnav_eval.s13_5 import S135Config, run
+
+    run(d, replay_logs(), S135Config(), "E-13-05")
+
+
 # Renderers -----------------------------------------------------------------
 
 
@@ -232,6 +238,69 @@ def render_rq4(d: Path) -> str:
     )
 
 
+def render_s13_5(d: Path) -> str:
+    doc = json.loads((d / "s13_5.json").read_text())
+
+    def ci(c):
+        return f"{pct(c[0], 2)} to {pct(c[1], 2)}"
+
+    rows = [
+        [
+            name,
+            r["committed_ticks"],
+            pct(r["availability"]),
+            f"{pct(r['wrong_floor_tick_rate'], 2)} ({ci(r['wrong_floor_tick_ci'])})",
+            f"{pct(r['wrong_place_tick_rate'], 2)} ({ci(r['wrong_place_tick_ci'])})",
+            r["misleading_ticks"],
+            r["hazardous_ticks"],
+        ]
+        for name, r in doc["integrity"].items()
+    ]
+    trows = [
+        [
+            k,
+            r["role"],
+            r["n"],
+            pct(r["accuracy"]),
+            num(r["mean_p"], 2),
+            num(r["ece"], 3),
+        ]
+        for k, r in doc["transfer_p_correct"].items()
+    ]
+    return "\n".join(
+        [
+            "## Integrity with and without the multi-cue belief (docs/09 §3.6)",
+            "",
+            "The RQ2 recordings through the engine; per committed tick, Wilson 95% "
+            "intervals. Single visual: one hypothesis, every non-visual cue off. "
+            "Misleading: error above the engine's protection level; hazardous: "
+            "wrong by more than 2 m while the protection level is within it. Place "
+            "errors include the ARCore window-fit reference's own noise (E-11-05).",
+            "",
+            table(
+                [
+                    "belief",
+                    "committed ticks",
+                    "availability",
+                    "wrong floor (95% CI)",
+                    "wrong place (95% CI)",
+                    "misleading",
+                    "hazardous",
+                ],
+                rows,
+            ),
+            "",
+            "## Calibration transfer of p_correct, floor 5 to floor 6 (docs/09 §3.8)",
+            "",
+            "p_correct was fitted on floor 5 only. Map truth has no floor 6 frames, "
+            "so the held-out floor is judged by the ARCore window fit alone, a weak "
+            "reference with few right-floor answers to fit on floor 6.",
+            "",
+            table(["answers", "role", "n", "correct", "mean p", "ECE"], trows),
+        ]
+    )
+
+
 @dataclass(frozen=True)
 class Table:
     name: str
@@ -243,6 +312,7 @@ TABLES = (
     Table("rq1", produce_rq1, render_rq1),
     Table("rq2", produce_rq2, render_rq2),
     Table("rq4", produce_rq4, render_rq4),
+    Table("s13_5", produce_s13_5, render_s13_5),
 )
 
 
