@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-25 (laptop: Step 13 closed, D-0215; prompt pilot print pack made; next work needs the final visit)
+Last updated: 2026-10-25 (laptop: Step 13 closed, D-0215; team answers D-0217; final visit 2026-10-26)
 
 ---
 
@@ -10,6 +10,7 @@ Last updated: 2026-10-25 (laptop: Step 13 closed, D-0215; prompt pilot print pac
 | Item | State |
 |---|---|
 | Current step | **Step 13 closed 2026-10-25 (D-0215; carried items D-0216). Steps 10 to 12 stay open until the final visit; Step 14 starts after they close.** **Step 12 (need understanding, live) started 2026-10-25 (D-0200 to D-0203); Steps 10 and 11 stay open until the final visit.** **Step 11 (multi-floor belief and active disambiguation) started 2026-10-24 on the laptop (D-0188 to D-0190), with Step 10 still open until the final visit.** **Step 10 (Android runtime MVP on one floor), started 2026-10-23 (D-0164 to D-0167).** Work is split: JVM parts and the server on the GPU server, device parts on the laptop with the phone (D-0164). Campus day **2026-10-24** (D-0165): G1 tests, a third floor 5 walk, the AprilTag survey (tags held by hand, D-0166), P3.6 from a laptop. Step-free routing is out of the MVP (D-0167). Step 9 closed (D-0157). Published map: `bmsce_pj_v4-dbde2ed8` (v3 plus LAB 501's east door, D-0181) |
+| Final campus visit | **2026-10-26** (team, D-0217): the checklist in section 2, "Final campus visit checklist", with the prompt pilot and the Step 12 items |
 | Campus day 2026-10-15 | Done (D-0102): S1 of floors 5 and 6, five stair bridges, S2 of floor 5, T3, a split T8; building facts corrected (D-0101). No more scan visits. Left for any college day: T1, T7, the TalkBack walk-through, T5 (needs a new logger method), the T8 loop, two tape spans on floor 5, optionally a floor 6 S2 |
 | Steps done | Step 0 (D-0030), Step 1 (D-0043), Step 2 (D-0051), Step 3 (D-0058), Step 4 (D-0073), Step 5 (D-0091), Step 6 (D-0111), Step 7 (D-0129), Step 8 (D-0141), Step 9 (D-0157), Step 13 (D-0215) |
 | Where Claude runs | On the GPU server inside WSL (D-0078), repository at `~/beliefnav`. The laptop session stays idle while the server session holds the step (D-0031); on the laptop the repository is `~/Projects/Belief-Nav`, so run `git pull` there first |
@@ -17,7 +18,7 @@ Last updated: 2026-10-25 (laptop: Step 13 closed, D-0215; prompt pilot print pac
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
-**Step 13 closed on the laptop (2026-10-25, D-0215, teaching note `docs/notes/step-13.md`).** P8.3 passes on the server run of the tables (not repeated at the close: the data are on the server). Carried (D-0216): (1) after the final visit, rerun `beliefnav_eval.tables` with the visit's guidance logs and the pilot before Steps 10 to 12 close, and update E-13-02 and E-13-03; (2) the floor 6 transfer of `p_correct` waits for a floor 6 rescan with map truth and is a stated limit until then; (3) next server session: RQ1 rows on the three LaMAR CAB sessions, unless the team keeps E-09-03 as the only public-data result. Claim wording from the review: C1 strong on wrong floor; C2 stated as integrity-preserving unless the pilot shows a time gain; C3 simulation only; C4 coverage and the DP order reported as negative results until the PJ refit. Next: the final campus visit; then the processing, the reruns and the closes of Steps 10 to 12; then `/step-start 14`.
+**Step 13 closed on the laptop (2026-10-25, D-0215, teaching note `docs/notes/step-13.md`).** P8.3 passes on the server run of the tables (not repeated at the close: the data are on the server). Carried (D-0216): (1) after the final visit, rerun `beliefnav_eval.tables` with the visit's guidance logs and the pilot before Steps 10 to 12 close, and update E-13-02 and E-13-03; (2) the floor 6 transfer of `p_correct` waits for a floor 6 rescan with map truth and is a stated limit until then; (3) next server session: RQ1 rows on the three LaMAR CAB sessions (team, D-0217). Claim wording from the review: C1 strong on wrong floor; C2 stated as integrity-preserving, with no time claim unless the pilot or the study shows one (team, D-0217, in `docs/03 §4`); C3 simulation only; C4 coverage and the DP order reported as negative results until the PJ refit. Next: the final campus visit on **2026-10-26** (team, D-0217); then the processing, the reruns and the closes of Steps 10 to 12; then `/step-start 14`.
 
 **Step 13 server session (2026-10-25): S13.4 to S13.6 built, all pushed.** One command regenerates every offline table: `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_eval.tables --out $BELIEFNAV_DATA/experiments/tables` (`--reuse` renders saved results, `--only rq1,...` picks tables; the GPU load test of S13.6 runs only with `python -m beliefnav_eval.s13_6 --load`, when nobody uses the app). Output: `$BELIEFNAV_DATA/experiments/tables/tables.md`. Results (E-13-01 to E-13-07):
 - **RQ1:** on equally built floor 5 maps, recall at 0.25 m and 2 deg: B-classic (NetVLAD + SuperPoint) 43.4%, B-hloc (SALAD + SuperPoint) 47.3%, Ours 48.1%, with wrong place 14.1%, 2.9% and 0%, p50 1,881, 549 and 131 ms. Ours on the published map: 93.8%, 119 ms. NetVLAD added for evaluation only (versions.md, THIRD_PARTY.md).
@@ -312,9 +313,6 @@ Open follow-ups:
 | When the formative study responses are complete (survey sent 2026-10-16) | Real needs for S12.3 and the paper | Before Step 12 |
 | Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
-| The final campus visit date | Steps 10 to 12 close only after it; the visit checklist and print pack are ready | When known |
-| RQ1 on the three LaMAR CAB sessions: add the rows in the next server session (Claude's default, D-0216), or keep E-09-03 as the only public-data result | Public-data evidence for C1 in the paper | Next server session |
-| C2 wording: prompts stated as integrity-preserving, not faster, unless the pilot shows a time gain (D-0215) | RQ3 in simulation shows no time gain | Step 15 paper |
 
 Answered on 2026-10-15: the day's sessions reach the server the same evening by Chrome Remote Desktop upload from home (the faster route that can run the same day; no cloud copy, D-0094).
 

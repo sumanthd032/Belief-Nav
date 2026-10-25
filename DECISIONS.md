@@ -285,6 +285,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0214 | Step 13 is reduced to the offline evaluation; the dataset claim C5 is dropped | Plan change | Major | 13 | Accepted |
 | D-0215 | Step 13 report: full offline evaluation (reduced) | Step report | Major | 13 | Accepted |
 | D-0216 | Plan change after Step 13: visit reruns, floor 6 transfer and LaMAR rows carried | Plan change | Minor | 13 | Accepted |
+| D-0217 | Team answers after Step 13: LaMAR rows, C2 wording, final visit date | Decision | Major | 13 | Accepted |
 
 ---
 
@@ -4648,3 +4649,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The reruns need no new code; floor 6 has no truth to measure against until it is rescanned; the LaMAR rows are cheap because the sessions and the benchmark code exist.
 **Consequences.** Step 14 can start once Steps 10 to 12 close. The paper states C2 as integrity-preserving unless the pilot shows a time gain, and reports C4's coverage and DP results as they are.
 **Affects.** `STEPS.md` Steps 13 and 15, `EXPERIMENTS.md` E-13-05, `HANDOFF.md`.
+
+### D-0217: Team answers after Step 13: LaMAR rows, C2 wording, final visit date
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 13 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** The Step 13 report (D-0215) left three questions: whether RQ1 gets rows on the three LaMAR CAB sessions, how the paper words C2 now that prompts do not shorten time to a correct commit in simulation (E-13-03), and when the final campus visit happens.
+**Options considered.** LaMAR: add the rows, or keep E-09-03 as the only public-data result. C2: claim a time gain, word prompts as integrity-preserving, or wait for the pilot before deciding. Visit: any date the team can manage.
+**Decision.** (1) The next server session adds RQ1 rows on the three LaMAR CAB sessions to `beliefnav_eval.rq1` and the tables. (2) The paper states camera prompts as integrity-preserving (information-gain prompts mislead less often than random ones) and does not claim that they shorten the time to a correct commit, unless the pilot or the Step 14 study shows it. (3) The final campus visit is on 2026-10-26.
+**Reasons.** The LaMAR rows are the only public-data check of C1 and cost little, since the sessions and the benchmark code are on the server. The simulation shows no time gain, so a time claim would not be backed by evidence today.
+**Consequences.** `docs/03 §4` lists the time gain under "Do NOT claim" for C2 until a field result exists. The visit checklist in `HANDOFF.md` runs on 2026-10-26; the reruns and closes of Steps 10 to 12 follow it.
+**Affects.** `docs/03 §4`, `server/eval` (`rq1.py`, `tables.py`, next server session), `HANDOFF.md`.
