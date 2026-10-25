@@ -49,6 +49,7 @@ from beliefnav_need.retrieval import Retriever
 from beliefnav_need.search import fit_thresholds
 from beliefnav_need.service import Fitted, NeedService, StubVerifier
 from beliefnav_need.vllm import VllmModel, VllmModelConfig
+from beliefnav_need.vlm_verify import VerifierFit, VlmScorer, VlmVerifier
 from beliefnav_sim import need_world as nw
 from beliefnav_sim.need_sessions import (
     NeedSessionConfig,
@@ -78,6 +79,9 @@ class ServeConfig(Config):
     vllm_wait_s: float = 900.0
     # The building the need service answers on (D-0208); "" for the simulator.
     need_building: str = "bmsce_pj"
+    # The arrival-check fit of beliefnav_eval.verify_calib, under the data
+    # root; without it /v1/verify keeps the OCR stand-in (S12.5).
+    verifier_fit: str = "models/verifier/current.json"
 
 
 def data_root() -> Path:
@@ -185,6 +189,12 @@ def build(cfg: ServeConfig) -> tuple[NeedService, StubVerifier]:
         )
         service = NeedService(live, nav, help_desk, fitted, need_cfg)
     log.info("need service on %s", service.map_version)
+    fit_path = data_root() / cfg.verifier_fit
+    if fit_path.exists():
+        fit_ = VerifierFit.load(fit_path)
+        log.info("arrival checks on the model, %s", fit_.version)
+        return service, VlmVerifier(VlmScorer(model), fit_)
+    log.info("arrival checks on the OCR stand-in (no %s)", fit_path)
     return service, StubVerifier(fitted.verifier)
 
 

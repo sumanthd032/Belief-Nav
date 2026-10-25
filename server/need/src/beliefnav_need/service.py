@@ -230,8 +230,21 @@ class StubVerifier:
         meta: api.VerifyMeta,
         pipe: NeedPipeline,
         t: datetime,
+        frame: bytes | None = None,
     ) -> api.VerifyResponse:
+        """The stand-in reads only the phone's text, not the frame."""
         p, evidence = self.p_yes([o.text for o in meta.ocr])
+        return self.respond(meta, pipe, t, p, evidence)
+
+    def respond(
+        self,
+        meta: api.VerifyMeta,
+        pipe: NeedPipeline,
+        t: datetime,
+        p: float,
+        evidence: str,
+    ) -> api.VerifyResponse:
+        """The answer, the cached posterior and the next step for ``p_yes``."""
         if p >= self.cfg.yes_at:
             answer = api.VerifyAnswer.YES
         elif p <= self.cfg.no_at:

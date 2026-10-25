@@ -3,7 +3,7 @@ name = "beliefnav-need"
 version = "0.1.0"
 description = "BeliefNav need service: understand, retrieve, score, calibrate, conformal sets, plan, verify"
 requires-python = ">=3.12,<3.13"
-dependencies = ["beliefnav-core"]
+dependencies = ["beliefnav-core", "pillow==12.3.0"]
 
 [tool.uv.sources]
 beliefnav-core = { workspace = true }

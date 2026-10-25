@@ -61,7 +61,7 @@ The full tree is in `server/uv.lock`. Step 5 adds the vision stack and vLLM belo
 | scipy | 1.18.1 | PyPI | Step 1 |
 | pydantic | 2.14.0 (pydantic-core 2.50.0) | PyPI | Step 1 |
 | matplotlib | 3.11.2 | PyPI | Step 1 |
-| pillow (direct dependency of `beliefnav-map` from Step 7; already installed through matplotlib) | 12.3.0 | PyPI | Step 7 |
+| pillow (direct dependency of `beliefnav-map` from Step 7 and `beliefnav-need` from Step 12; already installed through matplotlib) | 12.3.0 | PyPI | Step 7 |
 | pytest (dev) | 9.1.1 | PyPI | Step 1 |
 | hypothesis (dev) | 6.168.5 | PyPI | Step 1 |
 | jsonschema (dev) | 4.26.0 | PyPI | Step 1 |
@@ -177,3 +177,4 @@ Every model used by the server or the phone, with the exact checkpoint and its s
 | plate reading (vision-language model) | plates-v1, sha256 1556026e8aef1cb8e76d458eb4486fb1a0e5c386bebfd6df5e9a6199c8d97bb1 of `TextAnchorConfig.vlm_prompt` | `server/beliefnav_core/src/beliefnav_core/config/components.py` | Step 8 (D-0138) |
 | need drafting, named places | v1, sha256 edbb9b3662c99b507fdfc4dadbde9386f785752ffecac115ce79f02f052011d3 | `server/need/src/beliefnav_need/prompts/draft-named-v1.txt` | Step 12 (D-0203) |
 | need drafting, kinds of need | v1, sha256 98580efd6d70fb253b26419d432b410e69c72f20867d903b384d4d108b835be1 | `server/need/src/beliefnav_need/prompts/draft-need-v1.txt` | Step 12 (D-0203) |
+| arrival check (vision-language model) | v1, sha256 9affdf1854c2bc7a38b45dcbbfb8256dafc4007ede0bd08c0853c4e268bc0822 | `server/need/src/beliefnav_need/prompts/verify-v1.txt` | Step 12 (D-0209) |

@@ -4462,3 +4462,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The phone's live need flow has to work at the final visit. Thresholds refitted on labels known to hold wrong drafts would bake the errors in, and sets of 39 places are no answer. The simulator's state is what Step 3 tested.
 **Consequences.** Until the refit, PJ sets carry no coverage guarantee (measured 0.76 at alpha 0.1), which the paper and the summary say. A new map version needs `systemctl --user restart beliefnav-api`. Generic aliases in the PJ map ("Office", "Department office", "Faculty room", "HOD", "Head of the department") make general requests look like named ones and are for the Studio review (S12.2).
 **Affects.** `beliefnav_api.serve`, `beliefnav_need.clarify`.
+
+### D-0209: The arrival check on the resident vision-language model, served only once calibrated
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.5) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** `/v1/verify` has answered with the OCR stand-in since Step 3: it reads the phone's text for CLOSED or OPEN and ignores the frame. S12.5 asks for the verification service with sensitivity and specificity on labelled frames; the frames come from the final visit (D-0202).
+**Options considered.** Serve the model's raw P(Yes) now; build the model verifier and its calibration now and serve it once fitted on the visit's frames; wait for the frames before writing any code.
+**Decision.** `beliefnav_need.vlm_verify`: the resident Qwen3-VL answers Yes or No about the frame (prompt `verify-v1`, one question per `QuestionTemplate`), its log-odds pass a Platt layer per question (pooled below 30 frames with both answers), and a deciding sign the phone read still settles the answer. `beliefnav_eval.verify_calib` fits the layers on the VERIFY frames of capture sessions, reports leave-one-session-out AUROC, ECE, sensitivity and specificity at `verifier_accept`, and writes `$BELIEFNAV_DATA/models/verifier/current.json`, whose confusion feeds the Bayes update and the next step. The API serves the model verifier when that file exists (`ServeConfig.verifier_fit`) and the stand-in otherwise. The frame is turned a quarter right before scoring (`upright_rotation_deg`), because the phone sends the sensor image, which is sideways when the phone is held upright.
+**Reasons.** An uncalibrated probability is never served (docs/07 §9). With the code and the fit ready, the visit's frames turn into a served verifier with one command. On campus frames the model answers in 55 to 120 ms once warm.
+**Consequences.** Until the visit's frames are fitted, arrival checks read only the phone's text, as before. A phone held sideways sends a frame the rotation turns the wrong way, since `VerifyMeta` carries no roll; adding the roll is a contract change for later if the frames show it matters.
+**Affects.** `beliefnav_need.vlm_verify`, `beliefnav_need.service.StubVerifier`, `beliefnav_eval.verify_calib`, `beliefnav_api.serve`, `beliefnav_api.app`.

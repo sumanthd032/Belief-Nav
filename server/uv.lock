@@ -192,10 +192,14 @@ version = "0.1.0"
 source = { editable = "need" }
 dependencies = [
     { name = "beliefnav-core" },
+    { name = "pillow" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "beliefnav-core", editable = "beliefnav_core" }]
+requires-dist = [
+    { name = "beliefnav-core", editable = "beliefnav_core" },
+    { name = "pillow", specifier = "==12.3.0" },
+]
 
 [[package]]
 name = "beliefnav-server"

@@ -183,7 +183,7 @@ def create_app(
         frame = await image.read()
         if not frame.startswith(JPEG_MAGIC):
             return _error(422, "the image must be a JPEG")
-        return _json(verifier.handle(m, svc.pipe, now()))
+        return _json(verifier.handle(m, svc.pipe, now(), frame=frame))
 
     @app.get(
         "/v1/codes/{code}",
