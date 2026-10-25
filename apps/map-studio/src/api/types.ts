@@ -162,6 +162,11 @@ export interface Proposal {
   merged_into?: string;
   scene_node?: string;
   decided_by?: string;
+  /** S12.1: the model's caption, whether it agrees with the detector's
+   * label, and suggested affordances. */
+  caption?: string;
+  shows?: boolean;
+  affordances?: string[];
 }
 
 export interface FloorRaster {

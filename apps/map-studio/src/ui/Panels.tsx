@@ -18,9 +18,11 @@ export function ProposalPanel({
     decision: "accept" | "reject" | "merge",
     name?: string,
     target?: string,
+    affordances?: string[],
   ) => void;
 }) {
   const [img, setImg] = useState("");
+  const [offers, setOffers] = useState((proposal.affordances ?? []).join(", "));
   const [name, setName] = useState(
     proposal.label[0].toUpperCase() + proposal.label.slice(1),
   );
@@ -58,6 +60,14 @@ export function ProposalPanel({
         Seen in {proposal.n_views} views; detector score{" "}
         {proposal.score_max.toFixed(2)} (orders the queue, not a probability).
       </p>
+      {proposal.caption && <p>{proposal.caption}</p>}
+      {proposal.shows !== undefined && (
+        <p className="muted">
+          {proposal.shows
+            ? `The model agrees this is a ${proposal.label}.`
+            : `The model does not think this is a ${proposal.label}.`}
+        </p>
+      )}
       {canDecide && open && (
         <>
           <label>
@@ -69,10 +79,21 @@ export function ProposalPanel({
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+          <label>
+            Offers visitors (comma separated)
+            <br />
+            <input
+              value={offers}
+              onChange={(e) => setOffers(e.target.value)}
+              placeholder="drinking water"
+            />
+          </label>
           <div className="row">
             <button
               className="primary"
-              onClick={() => onDecide("accept", name)}
+              onClick={() =>
+                onDecide("accept", name, undefined, splitAliases(offers))
+              }
             >
               Accept (A)
             </button>
@@ -111,6 +132,7 @@ export function PlacePanel({
   canEdit,
   canRemove,
   onSave,
+  onAffordances,
   onKnowledge,
   onRemove,
   onSelectNode,
@@ -119,12 +141,14 @@ export function PlacePanel({
   canEdit: boolean;
   canRemove: boolean;
   onSave: (label: string, aliases: string[]) => void;
+  onAffordances: (affordances: string[]) => void;
   onKnowledge: (k: Partial<Knowledge>) => void;
   onRemove: () => void;
   onSelectNode: () => void;
 }) {
   const [label, setLabel] = useState(place.label);
   const [aliases, setAliases] = useState((place.aliases ?? []).join(", "));
+  const [offers, setOffers] = useState((place.affordances ?? []).join(", "));
   return (
     <div>
       <p>
@@ -165,6 +189,23 @@ export function PlacePanel({
           onClick={() => onSave(label, splitAliases(aliases))}
         >
           Apply name
+        </button>
+      </div>
+      <label>
+        Offers visitors (comma separated; what the need service reads)
+        <br />
+        <input
+          value={offers}
+          disabled={!canEdit}
+          onChange={(e) => setOffers(e.target.value)}
+        />
+      </label>
+      <div className="row">
+        <button
+          disabled={!canEdit}
+          onClick={() => onAffordances(splitAliases(offers))}
+        >
+          Apply offers
         </button>
       </div>
       <KnowledgeEditor

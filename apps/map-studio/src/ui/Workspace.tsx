@@ -183,6 +183,7 @@ export function Workspace(p: WorkspaceProps) {
       decision: "accept" | "reject" | "merge",
       name?: string,
       target?: string,
+      affordances?: string[],
     ) => {
       if (!saved || !work) return;
       if (dirtyScene) {
@@ -191,7 +192,7 @@ export function Workspace(p: WorkspaceProps) {
       }
       try {
         const ran = await once(deciding, async () => {
-          await api.decide(draft.id, q.id, decision, name, target);
+          await api.decide(draft.id, q.id, decision, name, target, affordances);
           const [scene, proposals] = await Promise.all([
             api.sceneGraph(draft.id),
             api.proposals(draft.id),
@@ -396,6 +397,9 @@ export function Workspace(p: WorkspaceProps) {
           onSave={(label, aliases) =>
             change({ scene: places.rename(scene, s.id, label, aliases) })
           }
+          onAffordances={(a) =>
+            change({ scene: places.setAffordances(scene, s.id, a) })
+          }
           onKnowledge={(k) =>
             change({ scene: places.setKnowledge(scene, s.id, k) })
           }
@@ -440,7 +444,9 @@ export function Workspace(p: WorkspaceProps) {
           draftId={draft.id}
           canDecide={canPlaces}
           nearby={nearby}
-          onDecide={(d, name, target) => void decide(q, d, name, target)}
+          onDecide={(d, name, target, affordances) =>
+            void decide(q, d, name, target, affordances)
+          }
         />,
       );
     }

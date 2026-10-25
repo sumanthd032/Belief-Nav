@@ -6,6 +6,7 @@ import {
   parseHours,
   removePlace,
   rename,
+  setAffordances,
   setHidden,
   splitAliases,
 } from "./places";
@@ -19,6 +20,12 @@ const scene: SceneGraph = {
 const door: NavNode = { id: "n5_7", floor: 5, xyz: [3, 0.3, 4], kind: "DOOR" };
 
 describe("place edits", () => {
+  it("sets what a place offers, trimmed", () => {
+    const { graph, id } = addRoom(scene, door, "CR 503", [], "ada");
+    const g = setAffordances(graph, id, [" free classroom ", "", "seating"]);
+    expect(g.nodes[0].affordances).toEqual(["free classroom", "seating"]);
+  });
+
   it("adds a room on a graph node", () => {
     const { graph, id } = addRoom(
       scene,

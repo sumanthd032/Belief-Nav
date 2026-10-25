@@ -63,6 +63,18 @@ export function rename(
   }));
 }
 
+/** What the place offers visitors, the words the need service reads. */
+export function setAffordances(
+  g: SceneGraph,
+  id: string,
+  affordances: string[],
+): SceneGraph {
+  return patch(g, id, (n) => ({
+    ...n,
+    affordances: affordances.map((a) => a.trim()).filter(Boolean),
+  }));
+}
+
 export function setKnowledge(
   g: SceneGraph,
   id: string,
