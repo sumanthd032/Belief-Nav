@@ -22,10 +22,15 @@ data class NeedQuery(
 sealed interface NeedState {
     data object Asking : NeedState
 
-    /** [positionKnown] is false for a plan made without the phone's position (D-0204): no distances yet. */
+    /**
+     * [positionKnown] is false for a plan made without the phone's position
+     * (D-0204): no distances yet. [offline]: the server was out of reach and
+     * the phone matched the need to place names itself (D-0213).
+     */
     data class Answered(
         val response: NeedResponse,
         val positionKnown: Boolean,
+        val offline: Boolean = false,
     ) : NeedState
 
     /** The server could not be reached or refused the request; names still work offline (UX.md 5.2). */

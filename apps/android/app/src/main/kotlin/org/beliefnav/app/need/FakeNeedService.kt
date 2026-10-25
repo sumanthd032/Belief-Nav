@@ -46,8 +46,12 @@ class FakeNeedService(
     private val helpDesk: String,
     private val cfg: FakeNeedConfig = FakeNeedConfig(),
 ) {
+    private val all = places
     private val places = places.filter { it.affordances.isNotEmpty() || it.id == helpDesk }
-    private val byId = places.associateBy { it.id }
+    private val byId = all.associateBy { it.id }
+
+    /** What the places of this building offer, so Home shows only quick needs that can be met. */
+    val affordances: Set<String> = places.flatMap { it.affordances }.toSet()
 
     fun need(req: NeedRequest): NeedResponse {
         val words =
@@ -55,11 +59,32 @@ class FakeNeedService(
                 .lowercase()
                 .split(Regex("[^a-z0-9]+"))
                 .filter { it.isNotEmpty() }
-        val wanted = LEXICON.filter { (_, cues) -> cues.any { cue -> words.any { it.startsWith(cue) } } }.keys
+        // Each word counts for the need with its longest matching cue, so "lecturer" asks for a
+        // lecturer and not for a lecture room.
+        val wanted =
+            words
+                .mapNotNull { w ->
+                    LEXICON.entries
+                        .flatMap { (need, cues) -> cues.filter { w.startsWith(it) }.map { need to it.length } }
+                        .maxByOrNull { it.second }
+                        ?.first
+                }.toSet()
         val stepFree = req.constraints.stepFree || req.constraints.avoidStairs
         val starts = req.belief.map { (byId[it.placeNode]?.navNode ?: it.placeNode) to it.weight }
         // Places already tried are left out, as the server does (D-0205).
         var matches = places.filter { p -> p.id !in req.tried && p.affordances.any { it in wanted } }
+        // A need that names a place or a person ("Dr. Guruprasad") finds it by name.
+        if (matches.isEmpty()) {
+            val named = words.filter { it.length >= NAME_WORD_MIN && it !in STOP_WORDS }.toSet()
+            matches =
+                all.filter { p ->
+                    p.id !in req.tried &&
+                        p.label
+                            .lowercase()
+                            .split(Regex("[^a-z0-9]+"))
+                            .any { it in named }
+                }
+        }
         if (matches.isEmpty()) {
             return NeedResponse(
                 req.requestId,
@@ -131,16 +156,18 @@ class FakeNeedService(
 
     companion object {
         private const val QUESTION = "Which floor would suit you?"
+        private const val NAME_WORD_MIN = 4
+        private val STOP_WORDS = setOf("need", "want", "where", "find", "meet", "with", "room", "please", "floor", "near")
         private val LEXICON =
             mapOf(
                 "drinking water" to listOf("water", "thirst", "drink", "bottle"),
                 "washroom" to listOf("washroom", "toilet", "restroom", "loo"),
                 "printing" to listOf("print"),
                 "computers" to listOf("computer", "pc", "lab"),
-                "submit forms" to listOf("form", "certificate", "office", "document"),
-                "meet lecturer" to listOf("lecturer", "teacher", "professor"),
+                "submit forms" to listOf("form", "certificate", "office", "document", "fee", "admission", "submit"),
+                "meet lecturer" to listOf("lecturer", "teacher", "professor", "faculty", "hod"),
                 "lecture" to listOf("class", "lecture"),
-                "seating" to listOf("sit", "seat", "wait"),
+                "seating" to listOf("sit", "seat", "wait", "bench", "study"),
             )
 
         /**
@@ -154,7 +181,7 @@ class FakeNeedService(
                 "washroom" to listOf("rest room", "restroom", "toilet"),
                 "computers" to listOf("lab"),
                 "submit forms" to listOf("office"),
-                "meet lecturer" to listOf("dr. ", "prof. ", "faculty", "(s-"),
+                "meet lecturer" to listOf("dr. ", "prof. ", "faculty", "(s-", "head of the department"),
                 "lecture" to listOf("class room", "cr ", "cr-", "tutorial", "seminar"),
                 "seating" to listOf("bench", "sitting"),
             )

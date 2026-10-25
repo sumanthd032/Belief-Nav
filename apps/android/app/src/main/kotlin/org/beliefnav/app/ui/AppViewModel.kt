@@ -149,6 +149,10 @@ class AppViewModel(
     /** The live map's places by scene node (need answers name scene nodes), and the rehearsal's need stand-in. */
     private var livePlaceNav: Map<String, String> = emptyMap()
     private var livePlaceKind: Map<String, SceneKind> = emptyMap()
+
+    /** What the current building's places offer, so Home shows only quick needs that can be met. */
+    private val _quickNeeds = MutableStateFlow<Set<String>>(emptySet())
+    val quickNeeds: StateFlow<Set<String>> = _quickNeeds.asStateFlow()
     private var rehearsalNeeds: FakeNeedService? = null
 
     /** Where need searches start: the start of the demo walk. */
@@ -244,7 +248,7 @@ class AppViewModel(
             val d = DemoData.load(getApplication())
             val r = Router(d.map.nav)
             demoRouter = r
-            demoNeeds = FakeNeedService.ofScene(d.scene, r)
+            demoNeeds = FakeNeedService.ofScene(d.scene, r).also { if (_liveMap.value == null) _quickNeeds.value = it.affordances }
             demoPlaces =
                 PlaceSearch(
                     d.map.places
@@ -333,6 +337,7 @@ class AppViewModel(
         livePlaceNav = places.associate { it.sceneNode to it.navNode }
         livePlaceKind = places.associate { it.sceneNode to it.kind }
         rehearsalNeeds = FakeNeedService.ofPlaces(places, r)
+        _quickNeeds.value = rehearsalNeeds?.affordances.orEmpty()
         _liveMap.value = m
     }
 
@@ -363,9 +368,14 @@ class AppViewModel(
         }
         needIsLive = true
         val belief = freshBelief()
-        val out = callNeed(needRequest(q, belief, map.mapVersion, needSession, ZonedDateTime.now()))
-        _needOffline.value = out is ServiceOutcome.Unavailable || out is ServiceOutcome.Rejected
+        val req = needRequest(q, belief, map.mapVersion, needSession, ZonedDateTime.now())
+        val out = callNeed(req)
+        val offline = out is ServiceOutcome.Unavailable || out is ServiceOutcome.Rejected
+        _needOffline.value = offline
         if (out is ServiceOutcome.MapChanged) _building.value?.let { refreshLiveMap(it.buildingId) }
+        // Out of reach of the server, the phone matches the need to the map's place names (D-0213).
+        val names = rehearsalNeeds
+        if (offline && names != null) return NeedState.Answered(names.need(req), belief.isNotEmpty(), offline = true)
         return needState(out, positionKnown = belief.isNotEmpty())
     }
 

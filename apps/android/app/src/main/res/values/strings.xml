@@ -51,7 +51,7 @@
 
     <!-- Home (UX.md 5.2). -->
     <string name="home_need_label">What do you need?</string>
-    <string name="home_need_hint">I need to print my assignment</string>
+    <string name="home_need_hint">Tell me what you need</string>
     <string name="home_place_label">Or go to a place</string>
     <string name="home_place_hint">Room, office or person</string>
     <string name="home_suggestions">Quick needs</string>
@@ -62,11 +62,18 @@
     <string name="tile_washroom">Washroom</string>
     <string name="tile_print">Print</string>
     <string name="tile_lecturer">Meet a lecturer</string>
-    <string name="tile_lecturer_note">Find their room</string>
+    <string name="tile_lecturer_note">Search by their name</string>
     <string name="need_water">I need drinking water</string>
     <string name="need_washroom">I need a washroom</string>
     <string name="need_print">I need to print something</string>
-    <string name="need_lecturer">I want to meet a lecturer</string>
+    <string name="tile_office">Office</string>
+    <string name="tile_office_note">Forms, fees, help</string>
+    <string name="tile_seat">A place to sit</string>
+    <string name="tile_seat_note">Benches and seating</string>
+    <string name="need_office">I need to submit a form</string>
+    <string name="need_seat">I need a place to sit</string>
+    <string name="home_lecturer_hint">Type the lecturer\'s name</string>
+    <string name="results_offline_names">The need server is out of reach here, so these places were matched by their names on this phone.</string>
     <string name="home_building">Building: %1$s (map %2$s)</string>
     <string name="home_demo_building">Synthetic PJ block (demo)</string>
     <string name="home_live_building">PJ block, BMSCE</string>

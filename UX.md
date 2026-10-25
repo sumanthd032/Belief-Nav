@@ -127,10 +127,11 @@ Wireframes are schematic; the real layout follows the tokens above.
 |  Building: BMSCE block  (map v12)    |
 +--------------------------------------+
 ```
-- The live layout (Midnight Glass, D-0212): the mark, "BeliefNav", a building pill (tap to change building) and a settings button on top; "You are in PJ block, BMSCE." and the large question; the glass need field with the microphone inside it (a search button once text is typed); a bento of quick needs (a tall teal tile for drinking water, washroom, print, and a wide amber tile to meet a lecturer); the place field with its results as glass rows; the demo walk and the map version at the bottom.
+- The live layout (Midnight Glass, D-0212): the mark, "BeliefNav", a building pill (tap to change building) and a settings button on top; "You are in PJ block, BMSCE." and the large question; the glass need field with the microphone inside it (a search button once text is typed); a bento of quick needs (a tall teal tile for drinking water, then washroom and office tiles, and a wide amber tile to meet a lecturer); the place field with its results as glass rows; the demo walk and the map version at the bottom.
 - Need field and named search are separate on purpose: names work offline from the bundle; needs use the server.
 - Suggestion chips come from the formative study's most common needs.
-- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again; the results screen then shows the same note with a "Search by room or name" button.
+- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again. Meanwhile the phone matches the need to the installed map's place and person names, and the results say so (D-0213); only without a map does the results screen show the note with a "Search by room or name" button.
+- Quick needs show only what the building's places can meet (in PJ: drinking water, washroom, the department office for forms and fees, a place to sit). "Meet a lecturer" opens the place search for the lecturer's name.
 
 ### 5.3 Need results and plan
 ```

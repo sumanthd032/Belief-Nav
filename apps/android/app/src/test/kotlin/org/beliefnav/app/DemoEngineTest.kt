@@ -99,9 +99,27 @@ class DemoEngineTest {
             )
         val svc = FakeNeedService.ofPlaces(places, Router(map.nav))!!
         assertEquals(listOf("s_1"), svc.need(ask("I am thirsty")).plan!!.order)
-        val none = svc.need(ask("a notice"))
+        // Found by its name, though it offers nothing the lexicon knows.
+        assertEquals(listOf("s_3"), svc.need(ask("a notice")).plan!!.order)
+        val none = svc.need(ask("xyzzy"))
         assertEquals(NeedStatus.EMPTY, none.status)
         assertEquals("s_2", none.plan!!.fallback)
         assertEquals("F5-C-05", svc.navNodeOf("s_2"))
+    }
+
+    @Test
+    fun `a lecturer need finds faculty rooms, a name finds the person, fees go to the office`() {
+        val places =
+            listOf(
+                PublicPlace("s_dr", "Dr. H S Guruprasad", kind = SceneKind.ROOM, floor = 5, navNode = "F5-C-03"),
+                PublicPlace("s_cr", "ISE-UG-CR 501", kind = SceneKind.ROOM, floor = 5, navNode = "F5-C-04"),
+                PublicPlace("s_of", "ISE office (UG and PG)", kind = SceneKind.ROOM, floor = 5, navNode = "F5-C-05"),
+            )
+        val svc = FakeNeedService.ofPlaces(places, Router(map.nav))!!
+        assertEquals(setOf("meet lecturer", "lecture", "submit forms"), svc.affordances)
+        assertEquals(listOf("s_dr"), svc.need(ask("I want to meet a lecturer")).plan!!.order)
+        assertEquals(listOf("s_cr"), svc.need(ask("Where is my class")).plan!!.order)
+        assertEquals(listOf("s_dr"), svc.need(ask("I want to see Guruprasad")).plan!!.order)
+        assertEquals(listOf("s_of"), svc.need(ask("I need to pay my fees")).plan!!.order)
     }
 }

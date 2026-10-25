@@ -135,6 +135,13 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                     )
+                    if (answered.offline) {
+                        Text(
+                            stringResource(R.string.results_offline_names),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.secondary,
+                        )
+                    }
                     val known = answered.positionKnown
                     inPlanOrder(response).forEachIndexed { i, c ->
                         GlassCard(

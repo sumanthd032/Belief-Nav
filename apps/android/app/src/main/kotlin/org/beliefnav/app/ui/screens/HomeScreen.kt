@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -80,9 +83,13 @@ fun HomeScreen(
     onDemoWalk: () -> Unit,
     onSettings: () -> Unit,
     onBuilding: () -> Unit = {},
+    /** What the building's places offer (affordance names); Home shows only the quick needs they meet. */
+    quickNeeds: Set<String> = emptySet(),
 ) {
     var need by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
+    var lecturer by rememberSaveable { mutableStateOf(false) }
+    val placeFocus = remember { FocusRequester() }
     val context = LocalContext.current
     val voice = remember { VoiceInput(context) }
     DisposableEffect(voice) { onDispose { voice.stop() } }
@@ -223,41 +230,55 @@ fun HomeScreen(
                 color = c.onSurfaceVariant,
                 modifier = Modifier.semantics { heading() },
             )
-            val water = stringResource(R.string.need_water)
-            val washroom = stringResource(R.string.need_washroom)
-            val print = stringResource(R.string.need_print)
-            val lecturer = stringResource(R.string.need_lecturer)
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                NeedTile(
-                    stringResource(R.string.tile_water),
-                    stringResource(R.string.tile_water_note),
-                    R.drawable.ic_drop,
-                    c.primary,
-                    tall = true,
-                    onClick = { onNeed(water) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                    NeedTile(stringResource(R.string.tile_washroom), null, R.drawable.ic_door, null, onClick = { onNeed(washroom) })
-                    NeedTile(stringResource(R.string.tile_print), null, R.drawable.ic_print, null, onClick = { onNeed(print) })
+            // Only needs this building's places can meet; the first is the featured tile.
+            val shown = Quick.entries.filter { it.affordance in quickNeeds }.ifEmpty { Quick.DEFAULT }
+            val needs = shown.associateWith { stringResource(it.need) }
+            val featured = shown.first()
+            val side = shown.drop(1).take(2)
+            if (side.isEmpty()) {
+                NeedTile(featured, needs.getValue(featured), c.primary, onNeed = onNeed)
+            } else {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    NeedTile(
+                        featured,
+                        needs.getValue(featured),
+                        c.primary,
+                        tall = true,
+                        onNeed = onNeed,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                        for (q in side) NeedTile(q, needs.getValue(q), null, onNeed = onNeed)
+                    }
                 }
             }
-            GlassCard(Modifier.fillMaxWidth().heightIn(min = WIDE_TILE_HEIGHT), tint = c.secondary, onClick = { onNeed(lecturer) }) {
-                Row(
-                    Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            for (q in shown.drop(1 + side.size)) NeedTile(q, needs.getValue(q), null, onNeed = onNeed)
+            // A lecturer is found by name: the tile opens the place search for it.
+            if (quickNeeds.isEmpty() || LECTURER in quickNeeds) {
+                GlassCard(
+                    Modifier.fillMaxWidth().heightIn(min = WIDE_TILE_HEIGHT),
+                    tint = c.secondary,
+                    onClick = {
+                        lecturer = true
+                        placeFocus.requestFocus()
+                    },
                 ) {
-                    IconTile(R.drawable.ic_person, c.secondary, c.onSecondary, size = 44.dp, iconSize = 22.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.tile_lecturer), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.tile_lecturer_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.onSurfaceVariant,
-                        )
+                    Row(
+                        Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    ) {
+                        IconTile(R.drawable.ic_person, c.secondary, c.onSecondary, size = 44.dp, iconSize = 22.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.tile_lecturer), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.tile_lecturer_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.onSurfaceVariant,
+                            )
+                        }
+                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = c.secondary)
                     }
-                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = c.secondary)
                 }
             }
 
@@ -270,8 +291,9 @@ fun HomeScreen(
             GlassField(
                 value = place,
                 onValueChange = { place = it },
-                placeholder = stringResource(R.string.home_place_hint),
-                icon = R.drawable.ic_pin,
+                placeholder = stringResource(if (lecturer) R.string.home_lecturer_hint else R.string.home_place_hint),
+                icon = if (lecturer) R.drawable.ic_person else R.drawable.ic_pin,
+                modifier = Modifier.focusRequester(placeFocus),
             )
             if (place.isNotBlank()) {
                 val hits = searchPlaces(place)
@@ -318,31 +340,56 @@ fun HomeScreen(
     }
 }
 
-/** A quick need of the bento: an icon, a name and an optional note; [tint] marks the featured tile. */
+/** A quick need: what it offers, its tile and the need it asks for. */
+private enum class Quick(
+    val affordance: String,
+    @StringRes val title: Int,
+    @StringRes val note: Int?,
+    @DrawableRes val icon: Int,
+    @StringRes val need: Int,
+) {
+    WATER("drinking water", R.string.tile_water, R.string.tile_water_note, R.drawable.ic_drop, R.string.need_water),
+    WASHROOM("washroom", R.string.tile_washroom, null, R.drawable.ic_door, R.string.need_washroom),
+    OFFICE("submit forms", R.string.tile_office, R.string.tile_office_note, R.drawable.ic_form, R.string.need_office),
+    SEAT("seating", R.string.tile_seat, R.string.tile_seat_note, R.drawable.ic_seat, R.string.need_seat),
+    PRINT("printing", R.string.tile_print, null, R.drawable.ic_print, R.string.need_print),
+    ;
+
+    companion object {
+        /** Before the building's places are read. */
+        val DEFAULT = listOf(WATER, WASHROOM, OFFICE)
+    }
+}
+
+private const val LECTURER = "meet lecturer"
+
+/** A quick need tile; [tint] marks the featured one. */
 @Composable
 private fun NeedTile(
-    title: String,
-    note: String?,
-    @DrawableRes icon: Int,
+    q: Quick,
+    need: String,
     tint: Color?,
     tall: Boolean = false,
-    onClick: () -> Unit,
+    onNeed: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = MaterialTheme.colorScheme
-    GlassCard(modifier.fillMaxWidth().heightIn(min = SMALL_TILE_HEIGHT), tint = tint, onClick = onClick) {
+    GlassCard(modifier.fillMaxWidth().heightIn(min = SMALL_TILE_HEIGHT), tint = tint, onClick = { onNeed(need) }) {
         Column(
             (if (tall) Modifier.fillMaxSize() else Modifier).padding(Spacing.l),
             verticalArrangement = if (tall) Arrangement.SpaceBetween else Arrangement.spacedBy(Spacing.m),
         ) {
             if (tall) {
-                IconTile(icon, tint ?: c.primary, c.onPrimary)
+                IconTile(q.icon, tint ?: c.primary, c.onPrimary)
             } else {
-                Icon(painterResource(icon), contentDescription = null, tint = c.primary)
+                Icon(painterResource(q.icon), contentDescription = null, tint = c.primary)
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = if (tall) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
-                note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
+                Text(
+                    stringResource(q.title),
+                    style = if (tall) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                )
+                q.note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant) }
             }
         }
     }

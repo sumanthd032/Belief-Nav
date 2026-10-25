@@ -63,6 +63,7 @@ fun AppNavHost(
     val demo by vm.demo.collectAsStateWithLifecycle()
     val needState by vm.need.collectAsStateWithLifecycle()
     val needOffline by vm.needOffline.collectAsStateWithLifecycle()
+    val quickNeeds by vm.quickNeeds.collectAsStateWithLifecycle()
     val stops by vm.stops.collectAsStateWithLifecycle()
     val liveMap by vm.liveMap.collectAsStateWithLifecycle()
     val rehearsalStart by vm.rehearsalStart.collectAsStateWithLifecycle()
@@ -143,6 +144,7 @@ fun AppNavHost(
                 },
                 onSettings = { nav.navigate(SettingsScreen) },
                 onBuilding = { nav.navigate(BuildingRoute()) },
+                quickNeeds = quickNeeds,
             )
         }
         composable<Results> {

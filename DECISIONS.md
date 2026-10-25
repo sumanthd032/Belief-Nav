@@ -281,6 +281,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0210 | Map Studio v1 reviews captioned proposals and what places offer | Decision | Minor | 12 | Accepted |
 | D-0211 | Claude checks the drafted needs; seven rows wait for one fact from the team | Plan change | Minor | 12 | Accepted |
 | D-0212 | The app's look becomes Midnight Glass | Decision | Major | 12 | Accepted |
+| D-0213 | Need search falls back to place names offline; quick needs follow the building | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4541,3 +4542,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A camera-first app reads best on a dark ground, glass panels let the camera show through without hiding it (UX.md principle 4), and the look keeps the brand colours and the floor-bar mark.
 **Consequences.** UX.md sections 2 and 3 and the screen sections describe the new look; Map Studio takes the same tokens file, so its dark theme changes colour too. Contrast stays tested on every text role (`ThemeTest`). The Step 14 accessibility review checks the look with real users.
 **Affects.** `UX.md`, `design/tokens.json`, the app's `ui` package, `THIRD_PARTY.md`, `versions.md`.
+
+
+### D-0213: Need search falls back to place names offline; quick needs follow the building
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.6) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default after the team's phone test, reported to the team) |
+
+**Context.** Trying the redesigned app at home, the team found that need search did not work (the phone cannot reach the server off campus, so every need ended in "offline"), that Home offered "Print" and the example "I need to print my assignment" though the PJ block has no printer (S12.1 found none), and that "Meet a lecturer" listed classrooms (the on-phone matcher read "lecturer" as "lecture").
+**Options considered.** Keep need search server-only with the offline note; when the server is out of reach, match the need to the installed map's place names on the phone and say so on the results screen.
+**Decision.** When the server cannot be reached, the phone answers from the installed map with the stand-in matcher of the home rehearsal (a small keyword list per kind of need, then place and person names), and the results screen says the places were matched by name on the phone. Each word counts for its longest matching keyword, so "lecturer" no longer means a lecture room. Home shows only the quick needs the building's places can meet (in PJ: drinking water, washroom, the department office for forms and fees, a place to sit), and the field's example no longer names printing. "Meet a lecturer" opens the place search for the lecturer's name instead of a vague need search.
+**Reasons.** A need search that always fails off campus reads as broken; suggestions the building cannot meet mislead.
+**Consequences.** Offline answers carry no likelihoods from the model and no coverage promise; the screen says so. On campus the server answers as before.
+**Affects.** S12.6, `UX.md 5.2` and `5.3`.
