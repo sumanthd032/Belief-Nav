@@ -320,7 +320,6 @@ Open follow-ups:
 | Capstone review and submission dates | They set the calendar of Steps 14 and 15 (`STEPS.md`, Calendar) | When known |
 | The accessibility review (S14.2): one or two sessions with low-vision users, or the team's TalkBack and low-vision check only | The form and the time of Step 14 | Step 14 |
 | S15.7 (D-0220): where the removed working files are archived (Claude's recommendation: the private `BeliefNav-research` repository) | Decisions, reports and teaching notes stay available for the viva | S15.7 |
-| S15.7 (D-0220): the git history still holds the removed files and the step IDs in commit messages. Make a fresh repository from the final tree (Claude's recommendation; this one stays as the private record), rewrite this history (force push), or keep it | Whether the history looks like the tree | S15.7 |
 | Does the college ask for a statement on AI tool use in the report? | The report's front matter | Before submission |
 | LaMAR RQ1 rows (D-0217): keep or drop (Claude recommends dropping; they mainly serve a paper) | One server session less | Next server session |
 | PJ block: the ground-floor label (the dimensions are measured, D-0101) | Floor numbering in the app | Step 8 |
