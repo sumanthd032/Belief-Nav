@@ -75,6 +75,20 @@ def test_need_returns_a_set_and_a_plan(client, service):
         assert 0.0 <= c["p_satisfy"] <= 1.0
 
 
+def test_need_without_a_position_leaves_distances_out(client, service):
+    known = client.post("/v1/need", json=need(service, "Where is the xerox?")).json()
+    r = client.post("/v1/need", json=need(service, "Where is the xerox?", belief=[]))
+    assert r.status_code == 200
+    body = r.json()
+    jsonschema.validate(body, schema("NeedResponse"))
+    assert body["status"] == "OK"
+    assert set(body["plan"]["order"]) <= set(body["conformal"]["set"])
+    assert any(c["dist_m"] > 0.0 for c in known["candidates"])
+    for c in body["candidates"]:
+        assert c["dist_m"] == 0.0
+        assert " m away" not in c["explanation"]
+
+
 def test_named_place_is_a_lookup(client, service):
     body = client.post("/v1/need", json=need(service, "Take me to CR 504")).json()
     jsonschema.validate(body, schema("NeedResponse"))

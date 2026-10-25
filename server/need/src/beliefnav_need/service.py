@@ -88,6 +88,9 @@ class NeedService:
         return self.fitted.thresholds[usable[-1] if usable else fitted[0]]
 
     def _starts(self, belief: Sequence[api.BeliefPlace]) -> list[tuple[str, float]]:
+        # An empty belief: the phone does not know where it is yet (D-0204).
+        if not belief:
+            return []
         starts = []
         for b in belief:
             if b.place_node in self._nav_ids:
@@ -114,6 +117,7 @@ class NeedService:
     def _candidate(self, prob: SearchProblem, k: int, t: datetime) -> api.NeedCandidate:
         place = prob.places[k]
         sc = prob.scored
+        d0 = prob.d0[k] if prob.start_known else np.nan
         return api.NeedCandidate(
             scene_node=place.id,
             name=place.label,
@@ -121,8 +125,8 @@ class NeedService:
             s_semantic=float(sc.s_cal[k]),
             a_avail=float(sc.avail[k]),
             p_satisfy=float(prob.p[k]),
-            explanation=explain(place, self.pipe.nodes[place.id], t, prob.d0[k]),
-            dist_m=float(prob.d0[k]) if np.isfinite(prob.d0[k]) else 0.0,
+            explanation=explain(place, self.pipe.nodes[place.id], t, d0),
+            dist_m=float(d0) if np.isfinite(d0) else 0.0,
         )
 
     def handle(self, req: api.NeedRequest) -> api.NeedResponse:

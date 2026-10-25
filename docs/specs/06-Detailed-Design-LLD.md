@@ -118,7 +118,7 @@ NavEdge { id, u, v, length_m, bidirectional: bool, accessible: bool, width_m: f6
 ### 2.5 Need request / response
 ```text
 NeedRequest  { request_id: uuid, map_version, text, lang: "en"|"kn"|..., time_local: iso8601,
-               belief: [{place_node, floor, weight}] (the belief's places and weights), constraints: {step_free: bool, avoid_stairs: bool},
+               belief: [{place_node, floor, weight}] (the belief's places and weights; empty when the phone does not know where it is yet), constraints: {step_free: bool, avoid_stairs: bool},
                alpha: f64 = 0.1, clarification_answer: str? , session_id }
 NeedResponse { status: enum{OK, CLARIFY, EMPTY},
                clarifying_question: str?, options: [str]?,
@@ -128,6 +128,7 @@ NeedResponse { status: enum{OK, CLARIFY, EMPTY},
                plan: { order: [scene_node], expected_cost_m, fallback: scene_node }?,   # present when status = OK
                request_id: uuid }
 ```
+The phone sends the belief of its guidance when it is at most `NeedFlowConfig.belief_max_age_s` old, else an empty belief (D-0204). With an empty belief the service plans from a typical start (docs/07 §6.1), reports `dist_m` as 0 and leaves distances out of the explanations; the phone sends the same need again with its live belief once guidance commits a position, and follows the new order.
 
 ### 2.6 Verification
 ```text

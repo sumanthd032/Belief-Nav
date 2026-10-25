@@ -272,6 +272,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0201 | S12.1 is a reduced proposal pass | Decision | Minor | 12 | Accepted |
 | D-0202 | Verification frames are taken in the map-maker app | Decision | Minor | 12 | Accepted |
 | D-0203 | Real need phrasings: the model drafts, the team checks | Decision | Minor | 12 | Accepted |
+| D-0204 | A live need search starts at once and re-plans when guidance knows the position | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4372,3 +4373,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** The phrasings come from the model, not from people, so they test the model on its own wording; the paper says so, and NeedQA or the user study carries the real-wording claim. The drafting runs in a server session; the team's check is a sheet.
 **Affects.** S12.3, `docs/09 §5`.
 
+
+### D-0204: A live need search starts at once and re-plans when guidance knows the position
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** The server's set and visiting order use the phone's position (the belief-averaged first leg, docs/07 §6.1, and the cost-aware set score, docs/07 §5.3b). On Home the camera is off, so the phone often does not know where it is when a need is typed (S12.6).
+**Options considered.** Search at once and re-plan once guidance has a position; open the camera and locate before searching; ask the person which place they are near.
+**Decision.** The need goes to the server at once. A belief from guidance that is at most `NeedFlowConfig.belief_max_age_s` old is sent as the start; otherwise the belief is empty, which means "position not known yet": the server then takes each place's mean walking cost from every node that reaches it as the first leg (a typical start, so the cost-aware set score keeps its scale; a free first leg made every place look near and grew the sets), reports `dist_m` 0 and leaves the distance out of explanations, and the results screen shows floors without distances. When guidance first commits a position under a plan made without one, the phone sends the same need again with the live belief and takes the new order (and set) for the stops not yet tried.
+**Reasons.** No extra step and no camera before the results; the plan is corrected within seconds of walking with the camera.
+**Consequences.** The set chosen without a position can differ a little from the one at the true position, because the set score is cost-aware; the re-plan replaces it, and the coverage guarantee is stated for plans made with a position. The server change (an empty belief is accepted) needs a server session (`git pull`, restart `beliefnav-api`); until then such a request gets HTTP 422 and the phone shows need search as offline.
+**Affects.** S12.6, `docs/06 §2.5`, `docs/07 §6.1`, `UX.md 5.3`.

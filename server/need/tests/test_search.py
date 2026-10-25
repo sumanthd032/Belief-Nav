@@ -96,3 +96,18 @@ def test_needs_missed_by_retrieval_count_against_coverage(items, fitted):
     for x in missed:
         members = choose_set(x.problem, fitted.threshold(), fitted.lam, CFG)
         assert not x.satisfies[members].any()
+
+
+def test_unknown_start_uses_the_mean_cost_from_anywhere(pipe, world):
+    dist = Distances(world.nav, step_free=False)
+    help_nav = world.places[world.help_desk].node.nav_node
+    sc = pipe.score("Where is the xerox?", world_time())
+    prob = build_problem(pipe, sc, dist, [], help_nav, CFG)
+    assert not prob.start_known
+    navs = [pipe.cards[int(i)].nav_node for i in sc.index]
+    cols = dist.all_pairs[:, [dist.index[n] for n in navs]]
+    assert np.allclose(prob.d0, [c[np.isfinite(c)].mean() for c in cols.T])
+    # A target nothing reaches stays unreachable.
+    lonely = Distances(world.nav, step_free=False)
+    lonely.all_pairs = np.full_like(lonely.all_pairs, np.inf)
+    assert np.isinf(lonely.from_anywhere(navs[:1])).all()

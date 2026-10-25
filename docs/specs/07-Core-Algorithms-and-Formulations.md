@@ -265,7 +265,7 @@ Given candidates `c_1..c_n ∈ C(q)` with probabilities `p_i`, a start distribut
 E[cost(π)] = Σ_{k=1}^{n} ( Π_{m<k} (1 − p_{π_m}) ) · d(π_{k−1}, π_k)  +  ( Π_{m≤n} (1 − p_{π_m}) ) · C_fail
 ```
 
-`π_0` is the start and `C_fail(l)` is the cost of the fallback from the last place l: walking to the help desk plus a penalty. The searcher may give up before the set is exhausted, so an order can be a subset of the set. The first leg uses the belief-averaged cost `d̄(start, c) = Σ_j w_j d(ρ_j, c)`. The need service computes `d` as shortest paths on the nav graph with the router's edge and floor-change weights but without turn costs; turn-aware routing stays on the phone.
+`π_0` is the start and `C_fail(l)` is the cost of the fallback from the last place l: walking to the help desk plus a penalty. The searcher may give up before the set is exhausted, so an order can be a subset of the set. The first leg uses the belief-averaged cost `d̄(start, c) = Σ_j w_j d(ρ_j, c)`. When the phone does not know where it is yet (an empty belief), `d̄(start, c)` is the mean of `d(v, c)` over the nav nodes v that reach c, so the cost-aware set score keeps its usual scale; the plan is solved again from the live belief once guidance commits a position (D-0204). The need service computes `d` as shortest paths on the nav graph with the router's edge and floor-change weights but without turn costs; turn-aware routing stays on the phone.
 
 ### 6.2 Exact dynamic program
 The probability of reaching a state depends only on the *set* already visited, not its order, so the following DP is exact:

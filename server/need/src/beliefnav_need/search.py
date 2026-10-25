@@ -44,6 +44,9 @@ class SearchProblem:
     """Positions of the rooms the need names (a lookup, D-0054)."""
     places: tuple[PlaceCard, ...]
     """The card at each position."""
+    start_known: bool = True
+    """False when the request had no belief; ``d0`` is then the mean cost from
+    anywhere (D-0204)."""
 
     @property
     def need_class(self) -> str:
@@ -59,10 +62,19 @@ def build_problem(
     cfg: NeedConfig,
 ) -> SearchProblem:
     navs = [pipe.cards[int(i)].nav_node for i in scored.index]
-    d0 = dist.from_belief(starts, navs)
+    start_known = len(starts) > 0
+    if start_known:
+        d0 = dist.from_belief(starts, navs)
+        fail0 = (
+            float(dist.from_belief(starts, [help_desk_nav])[0]) + cfg.fallback_penalty_m
+        )
+    else:
+        # Position not known yet: a typical start, so the cost-aware scores keep
+        # their scale; the phone sends the need again once it knows.
+        d0 = dist.from_anywhere(navs)
+        fail0 = float(dist.from_anywhere([help_desk_nav])[0]) + cfg.fallback_penalty_m
     d = dist.matrix(navs, navs)
     fail = dist.matrix(navs, [help_desk_nav])[:, 0] + cfg.fallback_penalty_m
-    fail0 = float(dist.from_belief(starts, [help_desk_nav])[0]) + cfg.fallback_penalty_m
     p = scored.p.copy()
     # Unreachable places (for example upstairs on a step-free route) cannot help.
     p[~np.isfinite(d0)] = 0.0
@@ -77,7 +89,9 @@ def build_problem(
         reachable = [k for k in named if np.isfinite(d0[k])]
         p[reachable] = 1.0 / max(1, len(named))
     places = tuple(pipe.cards[int(i)] for i in scored.index)
-    return SearchProblem(scored, p, d0, d, fail0, fail, exclusive, named, places)
+    return SearchProblem(
+        scored, p, d0, d, fail0, fail, exclusive, named, places, start_known
+    )
 
 
 def lambda_scores(problem: SearchProblem, lam: float, cfg: NeedConfig) -> NDArray:

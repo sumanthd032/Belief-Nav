@@ -60,3 +60,12 @@ class Distances:
         w = np.array([x for _, x in starts], dtype=np.float64)
         w = w / w.sum()
         return w @ self.matrix(nodes, targets)
+
+    def from_anywhere(self, targets: Sequence[str]) -> NDArray[np.float64]:
+        """Mean cost to each target from the nodes that reach it: the start
+        when the phone does not know where it is yet (D-0204)."""
+        d = self.all_pairs[:, [self.index[x] for x in targets]]
+        finite = np.isfinite(d)
+        n = finite.sum(axis=0)
+        total = np.where(finite, d, 0.0).sum(axis=0)
+        return np.divide(total, n, out=np.full(len(targets), np.inf), where=n > 0)
