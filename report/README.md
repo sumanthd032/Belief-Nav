@@ -1,6 +1,6 @@
-# Project Work-2 report
+# Final project report
 
-LaTeX source of the Project Work-2 report (23IS7PWPW2), in the department's format.
+LaTeX source of the final project report (Project Work-2, 23IS7PWPW2), in the department's format.
 
 ## Build
 ```
@@ -22,6 +22,7 @@ cd server && uv run python ../report/scripts/plots.py
 - `references.bib`: the bibliography, built from the paper library's catalogues.
 
 ## Rules followed
+- The whole PDF is at most 120 pages, front matter and bibliography included (team, D-0218). Check with `pdfinfo build/main.pdf | grep Pages` after every change.
 - Every number traces to an experiment in `EXPERIMENTS.md` (its identifier is given in the text) or to a cited paper. Nothing is reported that was not measured.
 - Places where later results belong are marked with LaTeX comments that start with `% RESULT:`; find them with `grep -rn "% RESULT" report/`.
 - The text follows the repository's writing rules (no dashes, no emoji); `python3 tools/check_text.py report/chapters/*.tex` checks it.

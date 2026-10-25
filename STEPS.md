@@ -700,7 +700,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S15.2 Licence review.** Check every dependency and model for the release (D-0027); swap anything that cannot ship.
 - **S15.3 Artifact.** Code, models, configs and a reproducibility checklist.
 - **S15.4 Dataset release.** BMSCE-MF and NeedQA, as permitted.
-- **S15.5 Capstone deliverables.** Final report, demo video, presentation.
+- **S15.5 Capstone deliverables.** Final report (in `report/`, at most 120 pages, started early on 2026-10-25, D-0218), demo video, presentation.
 - **S15.6 Final handover.** `HANDOFF.md`, `DECISIONS.md` and every document brought to their final state.
 
 **Outcome.** The submitted paper and the released project.

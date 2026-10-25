@@ -286,6 +286,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0215 | Step 13 report: full offline evaluation (reduced) | Step report | Major | 13 | Accepted |
 | D-0216 | Plan change after Step 13: visit reruns, floor 6 transfer and LaMAR rows carried | Plan change | Minor | 13 | Accepted |
 | D-0217 | Team answers after Step 13: LaMAR rows, C2 wording, final visit date | Decision | Major | 13 | Accepted |
+| D-0218 | The final project report is written now, within 120 pages | Plan change | Major | 15 | Accepted |
 
 ---
 
@@ -4666,3 +4667,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The LaMAR rows are the only public-data check of C1 and cost little, since the sessions and the benchmark code are on the server. The simulation shows no time gain, so a time claim would not be backed by evidence today.
 **Consequences.** `docs/03 §4` lists the time gain under "Do NOT claim" for C2 until a field result exists. The visit checklist in `HANDOFF.md` runs on 2026-10-26; the reruns and closes of Steps 10 to 12 follow it.
 **Affects.** `docs/03 §4`, `server/eval` (`rq1.py`, `tables.py`, next server session), `HANDOFF.md`.
+
+### D-0218: The final project report is written now, within 120 pages
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 15 (S15.5, started early) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha) |
+
+**Context.** The capstone's final report is S15.5 in Step 15, after the user study of Step 14. The Project Work-2 report in `report/` (department format, 111 pages) stops at Step 6. The team wants the final report now, written as a finished project.
+**Options considered.** Wait for Step 15; write it after the final visit; write it now and add the visit's results after the visit.
+**Decision.** The Work-2 report in `report/` becomes the final project report now, at most 120 pages in total. It covers Steps 0 to 13 as built and measured, in the voice of a finished project. Every number traces to an experiment (the report's own rule); work that has not run is described as a protocol or as the next phase, never with invented results. The final visit's results (2026-10-26) are added after the visit at the places marked `% RESULT:`; the user study of Step 14 is described as its design. Older material (code listings, simulation detail) is shortened to stay within 120 pages.
+**Reasons.** The report is needed before the study; a graded report must hold only measured results.
+**Consequences.** S15.5's report work starts now; the study chapter is updated if Step 14 runs before submission. `report/README.md` states the page limit.
+**Affects.** `report/`, `STEPS.md` Step 15, `HANDOFF.md`.
