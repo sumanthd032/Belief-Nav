@@ -67,6 +67,12 @@ def produce_rq2(d: Path) -> None:
     run(bundle, replay_logs(), d, Rq2Config(), "E-13-02")
 
 
+def produce_rq3(d: Path) -> None:
+    from beliefnav_eval.rq3 import run
+
+    run(d, "E-13-03")
+
+
 def produce_rq4(d: Path) -> None:
     from beliefnav_eval.rq4 import Rq4Config, run
 
@@ -189,6 +195,45 @@ def render_rq2(d: Path) -> str:
                     "wrong-floor episodes",
                     "median TTC s",
                     "note",
+                ],
+                rows,
+            ),
+        ]
+    )
+
+
+def render_rq3(d: Path) -> str:
+    doc = json.loads((d / "rq3.json").read_text())
+    rows = [
+        [
+            r["wifi"],
+            r["policy"],
+            f"{num(r['median_ttc_s'], 1)} ({num(r['ci'][0], 1)} to {num(r['ci'][1], 1)})",
+            pct(r["success_within_s"]),
+            num(r["mean_prompts"], 1),
+            pct(r["misleading"], 2),
+            pct(r["availability"]),
+        ]
+        for r in doc["rows"].values()
+    ]
+    return "\n".join(
+        [
+            "## RQ3: camera prompts in simulation (docs/09 §3.4)",
+            "",
+            f"{doc['scenarios']} worst-case simulated scenarios, closed loop with "
+            f"today's engine at tau {doc['tau']}; the user follows the IG prompt, "
+            "turns at random when prompted, or ignores prompts. The field "
+            "comparison is the prompt pilot of the final visit (docs/18).",
+            "",
+            table(
+                [
+                    "Wi-Fi",
+                    "condition",
+                    "median TTC s (95% CI)",
+                    f"correct within {doc['success_window_s']:.0f} s",
+                    "prompts",
+                    "misleading",
+                    "availability",
                 ],
                 rows,
             ),
@@ -431,6 +476,7 @@ class Table:
 TABLES = (
     Table("rq1", produce_rq1, render_rq1),
     Table("rq2", produce_rq2, render_rq2),
+    Table("rq3", produce_rq3, render_rq3),
     Table("rq4", produce_rq4, render_rq4),
     Table("s13_5", produce_s13_5, render_s13_5),
     Table("s13_6", produce_s13_6, render_s13_6),
