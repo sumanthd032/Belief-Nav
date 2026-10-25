@@ -274,6 +274,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0203 | Real need phrasings: the model drafts, the team checks | Decision | Minor | 12 | Accepted |
 | D-0204 | A live need search starts at once and re-plans when guidance knows the position | Decision | Minor | 12 | Accepted |
 | D-0205 | The server decides the step after an arrival check; re-plans name the places tried | Decision | Minor | 12 | Accepted |
+| D-0206 | PJ help desk, office hours and no timetables for the need service | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4409,3 +4410,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One implementation of the rule (D-0023), and the live loop is the one the guarantee is certified for.
 **Consequences.** Contracts gain optional fields (`prior`, `p_after`, `tried`) and `next`; the Kotlin side defaults `next` to `ASK`, so an older server leaves the decision to the person. The version stays 1.1.0 (additions only). The server change needs a server session to take effect.
 **Affects.** S12.5, `docs/06 §2.5`, `docs/06 §2.6`, `docs/07 §6.3`.
+
+
+### D-0206: PJ help desk, office hours and no timetables for the need service
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha) |
+
+**Context.** The need service on the PJ map (S12.3) needs a help desk for its fallback, and availability needs opening hours (docs/06 §4 step 6). The step start asked the team for both, and for timetables.
+**Options considered.** For the hours: offices and faculty rooms; the whole building; offices only.
+**Decision.** The help desk is the ISE department office (`ISE office (UG and PG)`, floor 5, scene node `s_room_iseofficeugandpg` on map v3). Offices (department and HOD offices) and faculty rooms are open Monday to Saturday, 09:00 to 17:00, and closed on Sunday. Labs, classrooms, rest rooms and drinking water have no hours. There are no timetables: they differ by semester, so classrooms and labs keep the availability prior. Verification frames are kept as experiment data (the PRIVACY.md row of D-0202 is confirmed).
+**Reasons.** The team's knowledge of the building; per-semester timetables would be stale for most of the year.
+**Consequences.** The server session attaches these hours to the PJ scene nodes and sets the help desk; "Which classroom is free now?" cannot use a timetable and is answered from the prior. A college holiday on a weekday is not known to the system.
+**Affects.** S12.2, S12.3, S12.4, `PRIVACY.md`.
