@@ -87,7 +87,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 10 | In progress (D-0164 to D-0167) | 2026-10-23 | | |
 | 11 | In progress (D-0188 to D-0190) | 2026-10-24 | | |
 | 12 | In progress (D-0200 to D-0203) | 2026-10-25 | | |
-| 13 | In progress (D-0214) | 2026-10-25 | | |
+| 13 | Done (visit reruns and floor 6 transfer carried, D-0216) | 2026-10-25 | 2026-10-25 | D-0215 |
 | 14 | Not started | | | |
 | 15 | Not started | | | |
 
@@ -646,9 +646,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 **What I need from you.** Server sessions. The battery cost comes from the T1 run (E-10-13: 80 to 72% in 32 minutes of guidance), with the radio's share checked on the campus visit.
 
-**Review and adapt.** *(filled at step close)*
-- Which claims are strongly supported, which need softer wording (`docs/03 §4`)?
-- Result: *pending*
+**Review and adapt.** Filled at close (report D-0215, plan change D-0216).
+- Which claims are strongly supported, which need softer wording (`docs/03 §4`)? C1 is strongly supported on wrong floor (no wrong-floor commitment in field replays; the multi-cue belief halves wrong-place commitment, 2.33% against 5.12%); its cue fusion rests on simulation until the visit's logs, and transfer to an unseen floor is a stated limit. C2 is not shown to save time in simulation: the paper words prompts as integrity-preserving (information-gain prompts mislead 0.07% against 0.34% for random) unless the pilot shows a time gain. C3 has simulation evidence only (E-02-06). C4 is weaker than planned: coverage 84.4% at alpha 0.1 is below NFR-COV-01 without a PJ refit, and the DP order does not beat best ratio on realized walks; both are reported as negative results.
+- Result: P8.3 passes; one command regenerates every offline table (E-13-01 to E-13-07). Carried (D-0216): reruns with the final visit's logs before Steps 10 to 12 close, the floor 6 transfer after a floor 6 rescan, RQ1 rows on LaMAR CAB in the next server session.
 
 ---
 
@@ -696,7 +696,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 **Goal.** The IMWUT submission, the released artifacts, the capstone deliverables, and a repository that someone else could pick up.
 
 **Sub-tasks.**
-- **S15.1 Paper.** IMWUT draft following `docs/13 §2`, figures generated from logs, claims checked against `docs/03 §4`, an AI-use disclosure that follows the ACM authorship policy.
+- **S15.1 Paper.** IMWUT draft following `docs/13 §2`, figures generated from logs, claims checked against `docs/03 §4` with the wording of the Step 13 review (D-0215, D-0216), an AI-use disclosure that follows the ACM authorship policy.
 - **S15.2 Licence review.** Check every dependency and model for the release (D-0027); swap anything that cannot ship.
 - **S15.3 Artifact.** Code, models, configs and a reproducibility checklist.
 - **S15.4 Dataset release.** BMSCE-MF and NeedQA, as permitted.

@@ -283,6 +283,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0212 | The app's look becomes Midnight Glass | Decision | Major | 12 | Accepted |
 | D-0213 | Need search falls back to place names offline; quick needs follow the building | Decision | Minor | 12 | Accepted |
 | D-0214 | Step 13 is reduced to the offline evaluation; the dataset claim C5 is dropped | Plan change | Major | 13 | Accepted |
+| D-0215 | Step 13 report: full offline evaluation (reduced) | Step report | Major | 13 | Accepted |
+| D-0216 | Plan change after Step 13: visit reruns, floor 6 transfer and LaMAR rows carried | Plan change | Minor | 13 | Accepted |
 
 ---
 
@@ -4581,3 +4583,68 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The paper is judged on each claim separately (docs/03), the ISMAR plan does not need C5, and the dropped work needs building time, people and a permission the team does not plan for; the offline evaluation is what reviewers ask for on C1 to C4.
 **Consequences.** Step 13 becomes about a week of server sessions instead of three to four weeks. docs/03 lists C5 as not pursued; docs/09 §2.2 and §2.3 describe the evaluation data as internal and not released. NeedQA, survey-grade ground truth and the public release stay possible future work.
 **Affects.** `STEPS.md` Step 13, `docs/03`, `docs/09 §2`, `HANDOFF.md`.
+
+### D-0215: Step 13 report: full offline evaluation (reduced)
+| Field | Value |
+|---|---|
+| Dates | started 2026-10-25, closed 2026-10-25 |
+| Step | 13 |
+| Type | Step report |
+| Machine | GPU server (RTX PRO 4500, WSL2) for the work; the laptop for the close. No phone or building visit |
+
+**Planned versus done.**
+- S13.1 ground truth, S13.2 NeedQA, S13.3 BMSCE-MF packaging: not done, by plan (D-0214; claim C5 dropped).
+- S13.4 baselines and ablations (P8.3): done (`157e9aa`, `e3188ba`, `ffdd2de`, `6724ed1`, `0fd32f8`). `beliefnav_eval.tables` runs seven producers (rq1, rq2, rq3, rq4, s13_5, s13_6, failures) and writes every table to `OUT/tables.md`; `--reuse` renders saved results, `--only` picks tables. RQ1 (`rq1`, docs/09 §3.2): B-classic, B-hloc, Ours-SH, Ours-MH on equally built floor 5 maps, plus ours on the published map (E-13-01). The three LaMAR CAB sessions that D-0214 named were not run through RQ1; their only public-data result stays the retrieval and local feature benchmark of E-09-03 (carried, D-0216). RQ2 (`rq2`, §3.3): FULL and each ablation of `step2.belief_ablations` on the eight campus recordings with server answers, with integrity-availability curves, bootstrap intervals over sessions, time to a correct commit and wrong-floor episodes (E-13-02). RQ3 (`rq3`, §3.4): information-gain, random and passive prompt policies in simulation until the pilot (E-13-03). RQ4 (`rq4`, §5.2, §5.3): the need baselines, the search policies and the clarification policy of D-0059 on the checked PJ needs (E-13-04).
+- S13.5 integrity and calibration transfer: done as far as the data go (`17a63f7`, E-13-05). Integrity with and without the multi-cue belief, wrong floor and wrong place reported apart (D-0109). The floor 5 to floor 6 transfer of `p_correct` cannot be measured: map truth has no floor 6 frames, and floor 6 is not rescanned at the final visit (D-0146), so it waits for a later rescan (D-0216).
+- S13.6 system costs: done (`d5bad45`, `ffdd2de`, E-13-06). Latency breakdown and bandwidth from the live reports, battery from T1 (E-10-13), GPU load with 1, 4 and 8 simulated clients on the live API. Failure taxonomy (`e3188ba`, E-13-07): 50 failures coded by Claude from contact sheets.
+- Left by design: reruns of the same command with the final visit's logs (text, Wi-Fi and motion events for RQ2, the pilot for RQ3). They need no new code and move to the processing after the visit (D-0216).
+
+**What was built.** `server/eval/src/beliefnav_eval/` `tables.py` (harness), `rq1.py`, `rq2.py`, `rq3.py`, `rq4.py`, `s13_5.py`, `s13_6.py`, `netvlad.py` (B-classic retrieval, adapted from hloc, evaluation only); test `server/eval/tests/test_tables.py`; rows for NetVLAD in `versions.md` and `THIRD_PARTY.md`. Server data: NetVLAD Pitts30K weights in `$BELIEFNAV_DATA/models/netvlad` (555 MB, sha256 `a67d9d89...dc67`); outputs in `$BELIEFNAV_DATA/experiments/s13_rq1` to `s13_rq4`, `s13_5`, `s13_6`, `s13_failures` and `tables/tables.md`. 22 files changed, about 2,100 lines added.
+
+**Tests and results.**
+- P8.3 (tables generated from logs): pass. The full run of `python -m beliefnav_eval.tables --out $BELIEFNAV_DATA/experiments/tables` on the server at `ffdd2de` and `6724ed1` produced all seven tables from logs, replays and recordings. Not repeated at the close, which ran on the laptop without the server's data; the next server session can check it with `--reuse`.
+- RQ1 (E-13-01), recall at 0.25 m and 2 deg, wrong place, p50: B-classic 43.4%, 14.1%, 1,881 ms; B-hloc 47.3%, 2.9%, 549 ms; Ours 48.1%, 0%, 131 ms; no wrong floor for any. Ours on the published map 93.8%, 0.8%, 119 ms.
+- RQ2 (E-13-02): FULL availability 76.2%, misleading 1.79% of ticks, no wrong floor. Without multi-hypothesis misleading 3.89%; without map matching availability 70.2%; no ablation committed a wrong floor.
+- RQ3 (E-13-03): median time to a correct commit 3.0 s for information-gain, random and passive alike; misleading 0.07% (IG) against 0.34% (random).
+- RQ4 (E-13-04), coverage at alpha 0.1: Keyword-cat 18.5%, Embed-NN 56.4%, LLM-top1 74.9%, LLM-top3 86.3%, Ours-CP 84.4% (6.4 places; 4.4 with clarification). Realized walks: DP 89 m, best ratio 85 m. Asking only when it saves walking 56 m against always asking 65 m.
+- S13.5 (E-13-05): wrong place 2.33% (1.63 to 3.32%) with the multi-cue belief against 5.12% (4.02 to 6.49%) without; wrong floor 0 for both.
+- S13.6 (E-13-06, E-13-07): server p50 160 ms, network 31 ms, 28 kB a query, battery 7.5% per 30 min; the GPU saturates at 7.8 answers a second for 1, 4 and 8 clients. Largest failure causes: look-alike corridor 14, floor-filled view 13.
+- Suites at close (laptop): Python 888 passed, 4 skipped (no OpenCV on the laptop, no cached model); Kotlin `./gradlew test` passed (no Kotlin change in this step); `check_text --all` clean. CI on `28e9093`: all five jobs passed, Map Studio lint, tests and build included. The CI run on `6724ed1` failed on a line length and passed again on `0fd32f8`.
+
+**Problems met and how they were solved.**
+- The first GPU load run shared one device id between clients, so the server's 410 rule replaced their requests; each client now has its own id (`ffdd2de`).
+- An empty visiting order (the DP sends the person straight to the help desk) was scored wrongly in RQ4; fixed in `ffdd2de`.
+- The field recordings carry no text, Wi-Fi or motion events, so those ablations equal FULL; the table states it, and the simulation (E-02-03) stays the evidence for those cues until the visit's guidance logs.
+- RQ3 in simulation cannot show a shorter time to commit, because the simulated look-alikes resolve within the first fixes (as in E-02-05); the field pilot (docs/18) is the test.
+
+**System state.** Laptop at close: 8.9 of 13.0 GB RAM available, swap 1%, 246 GB free, 46 C after a 92 C peak during the Python suite. Server: not read at this close; the server session left `beliefnav-api` and `beliefnav-vllm` running. Installed during the step: NetVLAD weights (555 MB, evaluation only). No new Python or Kotlin dependency.
+
+**Decisions taken during the step.** D-0214 (scope); plan change D-0216.
+
+**Review and analysis.** Which claims the offline evidence supports (docs/03 §4):
+- C1, strongly on wrong floor: no wrong-floor commitment in 1,246 committed field ticks (upper 95% bound 0.31%, E-11-05), and the multi-cue belief halves wrong-place commitment. On equal maps our pipeline places no frame in the wrong spot, where the baselines place 14.1% and 2.9%. Softer wording is needed for the cue fusion: on field data only the visual fixes, map matching and the mixture are exercised; text, Wi-Fi and motion rest on simulation until the visit's logs. Calibration transfer to an unseen floor is not shown and is stated as a limit.
+- C2, not yet supported on time: in simulation prompts do not shorten time to a correct commit. What is shown is that information-gain prompts mislead far less often than random prompts (0.07% against 0.34%). The time claim depends on the pilot and the Step 14 study; until then the paper words C2 as integrity-preserving, not faster.
+- C3: only simulation evidence (E-02-06, a usable prefix on 46.5% of uncommitted ticks); the offline tables add nothing new. Field evidence comes from guidance logs at the visit and from the study.
+- C4, weaker than planned: coverage 84.4% at alpha 0.1 is below NFR-COV-01 (88 to 95%) with thresholds fitted on the simulated building, and the DP order does not beat best ratio on realized walks (89 against 85 m). Both are reported as negative results. A coverage claim on PJ needs the refit on several hundred more drafted needs, and the certified closed loop needs the verifier fitted on the visit's frames.
+- The system costs leave room: one GPU serves about 60 committed phones or about 12 still searching, which is enough for a building.
+
+**Open questions for the team.**
+- RQ1 on LaMAR CAB (the public sessions already on the server): add the rows in the next server session (Claude's default, as D-0214 named them), or keep E-09-03 as the only public-data result?
+- The C2 wording: agree that the paper states prompts as integrity-preserving unless the pilot shows a time gain.
+
+### D-0216: Plan change after Step 13: visit reruns, floor 6 transfer and LaMAR rows carried
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 13 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha closed Step 13 before the final visit); the carried items are Claude's defaults |
+
+**Context.** Step 13's done-when is met on the recordings already on the server, and the team closed it before the final visit. Three items remain: the tables with the visit's logs, the floor 5 to floor 6 calibration transfer, and RQ1 on the three LaMAR CAB sessions, which D-0214 named and the server session did not run.
+**Options considered.** Keep Step 13 open until the visit; close it and carry the items to named places; drop the items.
+**Decision.** Step 13 closes now. (1) After the final visit, `python -m beliefnav_eval.tables` is rerun with the visit's guidance logs and the pilot as part of the processing before Steps 10 to 12 close; the new numbers update E-13-02 and E-13-03 in place with the rerun's commit. (2) The `p_correct` transfer to floor 6 waits for a floor 6 rescan with map truth (possibly with the Step 14 study visits, D-0146) and is stated as a limit of the paper until then. (3) RQ1 rows on LaMAR CAB are added in the next server session, unless the team keeps E-09-03 as the only public-data result. (4) Step 15's paper draft takes its claim wording from the D-0215 review.
+**Reasons.** The reruns need no new code; floor 6 has no truth to measure against until it is rescanned; the LaMAR rows are cheap because the sessions and the benchmark code exist.
+**Consequences.** Step 14 can start once Steps 10 to 12 close. The paper states C2 as integrity-preserving unless the pilot shows a time gain, and reports C4's coverage and DP results as they are.
+**Affects.** `STEPS.md` Steps 13 and 15, `EXPERIMENTS.md` E-13-05, `HANDOFF.md`.
