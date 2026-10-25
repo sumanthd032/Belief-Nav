@@ -75,24 +75,24 @@ A localization query always pairs an image with the ARCore pose \emph{of the sam
  \hline
  \textbf{Endpoint} & \textbf{Request} & \textbf{Response} \\
  \hline
- GET /healthz & none & Status, map versions, model and prompt-template hashes \\
+ GET /healthz & none & Status, map versions, localization version and calibrators, model and prompt-template hashes \\
  \hline
- GET /v1/bundle/\{building\} & Current version (optional) & The client bundle, or ``not modified'' \\
+ GET /v1/codes/\{code\} & A location code such as PJBMSC & The building it names \\
  \hline
- POST /v1/localize & JPEG, intrinsics, ARCore pose at the image time, gravity, text read, optional Wi-Fi, priority & Up to five hypotheses with pose, covariance, floor, place and $p_{\mathrm{correct}}$; timings \\
+ GET /v1/buildings/\{id\} and .../bundle & none & The current map version and hash; the client bundle \\
  \hline
- POST /v1/need & Need text, local time, belief summary, constraints, error level $\alpha$ & Status (OK, clarify, empty), candidates with probabilities and explanations, visiting order, expected walk \\
+ POST /v1/localize & JPEG, intrinsics, ARCore pose at the image time, gravity, text read, priority & Up to five hypotheses with pose, covariance, floor, place and $p_{\mathrm{correct}}$; the calibrator's version and base rate; timings \\
  \hline
- POST /v1/verify & JPEG, candidate, question template, text read & Probability of ``yes'', answer, evidence \\
+ POST /v1/need & Need text, local time, belief summary (or empty), places already tried, error level $\alpha$ & Status (OK, clarify, empty), candidates with probabilities and explanations, visiting order, expected walk \\
  \hline
- POST /v1/studylog & Zipped event log of a consented session & Acknowledgement \\
+ POST /v1/verify & JPEG, candidate, question, text read, the candidate's probability & Probability of ``yes'' and the next step: arrived, ask the person, or next place \\
  \hline
  \end{tabularx}
 \end{table}
 
 \subsection{Module Design}
 
-\paragraph{Phone modules.} The Android project is split into modules with one responsibility each (Table~\ref{tab:phone-modules}). Seven of them are pure Kotlin/JVM modules with no Android imports; they hold every algorithm that runs on the phone.
+\paragraph{Phone modules.} The Android project is split into modules with one responsibility each (Table~\ref{tab:phone-modules}). Eight of them are pure Kotlin/JVM modules with no Android imports; they hold every algorithm that runs on the phone.
 
 \begin{table}[H]
  \centering
@@ -124,12 +124,14 @@ A localization query always pairs an image with the ARCore pose \emph{of the sam
  \hline
  decision & Pure JVM & The decision layer and the guidance state machine; an engine session that wires the modules together \\
  \hline
+ net & Pure JVM & Frame check, query scheduler, localization, need and verify clients with the pinned certificate, offline queue \\
+ \hline
  replay & JVM command line & Feeds a recorded or simulated event log through the engine exactly as the app does and writes the belief and decision trace \\
  \hline
  \end{tabularx}
 \end{table}
 
-The app runs work on separate threads. The rendering thread runs ARCore updates and rendering at 30 Hz and pushes poses into the ring buffer. A frame worker encodes JPEG images and runs text recognition about once a second. The network scope sends requests with at most one localization query in flight per priority. The belief loop predicts at 10 Hz and updates on events. Heavy work never runs on the rendering thread.
+The app runs work on separate threads. The rendering thread runs ARCore updates and rendering at 30 Hz and pushes poses into the ring buffer. A frame worker encodes JPEG images and runs text recognition at most once a second. The network thread sends requests with at most one localization query in flight. The engine thread runs the belief and the decision layer on events. Heavy work never runs on the rendering thread.
 
 \paragraph{Server packages.} The server is a Python 3.12 workspace managed with uv (Table~\ref{tab:server-packages}). One FastAPI process serves the online API, and vLLM runs as a separate process.
 
@@ -145,9 +147,11 @@ The app runs work on separate threads. The rendering thread runs ARCore updates 
  \hline
  beliefnav\_core & Frame mathematics (same golden fixtures as Kotlin), Pydantic schemas, configuration objects, the calibration toolkit: logistic, isotonic and temperature calibration, expected calibration error, reliability diagrams, Learn-then-Test, PAC conformal quantiles \\
  \hline
- beliefnav\_api & FastAPI application, per-device API keys stored as hashes, map-version checks, request size limits, the service entry point \\
+ beliefnav\_api & FastAPI application, per-device API keys stored as hashes, map-version checks, request size limits, location codes, the service entry point \\
  \hline
- localization & Retrieval that keeps the best place of every floor, LightGlue matching, gravity-checked PnP, covariance, the fix-correctness calibrator \\
+ localization (in the API) & Retrieval that keeps the best place of every floor, LightGlue matching, gravity-checked PnP, covariance, the fix-correctness calibrator \\
+ \hline
+ studio (in the API) & Map Studio accounts, drafts, edits, checks, publishing and roll-back; serves the web application \\
  \hline
  beliefnav\_need & Need expansion, retrieval, log-probability scoring, calibration, Mondrian conformal sets with the PAC quantile, clarifying questions, availability, the visiting-order dynamic program, verification and certification \\
  \hline
@@ -171,7 +175,7 @@ The app runs work on separate threads. The rendering thread runs ARCore updates 
 
 The pipeline produces two products. The \emph{server map store} holds the 3D model, local and global features, the keyframe table, text anchors, the place graph and its embeddings, the navigation graph, localizability, Wi-Fi fingerprints and calibrators, with a manifest of hashes. The \emph{client bundle} (\texttt{.bnav}, at most 25 MB) holds what the phone needs: the navigation graph, floor rasters, text anchors, view signatures, public place names and client-side calibration. Both are content-hashed, so a map version is a fingerprint of its contents.
 
-\paragraph{Map Studio.} Map Studio is the web tool in which a person reviews a draft map and publishes it. A reviewer accepts or edits rooms, points of interest and objects proposed by the pipeline, corrects navigation graph edges (a locked door, a one-way gate), and attaches names, opening hours, services and class timetables. Publishing builds a new client bundle and a new version; a published version is never edited in place. Opening hours and timetables can change without rebuilding the visual map.
+\paragraph{Map Studio.} Map Studio is the web tool, served by the API at \texttt{/studio/}, in which a person reviews a draft map and publishes it. A reviewer accepts or edits rooms, points of interest and objects proposed by the pipeline, corrects navigation graph edges (a locked door, a one-way gate), and attaches names, opening hours, services and class timetables. Publishing builds a new client bundle and a new version; a published version is never edited in place. Opening hours and timetables can change without rebuilding the visual map.
 
 \section{Detailed Design}
 

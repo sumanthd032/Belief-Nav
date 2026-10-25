@@ -1,7 +1,7 @@
 \chapter{Testing}
 \label{ch:testing}
 
-Testing in BeliefNav works at several levels, from single functions to walks through the building. This chapter describes the strategy, lists representative test cases with their outcomes, and describes the device tests, the session validator, the server tests and the field evaluation protocol.
+Testing in BeliefNav works at several levels, from single functions to walks through the building. This chapter describes the strategy, lists representative test cases with their outcomes, and describes the device tests, the acceptance tests of each build step, the session validator, the server tests and the evaluation protocol.
 
 \section{Testing Strategy}
 
@@ -29,9 +29,11 @@ Table~\ref{tab:testlevels} lists the test levels. The rule is that a feature is 
  \hline
  Simulation acceptance & Integrity, coverage, walking and calibration targets on simulated sessions and needs & Laptop \\
  \hline
- Device & Tests T1 to T10 on the Galaxy A56 & Phone and laptop \\
+ Web & Map Studio components and API calls (Vitest), type checks and lint & Laptop and CI \\
  \hline
- Field & Scan validation, the decisive experiment, the field evaluation protocol & Building, phone, server \\
+ Device & Tests T1 to T10 on the Galaxy A56; home rehearsal of guidance with a stand-in server & Phone and laptop \\
+ \hline
+ Field & Scan validation, the decisive experiment, campus walks replayed through the engine, the prompt pilot & Building, phone, server \\
  \hline
  \end{tabularx}
 \end{table}
@@ -125,6 +127,32 @@ TC-34 & core-contracts & Defaults, fields and hashes of the configurations match
 \hline
 TC-35 & core-contracts & Payloads and event logs round-trip; unknown fields are rejected & Pass \\
 \hline
+TC-36 & belief & $p_{\mathrm{correct}}$ is read against the base rate of its calibrator & Pass \\
+\hline
+TC-37 & belief & A stacked look-alike at the stair top does not move the floor the climb leads to & Pass \\
+\hline
+TC-38 & belief & A wrong start on a stacked floor still gives way to the true floor & Pass \\
+\hline
+TC-39 & belief & A lift ride restarts only at the doors of the shaft it began by & Pass \\
+\hline
+TC-40 & belief & Two flights with a landing are one storey of stairs; bumps give nothing & Pass \\
+\hline
+TC-41 & net & The first query is cold, then every 1.5 s while not committed & Pass \\
+\hline
+TC-42 & net & A hot phone stretches the routine periods but not the triggers & Pass \\
+\hline
+TC-43 & net & 409, 410 and other refusals are final; 503 is retried with backoff & Pass \\
+\hline
+TC-44 & net & A server with another key is refused; the bundle is checked against its size and hash & Pass \\
+\hline
+TC-45 & net & The frame held through an outage is sent again after the first answer, while fresh & Pass \\
+\hline
+TC-46 & decision & Live answers commit the belief on floor 5 and the guidance follows & Pass \\
+\hline
+TC-47 & ar & A right-angle join is mitred so the ribbon keeps its width & Pass \\
+\hline
+TC-48 & ar & The turn arrow stands upright facing the walker and points to the turn & Pass \\
+\hline
 \end{longtable}
 \end{spacing}
 
@@ -191,13 +219,39 @@ TS-23 & mapping & Turning on the spot makes keyframes; keyframes carry floor lab
 \hline
 TS-24 & mapping & A converted pose looks where the camera looked; a converted session validates & Pass \\
 \hline
+TS-25 & mapping & Wi-Fi accepts the right link between walks and rejects a look-alike & Pass \\
+\hline
+TS-26 & mapping & A weak half-turn link cannot undo a strong one; cycle pruning drops the weak wrong link & Pass \\
+\hline
+TS-27 & api & Place clusters keep the best cluster of every floor & Pass \\
+\hline
+TS-28 & api & The pipeline drops a pose that disagrees with gravity & Pass \\
+\hline
+TS-29 & api & The queue runs urgent requests first and replaces waiting routine ones & Pass \\
+\hline
+TS-30 & api & A map version without calibrators is refused and reported & Pass \\
+\hline
+TS-31 & eval & The cross-validated ECE of $p_{\mathrm{correct}}$ beats the prior; the phone's prior is the fit's base rate & Pass \\
+\hline
+TS-32 & studio & Draft, edit, accept, diff, publish and roll back & Pass \\
+\hline
+TS-33 & studio & Roll-back carries calibrators within one reconstruction & Pass \\
+\hline
+TS-34 & studio & Administrator and map-maker accounts sign in only on the server & Pass \\
+\hline
+TS-35 & need & Staff-only places are not offered; places entered twice become one & Pass \\
+\hline
+TS-36 & need & A closed sign settles the arrival check before the model; the verifier answers with the next step & Pass \\
+\hline
+TS-37 & eval & Wrong-floor episodes count runs of ticks; the tables render from saved results & Pass \\
+\hline
 \end{longtable}
 \end{spacing}
 
 \section{Test Execution Summary}
 \label{sec:testrun}
 
-Both automated suites were run on the development laptop on 16 October 2026 for this report (Table~\ref{tab:testrun}). The Kotlin suite includes parameterised golden cases, which is why the frame module accounts for most of its test runs.
+The automated suites were run on the development laptop on 25 October 2026 for this report (Table~\ref{tab:testrun}). The Kotlin suite includes parameterised golden cases, which is why the frame module accounts for most of its test runs, and the app's tests run once for each of its two flavours.
 
 \begin{table}[H]
  \centering
@@ -209,14 +263,16 @@ Both automated suites were run on the development laptop on 16 October 2026 for 
  \hline
  \textbf{Suite} & \textbf{Scope} & \textbf{Result} \\
  \hline
- Kotlin (Gradle) & 11 modules: core-frames 306 runs, core-contracts 53, ar 20, app 17, belief 16, core-map 7, routing 7, capture 6, active 5, decision 5, replay 5 & 447 runs, 0 failures, 0 skipped \\
+ Kotlin (Gradle) & 12 modules: core-frames 306 runs, app 78 (39 tests in each flavour), core-contracts 58, belief 29, net 27, ar 24, decision 24, core-map 13, routing 12, replay 7, capture 6, active 5 & 589 runs, 0 failures, 0 skipped \\
  \hline
- Python (pytest) & 6 packages: core, API, need, mapping, simulation, evaluation & 664 passed, 5 skipped, 0 failed \\
+ Python (pytest) & 6 packages: core, API with Map Studio, need, mapping, simulation, evaluation & 888 passed, 4 skipped, 0 failed \\
+ \hline
+ Map Studio (Vitest) & Components and API calls of the web application & 36 passed (continuous integration) \\
  \hline
  \end{tabularx}
 \end{table}
 
-The skipped Python tests need optional dependencies that are installed only on the GPU server: OpenCV, pycolmap and a cached language model. They skip themselves on other machines and run on the server, where the GPU dependency group is installed. The continuous integration runs on GitHub pass. Style checks (ktlint, ruff and the repository's text checker) pass on both code bases.
+The skipped Python tests need optional dependencies that are installed only on the GPU server: OpenCV and a cached language model. They skip themselves on other machines and run on the server, where the GPU dependency group is installed. The continuous integration runs on GitHub pass. Style checks (ktlint, ruff and the repository's text checker) pass on both code bases.
 
 \section{Simulation Acceptance Tests}
 
@@ -296,7 +352,7 @@ T10 Profile & Profile CPU, memory and GPU during guidance & Memory under 1.5 GB;
 \end{longtable}
 \end{spacing}
 
-Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were run. The 30-minute mapping capture, run as part of the floor 5 scan, also exercised the phone under a long camera load.
+Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were run, on the desk, at home and in the PJ block. The 30-minute mapping capture, run as part of the floor 5 scan, also exercised the phone under a long camera load.
 
 \begin{table}[H]
  \centering
@@ -322,11 +378,94 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \hline
  30-minute capture & 0.55\% of frame intervals late, under the validator's 1\% limit (E-04-08) & Pass \\
  \hline
+ T1 & 31.9 minutes of guidance on battery: 30.0 fps median, thermal status 0, one tracking loss of 11.7 s when the room light was switched off (E-10-13) & Pass \\
+ \hline
+ T7 & Committed again 0.47 and 3.57 s after raising; the first engine committed a wrong floor for 15.6 s in a lowered stop by the stairwell, fixed and replayed with no wrong floor (E-10-04, E-11-04) & Pass after fix \\
+ \hline
+ T8 loop & Lift to the unmapped floor 7 and back: no false answer on floor 7, right again 5 s after return (E-10-04) & Pass \\
+ \hline
+ T5 (in part) & Round trips at 8 spots on floors 5 and 6 (E-10-05); no campus Wi-Fi in either floor 5 lift lobby & Partly \\
+ \hline
+ TalkBack & Home, search, results, guidance and settings with TalkBack on: everything read out and reachable & Pass \\
+ \hline
  \end{tabularx}
 \end{table}
 
-% RESULT: add rows for T1 (30-minute walking soak), T5 (connectivity walk), T6 (second
-% phone), T7 (phone down) and the TalkBack walk-through after the next college day.
+% RESULT: final campus visit of 2026-10-26: T5 dead zones and recovery in the lift lobbies,
+% T7 with live fixes, and the TalkBack walk with spoken guidance. T6 (second phone) waits
+% for a second ARCore phone.
+
+\section{Acceptance Tests of the Build Steps}
+
+Each build step had acceptance tests with a measurable criterion (Table~\ref{tab:accept}). A step was closed only when its tests passed or when the team accepted a stated miss.
+
+\begin{spacing}{1.1}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{4.2cm}|p{4.4cm}|p{4.4cm}|p{1.6cm}|}
+\caption{Acceptance tests of Steps 7 to 13}\label{tab:accept}\\
+\hline
+\textbf{Test} & \textbf{Criterion} & \textbf{Measured} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Test} & \textbf{Criterion} & \textbf{Measured} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+P2.3 Reconstruction & Registration at least 95\%, reprojection below 1.5 px & 100\%, 1.53 px (E-07-05) & Partly \\
+\hline
+P2.4 Text anchors & 90\% of floor plates & 6 of 21 by OCR; 31 room codes with the vision reader (E-07-06, E-08-01) & Not met \\
+\hline
+P2.5 Navigation graph & All corridors, at most 10 fixes & 1 fix (E-07-07) & Pass \\
+\hline
+P2.6 Map store and bundle & At most 25 MB, hashes verified & 152 KB; tampered copy refused (E-07-08) & Pass \\
+\hline
+P3.1 Localization endpoint & p50 at most 150 ms & 108 ms (E-09-06) & Pass \\
+\hline
+P3.2 Ground truth & Uncertainty estimated & 2.4 cm, 0.15 degrees (E-09-01) & Pass \\
+\hline
+P3.3 Evaluation harness & One command, one report & Done (E-09-02) & Pass \\
+\hline
+P3.4 Model choice & Documented with numbers & MegaLoc and ALIKED (E-09-03) & Pass \\
+\hline
+P3.5 Fix calibrator & ECE reported, NEES about 4 & 0.025, 4.00 (E-09-05) & Pass \\
+\hline
+P3.6 Network study & p50 and p95 per mapped floor & 16 and 207 ms (E-10-05) & Pass \\
+\hline
+P4.2 Alignment and smoothing & No jumps over 0.3 m & At most 0.13 m in replays (E-10-07) & Pass \\
+\hline
+P4.4 AR rendering & At least 30 fps & 30.0 fps (E-10-09, E-10-13) & Pass \\
+\hline
+P4.5 Registration at 5 tags & Median and p90 reported & Survey done; measured at the final visit (E-10-03) & Visit \\
+\hline
+P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode (E-11-01) & Pass \\
+\hline
+P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05) & Pass \\
+\hline
+P6.1 Localizability & Calibration checked & ECE 0.036; not yet informative (E-07-09) & Partly \\
+\hline
+P6.2 Prompt latency & Under 100 ms & 82 to 87 ms (E-11-02) & Pass \\
+\hline
+P6.4 Prompt pilot & Time to the correct floor & Protocol and materials ready & Visit \\
+\hline
+P7.1 Place proposals & Recall at least 80\% & 90\% (E-12-03) & Pass \\
+\hline
+P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) & Pass \\
+\hline
+P7.3 Need service & AUROC reported & 0.88 on PJ needs (E-12-04) & Pass \\
+\hline
+P7.4 Conformal sets and planner & Coverage in band; DP equals brute force & DP exact; coverage 0.82 on PJ (E-12-04) & Partly \\
+\hline
+P7.5 Arrival verifier & Sensitivity and specificity & Frames collected at the final visit & Visit \\
+\hline
+P8.3 Baselines and ablations & Tables generated from logs & One command, E-13-01 to E-13-07 & Pass \\
+\hline
+\end{longtable}
+\end{spacing}
+
+% RESULT: final campus visit: set P4.5, P6.4 and P7.5 to their measured results.
 
 \section{Session Validation}
 
@@ -367,11 +506,11 @@ All sessions of the scan day passed without a failure. The validator also found 
 
 \section{Server and Network Tests}
 
-Beyond the automated API tests, the deployed server is checked by a read-only health script that reports PASS, WARN or FAIL for the GPU, disks, services, API, model, versions, certificate, network exposure and the keep-alive task in about five seconds. It is run after a reboot or power cut and before any heavy work. The network path from the building to the server was measured from the fifth floor with fresh and kept-alive requests, phone connections and uploads (E-05-09), and the certificate presented by the server was checked against the one pinned in the app.
+Beyond the automated API tests, the deployed server is checked by a read-only health script that reports PASS, WARN or FAIL for the GPU, disks, services, API, model, versions, certificate, network exposure and the keep-alive task in about five seconds. It is run after a reboot or power cut and before any heavy work. The network path from the building to the server was measured from the fifth floor with fresh and kept-alive requests, phone connections and uploads (E-05-09), and the certificate presented by the server was checked against the one pinned in the app. On the campus day an administrator sign-in to Map Studio from a laptop on the campus Wi-Fi was refused with HTTP 403 before the password was checked, as designed.
 
 \section{Field Evaluation Protocol}
 
-The field evaluation answers six research questions (Table~\ref{tab:rq}). Ground truth is independent of the system under test: surveyed control points and AprilTag markers placed only for the evaluation, and a separate dense capture for the reference reconstruction.
+The evaluation answers six research questions (Table~\ref{tab:rq}). RQ1, RQ2, RQ4 and RQ6 were answered offline on the recordings (Chapter~\ref{ch:results}); RQ3 has a simulation answer and a field pilot; RQ5 needs the user study. Ground truth comes from outside the system under test: held-out frames registered on the map at full resolution (2.4 cm uncertainty), and AprilTag checkpoints held at surveyed spots only during the evaluation, never part of the deployed system.
 
 \begin{table}[H]
  \centering
@@ -398,4 +537,4 @@ The field evaluation answers six research questions (Table~\ref{tab:rq}). Ground
  \end{tabularx}
 \end{table}
 
-The user evaluation follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is locked in study mode and hidden from the participant. Participants give informed consent; query images are not stored unless the participant consents to study logging, and released data has faces and screens blurred. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.
+The \textbf{prompt pilot} compares no prompts, random prompts and information-gain prompts with three to four people who do not know the PJ corridors. Each person starts at six look-alike spots chosen from the map, with the condition rotated so that each spot meets every condition; the phone logs the time to the correct floor, the prompts and what became of each, and the metres walked, with no images. The \textbf{user study} follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is set in the app and hidden from the participant. Participants give informed consent, and query images are not stored. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.
