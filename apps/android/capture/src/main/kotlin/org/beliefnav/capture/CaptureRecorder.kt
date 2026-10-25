@@ -19,6 +19,7 @@ import org.beliefnav.ar.copyPlanes
 import org.beliefnav.ar.toNv21
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.Intrinsics
+import org.beliefnav.contracts.api.QuestionTemplate
 import org.beliefnav.contracts.capture.Annotation
 import org.beliefnav.contracts.capture.AnnotationKind
 import org.beliefnav.contracts.capture.CaptureCamera
@@ -177,14 +178,21 @@ class CaptureRecorder(
         running = true
     }
 
-    /** An operator tap; it is stamped with the next frame and that frame's image is kept. */
+    /**
+     * An operator tap; it is stamped with the next frame and that frame's
+     * image is kept. A VERIFY tap labels that frame with the [place], the
+     * [question] and its true [answer] (S12.5, D-0202).
+     */
     fun annotate(
         kind: AnnotationKind,
         floor: Int? = null,
         note: String? = null,
+        place: String? = null,
+        question: QuestionTemplate? = null,
+        answer: Boolean? = null,
     ) {
         if (kind == AnnotationKind.FLOOR && floor != null) this.floor = floor
-        pending.add(Annotation(0, kind, floor, note?.takeIf { it.isNotBlank() }))
+        pending.add(Annotation(0, kind, floor, note?.takeIf { it.isNotBlank() }, place = place, question = question, answer = answer))
     }
 
     /** Stops every stream, waits for the encoder, and writes the summary. */

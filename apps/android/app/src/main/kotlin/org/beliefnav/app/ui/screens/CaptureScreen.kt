@@ -53,16 +53,26 @@ import org.beliefnav.ar.ArSession
 import org.beliefnav.capture.CaptureRecorder
 import org.beliefnav.capture.CaptureSettings
 import org.beliefnav.capture.SessionPlan
+import org.beliefnav.contracts.api.QuestionTemplate
 import org.beliefnav.contracts.capture.AnnotationKind
 import org.beliefnav.contracts.capture.CapturePath
 import org.beliefnav.contracts.capture.CaptureSummary
 import org.beliefnav.contracts.capture.SessionKind
+import org.beliefnav.contracts.map.PublicPlace
+import org.beliefnav.routing.PlaceSearch
 import java.io.File
 import java.util.Locale
 
-/** Capture mode (UX.md 5.8, docs/08 2 and 3): set up, record a mapping session, read its summary. */
+/**
+ * Capture mode (UX.md 5.8, docs/08 2 and 3): set up, record a mapping
+ * session, read its summary. Verification frames name places of the map
+ * installed on the phone, found with [searchPlaces] (D-0202).
+ */
 @Composable
-fun CaptureScreen(onBack: () -> Unit) {
+fun CaptureScreen(
+    searchPlaces: (String) -> List<PlaceSearch.Hit> = { emptyList() },
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val appVersion =
         remember {
@@ -79,7 +89,7 @@ fun CaptureScreen(onBack: () -> Unit) {
             val p = plan
             when {
                 done != null -> SummaryPanel(done.first, done.second, onBack)
-                p != null -> RecordingPanel(p.first, p.second) { s, dir -> summary = s to dir }
+                p != null -> RecordingPanel(p.first, p.second, searchPlaces) { s, dir -> summary = s to dir }
                 else -> SetupPanel(appVersion) { sp, settings -> plan = sp to settings }
             }
         }
@@ -205,6 +215,7 @@ private fun FloorStepper(
 private fun RecordingPanel(
     plan: SessionPlan,
     settings: CaptureSettings,
+    searchPlaces: (String) -> List<PlaceSearch.Hit>,
     onDone: (CaptureSummary, String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -263,7 +274,7 @@ private fun RecordingPanel(
             },
             onProblem = { problem = it },
         )
-        recorder?.let { r -> RecordingControls(r, ar, stopping, problem) { finish() } }
+        recorder?.let { r -> RecordingControls(r, ar, stopping, problem, searchPlaces) { finish() } }
             ?: Text(problem ?: stringResource(R.string.cap_starting), Modifier.align(Alignment.Center).padding(Spacing.l))
     }
 }
@@ -274,12 +285,14 @@ private fun RecordingControls(
     ar: ArSession,
     stopping: Boolean,
     problem: String?,
+    searchPlaces: (String) -> List<PlaceSearch.Hit>,
     onStop: () -> Unit,
 ) {
     val status by r.status.collectAsStateWithLifecycle()
     val hud by ar.hud.collectAsStateWithLifecycle()
     var floor by remember { mutableIntStateOf(status.floor) }
     var poi by remember { mutableStateOf(false) }
+    var verify by remember { mutableStateOf(false) }
     val panel = MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA)
     val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
     Column(Modifier.fillMaxSize().padding(Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
@@ -308,6 +321,10 @@ private fun RecordingControls(
             }
         }
         Surface(color = panel, shape = MaterialTheme.shapes.medium) {
+            if (verify) {
+                VerifyPanel(r, searchPlaces) { verify = false }
+                return@Surface
+            }
             Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     FloorStepper(floor) { floor = it }
@@ -319,6 +336,7 @@ private fun RecordingControls(
                     OutlinedButton({ r.annotate(AnnotationKind.STAIRS_END) }, target) { Text(stringResource(R.string.cap_stairs_end)) }
                     OutlinedButton({ r.annotate(AnnotationKind.ENTRANCE) }, target) { Text(stringResource(R.string.cap_entrance)) }
                     OutlinedButton({ poi = true }, target) { Text(stringResource(R.string.cap_poi)) }
+                    OutlinedButton({ verify = true }, target) { Text(stringResource(R.string.cap_verify)) }
                 }
                 Button(onStop, target.fillMaxWidth(), enabled = !stopping) {
                     Text(stringResource(if (stopping) R.string.cap_stopping else R.string.cap_stop))
@@ -342,6 +360,73 @@ private fun RecordingControls(
         )
     }
 }
+
+/**
+ * Verification frames (D-0202): pick a place of the installed map and a
+ * question, point the camera at the place and tap the true answer; each tap
+ * keeps that frame with its label.
+ */
+@Composable
+private fun VerifyPanel(
+    r: CaptureRecorder,
+    searchPlaces: (String) -> List<PlaceSearch.Hit>,
+    onClose: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var place by remember { mutableStateOf<PublicPlace?>(null) }
+    var question by remember { mutableStateOf(QuestionTemplate.OPEN) }
+    var yes by remember { mutableIntStateOf(0) }
+    var no by remember { mutableIntStateOf(0) }
+    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+    Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Text(stringResource(R.string.cap_verify), style = MaterialTheme.typography.titleMedium)
+        val p = place
+        if (p == null) {
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = {
+                Text(stringResource(R.string.cap_verify_place))
+            })
+            val hits = if (query.isBlank()) emptyList() else searchPlaces(query).take(MAX_PLACE_HITS)
+            if (query.isNotBlank() && hits.isEmpty()) Text(stringResource(R.string.cap_verify_no_places))
+            for (h in hits) {
+                TextButton({ place = h.place }, target) { Text(stringResource(R.string.cap_verify_hit, h.place.name, h.place.floor)) }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                TextButton({
+                    place = null
+                    query = ""
+                }, target) { Text(stringResource(R.string.cap_verify_change)) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                for (q in QuestionTemplate.entries) {
+                    FilterChip(question == q, { question = q }, { Text(stringResource(questionLabel(q))) }, target)
+                }
+            }
+            Text(stringResource(R.string.cap_verify_hint))
+            Text(stringResource(R.string.cap_verify_counts, yes, no))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Button({
+                    r.annotate(AnnotationKind.VERIFY, note = p.name, place = p.sceneNode, question = question, answer = true)
+                    yes++
+                }, target.weight(1f)) { Text(stringResource(R.string.action_yes)) }
+                OutlinedButton({
+                    r.annotate(AnnotationKind.VERIFY, note = p.name, place = p.sceneNode, question = question, answer = false)
+                    no++
+                }, target.weight(1f)) { Text(stringResource(R.string.action_no)) }
+            }
+        }
+        OutlinedButton(onClose, target.fillMaxWidth()) { Text(stringResource(R.string.cap_verify_done)) }
+    }
+}
+
+private fun questionLabel(q: QuestionTemplate): Int =
+    when (q) {
+        QuestionTemplate.OPEN -> R.string.cap_question_open
+        QuestionTemplate.PRESENT -> R.string.cap_question_present
+        QuestionTemplate.WORKING -> R.string.cap_question_working
+        QuestionTemplate.FREE_SEAT -> R.string.cap_question_free_seat
+    }
 
 @Composable
 private fun SummaryPanel(
@@ -384,3 +469,4 @@ private const val PANEL_ALPHA = 0.85f
 private const val PERCENT = 100.0
 private const val BYTES_PER_MB = 1L shl 20
 private const val SECONDS_PER_MINUTE = 60
+private const val MAX_PLACE_HITS = 5

@@ -292,7 +292,7 @@ fun AppNavHost(
             )
         }
         composable<StateGallery> { StateGallery(vm.cfg, !settings.lowVision, back) }
-        composable<Capture> { CaptureScreen(back) }
+        composable<Capture> { CaptureScreen(vm::searchLivePlaces, back) }
         composable<Study> { StudyScreen(back) }
         composable<Diagnostics> { DiagnosticsScreen(back) }
         composable<OcrTestRoute> { OcrTestScreen(back) }

@@ -33,7 +33,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, Field
 
-from beliefnav_core.schemas.api import Intrinsics
+from beliefnav_core.schemas.api import Intrinsics, QuestionTemplate
 from beliefnav_core.schemas.common import (
     Id,
     Mat4,
@@ -45,7 +45,7 @@ from beliefnav_core.schemas.common import (
 
 # Capture sessions are archived raw data, so their format has its own version,
 # separate from the API and map contracts (SCHEMA_VERSION).
-CAPTURE_SCHEMA_VERSION = "1.3.0"
+CAPTURE_SCHEMA_VERSION = "1.4.0"
 
 PositiveInt = Annotated[int, Field(gt=0)]
 Count = Annotated[int, Field(ge=0)]
@@ -166,6 +166,9 @@ class AnnotationKind(StrEnum):
     STAIRS_END = "STAIRS_END"
     ENTRANCE = "ENTRANCE"
     POI = "POI"
+    VERIFY = "VERIFY"
+    """A labelled verification frame (S12.5, D-0202): ``place``,
+    ``question`` and ``answer`` say what the frame shows."""
 
 
 class Annotation(Schema):
@@ -176,6 +179,11 @@ class Annotation(Schema):
     floor: int | None = None
     note: str | None = None
     T_A_Cgl: Mat4 | None = None
+    place: Id | None = None
+    """The scene node a VERIFY frame shows."""
+    question: QuestionTemplate | None = None
+    answer: bool | None = None
+    """The true answer to ``question`` for the place in this frame."""
 
 
 class ClockSample(Schema):

@@ -3,12 +3,13 @@ package org.beliefnav.contracts.capture
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.beliefnav.contracts.api.Intrinsics
+import org.beliefnav.contracts.api.QuestionTemplate
 
 // Capture sessions (docs/08 §3), mirroring beliefnav_core.schemas.capture,
 // where the folder layout is described.
 
 /** Version of the capture contracts, separate from the API and map contracts. */
-const val CAPTURE_SCHEMA_VERSION: String = "1.3.0"
+const val CAPTURE_SCHEMA_VERSION: String = "1.4.0"
 
 @Serializable
 enum class SessionKind { MAPPING, HELD_OUT, STAIR_BRIDGE, LIFT_LOBBY, TEST }
@@ -107,7 +108,7 @@ data class WifiScan(
 )
 
 @Serializable
-enum class AnnotationKind { FLOOR, LIFT_DOOR, STAIRS_START, STAIRS_END, ENTRANCE, POI }
+enum class AnnotationKind { FLOOR, LIFT_DOOR, STAIRS_START, STAIRS_END, ENTRANCE, POI, VERIFY }
 
 /** An operator tap, stamped with the ARCore frame it was made on. */
 @Serializable
@@ -117,6 +118,10 @@ data class Annotation(
     val floor: Int? = null,
     val note: String? = null,
     @SerialName("T_A_Cgl") val arFromCamGl: List<Double>? = null,
+    /** VERIFY (S12.5, D-0202): the scene node the frame shows, the question and its true answer. */
+    val place: String? = null,
+    val question: QuestionTemplate? = null,
+    val answer: Boolean? = null,
 )
 
 /** elapsedRealtimeNanos and nanoTime read back to back, with the latest ARCore frame time. */

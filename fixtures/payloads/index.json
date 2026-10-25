@@ -102,6 +102,11 @@
       "model": "Annotation"
     },
     {
+      "file": "capture/Annotation.verify.json",
+      "family": "capture",
+      "model": "Annotation"
+    },
+    {
       "file": "capture/ClockSample.with_arcore.json",
       "family": "capture",
       "model": "ClockSample"

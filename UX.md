@@ -193,7 +193,7 @@ After a lift ride the screen asks "Which floor did you get off at?" with one lar
 Mobility (walking, avoid stairs; wheelchair shown as coming soon), vision (larger text and spoken guidance, high contrast), voice (speed, on or off), haptics, units (metres), privacy (what is sent, what is kept), about (version, map version, licences). Developer menu after seven taps on the version.
 
 ### 5.8 Capture mode (operators)
-Large tap targets for **Floor number**, **Stairs start**, **Stairs end**, **Lift door**, **Entrance**, **Point of interest** (with voice note). A live strip shows tracking state, recording time, frames per second, storage left and phone temperature. A clear "tracking lost: walk back slowly" banner. End of session shows a summary (duration, drops, floors tagged).
+Large tap targets for **Floor number**, **Stairs start**, **Stairs end**, **Lift door**, **Entrance**, **Point of interest** (with voice note). A live strip shows tracking state, recording time, frames per second, storage left and phone temperature. A **Verification frames** panel (map-maker app) labels frames for the arrival check: pick a place of the installed map and a question (Open? There? Working? Free seat?), point the camera, tap Yes or No; each tap keeps that frame, and the panel counts the yes and no frames kept. A clear "tracking lost: walk back slowly" banner. End of session shows a summary (duration, drops, floors tagged).
 
 ### 5.9 Study mode (experimenters)
 Consent screen, participant ID entry, condition chosen and locked by the experimenter, task start and stop buttons, export. Participants never see condition names.

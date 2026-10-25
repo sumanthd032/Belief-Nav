@@ -667,6 +667,15 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         note="xerox counter",
         T_A_Cgl=_flat(T_A_CGL),
     ),
+    ("capture", "Annotation", "verify"): capture.Annotation(
+        t_ns=T0 + 2_000_000_000,
+        kind=capture.AnnotationKind.VERIFY,
+        note="Xerox counter",
+        T_A_Cgl=_flat(T_A_CGL),
+        place="F1-R-XEROX",
+        question=api.QuestionTemplate.OPEN,
+        answer=False,
+    ),
     ("capture", "ClockSample", "with_arcore"): capture.ClockSample(
         boot_ns=T0 + 376_183_000_000_000, mono_ns=T0, arcore_ns=T0 - 33_000_000
     ),

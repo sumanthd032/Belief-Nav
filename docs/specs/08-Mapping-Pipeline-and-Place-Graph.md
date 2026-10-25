@@ -36,6 +36,8 @@ This is everything that runs **once per building** (plus incremental updates). I
 
 **Operator annotations during the scan (one tap each):** floor number, "Lift door", "Stairs start/end", "Entrance", "POI here" (optionally with a voice note such as "canteen counter"). Each is stored with its timestamp and ARCore pose. This cuts later annotation work sharply.
 
+**Verification frames (D-0202).** The same Capture mode has a "Verification frames" panel: the operator picks a place of the installed map and a question (open, there, working, free seat), points the camera at the place and taps the true answer. Each tap is a `VERIFY` annotation with `place`, `question` and `answer`, and keeps that frame's image; the frames measure the arrival verifier's sensitivity and specificity (docs/07 §9, S12.5). The mapping stages ignore these taps.
+
 **Lighting and people.** Scan in normal operating lighting. Crowds are acceptable, because learned features and RANSAC are robust to them. Blur faces before any dataset release (§11).
 
 ---
