@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 /** Design tokens (UX.md section 3). */
 object Tokens {
-    const val VERSION = 1
+    const val VERSION = 2
 
     object Brand {
         val teal = Color(0xFF0B5D73)
@@ -29,7 +29,9 @@ object Tokens {
         val onSurface = Color(0xFF12232B)
         val surfaceVariant = Color(0xFFE3EEF1)
         val onSurfaceVariant = Color(0xFF3F4A4F)
+        val surfaceContainer = Color(0xFFF1F6F7)
         val outline = Color(0xFF6F7A7F)
+        val outlineVariant = Color(0xFFD3DEE1)
         val error = Color(0xFFB3261E)
         val onError = Color(0xFFFFFFFF)
 
@@ -48,7 +50,9 @@ object Tokens {
                 "onSurface" to onSurface,
                 "surfaceVariant" to surfaceVariant,
                 "onSurfaceVariant" to onSurfaceVariant,
+                "surfaceContainer" to surfaceContainer,
                 "outline" to outline,
+                "outlineVariant" to outlineVariant,
                 "error" to error,
                 "onError" to onError,
             )
@@ -56,18 +60,20 @@ object Tokens {
 
     object Dark {
         val primary = Color(0xFF5CC3D6)
-        val onPrimary = Color(0xFF00363F)
-        val primaryContainer = Color(0xFF0B5D73)
+        val onPrimary = Color(0xFF04262E)
+        val primaryContainer = Color(0xFF12313A)
         val onPrimaryContainer = Color(0xFFD5F4FA)
         val secondary = Color(0xFFF5A524)
-        val onSecondary = Color(0xFF2B1700)
-        val secondaryContainer = Color(0xFF5A3B00)
+        val onSecondary = Color(0xFF2A1A00)
+        val secondaryContainer = Color(0xFF2B2414)
         val onSecondaryContainer = Color(0xFFFFDDB0)
-        val surface = Color(0xFF12232B)
-        val onSurface = Color(0xFFE3EEF1)
-        val surfaceVariant = Color(0xFF2A3A41)
-        val onSurfaceVariant = Color(0xFFBFC9CD)
-        val outline = Color(0xFF89959A)
+        val surface = Color(0xFF0A1419)
+        val onSurface = Color(0xFFE8F2F5)
+        val surfaceVariant = Color(0xFF18262C)
+        val onSurfaceVariant = Color(0xFF9FB3BA)
+        val surfaceContainer = Color(0xFF111D23)
+        val outline = Color(0xFF7A8E95)
+        val outlineVariant = Color(0xFF263840)
         val error = Color(0xFFF2B8B5)
         val onError = Color(0xFF601410)
 
@@ -86,7 +92,9 @@ object Tokens {
                 "onSurface" to onSurface,
                 "surfaceVariant" to surfaceVariant,
                 "onSurfaceVariant" to onSurfaceVariant,
+                "surfaceContainer" to surfaceContainer,
                 "outline" to outline,
+                "outlineVariant" to outlineVariant,
                 "error" to error,
                 "onError" to onError,
             )
@@ -105,7 +113,9 @@ object Tokens {
         val onSurface = Color(0xFFFFFFFF)
         val surfaceVariant = Color(0xFF1A1A1A)
         val onSurfaceVariant = Color(0xFFFFFFFF)
+        val surfaceContainer = Color(0xFF000000)
         val outline = Color(0xFFFFFFFF)
+        val outlineVariant = Color(0xFFFFFFFF)
         val error = Color(0xFFFF6E6E)
         val onError = Color(0xFF000000)
 
@@ -124,7 +134,9 @@ object Tokens {
                 "onSurface" to onSurface,
                 "surfaceVariant" to surfaceVariant,
                 "onSurfaceVariant" to onSurfaceVariant,
+                "surfaceContainer" to surfaceContainer,
                 "outline" to outline,
+                "outlineVariant" to outlineVariant,
                 "error" to error,
                 "onError" to onError,
             )
@@ -133,8 +145,10 @@ object Tokens {
     val spacingDp = intArrayOf(4, 8, 12, 16, 24, 32)
 
     object RadiusDp {
-        const val CARD = 16
-        const val GUIDANCE_SHEET = 28
+        const val TILE = 16
+        const val FIELD = 22
+        const val CARD = 24
+        const val GUIDANCE_SHEET = 30
     }
 
     object TouchTargetDp {

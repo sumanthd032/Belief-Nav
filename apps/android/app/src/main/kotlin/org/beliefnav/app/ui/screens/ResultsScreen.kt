@@ -1,6 +1,8 @@
 package org.beliefnav.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
@@ -26,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
 import org.beliefnav.app.guidance.roundDistance
@@ -59,6 +66,7 @@ fun ResultsScreen(
     onBack: () -> Unit,
 ) {
     var details by remember { mutableStateOf<NeedCandidate?>(null) }
+    val scheme = MaterialTheme.colorScheme
     val answered = state as? NeedState.Answered
     val response = answered?.response
     ScreenScaffold(need, onBack) { padding ->
@@ -72,21 +80,18 @@ fun ResultsScreen(
         ) {
             when {
                 state == null || state == NeedState.Asking -> {
-                    Text(stringResource(R.string.results_asking))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                        CircularProgressIndicator(Modifier.size(Spacing.xl), strokeWidth = PROGRESS_STROKE)
+                        Text(stringResource(R.string.results_asking), style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
 
                 state == NeedState.Offline -> {
-                    Text(stringResource(R.string.home_need_offline), style = MaterialTheme.typography.bodyLarge)
-                    Button(onBack, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
-                        Text(stringResource(R.string.action_search_by_name))
-                    }
+                    Notice(stringResource(R.string.home_need_offline), stringResource(R.string.action_search_by_name), onBack)
                 }
 
                 state == NeedState.MapChanged -> {
-                    Text(stringResource(R.string.results_map_changed), style = MaterialTheme.typography.bodyLarge)
-                    Button(onRetry, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
-                        Text(stringResource(R.string.action_try_again))
-                    }
+                    Notice(stringResource(R.string.results_map_changed), stringResource(R.string.action_try_again), onRetry)
                 }
 
                 response == null -> {}
@@ -97,20 +102,26 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.semantics { heading() },
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                    ) {
                         for (o in response.options.orEmpty()) {
-                            FilterChip(selected = false, onClick = {
-                                onAnswer(o)
-                            }, label = { Text(o) }, modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget))
+                            GlassCard(
+                                Modifier.heightIn(min = LocalDimens.current.touchTarget),
+                                shape = CircleShape,
+                                onClick = { onAnswer(o) },
+                            ) {
+                                Box(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), contentAlignment = Alignment.Center) {
+                                    Text(o, style = MaterialTheme.typography.titleSmall)
+                                }
+                            }
                         }
                     }
                 }
 
                 response.status == NeedStatus.EMPTY -> {
-                    Text(stringResource(R.string.results_empty), style = MaterialTheme.typography.bodyLarge)
-                    Button(onHelpDesk, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
-                        Text(stringResource(R.string.action_go_help_desk))
-                    }
+                    Notice(stringResource(R.string.results_empty), stringResource(R.string.action_go_help_desk), onHelpDesk)
                 }
 
                 else -> {
@@ -119,24 +130,51 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(stringResource(R.string.results_promise), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.results_promise),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
                     val known = answered.positionKnown
                     inPlanOrder(response).forEachIndexed { i, c ->
-                        ListItem(
-                            leadingContent = { Text("${i + 1}", style = MaterialTheme.typography.titleLarge) },
-                            headlineContent = { Text(c.name) },
-                            supportingContent = {
-                                Text(
-                                    if (known) {
-                                        stringResource(R.string.results_row, c.floor, roundDistance(c.distM, cfg))
-                                    } else {
-                                        stringResource(R.string.chip_floor, c.floor)
-                                    },
-                                )
-                            },
-                            trailingContent = { Likelihood(c.pSatisfy, cfg) },
-                            modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget).clickableRow { details = c },
-                        )
+                        GlassCard(
+                            Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget),
+                            tint = if (i == 0) scheme.primary else null,
+                            onClick = { details = c },
+                        ) {
+                            Row(
+                                Modifier.padding(Spacing.l),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(RANK_SIZE)
+                                        .clip(CircleShape)
+                                        .background(if (i == 0) scheme.primary else scheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        "${i + 1}",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (i == 0) scheme.onPrimary else scheme.onSurfaceVariant,
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(c.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (known) {
+                                            stringResource(R.string.results_row, c.floor, roundDistance(c.distM, cfg))
+                                        } else {
+                                            stringResource(R.string.chip_floor, c.floor)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
+                                Likelihood(c.pSatisfy, cfg)
+                            }
+                        }
                     }
                     val plan =
                         when (response.candidates.size) {
@@ -144,14 +182,32 @@ fun ResultsScreen(
                             2 -> R.string.results_plan_two
                             else -> R.string.results_plan_more
                         }
-                    Text(stringResource(plan), style = MaterialTheme.typography.bodyLarge)
-                    if (known) {
-                        response.plan?.let { Text(stringResource(R.string.results_walk, roundDistance(it.expectedCostM, cfg))) }
-                    } else {
-                        Text(stringResource(R.string.results_no_position), style = MaterialTheme.typography.bodyMedium)
+                    GlassCard(Modifier.fillMaxWidth(), tint = scheme.secondary) {
+                        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            Text(stringResource(plan), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (known) {
+                                    response.plan
+                                        ?.let {
+                                            stringResource(
+                                                R.string.results_walk,
+                                                roundDistance(it.expectedCostM, cfg),
+                                            )
+                                        }.orEmpty()
+                                } else {
+                                    stringResource(R.string.results_no_position)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    Button(onStart, Modifier.fillMaxWidth().heightIn(min = LocalDimens.current.touchTarget)) {
-                        Text(stringResource(R.string.action_start))
+                    Button(
+                        onStart,
+                        Modifier.fillMaxWidth().heightIn(min = BIG_BUTTON),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text(stringResource(R.string.action_start), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -191,7 +247,7 @@ private fun Likelihood(
     val word = likelihoodWord(p, cfg)
     val filled = word == R.string.likelihood_likely
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = CircleShape,
         color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
@@ -205,4 +261,24 @@ private fun Likelihood(
     }
 }
 
+/** A glass card with a message and the one action that helps. */
+@Composable
+private fun Notice(
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+) {
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Button(onAction, Modifier.fillMaxWidth().heightIn(min = BIG_BUTTON), shape = MaterialTheme.shapes.medium) {
+                Text(action, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
 private const val PERCENT = 100
+private val RANK_SIZE = 36.dp
+private val BIG_BUTTON = 56.dp
+private val PROGRESS_STROKE = 3.dp

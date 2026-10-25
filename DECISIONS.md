@@ -280,6 +280,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0209 | The arrival check on the resident vision-language model, served only once calibrated | Decision | Minor | 12 | Accepted |
 | D-0210 | Map Studio v1 reviews captioned proposals and what places offer | Decision | Minor | 12 | Accepted |
 | D-0211 | Claude checks the drafted needs; seven rows wait for one fact from the team | Plan change | Minor | 12 | Accepted |
+| D-0212 | The app's look becomes Midnight Glass | Decision | Major | 12 | Accepted |
 
 ---
 
@@ -4522,3 +4523,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Answered 2026-10-25 (team).** Department offices handle all administrative matters, admission forms and fee payments included. The 7 held rows are right as drafted; the department office rule of `server/need/configs/bmsce_pj.json` adds "admissions" and "fee payment" (reaches the map with the next publish).
 
 **Review done 2026-10-25 (D-0210).** Sumantha decided all 227 open proposals of draft `dbe534dd1c9e4` (11 accepted: 5 shoe racks, 2 benches, 2 water dispensers, a fire extinguisher, a sitting area; 216 rejected) in 8 active minutes, a median 1.7 s a decision: P7.2 (at most 2 hours a floor) passes. Of 70 rejections against the model's agreement, the three that mattered for answers on floor 6 (a water dispenser, a drinking water tap, a vending machine) were checked on their crops and were right: a blurred frame, a water bottle on a table, a fire cabinet. Claude then removed the generic aliases "Office", "Department office", "Faculty room", "HOD" and "Head of the department", and published the draft as **`bmsce_pj_v6-12cc8ed6`** (calibrators carried; the publish is recorded under Sumantha's account, but Claude ran it). Health 0 failed, the need service and code PJBMSC on v6, the Kotlin router passes (162 places on floor 5, 26,010 routes). An accepted proposal could take the id of a place accepted from the Step 7 run and break the draft; fixed in `8123bf0`.
+
+
+### D-0212: The app's look becomes Midnight Glass
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.6 need UI), ahead of the Step 14 review |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha) chose the direction; the details below are Claude's defaults |
+
+**Context.** The team found the app's screens plain and dated: stock Material 3 components on a flat background. Claude drew four directions as phone mockups of Home and guidance (a private claude.ai canvas, "BeliefNav UI directions").
+**Options considered.** A, Midnight Glass: a dark ground with translucent panels, a soft teal and amber glow, a bento grid of quick needs and a glass guidance sheet over the camera. B, Bento Bold: light, large coloured tiles and very large type. C, Calm Assistant: white and minimal, a conversation with the app. D, Neon HUD: a futuristic heads-up display with glowing lines and monospaced numbers.
+**Decision.** Midnight Glass. Claude's defaults: it is the default theme whatever the phone's setting (Settings still offers Light and "follow the phone"); the high-contrast theme of low-vision mode stays as it is (AAA). The ground is `#0A1419`; panels use the new `surfaceContainer` and `outlineVariant` roles of `design/tokens.json` (version 2). Type is Plus Jakarta Sans (OFL-1.1), bundled as one variable font so the app works offline. Radii: 24 dp cards, 22 dp fields, 30 dp guidance sheet, full pills for chips. Home gets the glass search field with the microphone inside it and a bento grid of quick needs; results become glass cards in plan order; guidance gets a glass sheet with a turn tile, the destination row and three large buttons; the status chip carries the floor bars of the logo.
+**Reasons.** A camera-first app reads best on a dark ground, glass panels let the camera show through without hiding it (UX.md principle 4), and the look keeps the brand colours and the floor-bar mark.
+**Consequences.** UX.md sections 2 and 3 and the screen sections describe the new look; Map Studio takes the same tokens file, so its dark theme changes colour too. Contrast stays tested on every text role (`ThemeTest`). The Step 14 accessibility review checks the look with real users.
+**Affects.** `UX.md`, `design/tokens.json`, the app's `ui` package, `THIRD_PARTY.md`, `versions.md`.

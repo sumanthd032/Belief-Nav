@@ -94,7 +94,10 @@ class ThemeTest {
         val dark = AppSettings(theme = ThemeChoice.DARK)
         assertEquals(ColorMode.DARK, colorMode(dark, systemDark = false))
         assertEquals(ColorMode.HIGH_CONTRAST, colorMode(dark.copy(highContrast = true), systemDark = false))
-        assertEquals(ColorMode.DARK, colorMode(AppSettings(), systemDark = true))
-        assertEquals(ColorMode.LIGHT, colorMode(AppSettings(), systemDark = false))
+        // Midnight Glass is the default whatever the phone says (D-0212); "follow the phone" still follows it.
+        assertEquals(ColorMode.DARK, colorMode(AppSettings(), systemDark = false))
+        val system = AppSettings(theme = ThemeChoice.SYSTEM)
+        assertEquals(ColorMode.DARK, colorMode(system, systemDark = true))
+        assertEquals(ColorMode.LIGHT, colorMode(system, systemDark = false))
     }
 }

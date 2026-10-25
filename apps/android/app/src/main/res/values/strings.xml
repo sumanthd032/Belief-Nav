@@ -54,18 +54,25 @@
     <string name="home_need_hint">I need to print my assignment</string>
     <string name="home_place_label">Or go to a place</string>
     <string name="home_place_hint">Room, office or person</string>
-    <string name="home_suggestions">Suggestions</string>
+    <string name="home_suggestions">Quick needs</string>
+    <string name="home_where">You are in %1$s.</string>
+    <string name="home_change_building">%1$s. Change building</string>
+    <string name="tile_water">Drinking water</string>
+    <string name="tile_water_note">Nearest first</string>
+    <string name="tile_washroom">Washroom</string>
+    <string name="tile_print">Print</string>
+    <string name="tile_lecturer">Meet a lecturer</string>
+    <string name="tile_lecturer_note">Find their room</string>
+    <string name="need_water">I need drinking water</string>
+    <string name="need_washroom">I need a washroom</string>
+    <string name="need_print">I need to print something</string>
+    <string name="need_lecturer">I want to meet a lecturer</string>
     <string name="home_building">Building: %1$s (map %2$s)</string>
     <string name="home_demo_building">Synthetic PJ block (demo)</string>
     <string name="home_live_building">PJ block, BMSCE</string>
     <string name="home_need_offline">Need search is offline. You can still search by room or name.</string>
     <string name="home_loading">Loading the map</string>
     <string name="home_no_places">No place with that name.</string>
-    <string name="suggest_water">water</string>
-    <string name="suggest_printer">printer</string>
-    <string name="suggest_washroom">washroom</string>
-    <string name="suggest_seat">a seat</string>
-    <string name="suggest_lecturer">a lecturer</string>
 
     <!-- Results (UX.md 5.3). -->
     <string name="results_promise">One of these should work</string>
@@ -237,7 +244,7 @@
     <string name="settings_theme">Appearance</string>
     <string name="theme_system">Follow the phone</string>
     <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
+    <string name="theme_dark">Midnight (dark)</string>
     <string name="settings_privacy">Privacy</string>
     <string name="privacy_summary">Camera frames go to the BeliefNav server only to find where you are, and are not kept. Your settings stay on this phone.</string>
 

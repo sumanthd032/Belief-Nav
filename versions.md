@@ -121,6 +121,7 @@ The version catalog `apps/android/gradle/libs.versions.toml` holds these version
 | kotlinx-coroutines-core (`ar` module) | 1.11.0 | Step 4 |
 | ML Kit text recognition (`com.google.mlkit:text-recognition`, Latin model bundled) | 16.0.1 | Step 4 |
 | ML Kit barcode scanning (`com.google.mlkit:barcode-scanning`, model bundled) | 17.3.0 | Step 10 (D-0185) |
+| Plus Jakarta Sans (variable font, `res/font/plus_jakarta_sans.ttf`) | google/fonts commit `8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5` (2026-03-12), sha256 `89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8` | Step 12 (D-0212) |
 
 ## Web (Map Studio)
 

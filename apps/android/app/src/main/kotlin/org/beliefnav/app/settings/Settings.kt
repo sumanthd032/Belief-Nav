@@ -31,7 +31,8 @@ data class AppSettings(
     val voiceGuidance: Boolean = true,
     val speechRate: Float = 1.0f,
     val haptics: Boolean = true,
-    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    // Midnight Glass is the look (D-0212), whatever the phone's setting, until the person picks another.
+    val theme: ThemeChoice = ThemeChoice.DARK,
     val developerUnlocked: Boolean = false,
     /** Developer: live guidance writes its engine input to `reports/` (team phones, PRIVACY.md). */
     val saveGuidanceLogs: Boolean = false,

@@ -142,6 +142,7 @@ fun AppNavHost(
                     nav.navigate(Guidance)
                 },
                 onSettings = { nav.navigate(SettingsScreen) },
+                onBuilding = { nav.navigate(BuildingRoute()) },
             )
         }
         composable<Results> {

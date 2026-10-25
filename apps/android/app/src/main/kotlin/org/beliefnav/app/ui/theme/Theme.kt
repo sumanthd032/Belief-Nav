@@ -12,8 +12,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.beliefnav.app.R
 
 /** The three colour themes of UX.md section 3. */
 enum class ColorMode { LIGHT, DARK, HIGH_CONTRAST }
@@ -44,7 +50,12 @@ fun colorSchemeFor(mode: ColorMode): ColorScheme {
         onSurface = r.getValue("onSurface"),
         surfaceVariant = r.getValue("surfaceVariant"),
         onSurfaceVariant = r.getValue("onSurfaceVariant"),
+        surfaceContainer = r.getValue("surfaceContainer"),
+        surfaceContainerLow = r.getValue("surfaceContainer"),
+        surfaceContainerHigh = r.getValue("surfaceVariant"),
+        surfaceContainerHighest = r.getValue("surfaceVariant"),
         outline = r.getValue("outline"),
+        outlineVariant = r.getValue("outlineVariant"),
         error = r.getValue("error"),
         onError = r.getValue("onError"),
     )
@@ -52,12 +63,49 @@ fun colorSchemeFor(mode: ColorMode): ColorScheme {
 
 private fun TextStyle.scaled(f: Float): TextStyle = copy(fontSize = fontSize * f, lineHeight = lineHeight * f)
 
+private fun jakarta(weight: FontWeight) =
+    Font(R.font.plus_jakarta_sans, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+
+/** Plus Jakarta Sans, one bundled variable font (D-0212). */
+val Jakarta =
+    FontFamily(
+        jakarta(FontWeight.Normal),
+        jakarta(FontWeight.Medium),
+        jakarta(FontWeight.SemiBold),
+        jakarta(FontWeight.Bold),
+        jakarta(FontWeight.ExtraBold),
+    )
+
+private fun TextStyle.jakarta(
+    weight: FontWeight,
+    tracking: Float = 0f,
+) = copy(fontFamily = Jakarta, fontWeight = weight, letterSpacing = tracking.sp)
+
 /**
- * The Material 3 type scale with body text of at least 16 sp; in low-vision
- * mode every style grows so that body text starts at 22 sp (UX.md 2.3, 9.1).
+ * The Material 3 type scale in Plus Jakarta Sans, heavier and tighter in the
+ * headings (D-0212), with body text of at least 16 sp; in low-vision mode
+ * every style grows so that body text starts at 22 sp (UX.md 2.3, 9.1).
  */
 fun typographyFor(lowVision: Boolean): Typography {
-    val base = Typography()
+    val m = Typography()
+    val base =
+        Typography(
+            displayLarge = m.displayLarge.jakarta(FontWeight.ExtraBold, -1.5f),
+            displayMedium = m.displayMedium.jakarta(FontWeight.ExtraBold, -1.2f),
+            displaySmall = m.displaySmall.jakarta(FontWeight.ExtraBold, -1f),
+            headlineLarge = m.headlineLarge.jakarta(FontWeight.ExtraBold, -0.8f),
+            headlineMedium = m.headlineMedium.jakarta(FontWeight.ExtraBold, -0.6f),
+            headlineSmall = m.headlineSmall.jakarta(FontWeight.ExtraBold, -0.4f),
+            titleLarge = m.titleLarge.jakarta(FontWeight.Bold, -0.2f),
+            titleMedium = m.titleMedium.jakarta(FontWeight.Bold),
+            titleSmall = m.titleSmall.jakarta(FontWeight.Bold),
+            bodyLarge = m.bodyLarge.jakarta(FontWeight.Medium),
+            bodyMedium = m.bodyMedium.jakarta(FontWeight.Medium),
+            bodySmall = m.bodySmall.jakarta(FontWeight.Medium),
+            labelLarge = m.labelLarge.jakarta(FontWeight.Bold),
+            labelMedium = m.labelMedium.jakarta(FontWeight.SemiBold),
+            labelSmall = m.labelSmall.jakarta(FontWeight.SemiBold),
+        )
     val body = base.bodyLarge.fontSize
     val standard = base.copy(bodyMedium = base.bodyMedium.copy(fontSize = body, lineHeight = base.bodyLarge.lineHeight))
     if (!lowVision) return standard
@@ -99,9 +147,13 @@ fun dimensFor(lowVision: Boolean): Dimens =
 
 val LocalDimens = staticCompositionLocalOf { dimensFor(false) }
 
+/** The colour theme in use, so glass panels and the glow can adapt to it. */
+val LocalColorMode = staticCompositionLocalOf { ColorMode.DARK }
+
 private val shapes =
     Shapes(
-        medium = RoundedCornerShape(Tokens.RadiusDp.CARD.dp),
+        small = RoundedCornerShape(Tokens.RadiusDp.TILE.dp),
+        medium = RoundedCornerShape(Tokens.RadiusDp.FIELD.dp),
         large = RoundedCornerShape(Tokens.RadiusDp.CARD.dp),
         extraLarge = RoundedCornerShape(Tokens.RadiusDp.GUIDANCE_SHEET.dp),
     )
@@ -112,7 +164,7 @@ fun BeliefNavTheme(
     lowVision: Boolean,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalDimens provides dimensFor(lowVision)) {
+    CompositionLocalProvider(LocalDimens provides dimensFor(lowVision), LocalColorMode provides mode) {
         MaterialTheme(
             colorScheme = colorSchemeFor(mode),
             typography = typographyFor(lowVision),
