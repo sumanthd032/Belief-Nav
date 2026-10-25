@@ -1,5 +1,6 @@
 package org.beliefnav.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,7 +29,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,12 +46,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -68,9 +75,12 @@ import org.beliefnav.app.guidance.MapPose
 import org.beliefnav.app.guidance.PromptView
 import org.beliefnav.app.guidance.RouteAhead
 import org.beliefnav.app.guidance.Turn
+import org.beliefnav.app.guidance.VerticalKind
 import org.beliefnav.app.guidance.roundDistance
 import org.beliefnav.app.guidance.turnOf
 import org.beliefnav.app.need.ArrivalCheck
+import org.beliefnav.app.ui.theme.ColorMode
+import org.beliefnav.app.ui.theme.LocalColorMode
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.app.ui.theme.Tokens
@@ -196,17 +206,31 @@ fun GuidanceScreen(
                     if (yaw != null && skipped != yaw) PromptOverlay(yaw, view) { skipped = yaw }
                 }
             }
+            // A floating glass sheet over the camera (D-0212).
+            val glass = LocalColorMode.current != ColorMode.HIGH_CONTRAST
             Surface(
-                Modifier.fillMaxWidth().heightIn(max = sheetMax),
-                shape = RoundedCornerShape(topStart = Tokens.RadiusDp.GUIDANCE_SHEET.dp, topEnd = Tokens.RadiusDp.GUIDANCE_SHEET.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(start = SHEET_INSET, end = SHEET_INSET, bottom = SHEET_INSET)
+                    .heightIn(max = sheetMax),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = if (glass) SHEET_GLASS_ALPHA else 1f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(
                     Modifier
                         .verticalScroll(rememberScrollState())
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                        .padding(Spacing.l),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s),
+                        .padding(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = Spacing.l),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 ) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .size(HANDLE_WIDTH, HANDLE_HEIGHT)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
                     GuidanceSheet(
                         view,
                         destination,
@@ -266,7 +290,7 @@ private fun LowVisionButtons(
     }
 }
 
-/** The instruction, notes and actions of the bottom sheet. */
+/** The instruction with its direction tile, notes, destination and actions of the sheet (D-0212). */
 @Composable
 private fun GuidanceSheet(
     view: GuidanceView?,
@@ -282,6 +306,7 @@ private fun GuidanceSheet(
     onDoesNotWork: () -> Unit,
     check: ArrivalCheck?,
 ) {
+    val c = MaterialTheme.colorScheme
     val asking = check is ArrivalCheck.Ask
     val arrived = !asking && (view?.state == GuidanceState.ARRIVED || check is ArrivalCheck.Confirmed)
     val text =
@@ -291,43 +316,108 @@ private fun GuidanceSheet(
             view == null -> stringResource(R.string.chip_locating)
             else -> instructionText(view.instruction, destination)
         }
-    Text(
-        text,
-        style = MaterialTheme.typography.headlineSmall,
-        modifier =
-            Modifier.semantics {
-                liveRegion = LiveRegionMode.Polite
-                if (spoken != null && !arrived) contentDescription = spoken
-            },
-    )
-    if (check is ArrivalCheck.Failed) {
-        Text(checkText(check, destination).orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    val (icon, mirrored) =
+        when {
+            asking -> R.drawable.ic_search_line to false
+            arrived -> R.drawable.ic_check to false
+            view == null -> R.drawable.ic_search_line to false
+            else -> instructionIcon(view.instruction)
+        }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        Box(
+            Modifier
+                .size(DIRECTION_TILE)
+                .clip(MaterialTheme.shapes.small)
+                .background(if (arrived) c.secondary else c.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                tint = if (arrived) c.onSecondary else c.onPrimary,
+                modifier = Modifier.size(DIRECTION_ICON).graphicsLayer { scaleX = if (mirrored) -1f else 1f },
+            )
+        }
+        Text(
+            text,
+            Modifier
+                .weight(1f)
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (spoken != null && !arrived) contentDescription = spoken
+                },
+            style = MaterialTheme.typography.headlineSmall,
+        )
     }
-    if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note))
-    if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note))
-    if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt))
-    view?.remainingM?.let { if (!arrived) Text(stringResource(R.string.guidance_destination, destination, it)) }
-    if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished))
-    val target = Modifier.heightIn(min = LocalDimens.current.touchTarget)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    if (check is ArrivalCheck.Failed) {
+        Text(checkText(check, destination).orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.secondary)
+    }
+    val note = MaterialTheme.typography.bodyMedium
+    if (view?.robust == true) Text(stringResource(R.string.guidance_robust_note), style = note, color = c.onSurfaceVariant)
+    if (view?.limited == true) Text(stringResource(R.string.guidance_limited_note), style = note, color = c.onSurfaceVariant)
+    if (view?.state == GuidanceState.PROMPTING) Text(stringResource(R.string.guidance_why_prompt), style = note, color = c.onSurfaceVariant)
+    view?.remainingM?.let {
+        if (!arrived) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Icon(painterResource(R.drawable.ic_pin), contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.guidance_destination, destination, it), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+    }
+    if (finished && !arrived) Text(stringResource(R.string.guidance_demo_finished), style = note, color = c.onSurfaceVariant)
+    val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = c.surfaceVariant, contentColor = c.onSurface)
+    val big = Modifier.heightIn(min = maxOf(LocalDimens.current.touchTarget, SHEET_BUTTON))
+    val shape = MaterialTheme.shapes.medium
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (asking) {
-            Button(onWorks, target) { Text(stringResource(R.string.action_yes)) }
-            OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_no)) }
+            Button(onWorks, big.weight(1f), shape = shape) { Text(stringResource(R.string.action_yes)) }
+            FilledTonalButton(onDoesNotWork, big.weight(1f), shape = shape, colors = tonal) { Text(stringResource(R.string.action_no)) }
         } else if (arrived) {
-            Button(onWorks, target) { Text(stringResource(R.string.action_works)) }
-            OutlinedButton(onDoesNotWork, target) { Text(stringResource(R.string.action_does_not_work)) }
+            Button(onWorks, big.weight(1f), shape = shape) { Text(stringResource(R.string.action_works)) }
+            FilledTonalButton(onDoesNotWork, big.weight(1f), shape = shape, colors = tonal) {
+                Text(stringResource(R.string.action_does_not_work))
+            }
         } else {
-            OutlinedButton(onPause, target) { Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause)) }
-            OutlinedButton(onSteps, target) { Text(stringResource(R.string.action_steps)) }
-            Button(onEnd, target) { Text(stringResource(R.string.action_end)) }
+            FilledTonalButton(onPause, big.weight(1f), shape = shape, colors = tonal) {
+                Text(stringResource(if (paused) R.string.action_resume else R.string.action_pause))
+            }
+            FilledTonalButton(onSteps, big.weight(1f), shape = shape, colors = tonal) { Text(stringResource(R.string.action_steps)) }
+            Button(
+                onEnd,
+                big.weight(1f),
+                shape = shape,
+                colors = ButtonDefaults.buttonColors(containerColor = c.onSurface, contentColor = c.surface),
+            ) { Text(stringResource(R.string.action_end)) }
         }
     }
     if (arrived) {
-        if (nextStop != null) {
-            Text(stringResource(R.string.arrival_next, nextStop.first, nextStop.second))
-        } else {
-            Text(stringResource(R.string.arrival_none_left))
+        val next =
+            if (nextStop != null) {
+                stringResource(R.string.arrival_next, nextStop.first, nextStop.second)
+            } else {
+                stringResource(R.string.arrival_none_left)
+            }
+        Text(next, style = note, color = c.onSurfaceVariant)
+    }
+}
+
+/** The direction tile's icon for an instruction, and whether to mirror it (a left turn). */
+private fun instructionIcon(i: Instruction): Pair<Int, Boolean> {
+    fun turn(t: Turn) =
+        when (t) {
+            Turn.STRAIGHT -> R.drawable.ic_arrow_up to false
+            Turn.LEFT -> R.drawable.ic_turn_right to true
+            Turn.RIGHT -> R.drawable.ic_turn_right to false
+            Turn.AROUND -> R.drawable.ic_u_turn to false
         }
+    return when (i) {
+        is Instruction.Walk -> turn(i.turn)
+        is Instruction.TurnIn -> turn(i.turn)
+        is Instruction.Point -> turn(i.turn)
+        is Instruction.Vertical -> (if (i.kind == VerticalKind.LIFT) R.drawable.ic_lift else R.drawable.ic_stairs) to false
+        is Instruction.ArriveIn, Instruction.Arrived -> R.drawable.ic_pin to false
+        Instruction.HoldUp -> R.drawable.ic_phone to false
+        else -> R.drawable.ic_search_line to false
     }
 }
 
@@ -347,6 +437,7 @@ private fun PromptOverlay(
             Modifier.align(if (left) Alignment.CenterStart else Alignment.CenterEnd).padding(Spacing.m),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.secondaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
         ) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(Spacing.m),
@@ -377,6 +468,7 @@ private fun FloorQuestion(
         modifier.padding(Spacing.l),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(Spacing.l),
@@ -427,6 +519,7 @@ private fun LivePromptOverlay(
             Modifier.align(place).padding(Spacing.m),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.secondaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
         ) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(Spacing.m),
@@ -513,6 +606,7 @@ private fun GlanceCard(
         modifier.padding(Spacing.l).clearAndSetSemantics {},
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface.copy(alpha = GLANCE_ALPHA),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
             if (glance == Glance.AWAY) {
@@ -582,7 +676,11 @@ private fun Minimap(
     val line = MaterialTheme.colorScheme.outline
     val route = MaterialTheme.colorScheme.primary
     val me = MaterialTheme.colorScheme.secondary
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = MINIMAP_ALPHA)) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = MINIMAP_ALPHA),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         Canvas(Modifier.size(MINIMAP_DP.dp).padding(Spacing.s).semantics { contentDescription = description }) {
             val xs = edges.flatMap { listOf(nodes.getValue(it.u).xyz[0], nodes.getValue(it.v).xyz[0]) }
             val zs = edges.flatMap { listOf(nodes.getValue(it.u).xyz[2], nodes.getValue(it.v).xyz[2]) }
@@ -630,3 +728,10 @@ private const val MINIMAP_DP = 140
 private const val MINIMAP_ALPHA = 0.9f
 private const val STROKE = 3f
 private const val DOT = 9f
+private val SHEET_INSET = 10.dp
+private const val SHEET_GLASS_ALPHA = 0.88f
+private val HANDLE_WIDTH = 40.dp
+private val HANDLE_HEIGHT = 5.dp
+private val DIRECTION_TILE = 60.dp
+private val DIRECTION_ICON = 30.dp
+private val SHEET_BUTTON = 52.dp

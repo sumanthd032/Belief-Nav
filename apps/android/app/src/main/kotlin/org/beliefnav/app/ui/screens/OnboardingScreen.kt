@@ -3,14 +3,18 @@ package org.beliefnav.app.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -33,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,22 +56,23 @@ fun OnboardingScreen(
     onDone: () -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold { padding ->
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .brandGlow(isMidnight()),
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             when (page) {
                 0 -> {
-                    Image(
-                        painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(LOGO_DP.dp).clip(CircleShape).background(Tokens.Brand.teal),
-                    )
+                    BrandMark(LOGO_DP.dp)
                     Title(stringResource(R.string.onb_what_title))
                     Text(stringResource(R.string.onb_what_body), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -88,12 +94,26 @@ fun OnboardingScreen(
                 }
             }
             Spacer(Modifier.heightIn(min = Spacing.l))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                val last = page >= PAGES - 1
-                Button(
-                    onClick = { if (last) onDone() else page++ },
-                    modifier = Modifier.heightIn(min = LocalDimens.current.touchTarget),
-                ) { Text(stringResource(if (last) R.string.action_finish_onboarding else R.string.action_next)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.clearAndSetSemantics {}) {
+                repeat(PAGES) { i ->
+                    Box(
+                        Modifier
+                            .size(if (i == page) DOT_ACTIVE else DOT, DOT)
+                            .clip(CircleShape)
+                            .background(if (i == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+            }
+            val last = page >= PAGES - 1
+            Button(
+                onClick = { if (last) onDone() else page++ },
+                modifier = Modifier.fillMaxWidth().heightIn(min = BIG_BUTTON),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Text(
+                    stringResource(if (last) R.string.action_finish_onboarding else R.string.action_next),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
     }
@@ -138,21 +158,31 @@ private fun Radio(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = LocalDimens.current.touchTarget)
-            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
+    GlassCard(
+        Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
+        tint = if (selected) MaterialTheme.colorScheme.primary else null,
+        shape = MaterialTheme.shapes.medium,
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Text(
-            label,
-            Modifier.padding(start = Spacing.s),
-            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = LocalDimens.current.touchTarget)
+                .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected, onClick = null, enabled = enabled)
+            Text(
+                label,
+                Modifier.padding(start = Spacing.s),
+                color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 private const val PAGES = 4
 private const val LOGO_DP = 96
+private val DOT = 8.dp
+private val DOT_ACTIVE = 24.dp
+private val BIG_BUTTON = 56.dp

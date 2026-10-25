@@ -48,31 +48,36 @@ The logo is a **location pin holding three horizontal bars**. The bars are a tin
 **Never rely on colour alone.** Every state also has an icon and a word.
 
 ### 2.3 Typography
-- **App:** the Material 3 type scale on the system font (Roboto Flex on most Android phones). Body text at least 16 sp. Instructions over the camera at least 20 sp semibold on a dark scrim.
+- **App:** Plus Jakarta Sans, bundled as one variable font (D-0212), on the Material 3 type scale: headings ExtraBold with slightly tight tracking, titles and labels Bold, body Medium. Body text at least 16 sp. Instructions over the camera at least 20 sp on a glass panel.
 - **Wordmark and Map Studio headings:** Noto Sans Bold (the logo is already converted to paths).
 - **Low-vision mode:** base size 22 sp, and every layout must still work at the system's 200 percent font scale.
 
 ### 2.4 Icons, shape and motion
 - Material Symbols, rounded style, 24 dp (32 dp in low-vision mode).
-- Corner radius 16 dp on cards and sheets, 28 dp on the guidance sheet, full pill on chips and bars (echoing the logo bars).
+- Line icons, 2 dp stroke with round ends, drawn for the app (`res/drawable/ic_*.xml`); the core Material icons fill the gaps.
+- Corner radius 16 dp on icon tiles, 22 dp on fields and buttons, 24 dp on cards, 30 dp on the guidance sheet, full pill on chips and bars (echoing the logo bars).
 - Motion: 150 to 250 ms standard easing. Disabled when the system asks for reduced motion. AR content never animates in a way that hides a correction; large corrections use the explicit "re-aligning" state.
 
 ---
 
 ## 3. Design tokens and themes
 
-Themes are built from Material 3 roles with the brand colours as the seed. Three themes ship.
+Themes are built from Material 3 roles with the brand colours as the seed. Three themes ship. **Midnight Glass** (the dark theme) is the app's look and the default whatever the phone's setting (D-0212); Settings offers Light and "Follow the phone"; low-vision mode uses High contrast.
 
-| Role | Light | Dark | High contrast (low-vision mode) |
+| Role | Light | Midnight Glass (dark, default) | High contrast (low-vision mode) |
 |---|---|---|---|
 | `primary` | `#0B5D73` | `#5CC3D6` | `#FFE14D` |
-| `onPrimary` | `#FFFFFF` | `#00363F` | `#000000` |
+| `onPrimary` | `#FFFFFF` | `#04262E` | `#000000` |
 | `secondary` (accent) | `#8A5A00` (text-safe amber) | `#F5A524` | `#FFFFFF` |
-| `secondaryContainer` | `#FFDDB0` | `#5A3B00` | `#333333` |
-| `surface` | `#FFFFFF` | `#12232B` | `#000000` |
-| `onSurface` | `#12232B` | `#E3EEF1` | `#FFFFFF` |
-| `outline` | `#6F7A7F` | `#89959A` | `#FFFFFF` |
+| `secondaryContainer` | `#FFDDB0` | `#2B2414` | `#333333` |
+| `surface` (the ground) | `#FFFFFF` | `#0A1419` | `#000000` |
+| `onSurface` | `#12232B` | `#E8F2F5` | `#FFFFFF` |
+| `surfaceContainer` (glass panels) | `#F1F6F7` | `#111D23` | `#000000` |
+| `outline` | `#6F7A7F` | `#7A8E95` | `#FFFFFF` |
+| `outlineVariant` (glass edges) | `#D3DEE1` | `#263840` | `#FFFFFF` |
 | `error` | `#B3261E` | `#F2B8B5` | `#FF6E6E` |
+
+**Glass.** Panels are `surfaceContainer` with a 1 dp `outlineVariant` edge; a featured panel takes a 12 percent tint of `primary` or `secondary` with a 40 percent edge of the same colour. Over the camera, panels are `surface` at 78 to 88 percent opacity (opaque in high contrast), so the corridor shows through. Midnight Glass draws a soft teal glow at the top right of each screen and a faint amber one at the left; the other themes draw none.
 
 Spacing uses a 4 dp grid (4, 8, 12, 16, 24, 32). Touch targets are at least 48 dp (56 dp in low-vision mode). Tokens are defined once in Kotlin (`app/ui/theme`) and once in Map Studio (`src/theme`), both generated from a single `design/tokens.json` (`python3 design/build_tokens.py`), which also holds the container and variant roles not listed above. A unit test checks that every text role meets WCAG contrast (4.5:1, and 7:1 in high contrast).
 
@@ -122,6 +127,7 @@ Wireframes are schematic; the real layout follows the tokens above.
 |  Building: BMSCE block  (map v12)    |
 +--------------------------------------+
 ```
+- The live layout (Midnight Glass, D-0212): the mark, "BeliefNav", a building pill (tap to change building) and a settings button on top; "You are in PJ block, BMSCE." and the large question; the glass need field with the microphone inside it (a search button once text is typed); a bento of quick needs (a tall teal tile for drinking water, washroom, print, and a wide amber tile to meet a lecturer); the place field with its results as glass rows; the demo walk and the map version at the bottom.
 - Need field and named search are separate on purpose: names work offline from the bundle; needs use the server.
 - Suggestion chips come from the formative study's most common needs.
 - If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again; the results screen then shows the same note with a "Search by room or name" button.
@@ -156,7 +162,7 @@ Wireframes are schematic; the real layout follows the tokens above.
 - **Map updated:** "The building map was updated. Try again in a moment." with "Try again", while the app fetches the new map.
 
 ### 5.4 Guidance (one screen, several states)
-The camera fills the screen. A bottom sheet holds the instruction, a status chip and controls. The sheet has a collapsed height of about one third of the screen.
+The camera fills the screen. A floating glass sheet, inset 10 dp from the edges, holds the instruction beside a direction tile (the turn, straight, stairs or lift icon on teal; a tick on amber at arrival), the destination with its distance, and three equal buttons: Pause, Steps and End (End filled). The status chip is a glass pill with the floor bars. The sheet takes at most about a third of the screen and scrolls.
 
 ```
 +--------------------------------------+
