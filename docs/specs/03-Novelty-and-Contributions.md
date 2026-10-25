@@ -74,7 +74,9 @@ A natural-language need is grounded over an affordance-annotated place graph int
   - **None uses walking cost from an uncertain start as the conformal efficiency criterion, or certifies the outcome of a human closed loop with an imperfect verifier.**
 - *Evidence:* docs/09 §5.
 
-### C5: A coupled real-building benchmark *(H3)*
+### C5: A coupled real-building benchmark *(H3)*: not pursued in this project (D-0214)
+The project evaluates on its own recordings and does not release a benchmark; the claim below stays as future work and is not made in the paper.
+
 **BMSCE-MF + NeedQA-BMSCE**, the first public benchmark that couples, in one real multi-floor building with look-alike floors:
 - ARCore smartphone sessions with **survey-grade ground truth**, Wi-Fi/IMU, scene-text anchors and floor-transition labels;
 - **natural-language needs annotated with all satisfying places/objects** under time and context.

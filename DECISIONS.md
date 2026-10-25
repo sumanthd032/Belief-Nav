@@ -282,6 +282,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0211 | Claude checks the drafted needs; seven rows wait for one fact from the team | Plan change | Minor | 12 | Accepted |
 | D-0212 | The app's look becomes Midnight Glass | Decision | Major | 12 | Accepted |
 | D-0213 | Need search falls back to place names offline; quick needs follow the building | Decision | Minor | 12 | Accepted |
+| D-0214 | Step 13 is reduced to the offline evaluation; the dataset claim C5 is dropped | Plan change | Major | 13 | Accepted |
 
 ---
 
@@ -4562,3 +4563,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Affects.** S12.6, `UX.md 5.2` and `5.3`.
 
 **Duplicates merged 2026-10-25 (team's rule, D-0210).** Map v6 still had 18 points of interest entered twice (a scan tap and an accepted proposal, or two proposals), among them the dispenser by room 507 the phone test asked about twice, and the shoe rack accepted in the review beside "Shoe racks lab 504". `beliefnav_need.knowledge.merge_duplicates` (`--merge-duplicates`, `StudioConfig.duplicate_place_m` 1.5 m, never lifts or stairs, never rooms) joins same-kind places on one floor transitively, keeps the scan tap and then the longer name, and moves the others' names into its aliases and their affordances onto it. Published as **`bmsce_pj_v7-85b60ff5`** (224 to 206 places; calibrators carried; health 0 failed; the need service and PJBMSC on v7; the Kotlin router passes, 145 places on floor 5; no pair left).
+
+
+### D-0214: Step 13 is reduced to the offline evaluation; the dataset claim C5 is dropped
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 13 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's recommendation |
+
+**Context.** Step 13 as planned holds two kinds of work. The released datasets (claim C5: BMSCE-MF with survey-grade ground truth from a borrowed total station and a dense recapture, NeedQA with 800 to 1,200 needs from at least 60 writers and two annotators each, blurring and the college's release permission) need building days, many people and a permission. The offline evaluation (baselines, ablations, integrity, calibration transfer, system costs) is the evidence for C1 to C4 and runs on the recordings already on the server. Steps 10 to 12 are still open until the final campus visit (D-0177).
+**Options considered.** The full Step 13; skipping Step 13; the offline evaluation only, without C5.
+**Decision.** Step 13 is the offline evaluation only: S13.4 baselines and ablations with one command that regenerates every table, S13.5 integrity and calibration transfer (floor 5 to floor 6), S13.6 system costs. S13.1 (survey-grade ground truth and new query sequences), S13.2 (NeedQA collection) and S13.3 (dataset packaging and release) are not done, and the paper claims C1 to C4. Ground truth stays the map-registered pseudo ground truth and the surveyed tags (docs/09 §3.1), stated as weaker than survey grade. Need search keeps the checked model-drafted needs (D-0203, D-0211) as its calibration and test set, stated in the paper. Step 13 starts now, while Steps 10 to 12 wait for the visit. RQ1 runs on the PJ recordings and the three LaMAR CAB sessions already on the server; no new public benchmark is downloaded unless the team asks (Claude's default).
+**Reasons.** The paper is judged on each claim separately (docs/03), the ISMAR plan does not need C5, and the dropped work needs building time, people and a permission the team does not plan for; the offline evaluation is what reviewers ask for on C1 to C4.
+**Consequences.** Step 13 becomes about a week of server sessions instead of three to four weeks. docs/03 lists C5 as not pursued; docs/09 §2.2 and §2.3 describe the evaluation data as internal and not released. NeedQA, survey-grade ground truth and the public release stay possible future work.
+**Affects.** `STEPS.md` Step 13, `docs/03`, `docs/09 §2`, `HANDOFF.md`.

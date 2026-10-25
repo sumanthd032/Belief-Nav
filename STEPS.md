@@ -35,7 +35,7 @@ Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic 
 | 10 | Android runtime MVP on one floor | Phone + server | P4.1 to P4.5 | MVP (M1) | 3 weeks |
 | 11 | Multi-floor belief and active disambiguation, live | Phone + server | P5.3 to P5.6, P6.1 to P6.4 | C1, C2, C3 (M2) | 3 to 4 weeks |
 | 12 | Need understanding, live | Phone + server | P7.1 to P7.5 | C4 (M3) | 3 to 4 weeks |
-| 13 | Datasets and full offline evaluation | Server + building | P8.1 to P8.3 | C5, all offline evidence | 3 to 4 weeks |
+| 13 | Full offline evaluation (reduced, D-0214) | Server | P8.3 | offline evidence for C1 to C4 | about 1 week |
 | 14 | Hardening, accessibility review and user study | All | P9.1 to P9.3 | System (M4) | 4 to 5 weeks |
 | 15 | Paper, release and final handover | Laptop | P10 | All | 4 weeks |
 
@@ -87,7 +87,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | 10 | In progress (D-0164 to D-0167) | 2026-10-23 | | |
 | 11 | In progress (D-0188 to D-0190) | 2026-10-24 | | |
 | 12 | In progress (D-0200 to D-0203) | 2026-10-25 | | |
-| 13 | Not started | | | |
+| 13 | In progress (D-0214) | 2026-10-25 | | |
 | 14 | Not started | | | |
 | 15 | Not started | | | |
 
@@ -620,31 +620,31 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 ---
 
-## Step 13: Datasets and full offline evaluation (C5)
+## Step 13: Full offline evaluation (reduced, D-0214)
 
 | | |
 |---|---|
-| **Machine** | Server + building |
+| **Machine** | Server (the laptop for code that needs no data) |
 | **Depends on** | Step 12 |
-| **Spec tasks** | P8.1 to P8.3, offline experiments of `docs/09` §3 to §5 and §7 |
-| **Claims** | C5, and the offline evidence for C1 to C4 |
-| **Rough size** | 3 to 4 weeks |
+| **Spec tasks** | P8.3, offline experiments of `docs/09` §3 to §5 and §7 |
+| **Claims** | The offline evidence for C1 to C4 (C5 is not pursued, D-0214) |
+| **Rough size** | About 1 week |
 
-**Goal.** Release-quality datasets and every offline experiment, with baselines and ablations.
+**Goal.** Every offline experiment, with baselines and ablations, on the recordings already on the server, and one command that regenerates every table of the paper.
 
-**Sub-tasks.**
-- **S13.1 Ground truth.** Total-station survey of control points and AprilTags; dense capture; reference reconstruction; query ground truth with its error distribution.
-- **S13.2 NeedQA (P8.1).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. About 2,400 card-based phrasings from at least 60 writers plus about 600 free-form needs with two annotators (D-0060), so every Mondrian class has at least 300 calibration needs; split by writer; report coverage under the writer split.
-- **S13.3 BMSCE-MF packaging (P8.2).** Face and screen blurring, splits, loaders, datasheet.
+**Sub-tasks.** S13.4 to S13.6 are the step. S13.1 to S13.3 are not done (D-0214): they built the released datasets of claim C5 and stay as future work.
+- **S13.1 Ground truth (not done, D-0214).** Total-station survey of control points and AprilTags; dense capture; reference reconstruction; query ground truth with its error distribution.
+- **S13.2 NeedQA (P8.1; not done, D-0214).** 800 to 1,200 needs from scenario cards, two annotators each in Map Studio, adjudication, Krippendorff's alpha. About 2,400 card-based phrasings from at least 60 writers plus about 600 free-form needs with two annotators (D-0060), so every Mondrian class has at least 300 calibration needs; split by writer; report coverage under the writer split.
+- **S13.3 BMSCE-MF packaging (P8.2; not done, D-0214).** Face and screen blurring, splits, loaders, datasheet.
 - **S13.4 Baselines and ablations (P8.3).** Every table of `docs/09` generated from logs by the harness, including the clarification policy (ask above `K_max` against ask only when the expected walking saved exceeds the effort, D-0059).
 - **S13.5 Integrity and calibration transfer.** Stanford-style diagrams, held-out floor tests; misleading rates split into wrong floor and wrong place (G2, D-0109).
 - **S13.6 System costs.** Latency breakdown, bandwidth, battery, GPU load with 1, 4 and 8 clients, failure taxonomy.
 
-**Outcome.** Datasets ready for release (pending permission) and the full offline results.
+**Outcome.** The full offline results for C1 to C4.
 
-**Done when.** The P8.1 to P8.3 acceptance tests pass and every offline table regenerates from one command.
+**Done when.** P8.3 passes (the tables are generated from logs) and every offline table regenerates from one command.
 
-**What I need from you.** Total station access (Civil Engineering), annotators, the college's data-release permission request.
+**What I need from you.** Server sessions. The battery cost comes from the T1 run (E-10-13: 80 to 72% in 32 minutes of guidance), with the radio's share checked on the campus visit.
 
 **Review and adapt.** *(filled at step close)*
 - Which claims are strongly supported, which need softer wording (`docs/03 §4`)?

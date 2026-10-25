@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-25 (laptop: Midnight Glass redesign of the app, D-0212)
+Last updated: 2026-10-25 (laptop: Step 13 started, reduced to the offline evaluation, D-0214; next is a server session)
 
 ---
 
@@ -17,6 +17,11 @@ Last updated: 2026-10-25 (laptop: Midnight Glass redesign of the app, D-0212)
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Step 13 started 2026-10-25, reduced to the offline evaluation (team, D-0214); the next session is a server session.** C5 (released datasets: survey-grade ground truth, NeedQA collection, packaging) is dropped; the paper claims C1 to C4. Steps 10 to 13 stay open; 10 to 12 close after the final campus visit. Work, in order, all on the server with the recordings already there:
+1. **S13.4 table harness:** `beliefnav_eval.tables`, one command that regenerates every `docs/09` table from logs and replays. Localization (RQ1, §3.2): B-classic, B-hloc, Ours-SH, Ours-MH on the held-out PJ queries (`localize_eval` variants) and the three LaMAR CAB sessions; no new public benchmark is downloaded (D-0214 default). Belief ablations (RQ2, §3.3) on the held-out walks with saved fixes (`session_replay`): without multi-hypothesis, gravity gate, text, Wi-Fi, motion events, `p_D`, all non-visual cues; integrity-availability curves, time to a correct commit, wrong-floor commits, bootstrap intervals. Prompt policies (RQ3) in simulation until the pilot. Need search (RQ4, §5): the baselines of §5.2 and the search policies of §5.3 on the checked PJ needs (E-12-04) and the simulated building, including the clarification policy of D-0059.
+2. **S13.5:** integrity diagrams with and without the multi-cue belief (`beliefnav_eval.integrity`), and calibration transfer from floor 5 to floor 6 (§3.8).
+3. **S13.6:** latency breakdown and bandwidth from the live reports and logs, GPU load with 1, 4 and 8 simulated clients (replayed query frames, when nobody uses the app), battery from E-10-13 (80 to 72% in 32 minutes), failure taxonomy (§7).
+
 **Step 12 started 2026-10-25 (laptop, D-0200 to D-0203).** Today the server's `/v1/need` answers from the simulated building of Step 3, `/v1/verify` is the OCR stand-in, and the phone's need search is the on-phone demo stand-in on the demo map. Laptop work first, in order: S12.6 the phone's need flow to the server in live mode; S12.5 the phone side of the arrival check (a frame at the door to `/v1/verify`, the Bayes update, the next option) and the "Verification frames" panel in the map-maker app (D-0202). Then a server session: S12.3 the need service on the PJ map with the resident Qwen3-VL and the model-drafted needs for the team to check (D-0203), S12.4 sets and plans on real data, the server verifier of S12.5, S12.1 the reduced proposal pass (D-0201), and S12.2 in Map Studio. **Answered by the team (D-0206):** the help desk is the ISE office (`s_room_iseofficeugandpg`); offices and faculty rooms are open Monday to Saturday 09:00 to 17:00, closed Sunday; labs, classrooms, rest rooms and water have no hours; no timetables (they differ by semester); verification frames are kept as experiment data. The server session can run now. **Still waiting:** someone for about 30 to 45 minutes of verification frames at the visit.
 
 **Server session for Step 12 done (2026-10-25), all pushed; the laptop holds Step 12 again.** On the laptop: `git pull`.

@@ -26,6 +26,8 @@ The evaluation is designed so that **every claim in docs/03 maps to at least one
 
 Benchmark choices and current SOTA numbers are taken from `research-papers/01/FINDINGS.md` at writing time.
 
+**Scope (D-0214).** The evaluation runs on the PJ block recordings already collected: the S1 map sessions, the held-out S2 walks, the route walks, the field-test sessions and the tag survey of October 2026. The survey-grade ground truth, the new query sequences, the NeedQA collection and the public release described in §2.2 and §2.3 are not pursued; ground truth is the map-registered pseudo ground truth with the surveyed tags as checkpoints (§3.1), and need search is measured on the checked model-drafted needs (D-0203, D-0211). The two sections below stay as the design for future work.
+
 ### 2.2 BMSCE-MF (new, released): multi-floor, aliased, phone-only localization dataset
 | Split | Content |
 |---|---|
