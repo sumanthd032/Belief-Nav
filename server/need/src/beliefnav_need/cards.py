@@ -59,4 +59,10 @@ class PlaceCard:
 
 
 def cards(scene: m.SceneGraph) -> list[PlaceCard]:
-    return [PlaceCard.of(n) for n in scene.nodes if n.kind in PLACE_KINDS]
+    """Places a visitor can be sent to: staff-only and restricted rooms are
+    left out (their door plates say so, ``knowledge.access``)."""
+    return [
+        PlaceCard.of(n)
+        for n in scene.nodes
+        if n.kind in PLACE_KINDS and n.knowledge.access == m.Access.PUBLIC
+    ]

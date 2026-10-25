@@ -1,0 +1,309 @@
+{
+  "building_id": "bmsce_pj",
+  "help_desk": "s_room_iseofficeugandpg",
+  "source": "Hours and help desk: team, D-0206. Staff-only and restricted rooms: their door plates. Affordances: seeds by place type (D-0207), unverified until the Map Studio review (S12.2).",
+  "rules": [
+    {
+      "name": "faculty rooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "caption": "Faculty page",
+        "exclude_label": "Tutorial room"
+      },
+      "hours": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "09:00",
+          "close": "17:00"
+        }
+      ],
+      "affordances": [
+        "meet faculty"
+      ]
+    },
+    {
+      "name": "named faculty rooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "^Faculty room"
+      },
+      "hours": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "09:00",
+          "close": "17:00"
+        }
+      ],
+      "affordances": [
+        "meet faculty"
+      ]
+    },
+    {
+      "name": "heads of department",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "Head of the Department|Professor and Head"
+      },
+      "hours": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "09:00",
+          "close": "17:00"
+        }
+      ],
+      "affordances": [
+        "meet the head of department"
+      ]
+    },
+    {
+      "name": "head of department by the faculty page",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "caption": "Head of the Department"
+      },
+      "affordances": [
+        "meet the head of department"
+      ]
+    },
+    {
+      "name": "department offices",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "office"
+      },
+      "hours": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "open": "09:00",
+          "close": "17:00"
+        }
+      ],
+      "affordances": [
+        "submit forms",
+        "enquiries",
+        "department office"
+      ]
+    },
+    {
+      "name": "classrooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "CR[- ]?\\d|class room|Tutorial room"
+      },
+      "affordances": [
+        "free classroom",
+        "lecture",
+        "seating"
+      ]
+    },
+    {
+      "name": "labs",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "\\blab\\b",
+        "exclude_label": "office"
+      },
+      "affordances": [
+        "computers",
+        "lab"
+      ]
+    },
+    {
+      "name": "seminar hall",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "Seminar hall"
+      },
+      "affordances": [
+        "seminars",
+        "events",
+        "seating"
+      ]
+    },
+    {
+      "name": "washrooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "rest room|toilet"
+      },
+      "affordances": [
+        "washroom"
+      ]
+    },
+    {
+      "name": "staff washrooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "(rest room|toilet).*staff"
+      },
+      "access": "STAFF"
+    },
+    {
+      "name": "accessible washrooms",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "differently abled"
+      },
+      "affordances": [
+        "accessible washroom"
+      ]
+    },
+    {
+      "name": "restricted area",
+      "match": {
+        "kinds": [
+          "ROOM"
+        ],
+        "label": "^Restricted area$"
+      },
+      "access": "RESTRICTED"
+    },
+    {
+      "name": "drinking water",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Drinking water"
+      },
+      "affordances": [
+        "drinking water"
+      ]
+    },
+    {
+      "name": "seating",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^(Bench|Sitting area)$"
+      },
+      "affordances": [
+        "seating"
+      ]
+    },
+    {
+      "name": "notice boards",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Notice board"
+      },
+      "affordances": [
+        "notices"
+      ]
+    },
+    {
+      "name": "placement board",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Placement stats board$"
+      },
+      "affordances": [
+        "placement information",
+        "notices"
+      ]
+    },
+    {
+      "name": "fire extinguishers",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Fire extinguisher$"
+      },
+      "affordances": [
+        "fire extinguisher"
+      ]
+    },
+    {
+      "name": "lifts",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Lift$"
+      },
+      "affordances": [
+        "lift"
+      ]
+    },
+    {
+      "name": "stairs",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Stairs$"
+      },
+      "affordances": [
+        "stairs"
+      ]
+    },
+    {
+      "name": "shoe racks",
+      "match": {
+        "kinds": [
+          "POI"
+        ],
+        "label": "^Shoe rack"
+      },
+      "affordances": [
+        "shoe rack"
+      ]
+    }
+  ]
+}

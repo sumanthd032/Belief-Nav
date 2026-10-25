@@ -4428,3 +4428,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's knowledge of the building; per-semester timetables would be stale for most of the year.
 **Consequences.** The server session attaches these hours to the PJ scene nodes and sets the help desk; "Which classroom is free now?" cannot use a timetable and is answered from the prior. A college holiday on a weekday is not known to the system.
 **Affects.** S12.2, S12.3, S12.4, `PRIVACY.md`.
+
+### D-0207: PJ knowledge by rules: hours, staff-only rooms and seed affordances
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.3) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default; hours and help desk from the team, D-0206) |
+
+**Context.** The need service has run on the simulated building since Step 3. The PJ scene graph (map v4) has 80 rooms and 131 tapped places but no affordances, no hours and no access marks, and the pipeline's yes/no prompt and retrieval read affordances ("Offers: ...").
+**Options considered.** Edit each place by hand in Map Studio; let the model propose affordances per place; attach knowledge by rules on kind, label and caption, as a reviewable file, and leave per-place review to Studio (S12.2).
+**Decision.** `beliefnav_need.knowledge` applies a per-building rules file (`server/need/configs/bmsce_pj.json`) to the current map as a Studio draft (`python -m beliefnav_api.knowledge RULES --publish`). For PJ: D-0206's hours on faculty rooms (caption from a faculty page, tutorial rooms excepted), heads of department and the four department offices; the help desk; `STAFF` access on the five rest rooms whose plates say staff, `RESTRICTED` on the restricted area; seed affordances by place type in the simulator's vocabulary (washroom, drinking water, seating, free classroom, computers, submit forms, meet faculty, notices and others). Places stay unverified. Place cards leave out non-public places, so a visitor is never sent to a staff rest room.
+**Reasons.** Rules state what they assume in one file the team can read; the plates and the faculty pages already carry the facts; the affordance words match what the calibrator was fitted on. Model-proposed affordances come with S12.1.
+**Consequences.** A new map version carries the knowledge (calibrators carried, D-0170). Places with no matching rule (S-501, S-519, S-520) have no affordances until reviewed. Printing, photocopying and first aid have no place in the PJ map, so such needs fall back to the help desk.
+**Affects.** `beliefnav_need.knowledge`, `beliefnav_need.cards`, `beliefnav_api.knowledge`, `server/need/configs/bmsce_pj.json`.
