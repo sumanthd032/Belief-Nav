@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-25 (laptop: S12.6 live need search and S12.5 phone side built; next is a server session)
+Last updated: 2026-10-25 (server session: Step 12 server items done; the laptop holds Step 12 again)
 
 ---
 
