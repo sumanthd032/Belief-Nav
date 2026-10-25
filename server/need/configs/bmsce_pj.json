@@ -1,7 +1,7 @@
 {
   "building_id": "bmsce_pj",
   "help_desk": "s_room_iseofficeugandpg",
-  "source": "Hours and help desk: team, D-0206. Staff-only and restricted rooms: their door plates. Affordances: seeds by place type (D-0207), unverified until the Map Studio review (S12.2).",
+  "source": "Hours and help desk: team, D-0206. Offices handle admissions and fees: team, D-0211. Staff-only and restricted rooms: their door plates. Affordances: seeds by place type (D-0207), unverified until the Map Studio review (S12.2).",
   "rules": [
     {
       "name": "faculty rooms",
@@ -119,7 +119,9 @@
       "affordances": [
         "submit forms",
         "enquiries",
-        "department office"
+        "department office",
+        "admissions",
+        "fee payment"
       ]
     },
     {

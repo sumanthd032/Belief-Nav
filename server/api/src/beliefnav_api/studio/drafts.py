@@ -250,7 +250,12 @@ class DraftStore:
             near = min(
                 on_floor, key=lambda n: float(np.linalg.norm(np.asarray(n.xyz) - xyz))
             )
-            sid = f"s_{proposal_id}"
+            # Proposal runs number their proposals alike, so an id may already
+            # be a place accepted from an earlier run.
+            taken = {n.id for n in scene.nodes}
+            sid, k = f"s_{proposal_id}", 1
+            while sid in taken:
+                sid, k = f"s_{proposal_id}_{k}", k + 1
             label = name or p["label"][:1].upper() + p["label"][1:]
             scene.nodes.append(
                 m.SceneNode(

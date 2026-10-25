@@ -4513,3 +4513,5 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Most rows can be decided from the map and the faculty pages; only the role of the offices is a fact Claude cannot see.
 **Consequences.** The checked labels are the model's wording checked by a model, which the paper states; NeedQA or the user study carries the claims about real wording (D-0203). E-12-04 uses them.
 **Affects.** D-0203, E-12-04.
+
+**Answered 2026-10-25 (team).** Department offices handle all administrative matters, admission forms and fee payments included. The 7 held rows are right as drafted; the department office rule of `server/need/configs/bmsce_pj.json` adds "admissions" and "fee payment" (reaches the map with the next publish).

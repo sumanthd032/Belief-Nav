@@ -663,3 +663,24 @@ def test_s12_proposals_merge_duplicates_and_accept_with_affordances(studio):
     # Proposals are replaced only before any decision.
     with pytest.raises(ValueError):
         store.put_proposals(did, new, "ada", 1.5)
+
+
+def test_an_accepted_proposal_never_reuses_a_place_id(studio):
+    client, pw, _ = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    store = client.app.state.studio.drafts
+    scene = store.product(did, "scene_graph")
+    clash = scene.nodes[0].model_copy(update={"id": "s_poi_f5_0"})
+    scene.nodes.append(clash)
+    store.put_product(did, "scene_graph", scene.model_dump(mode="json"), "ada")
+    r = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_0",
+        json={"decision": "accept"},
+        headers=tok,
+    )
+    assert r.status_code == 200 and r.json()["scene_node"] == "s_poi_f5_0_1"
+    ids = [n.id for n in store.product(did, "scene_graph").nodes]
+    assert len(ids) == len(set(ids))
