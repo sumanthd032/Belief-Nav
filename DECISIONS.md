@@ -275,6 +275,11 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0204 | A live need search starts at once and re-plans when guidance knows the position | Decision | Minor | 12 | Accepted |
 | D-0205 | The server decides the step after an arrival check; re-plans name the places tried | Decision | Minor | 12 | Accepted |
 | D-0206 | PJ help desk, office hours and no timetables for the need service | Decision | Minor | 12 | Accepted |
+| D-0207 | PJ knowledge by rules: hours, staff-only rooms and seed affordances | Decision | Minor | 12 | Accepted |
+| D-0208 | The need service answers on the current PJ map; thresholds wait for the checked needs | Decision | Minor | 12 | Accepted |
+| D-0209 | The arrival check on the resident vision-language model, served only once calibrated | Decision | Minor | 12 | Accepted |
+| D-0210 | Map Studio v1 reviews captioned proposals and what places offer | Decision | Minor | 12 | Accepted |
+| D-0211 | Claude checks the drafted needs; seven rows wait for one fact from the team | Plan change | Minor | 12 | Accepted |
 
 ---
 
