@@ -395,7 +395,7 @@ class AppViewModel(
         return withContext(Dispatchers.IO) {
             val q = QueryConfig()
             val e = ServerEndpoint.CAMPUS
-            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS), q).need(req) }
+            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS, q.timeoutS), q).need(req) }
                 .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }
@@ -410,7 +410,7 @@ class AppViewModel(
         return withContext(Dispatchers.IO) {
             val q = QueryConfig()
             val e = ServerEndpoint.CAMPUS
-            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS), q).verify(meta, jpeg) }
+            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS, q.timeoutS), q).verify(meta, jpeg) }
                 .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }

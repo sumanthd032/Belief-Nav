@@ -305,7 +305,7 @@ data class QueryConfig(
     val retries: Int = 3,
     @SerialName("backoff_s") val backoffS: Double = 0.5,
     @SerialName("queued_max_age_s") val queuedMaxAgeS: Double = 10.0,
-    /** A need answer runs the model over many places, so it may take longer than a fix (S12.6). */
+    /** A need answer runs the model over many places, so it may take longer than a fix (S12.6); connecting still uses `timeout_s`. */
     @SerialName("need_timeout_s") val needTimeoutS: Double = 20.0,
     /** An arrival check reads one frame with the model (S12.5). */
     @SerialName("verify_timeout_s") val verifyTimeoutS: Double = 10.0,

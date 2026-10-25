@@ -372,6 +372,7 @@ class QueryConfig(Config):
     queued_max_age_s: float = 10.0
     # A need answer runs the model over many places, so it may take longer than
     # a fix (S12.6); an arrival check reads one frame with the model (S12.5).
+    # Connecting still uses timeout_s: off campus the connection never comes.
     need_timeout_s: float = 20.0
     verify_timeout_s: float = 10.0
 

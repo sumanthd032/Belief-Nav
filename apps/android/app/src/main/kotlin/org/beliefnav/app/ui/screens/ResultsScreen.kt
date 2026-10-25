@@ -130,11 +130,14 @@ fun ResultsScreen(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(
-                        stringResource(R.string.results_promise),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
+                    // A name match on the phone has no calibrated likelihoods, so no promise (D-0213).
+                    if (!answered.offline) {
+                        Text(
+                            stringResource(R.string.results_promise),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
                     if (answered.offline) {
                         Text(
                             stringResource(R.string.results_offline_names),
@@ -179,7 +182,7 @@ fun ResultsScreen(
                                         color = scheme.onSurfaceVariant,
                                     )
                                 }
-                                Likelihood(c.pSatisfy, cfg)
+                                if (!answered.offline) Likelihood(c.pSatisfy, cfg)
                             }
                         }
                     }

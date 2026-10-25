@@ -60,10 +60,13 @@ class PinnedTrustManager(
 /**
  * An OkHttp client that talks only to [endpoint]'s pinned key. The hostname
  * check stays on: the certificate names the campus address and 127.0.0.1.
+ * [connectTimeoutS] can be shorter than [timeoutS]: a model's answer may take
+ * long once connected, but off campus the connection never comes.
  */
 fun pinnedClient(
     endpoint: ServerEndpoint,
     timeoutS: Double,
+    connectTimeoutS: Double = timeoutS,
 ): OkHttpClient {
     val trust = PinnedTrustManager(endpoint.spkiPins)
     val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
@@ -71,7 +74,7 @@ fun pinnedClient(
     return OkHttpClient
         .Builder()
         .sslSocketFactory(tls.socketFactory, trust)
-        .connectTimeout(ms, TimeUnit.MILLISECONDS)
+        .connectTimeout((connectTimeoutS * 1000).toLong(), TimeUnit.MILLISECONDS)
         .readTimeout(ms, TimeUnit.MILLISECONDS)
         .writeTimeout(ms, TimeUnit.MILLISECONDS)
         .callTimeout(ms * 2, TimeUnit.MILLISECONDS)

@@ -92,6 +92,15 @@ class NeedClientTest {
     }
 
     @Test
+    fun `a server out of reach is final at once`() {
+        val c = client()
+        server.close()
+        val out = c.need(need)
+        assertInstanceOf(ServiceOutcome.Unavailable::class.java, out)
+        assertTrue(sleeps.isEmpty())
+    }
+
+    @Test
     fun `a map change and refusals are final, 503 is retried`() {
         reply(409, File(fixtures, "MapVersionConflict.default.json").readText())
         reply(401, "{\"detail\": \"no key\"}")

@@ -44,9 +44,11 @@ sealed interface ServiceOutcome<out T> {
 /**
  * Blocking client for `POST /v1/need` and `POST /v1/verify`; call it from a
  * worker thread, with an [http] client whose timeouts suit the model's work
- * ([QueryConfig.needTimeoutS], [QueryConfig.verifyTimeoutS]). Timeouts and
- * HTTP 503 are retried [QueryConfig.retries] times with exponential backoff,
- * as for fixes; other answers are final.
+ * ([QueryConfig.needTimeoutS], [QueryConfig.verifyTimeoutS]). HTTP 503 (the
+ * server is loading) is retried [QueryConfig.retries] times with exponential
+ * backoff; a network failure or timeout is final at once, because a person
+ * waits on the answer and off campus no retry reaches the server (D-0213).
+ * Other answers are final too.
  */
 class NeedClient(
     private val baseUrl: HttpUrl,
@@ -108,7 +110,7 @@ class NeedClient(
                     }
                 }
             } catch (e: IOException) {
-                last = ServiceOutcome.Unavailable(null, e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
+                return ServiceOutcome.Unavailable(null, e.javaClass.simpleName + (e.message?.let { ": $it" } ?: ""))
             }
         }
         return last!!
