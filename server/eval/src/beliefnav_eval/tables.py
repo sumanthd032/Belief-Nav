@@ -208,7 +208,8 @@ def render_rq3(d: Path) -> str:
         [
             r["wifi"],
             r["policy"],
-            f"{num(r['median_ttc_s'], 1)} ({num(r['ci'][0], 1)} to {num(r['ci'][1], 1)})",
+            f"{num(r['median_ttc_s'], 1)} "
+            f"({num(r['ci'][0], 1)} to {num(r['ci'][1], 1)})",
             pct(r["success_within_s"]),
             num(r["mean_prompts"], 1),
             pct(r["misleading"], 2),
