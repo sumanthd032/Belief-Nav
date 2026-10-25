@@ -1,4 +1,5 @@
 import io
+import json
 
 from PIL import Image
 
@@ -21,9 +22,12 @@ def test_the_detector_adds_the_need_classes_to_the_step7_vocabulary():
 
 
 def test_replies_keep_only_known_affordances():
-    r = parse(
-        'ok {"shows": true, "caption": "A water dispenser.", "affordances": ["drinking water", "magic"]}'
-    )
+    reply = {
+        "shows": True,
+        "caption": "A water dispenser.",
+        "affordances": ["drinking water", "magic"],
+    }
+    r = parse("ok " + json.dumps(reply))
     assert r == {
         "shows": True,
         "caption": "A water dispenser.",
