@@ -691,12 +691,13 @@ Study mode, approvals, the study pilot, the main study and its analysis (S14.3 t
 **Sub-tasks.**
 - **S15.5 Capstone deliverables.** Final report (in `report/`, at most 120 pages, started early on 2026-10-25, D-0218) with the final visit's results at the `% RESULT:` places and the pilot and the user study described as future work; demo video; presentation.
 - **S15.6 Final handover.** `HANDOFF.md`, `DECISIONS.md` and every document brought to their final state; the code builds and its tests pass from a clean clone.
+- **S15.7 Repository cleanup (D-0220).** The last work of the project, after the Step 15 close and once the coding and the server work are done. Archive the working files where the team chooses: `CLAUDE.md`, `.claude/` (settings and skills), `STEPS.md`, `DECISIONS.md`, `HANDOFF.md`, `docs/notes/`, and any other file that only records how the work was run. Rewrite the references to decisions and sub-tasks (`D-NNNN`, `S12.5`; about 190 files in code, specs, tools and the report) as plain reasons in place, or drop them; move what still matters from the decisions into `ARCHITECTURE.md` or the specs. Check that the README, the tools and CI no longer point at removed files. Then `git rm` the files and add them to `.gitignore`.
 
 The paper, the licence review, the artifact and the dataset release (S15.1 to S15.4, P10) are not in the plan (D-0219).
 
 **Outcome.** The finished capstone project.
 
-**Done when.** The capstone deliverables are accepted, and the repository builds and passes its tests from a clean clone.
+**Done when.** The capstone deliverables are accepted, and the repository builds and passes its tests from a clean clone. After S15.7, a clean clone has none of the working files and no reference to them.
 
 **Review and adapt.** *(filled at step close)*
 - What would we do differently? (Recorded for the team and future students.)

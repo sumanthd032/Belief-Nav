@@ -4707,3 +4707,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 - The LaMAR RQ1 rows (D-0217) stay until the team decides; Claude recommends dropping them, since they mainly serve a paper.
 - `docs/13`, `docs/18`, `docs/09` §3.4, §3.5 and §6, and `docs/10` P6.4, P9 and P10 are kept for a later paper and marked as not in the current plan. If a venue is chosen, the pilot and the study come back as planned work.
 **Affects.** `STEPS.md`, `HANDOFF.md`, `docs/03`, `docs/09`, `docs/10`, `docs/13`, `docs/18`, `docs/specs/README.md`, `PROJECT.md`, `PRODUCT.md`, `CLAUDE.md`, `paper/README.md`, `report/chapters/ch08-results.tex` (a comment only).
+
+### D-0220: The working files leave the repository at the very end
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 15 (new S15.7) |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha) |
+
+**Context.** The repository holds the files that run the work with Claude Code (`CLAUDE.md`, `.claude/` with its settings and skills) and the working record (`STEPS.md`, `DECISIONS.md`, `HANDOFF.md`, `docs/notes/`). The team wants the finished repository to read as a professional engineering project. About 190 tracked files cite decisions or sub-tasks (`D-NNNN`, `S12.5`) in comments and docs, and 251 of 525 commit messages carry such IDs.
+**Options considered.** Keep the files; remove them at the end; remove them now.
+**Decision.** A new last sub-task, S15.7, after the Step 15 close and once the coding and the server work are done: archive the working files where the team chooses, rewrite or drop the references to them across code, specs, tools and the report, move what still matters into `ARCHITECTURE.md` or the specs, then `git rm` them and ignore them. The step-close of Step 15 still writes its report to `DECISIONS.md`, so S15.7 comes after it.
+**Reasons.** The team's request. Removing the files earlier would break the step workflow and the session handoff, which depend on them.
+**Consequences.** `tools/report_check.py facts` reads `EXPERIMENTS.md`, so the report check runs before S15.7 or reads the archived copy. Removed files stay in git history unless the history is rewritten or a fresh repository is made from the final tree; that, and where the archive goes, are the team's choices at S15.7.
+**Affects.** `STEPS.md` Step 15, `HANDOFF.md`.
