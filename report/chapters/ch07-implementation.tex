@@ -1,16 +1,16 @@
 \chapter{Implementation}
 \label{ch:impl}
 
-This chapter describes how the design of Chapter~\ref{ch:design} was implemented: the development setup, the phone-side engine, the Android application, the server with its need pipeline, and the mapping pipeline. Code listings are taken from the project repository.
+This chapter describes how the design of Chapter~\ref{ch:design} was implemented: the development setup, the phone-side engine, the Android application and its live guidance, the server with its localization and need services, the mapping pipeline, Map Studio, and the tools that replay and evaluate the system. Code listings are taken from the project repository.
 
 \section{Development Environment and Practices}
 
-The project lives in one private Git repository with three code areas: \texttt{apps/android} for the Android project and the pure Kotlin engine, \texttt{server} for the Python workspace, and \texttt{schemas} and \texttt{fixtures} for the shared contracts. Specifications, decisions and the experiment registry are kept in the same repository, so a change to the design and the code that implements it land in the same commit.
+The project lives in one private Git repository with four code areas: \texttt{apps/android} for the Android project and the pure Kotlin engine, \texttt{server} for the Python workspace, \texttt{apps/map-studio} for the Map Studio web application, and \texttt{schemas} and \texttt{fixtures} for the shared contracts. Specifications, decisions and the experiment registry are kept in the same repository, so a change to the design and the code that implements it land in the same commit.
 
 \begin{itemize}
- \item \textbf{Languages and builds.} Kotlin 2.4 with Gradle 9.8 and the JDK bundled with Android Studio; Python 3.12 with uv, which resolves and locks the whole dependency tree. The GPU dependencies sit in an optional dependency group so that the laptop and continuous integration never need CUDA.
- \item \textbf{Style.} Kotlin follows the official conventions, checked with ktlint; Python follows PEP 8, checked and formatted with ruff. A pre-commit hook rejects forbidden characters, large files and anything that looks like a secret, and a commit-message hook enforces the Conventional Commits format.
- \item \textbf{Continuous integration.} Every push runs the style check, the Python tests and the Kotlin JVM tests on GitHub Actions. CI uses only fixtures and simulated data; it never needs the building, the phone or the GPU.
+ \item \textbf{Languages and builds.} Kotlin 2.4 with Gradle 9.8 and the JDK bundled with Android Studio; Python 3.12 with uv, which resolves and locks the whole dependency tree; TypeScript 6 with React 19 and Vite for Map Studio. The GPU dependencies sit in an optional dependency group so that the laptop and continuous integration never need CUDA.
+ \item \textbf{Style.} Kotlin follows the official conventions, checked with ktlint; Python follows PEP 8, checked and formatted with ruff; TypeScript is checked with ESLint and Prettier. A pre-commit hook rejects forbidden characters, large files and anything that looks like a secret, and a commit-message hook enforces the Conventional Commits format.
+ \item \textbf{Continuous integration.} Every push runs five jobs on GitHub Actions: the text and commit-message check, the Python lint and tests, the Kotlin lint and JVM tests, the Android app build, and the Map Studio lint, tests and build. CI uses only fixtures and simulated data; it never needs the building, the phone or the GPU.
  \item \textbf{Configuration.} No threshold appears as a literal in the code. Each component reads a configuration object, and each configuration object has a stable hash shared by Python and Kotlin. Every experiment records the hashes of the configurations it used.
  \item \textbf{Experiments.} Every experiment receives an identifier (for example E-02-02) and a row in an experiment registry with its question, data, command, result and the decision it led to. Raw outputs stay on the machine that produced them, outside Git.
 \end{itemize}
@@ -56,7 +56,7 @@ fun evaluate(
 
 Two gates protect the filter. The \emph{gravity gate} rejects a fix whose implied transform between the two gravity-aligned frames is tilted by more than 4 degrees; a correct fix has almost no tilt, while a wrong match usually does. The \emph{Mahalanobis gate} rejects a fix whose innovation is inconsistent with the hypothesis at the 99.9 percent level of the chi-square distribution with four degrees of freedom.
 
-AR content is drawn with a rate-limited copy of the estimate (\texttt{RenderSmoother}): it moves toward the filter mean at no more than 0.25 m/s and 8 degrees per second, and a correction larger than 1.5 m or 20 degrees switches the interface to the explicit re-aligning state instead of moving the arrows silently.
+AR content is drawn with a rate-limited copy of the estimate (\texttt{RenderSmoother}): it moves toward the filter mean at no more than 0.25 m/s and 8 degrees per second, and a correction larger than 1.5 m or 20 degrees switches the interface to the explicit re-aligning state instead of moving the arrows silently. Every decision event carries the alignment that is actually drawn, so the drawn error can be measured offline against ground truth.
 
 \section{The Multi-Hypothesis Belief}
 
@@ -91,41 +91,21 @@ AR content is drawn with a rate-limited copy of the estimate (\texttt{RenderSmoo
 \end{algorithmic}
 \end{algorithm}
 
-The key element is that the weight of a component depends on the evidence a fix carries, its calibrated probability of being correct, and not on the raw Gaussian density, which would let volume effects decide floors. A component that predicts a view where localization usually works, but receives no supporting fix, loses weight through the factor $1 - p_D$.
+The key element is that the weight of a component depends on the evidence a fix carries, its calibrated probability of being correct, and not on the raw Gaussian density, which would let volume effects decide floors. The base rate $\pi_0$ is the share of correct fixes in the calibrator's training data, which the server returns with every answer, so a fix with $\pi_i = 0.98$ against $\pi_0 = 0.746$ multiplies the odds of its component by about 17. A component that predicts a view where localization usually works, but receives no supporting fix, loses weight through the factor $1 - p_D$.
 
-\paragraph{Scene-text evidence.} The phone reads text with ML Kit~\cite{mlkit} about once a second. For each component, the map predicts which text anchors are legible from that component's camera: inside the camera's field of view, facing the camera within 70 degrees, and within the anchor's legibility distance, which is shorter for the routine low-resolution frame than for a high-resolution prompt frame. A string that matches a predicted anchor supports the component; a string that matches an anchor in the map that should \emph{not} be visible from there counts strongly against it. Listing~\ref{lst:ocr} shows the update.
+\paragraph{Stacked look-alikes.} On the campus walks the stairwell of the PJ block proved to be a look-alike one storey up: at the top of the floor 6 stairs the server answered with the floor 5 view directly below, and an answer that a component's own floor cannot explain had counted as cheap ``unexplained'' evidence, while the spawned floor 5 component received full odds (E-10-02). The engine therefore counts answers whole storeys away from a component as its look-alikes, and weighs a component that would move the floor against all the answers of the current tracking stretch, whose alignment cannot jump a storey. A short run of answers one storey away can no longer flip a floor that the tracked height supports.
 
-\begin{lstlisting}[language=Kotlin, caption={Scene-text evidence (\texttt{BeliefEngine.kt})}, label={lst:ocr}]
-private fun onOcr(e: OcrResult) {
-    if (comps.isEmpty()) return
-    val pose = poseAt(e.frameTNs) ?: return
-    val matches = e.strings.mapNotNull { bestMatches(it.text) }
-    if (matches.isEmpty()) return
-    val epsRead = map.calibration.ocrEpsRead
-    val epsMis = map.calibration.ocrEpsMis
-    val scale = if (e.highRes) 1.0 else cfg.text.routineRangeScale
-    for (c in comps) {
-        val v = cameraView(c, pose)
-        val visible = map.visibleAnchors(v.eye, v.heading, v.floor, scale, halfFov, maxFacing).map { it.id }.toSet()
-        var ll = 0.0
-        for (m in matches) ll += ln(if (m.any { it in visible }) 1.0 - epsRead else epsMis)
-        c.logW += cfg.fusion.betaText * ll
-    }
-    tidy()
-}
-\end{lstlisting}
-
-Strings that appear on every floor, such as exit signs, match anchors in every component's view and therefore carry little information without any special rule. The error rates $\varepsilon_{\mathrm{read}}$ and $\varepsilon_{\mathrm{mis}}$ are stored with the map's client calibration, so they are measured rather than assumed.
+\paragraph{Scene-text evidence.} The phone reads text with ML Kit~\cite{mlkit} about once a second while the phone is raised. For each component, the map predicts which text anchors are legible from that component's camera: inside the camera's field of view, facing the camera within 70 degrees, and within the anchor's legibility distance, which is shorter for the routine frame than for a full-resolution prompt frame. A string that matches a predicted anchor supports the component with likelihood $1 - \varepsilon_{\mathrm{read}}$; a string that matches an anchor in the map that should \emph{not} be visible from there counts against it with $\varepsilon_{\mathrm{mis}}$. Strings that appear on every floor, such as exit signs, match anchors in every component's view and therefore carry little information without any special rule. A plate that decides the floor must be read twice consistently before it counts. The error rates are stored with the map's client calibration, so they are measured rather than assumed.
 
 \paragraph{Wi-Fi evidence.} When a scan arrives, it is compared with the fingerprints recorded during mapping near each component's place, using a Gaussian kernel on signal strength over the union of access points, with missing access points set to $-100$ dBm.
 
-\paragraph{Motion evidence.} A stair climb shifts every component's floor by the rounded ratio of ARCore's height change to the floor height. A lift ride, recognised from the tracking pause and the vertical acceleration pattern, rebuilds the belief with one component on every floor the lift serves. A component whose propagated position leaves the walkable area by more than 1.5 m loses weight.
+\paragraph{Motion evidence.} \texttt{MotionDetector} finds stair climbs and lift rides from the tracked ARCore height alone, without a barometer: a stair climb is a steady rise of about 0.25 to 0.35 m/s between flat landings, and a lift ride a faster rise of about 1.2 m/s, often with a short tracking loss at the doors. A climb shifts every component's floor by the rounded ratio of the height change to the floor height. A ride rebuilds the belief on the floors the map's lift edges join; in the PJ block each lift serves only odd or only even floors, so no lift joins floors 5 and 6. After a ride, or when tracking returns after a loss of 8 s or more near a lift door, the app asks ``Which floor are you on?'' with one tap per floor, and the answer is treated as evidence with a measured reliability, not as truth. A component whose propagated position leaves the walkable area by more than 1.5 m loses weight.
 
 \paragraph{Fusion and commitment.} The cues are correlated, because a room plate and a visual fix often come from the same image. Multiplying their likelihoods would overstate the evidence, so the cues are combined log-linearly with a weight $\beta_k \in [0,1]$ per cue, and the fused floor probability is recalibrated:
 \begin{equation}
  \log w_j \propto \log w_j^{\mathrm{prior}} + \sum_k \beta_k \log L_j^{(k)}.
 \end{equation}
-The belief commits when the heaviest component's weight reaches $\tau_{\mathrm{commit}}$ and its 95 percent horizontal error ellipse is under 1.5 m. The threshold $\tau_{\mathrm{commit}}$ is not chosen by hand. The Learn-then-Test procedure~\cite{angelopoulos2021ltt} tests candidate thresholds in order, from the most conservative down, on held-out calibration sessions, and keeps the smallest threshold whose upper confidence bound on the misleading rate meets the target.
+The belief commits when the heaviest component's weight reaches $\tau_{\mathrm{commit}}$ and its 95 percent horizontal error is under 1.5 m; the same 95 percent bound is reported as the protection level of the committed position. The threshold $\tau_{\mathrm{commit}}$ is not chosen by hand. The Learn-then-Test procedure~\cite{angelopoulos2021ltt} tests candidate thresholds in order, from the most conservative down, on held-out calibration sessions, and keeps the smallest threshold whose upper confidence bound on the misleading rate meets the target.
 
 \section{Active Prompts}
 
@@ -133,7 +113,7 @@ When the belief is ambiguous, \texttt{ActiveSelector} evaluates turning the phon
 \begin{equation}
  IG(a) = H(w) - \sum_o P(o \mid a)\, H(w \mid o, a),
 \end{equation}
-and the selector chooses the turn with the highest gain per second of effort (Listing~\ref{lst:ig}). The effort model also holds a slower rotation speed for a user turning a wheelchair, since turning a chair costs more than turning a phone. If even the best turn is worth less than 0.1 bit, no prompt is shown and the user keeps walking the common prefix.
+and the selector chooses the turn with the highest gain per second of effort (Listing~\ref{lst:ig}). If even the best turn is worth less than its threshold, no prompt is shown and the user keeps walking the common prefix.
 
 \begin{lstlisting}[language=Kotlin, caption={Choosing the camera prompt (\texttt{ActiveSelector.kt})}, label={lst:ig}]
 fun best(
@@ -158,51 +138,15 @@ fun best(
 }
 \end{lstlisting}
 
-The prompt names its target from the heaviest hypothesis' predicted view: ``the room number'' when a room plate is in view, ``the name sign'' for a name plate, and ``the sign'' otherwise. The prompt is drawn as an arrow at the screen edge with a vibration tick when the phone points the right way; after 300 ms of alignment the app captures a high-resolution frame through texture readback, reads it and sends a priority query.
+On the screen a prompt is an arrow at the screen edge inside a ring that fills as the phone turns toward the target, with a tick and a vibration when it lines up. The app then shows ``Hold still'', sends a priority (ACTIVE) query and reads the full-resolution camera image for text. One prompt is open at a time; it times out after 10 s, and the next one waits at least 4 s. The prompt names its target from the heaviest hypothesis' predicted view: ``the room number'' when a room plate is in view, ``the name sign'' for a name plate, and ``the sign'' otherwise. For the field pilot the policy can be switched between no prompts, random prompts drawn from the same eight turns, and information-gain prompts, and the guidance sheet shows which one is active.
 
 \section{Routing and Instructions Valid on Every Floor}
 
-\paragraph{Turn-aware routing.} Plain shortest paths on the navigation graph cannot charge for turns, because a turn depends on two consecutive edges. \texttt{Router} therefore runs A*~\cite{hart1968astar} over directed edges (the line graph). Entering an edge costs its length plus a turn cost that rises from zero for straight ahead to one for a right angle and more for a U-turn, plus a floor-change weight, plus an optional reliability term based on localizability. Step-free mode removes edges that are not accessible, such as stairs. Listing~\ref{lst:router} shows the cost of a transition.
+\paragraph{Turn-aware routing.} Plain shortest paths on the navigation graph cannot charge for turns, because a turn depends on two consecutive edges. \texttt{Router} therefore runs A*~\cite{hart1968astar} over directed edges (the line graph). Entering an edge costs its length plus a turn cost that rises from zero for straight ahead to one for a right angle and more for a U-turn, plus a floor-change weight, plus an optional reliability term based on localizability. On map v3 of the PJ block the router found routes between all 22,590 pairs of floor 5 places, the longest 117 m.
 
-\begin{lstlisting}[language=Kotlin, caption={Cost of entering an edge (\texttt{Router.kt})}, label={lst:router}]
-fun transitionCost(
-    prev: Arc?,
-    next: Arc,
-    startHeading: Double? = null,
-): Double {
-    val e = next.edge
-    var c = e.lengthM
-    val hNext = heading(next)
-    val hPrev = if (prev != null) heading(prev) else startHeading
-    if (hNext != null && hPrev != null) c += cfg.turnWeightM * turnCost(hNext - hPrev)
-    if (e.floorChange != 0) c += cfg.floorChangeWeightM
-    c += cfg.reliabilityWeightM * (1.0 - e.localizabilityMean)
-    return c
-}
-\end{lstlisting}
+\paragraph{Common prefix.} While the belief is not committed, \texttt{DecisionLayer} routes from the place of every component with weight at least 0.1 to the target and expresses each route egocentrically, as a sequence of (turn, distance) steps from that component's own heading. \texttt{CommonPrefix} then walks the routes step by step while every turn agrees within 30 degrees and every distance within 25 percent or 3 m. If the shared part is at least 4 m long it is given as guidance and drawn anchored to the ARCore frame, so it is correct whichever hypothesis is true. Among valid prefixes the selector prefers the one whose predicted views carry the most information per metre, so that walking itself resolves the doubt.
 
-\paragraph{Common prefix.} While the belief is not committed, \texttt{DecisionLayer} routes from the place of every component with weight at least 0.1 to the target and expresses each route egocentrically, as a sequence of (turn, distance) steps from that component's own heading. \texttt{CommonPrefix} then walks the routes step by step while every turn agrees within 30 degrees and every distance within 25 percent or 3 m (Listing~\ref{lst:prefix}). If the shared part is at least 4 m long it is given as guidance and drawn anchored to the ARCore frame, so it is correct whichever hypothesis is true. Among valid prefixes the selector prefers the one whose predicted views carry the most information per metre, so that walking itself resolves the doubt.
-
-\begin{lstlisting}[language=Kotlin, caption={Longest prefix shared by all routes (\texttt{CommonPrefix.kt})}, label={lst:prefix}]
-fun longest(routes: List<List<Step>>): List<Step> {
-    if (routes.isEmpty()) return emptyList()
-    val turnTol = Math.toRadians(cfg.prefixTurnToleranceDeg)
-    val out = ArrayList<Step>()
-    var k = 0
-    while (routes.all { it.size > k }) {
-        val ref = routes[0][k]
-        if (routes.any { abs(wrapAngle(it[k].turnRad - ref.turnRad)) > turnTol }) break
-        val dMin = routes.minOf { it[k].distanceM }
-        val tol = max(cfg.prefixDistanceToleranceFrac * ref.distanceM, cfg.prefixDistanceToleranceM)
-        out += Step(ref.turnRad, dMin)
-        if (routes.any { abs(it[k].distanceM - ref.distanceM) > tol }) break
-        k++
-    }
-    return out
-}
-\end{lstlisting}
-
-\paragraph{Off-route detection.} \texttt{OffRouteDetector} projects the camera onto the active route. The user is off route when the cross-track distance exceeds 3 m for more than 3 s, or when the progress along the route falls back by 5 m; hysteresis stops the state from flickering, and an off-route event triggers a new route from the belief.
+\paragraph{One active route.} Once committed, the decision layer keeps one active route until the user leaves it, instead of planning again on every tick. Planning on every tick made the route flip with the heading on the floor 5 loop, where two routes of nearly equal length run in opposite directions (E-10-09). \texttt{OffRouteDetector} projects the camera onto the active route; the user is off route when the cross-track distance exceeds 3 m for more than 3 s, or when the progress along the route falls back by 5 m, and only then is a new route planned.
 
 \section{The Decision Layer}
 
@@ -233,25 +177,33 @@ fun longest(routes: List<List<Step>>): List<Step> {
  \end{tabularx}
 \end{table}
 
-\texttt{EngineSession} wires the belief engine and the decision layer together behind a single method that takes one input event and returns the trace events it produced. The Android app calls it for live events; the \texttt{replay} command-line tool calls it for every line of a recorded or simulated event log. In its interactive mode the replay tool reads one event per input line and answers with the resulting events, which lets the Python simulator close the loop: it simulates what the user does after a prompt and feeds the result back.
+\texttt{EngineSession} wires the belief engine and the decision layer together behind a single method that takes one input event and returns the trace events it produced. The Android app calls it for live events; the \texttt{replay} command-line tool calls it for every line of a recorded or simulated event log. In its interactive mode the replay tool reads one event per input line and answers with the resulting events, which lets the Python simulator and the evaluation tools close the loop.
 
 \section{The Android Application}
 
-The app is written in Kotlin with Jetpack Compose and Material 3. Figure~\ref{fig:screens-home} in Chapter~\ref{ch:results} shows its main screens.
+The app is written in Kotlin with Jetpack Compose and Material 3, in the Midnight Glass design: a dark ground, translucent glass panels over the camera, line icons and the Plus Jakarta Sans typeface. Figure~\ref{fig:screens-home} in Chapter~\ref{ch:results} shows its main screens. It is built in two flavours from one code base: the visitor app (\texttt{org.beliefnav.app}) and the map-maker app (\texttt{org.beliefnav.app.mapmaker}), which adds capture mode. Both are built for 64-bit ARM only, which brought the visitor APK from 98 MB to 52 MB.
 
 \begin{itemize}
- \item \textbf{Home.} A need field with a microphone button, suggestion chips, and a separate field for named places. Names are searched in the bundle, so they work offline; needs use the server.
- \item \textbf{Results.} The candidate places with their likelihood in words (``Likely'', ``Possible''), the plan, and the expected walk. A clarifying question replaces the list when the set is too large.
- \item \textbf{Guidance.} The camera view fills the screen, with a status chip, a minimap and a bottom sheet holding the instruction and the Pause, Steps and End buttons. Each guidance state has a fixed presentation (Table~\ref{tab:states}).
- \item \textbf{Settings.} Mobility (walking, or walking while avoiding stairs), vision (larger text and spoken guidance, high contrast), voice and vibration, appearance and privacy. Settings are stored on the phone only.
- \item \textbf{Capture mode.} For map operators: session type (mapping, held out, stair bridge, lift lobby, test), the starting floor, what to record (JPEG frames or ARCore's MP4 recording, depth images), large one-tap buttons for floor changes, lift doors, stairs, entrances and points of interest, and a live strip with tracking state and counts. At the end it shows a summary of the session.
- \item \textbf{Study mode.} For experimenters: a participant code, a condition that is locked and hidden from the participant, task start and stop, and export of consented logs.
- \item \textbf{Diagnostics.} Device capability report and the device tests described in Chapter~\ref{ch:testing}.
+ \item \textbf{Choose a building.} A visitor scans the building's QR poster, which holds a link such as \texttt{beliefnav://code/PJBMSC}, or types the code. The server resolves the code to the building, and the app downloads its current map bundle, checks its hashes and keeps it for offline use. Saved buildings and a demo building are listed for later visits.
+ \item \textbf{Home.} A search field with a microphone, quick needs that follow the building's places (in the PJ block: water, washroom, office, a place to sit), and a search by place or person name; ``Meet a lecturer'' opens the name search. Names are searched in the bundle, so they work offline; needs go to the server.
+ \item \textbf{Results.} The candidate places in the visiting order, with their likelihood in words (``Likely'', ``Possible''), the plan and the expected walk. A clarifying question replaces the list when the set is too large. Without a recent position the rows show floors only, and the order is planned again at the first commitment.
+ \item \textbf{Guidance.} The camera fills the screen, with a status chip showing the floor bars, a minimap and a floating sheet with a direction tile, the instruction and three buttons. Each guidance state has a fixed presentation (Table~\ref{tab:states}).
+ \item \textbf{Settings.} Vision (larger text and spoken guidance, high contrast), voice and vibration, appearance, building, and privacy. Settings are stored on the phone only. Low-vision mode adds ``Where am I?'' and ``Read the sign''.
+ \item \textbf{Capture mode} (map-maker app). Session type, the starting floor, what to record (JPEG frames or ARCore's MP4 recording, depth images), large one-tap buttons for floor changes, lift doors, stairs and points of interest, a ``Verification frames'' panel that labels arrival-check frames with a place, a question and a yes or no, and a live strip with tracking state and counts.
+ \item \textbf{Developer.} Device tests, a home rehearsal in which a stand-in server places the phone at a chosen map place and answers from the ARCore track, the event-log switch, the prompt-pilot condition and the image-recording switch for the registration walk. The rehearsal start is deliberately not saved, so a forgotten rehearsal cannot fake answers on campus.
 \end{itemize}
 
-\paragraph{Camera and capture.} The \texttt{ar} module configures ARCore with the back camera at 30 frames per second, a 1920x1080 texture and a CPU image of up to 1920x1080, and keeps the pose ring buffer. Routine localization queries use a box-downscaled 640x360 image; prompts and arrival checks use a 1600x900 frame read back from the camera texture. For mapping, the \texttt{capture} module uses ARCore's recording interface, which writes an H.264 video of the full camera stream together with ARCore's own tracks, and adds a custom data track with the app's pose for every frame, so that the mapping pipeline can pair each video frame with its exact pose.
+\paragraph{Live guidance.} \texttt{LiveGuide} runs four threads: the rendering thread with ARCore and the camera image, a network thread with the query loop, an engine thread with the belief and the decision layer, and the user interface. The query loop takes the camera frame of the same timestamp from the ring buffer, checks it with \texttt{FrameGate} (turning at most 60 degrees per second and the camera pitched at most 35 degrees, so that no query shows only the floor), and asks \texttt{QueryScheduler} whether a query is due: every 1.5 s while not committed, after 6 m or 8 s while committed, and at once for a cold start, a prompt or a floor change. \texttt{LocalizeClient} sends the 640-pixel JPEG with the intrinsics, the ARCore pose and gravity to the pinned server, with a 2 s timeout and three retries; a frame held through an outage is sent from \texttt{OfflineQueue} as long as its pose is less than 10 s old. HTTP 409 means the map changed and the new bundle is downloaded; 410 means a newer query replaced this one. \texttt{LiveEngine} feeds the engine the same event stream that the replay tools use: poses at least 0.1 s apart, tracking changes, query frames, answers and user actions.
 
-\paragraph{Accessibility.} Every control has a content description and a logical focus order for TalkBack; text scales without breaking layouts; the high-contrast theme uses near-black backgrounds with light text; and every instruction, prompt and status change can be spoken. Status changes are announced (``Not sure yet. Floor 5 or 4''), and turns and arrival have distinct sounds and vibration patterns. Instrumented device tests run Google's Accessibility Test Framework over the app's screens.
+\paragraph{AR route.} The route is drawn by the app's own OpenGL ES renderer after the camera image (\texttt{RouteLayer}): a teal ribbon with a white edge on the floor, arrows every 2 m, a fade between 20 and 25 m, and a width and opacity that follow the committed 95 percent error. An upright 0.6 m turn arrow stands at the first bend over 30 degrees with its distance label, and white chevrons from the camera show the shared prefix under robust guidance. Low-vision mode draws the route in yellow and black and wider. The route hides while tracking is lost.
+
+\paragraph{Glance mode.} The camera is shown only while the phone is raised: \texttt{GlanceTracker} counts the phone as raised at a view pitch of $-35$ degrees or more and lowered at $-45$ degrees or less. Lowered, the screen shows a large arrow and the distance; after 2 s without tracking it shows ``Raise the phone to continue''. Speech announces news, the turn at 5 m and the distance every 10 m. When tracking returns after a loss, the scheduler sends a cold query at once.
+
+\paragraph{Heat.} Sign reading runs at most once a second while the phone is raised, and from thermal status ``moderate'' the reading period grows to 3.3 s and the routine query periods double. In a 32-minute guidance run on battery the phone stayed at 30 frames per second and thermal status 0 (E-10-13).
+
+\paragraph{Need flow and arrival check.} \texttt{NeedClient} sends the need with the belief summary to \texttt{POST /v1/need}; without a belief from the last two minutes it sends an empty belief, and the server plans from the mean walking cost of each place. At the first commitment the need is sent again and the order is redone for the places not yet tried. Within 6 m of a candidate, one frame and the newest text read go to \texttt{POST /v1/verify} with a question chosen from the place kind (``Is it open?'' for a room, ``Is it here?'' otherwise). The server answers with the next step: \emph{arrived} shows ``You have arrived'' with Works and Does not work, \emph{ask} shows ``Is the office open?'' with Yes and No, and \emph{next} shows ``The office looks closed. Next: \ldots'' and moves on. Off campus, a need search gives up after the 2 s connection timeout and answers from the installed map by place and person names, labelled as such and without the coverage promise.
+
+\paragraph{Accessibility.} Every control has a content description and a logical focus order for TalkBack; text scales without breaking layouts; the high-contrast theme uses near-black backgrounds with light text; and every instruction, prompt and status change can be spoken. Status changes are announced (``Not sure yet. Floor 5 or 6''), and turns and arrival have distinct sounds and vibration patterns. Instrumented device tests run Google's Accessibility Test Framework over the app's screens.
 
 \section{The Server}
 
@@ -259,7 +211,22 @@ The app is written in Kotlin with Jetpack Compose and Material 3. Figure~\ref{fi
 
 The API is a FastAPI application served by Uvicorn with TLS on port 8443, run as a systemd user service with lingering enabled, so that it and the model service start whenever the Linux environment on the workstation starts. Every route except the health check requires an \texttt{X-API-Key} header. A key has the form \texttt{bn\_<id>\_<secret>}: the identifier finds the entry and the secret proves possession. The server stores only the SHA-256 of each secret, in a file outside Git readable only by its owner, and reloads the file when it changes, so a revoked key stops working at the next request. Requests larger than a set size are refused before their body is read, and query images are held in memory only.
 
-Each request carries the map version. A request with a different version receives HTTP 409 with the current version. The health endpoint reports the service status, the map versions, and the hashes of the model and of each prompt template, so a client or an experiment can check exactly what it is talking to.
+Each request carries the map version. A request with a different version receives HTTP 409 with the current version. The health endpoint reports the service status, the map versions, the loaded localization version with its calibrators, and the hashes of the model and of each prompt template, so a client or an experiment can check exactly what it is talking to. Location codes are kept in a small registry (\texttt{python -m beliefnav\_api.codes set PJBMSC bmsce\_pj}) and served by \texttt{GET /v1/codes/\{code\}}.
+
+\subsection{Localization Service}
+
+\texttt{POST /v1/localize} runs inside the API process; the index, the models and the calibrators load at start in about 10 s. A request goes through eight stages:
+\begin{enumerate}
+ \item MegaLoc~\cite{berton2025megaloc} compares the photo with every keyframe of the map and keeps the 30 most similar.
+ \item They are grouped by floor and place; the best 4 places are kept, and always the best place of every floor that appears, so a look-alike floor stays in the answer.
+ \item ALIKED features of the photo are matched with LightGlue~\cite{lindenberger2023lightglue} to the best 2 keyframes of each place, all 8 pairs in one batched GPU call.
+ \item Matches to keyframe points with a 3D position give 2D-3D pairs; PnP with LO-RANSAC finds the camera pose.
+ \item A pose whose up direction disagrees with the phone's gravity by more than 4 degrees is dropped.
+ \item The covariance comes from the fit to the inliers, multiplied by a fitted factor of 239.
+ \item Six features (inliers, inlier ratio, retrieval similarity, the margin to the best other floor, reprojection error, gravity error) go through a logistic calibrator to give $p_{\mathrm{correct}}$.
+ \item Near-duplicate poses are merged and the best five are returned, with the calibrator's version and base rate.
+\end{enumerate}
+Urgent requests (cold start, prompt) go first; a routine request that is replaced by a newer one from the same phone before it starts receives HTTP 410. Calibrators belong to a reconstruction, so they are stored per map version; a version without calibrators is refused with HTTP 503 rather than answered with uncalibrated probabilities, and Map Studio copies them when it publishes a version that keeps the same keyframes. A dense matcher (RoMa v2) and a learned look-alike check were built and evaluated as fallbacks and stay switched off (Chapter~\ref{ch:results}).
 
 \subsection{Need Pipeline}
 
@@ -269,11 +236,11 @@ The need service answers \texttt{POST /v1/need} with the steps of Algorithm~\ref
 \caption{Need to plan}
 \label{alg:need}
 \begin{algorithmic}[1]
-\REQUIRE need text $q$, local time, belief summary, constraints, error level $\alpha$
+\REQUIRE need text $q$, local time, belief summary, places already tried, error level $\alpha$
 \STATE expand $q$ into the affordances that could serve it (vision-language model)
 \STATE retrieve the 40 most relevant places by embedding similarity, plus places whose names match a name in $q$
 \STATE score each place: log-odds of ``Yes'' to ``Could this place satisfy the need when it is open and working?''
-\STATE calibrate the scores; multiply by availability from opening hours and timetables
+\STATE calibrate the scores; multiply by availability from opening hours; drop staff-only and tried places
 \STATE form the conformal set with the threshold of the need's class
 \IF{the set has more than six members}
  \RETURN one clarifying question that minimises the expected set size after the answer
@@ -286,27 +253,7 @@ The need service answers \texttt{POST /v1/need} with the steps of Algorithm~\ref
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Scoring with log-probabilities.} The model is Qwen3-VL-8B-Instruct in FP8 precision, served by vLLM~\cite{kwon2023vllm}. Because the model runs locally, the service can read token log-probabilities directly. Listing~\ref{lst:logodds} computes the log-odds of ``Yes'' against ``No'' from the top log-probabilities of the first answer token. Token variants of one answer are summed in log space, so a probability close to one is never formed and confident answers keep their order. Each place is scored with a single-token completion at temperature zero, and the 40 requests run concurrently.
-
-\begin{lstlisting}[language=Python, caption={Log-odds of a yes or no answer (\texttt{vllm.py})}, label={lst:logodds}]
-def logodds(top: Sequence[dict]) -> float:
-    groups: dict[str, list[float]] = {"yes": [], "no": []}
-    for t in top:
-        word = t["token"].strip().lower()
-        if word in groups:
-            groups[word].append(float(t["logprob"]))
-    if not top:
-        return 0.0
-    floor = min(float(t["logprob"]) for t in top)
-
-    def lse(xs: list[float]) -> float:
-        if not xs:
-            return floor
-        m = max(xs)
-        return m + math.log(sum(math.exp(x - m) for x in xs))
-
-    return lse(groups["yes"]) - lse(groups["no"])
-\end{lstlisting}
+\paragraph{Scoring with log-probabilities.} The model is Qwen3-VL-8B-Instruct in FP8 precision (\texttt{Qwen/Qwen3-VL-8B-Instruct-FP8}), served by vLLM~\cite{kwon2023vllm}. Because the model runs locally, the service reads token log-probabilities directly: the log-odds of ``Yes'' against ``No'' are computed from the top log-probabilities of the first answer token, with the token variants of each answer summed in log space, so a probability close to one is never formed and confident answers keep their order. Each place is scored with a single-token completion at temperature zero, and the 40 requests run concurrently.
 
 \paragraph{Calibration.} A logistic calibrator combines the model's log-odds with the retrieval similarity, the affordance overlap and a name share. Places found by name and places found by meaning are calibrated separately, and each group keeps the combined model only where it beats a log-odds-only model on held-out training needs. The calibrator is fitted on a training split that is disjoint from the conformal calibration split.
 
@@ -355,51 +302,38 @@ def fit_mondrian(
 \begin{equation}
  J(S, l) = \min\Big( C_{\mathrm{fail}}(l),\ \min_{c \notin S} \big[ d(l, c) + (1 - p_c)\, J(S \cup \{c\}, c) \big] \Big).
 \end{equation}
-The recursion is exact because the probability of reaching a state depends only on the set already visited. Its cost is $O(n^2 2^n)$; the implementation processes all subsets of one size as a single array operation (Listing~\ref{lst:dp}), and sets are cut to their 12 most probable members. For a named place that exists in several rooms, the outcomes are mutually exclusive and the same program runs with conditional failure probabilities.
+The recursion is exact because the probability of reaching a state depends only on the set already visited. Its cost is $O(n^2 2^n)$; the implementation processes all subsets of one size as a single array operation, and sets are cut to their 12 most probable members.
 
-\begin{lstlisting}[language=Python, caption={Exact visiting order by dynamic programming over subsets (\texttt{planner.py}, excerpt)}, label={lst:dp}]
-    j = np.zeros((size, n))
-    choice = np.full((size, n), -1, dtype=np.int64)
-    j[size - 1] = fv
-    for k in range(n - 1, -1, -1):
-        ms = masks[level == k]
-        nxt_mask = ms[:, None] | (1 << bits)[None, :]
-        nxt = q[ms] * j[nxt_mask, bits[None, :]]
-        nxt[member[ms]] = np.inf
-        vals = dm[None, :, :] + nxt[:, None, :]
-        best = np.argmin(vals, axis=2)
-        go = np.take_along_axis(vals, best[:, :, None], axis=2)[:, :, 0]
-        stop = fv[None, :] <= go
-        j[ms] = np.where(stop, fv[None, :], go)
-        choice[ms] = np.where(stop, -1, best)
-    start_vals = d0v + q[0] * j[1 << bits, bits]
-\end{lstlisting}
+\paragraph{Verification and the certified loop.} \texttt{POST /v1/verify} takes the arrival frame, the place, the question and the place's probability in the plan. A ``CLOSED'' sign read by the phone decides at once; otherwise the resident model answers the question about the frame, turned upright, and a Platt layer per question turns its log-odds into a calibrated probability of ``yes''. The probability of the place is updated by Bayes' rule with the verifier's measured sensitivity and specificity, and the answer is the next step: arrived, ask the person, or go to the next place. Until the verifier's calibration file exists, the server reads only the phone's text and asks the person. The whole loop has a certified outcome: the conformal parameters and the verifier's acceptance threshold are treated as one parameter, the probability of a bad outcome (ending at a place that does not work, or exhausting the set) is estimated by replaying calibration needs through the full procedure, and Learn-then-Test keeps the settings whose bad-outcome rate stays below a target with high probability.
 
-\paragraph{Verification and the certified loop.} On arrival, the app reads the frame for words such as ``CLOSED'' and sends it to \texttt{POST /v1/verify}, where the model answers a templated question. The probability of the candidate is updated by Bayes' rule with the verifier's measured sensitivity and specificity; below 0.2 the candidate fails and the order is solved again. The whole loop has a certified outcome: the conformal parameters and the verifier's acceptance threshold are treated as one parameter, the probability of a bad outcome (ending at a place that does not work, or exhausting the set) is estimated by replaying calibration needs through the full procedure, and Learn-then-Test keeps the settings whose bad-outcome rate stays below a target with high probability. Among those, the service uses the one with the least expected walking.
+\paragraph{Building knowledge.} The PJ block's knowledge is attached to the map by rules (\texttt{need/configs/bmsce\_pj.json}): office and faculty rooms are open Monday to Saturday from 09:00 to 17:00, the help desk is the ISE office, rest rooms marked for staff are never offered, and each place type receives its usual affordances, marked as unverified. Faculty names, designations and areas of expertise come from the college's public faculty pages. Rules that change no geometry publish a new map version in seconds.
 
 \section{The Mapping Pipeline}
 
-The pipeline is a command-line program, \texttt{beliefnav-map}, with one resumable stage per step of Figure~\ref{fig:mapping}. Each stage writes its output into the run folder, so an interrupted run resumes from the last finished stage, and a configuration file can override the settings of any stage for one run.
+The pipeline is a command-line program, \texttt{beliefnav-map}, with one resumable stage per step of Figure~\ref{fig:mapping}. Each stage writes its output into the run folder, so an interrupted run resumes from the last finished stage, and a configuration file can override the settings of any stage for one run (\texttt{mapping/configs/pj\_block.json} for the PJ block).
 
 \begin{itemize}
  \item \textbf{validate} checks a session before anything else: frame intervals and dropped frames, tracking-loss spans, image sharpness, depth timing, the share of frames carrying a floor label, and the consistency of the operator's taps. It writes a JSON and an HTML report with a PASS, WARN or FAIL per check.
- \item \textbf{keyframes} selects frames by motion and sharpness. For recording-path sessions it decodes the H.264 video and pairs each frame with its ARCore pose by presentation timestamp.
+ \item \textbf{keyframes} keeps a frame every 0.3 m or 10 degrees, and a blurred one when a gap grows too long; sessions are split at tracking losses. For recording-path sessions it decodes the H.264 video and pairs each frame with its ARCore pose by presentation timestamp. Keyframes are stored as recorded (sideways) and turned upright for text reading and detection.
  \item \textbf{features} extracts ALIKED local features and MegaLoc global descriptors on the GPU.
- \item \textbf{pairs} selects image pairs from three sources: neighbours in the sequence, neighbours in ARCore's pose, and retrieval neighbours. Listing~\ref{lst:floorgate} shows the floor gate applied to retrieval pairs.
+ \item \textbf{pairs} selects image pairs from neighbours in the sequence, neighbours in ARCore's pose, and retrieval neighbours. Two keyframes are paired only if they are on the same floor, neither lies on a stair climb, and they do not come from two different stair bridges: without these rules two different staircases matched each other with 670 geometric inliers (E-07-04).
  \item \textbf{matches} matches the pairs with LightGlue and verifies them geometrically; a visual-inertial gate rejects loop closures whose relative rotation disagrees with ARCore's.
- \item \textbf{reconstruct} builds the model with COLMAP~\cite{schoenberger2016sfm}. For a single session, the points are triangulated from the session's ARCore poses and a bundle adjustment with position priors lets the poses move; multi-session models use the incremental mapper.
- \item \textbf{align} brings the model into the gravity-aligned, metric map frame and checks the gravity error.
+ \item \textbf{reconstruct} places the cameras where ARCore says and triangulates the points with COLMAP~\cite{schoenberger2016sfm}, then a bundle adjustment with position priors lets the poses move a little. The incremental mapper, which folded the PJ floor onto itself, is not used for floor maps.
+ \item \textbf{join} links the walks (each floor, each stair bridge) through 3D-3D matches, keeps only links whose Wi-Fi agrees (a walk's scans must land within 8 m of where the other walk heard similar Wi-Fi), adds the strongest links first and rejects later links that disagree around a cycle.
+ \item \textbf{qa}, \textbf{frame}, \textbf{anchors}, \textbf{navgraph}, \textbf{pois} and \textbf{localizability} check the map against gate G3, put it into the map frame $M$ (origin on the floor at the lifts by the Ganesha idol on floor 5), read door plates into text anchors, trace the navigation graph from the walked corridors, propose points of interest, and compute view signatures with the localizability of each place and heading.
+ \item \textbf{publish} writes the server map store and the client bundle of a version into \texttt{\$BELIEFNAV\_DATA/maps/<building>/}, with a manifest of hashes.
 \end{itemize}
 
-\begin{lstlisting}[language=Python, caption={The floor gate for retrieval pairs (\texttt{pairs.py})}, label={lst:floorgate}]
-def floor_ok(a: Keyframe, b: Keyframe, bridges: set[str]) -> bool:
-    if a.session in bridges or b.session in bridges:
-        return True
-    return a.floor is not None and a.floor == b.floor
-\end{lstlisting}
+\paragraph{Reading door plates.} OCR with docTR found 6 of the 21 plated rooms of floor 5, because a mapping walk sees plates at grazing angles. The anchors stage therefore asks the resident vision-language model to read the plates in each upright keyframe crop, keeps a reading only when at least two views agree, and lifts it to 3D with the keyframe's points; on the PJ walks this gave 173 anchors with 31 room codes (E-08-01). Points of interest are proposed by the OWLv2 open-vocabulary detector and captioned and checked by the same model; they stay proposals until a person accepts them in Map Studio.
 
-The single-session mapper was introduced after the floor 5 scan showed that the incremental mapper folds the PJ floor onto itself. Consecutive keyframes agreed with ARCore's relative rotation to a fraction of a degree, but frames of the 360-degree turns at junctions were registered at a look-alike junction elsewhere on the same floor. Triangulating from ARCore's poses removes that failure, while the bundle adjustment still corrects ARCore's drift.
+\section{Map Studio}
 
-\section{Simulation and Replay}
+Map Studio is the web application in which a person reviews a draft map and publishes it. It is a React application in \texttt{apps/map-studio}, served by the API at \texttt{/studio/} over the same TLS port, with 22 Studio routes in the API. Accounts have one of three roles: a reviewer edits places, a map maker also edits the graph and creates drafts, and an administrator also publishes and manages accounts. Passwords are stored as hashes in a file readable only by its owner; five failed sign-ins in 15 minutes block the user or address for 15 minutes, and administrator and map-maker accounts sign in only on the server itself, never from the campus Wi-Fi.
 
-The research features were built and evaluated in simulation before the building was scanned. \texttt{beliefnav\_\allowbreak sim} generates synthetic buildings with look-alike floors, including a model of the PJ block with its double-loop corridors, and writes event logs of simulated walks: ARCore poses with drift, server fixes drawn from a correct-or-confuser model, text readings with measured confusion rates, Wi-Fi scans, stair and lift events. The same event-log format is written by the app in study mode, so every simulated experiment exercises exactly the code that runs on the phone, through the replay runner. A synthetic need world with places, affordances, opening hours and need phrasings in several templates drives the need-engine experiments.
+A draft starts from a published version. The reviewer sees each floor from above with the walked track, the 3D points and the keyframe images; edits the navigation graph (add, move or delete nodes and edges, mark a door locked); accepts, edits or rejects proposed places, each with its caption, the model's check and an editable ``Offers visitors'' field; enters rooms, names and opening hours, or imports them from a CSV file; and finally publishes. Publishing runs the draft checks (graph connected per floor, no duplicate names, every place on a node), shows the difference from the current version, builds a new content-hashed version with its calibrators, and never edits a published version in place; a roll-back republishes an earlier one. A teammate reviewed all 288 proposals of the first PJ draft in 16.5 minutes.
+
+\section{Simulation, Replay and Evaluation}
+
+The research features were built and evaluated in simulation before the building was scanned. \texttt{beliefnav\_\allowbreak sim} generates synthetic buildings with look-alike floors, including a model of the PJ block with its double-loop corridors, and writes event logs of simulated walks: ARCore poses with drift, server fixes drawn from a correct-or-confuser model, text readings with measured confusion rates, Wi-Fi scans, stair and lift events. The same event-log format is written by the app, so every simulated experiment exercises exactly the code that runs on the phone, through the replay runner. A synthetic need world with places, affordances, opening hours and need phrasings in several templates drives the need-engine experiments.
+
+Field recordings are evaluated with the same engine. \texttt{session\_fixes} queries the server with a capture session's frames as the phone would and judges each answer against ground truth registered on the map; \texttt{session\_replay} feeds a session and its answers through the phone's engine in a closed loop, with the phone's own query scheduler choosing which frames to send; \texttt{live\_replay} does the same for the phone's live reports; and \texttt{integrity} reports wrong-floor and wrong-place rates separately, with Wilson intervals and the protection level. One command, \texttt{python -m beliefnav\_eval.tables}, regenerates every offline table of Chapter~\ref{ch:results} from these logs and replays.
