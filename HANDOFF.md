@@ -2,7 +2,7 @@
 
 **To continue in a new Claude Code session:** open Claude Code in this repository and say **"Read HANDOFF.md and continue."** `CLAUDE.md` loads the rules automatically.
 
-Last updated: 2026-10-25 (laptop: Step 13 started, reduced to the offline evaluation, D-0214; next is a server session)
+Last updated: 2026-10-25 (server session: Step 13 tables S13.4 to S13.6 built; next work needs the final visit)
 
 ---
 
@@ -17,6 +17,15 @@ Last updated: 2026-10-25 (laptop: Step 13 started, reduced to the offline evalua
 | Pushes | Push to `origin main` after each finished sub-task (team, 2026-10-12, for Step 5 and the work that follows). Everything so far is pushed and CI is green |
 
 ## 2. Next action
+**Step 13 server session (2026-10-25): S13.4 to S13.6 built, all pushed.** One command regenerates every offline table: `cd server && ~/.local/bin/uv run --env-file ~/.config/beliefnav/server.env --group gpu python -m beliefnav_eval.tables --out $BELIEFNAV_DATA/experiments/tables` (`--reuse` renders saved results, `--only rq1,...` picks tables; the GPU load test of S13.6 runs only with `python -m beliefnav_eval.s13_6 --load`, when nobody uses the app). Output: `$BELIEFNAV_DATA/experiments/tables/tables.md`. Results (E-13-01 to E-13-07):
+- **RQ1:** on equally built floor 5 maps, recall at 0.25 m and 2 deg: B-classic (NetVLAD + SuperPoint) 43.4%, B-hloc (SALAD + SuperPoint) 47.3%, Ours 48.1%, with wrong place 14.1%, 2.9% and 0%, p50 1,881, 549 and 131 ms. Ours on the published map: 93.8%, 119 ms. NetVLAD added for evaluation only (versions.md, THIRD_PARTY.md).
+- **RQ2 (field):** -multi-hypothesis doubles misleading (1.8 to 3.9%), -map matching costs 6 points of availability; no ablation commits a wrong floor; text, Wi-Fi, motion and floor answers are not in the recordings (equal to FULL).
+- **RQ3 (simulation):** prompts do not shorten TTC (3.0 s for all, as E-02-05); random prompts mislead five times as often as IG prompts. The field test is the pilot.
+- **RQ4 (PJ needs):** coverage at alpha 0.1: Keyword-cat 18.5%, Embed-NN 56.4%, LLM-top1 74.9%, LLM-top3 86.3%, Ours-CP 84.4% (6.4 places), with clarification 4.4 places. **Negative:** the DP order does not beat best ratio on realized walks (89 against 85 m) and stops for the help desk more often; asking only when it saves walking beats always asking (56 against 65 m).
+- **S13.5:** the multi-cue belief halves wrong-place commitment (2.3% against 5.1%); p_correct transfer to floor 6 cannot be measured (no floor 6 map truth; needs the rescan).
+- **S13.6:** server p50 160 ms, network 31 ms, 28 kB a query, battery 7.5% per 30 min; GPU saturates at 7.8 answers a second (about 60 committed phones); failure taxonomy (50 coded by Claude): look-alike corridors 14, low floor-filled views 13, backlight 5, stacked look-alike 4.
+**Left in Step 13:** the tables with the final visit's logs (guidance logs with text and motion, the pilot, floor 6 after the rescan, verification frames); reruns are the same command. **Open question for the team:** how many benches are in the floor 5 middle corridor (two pairs look like duplicates; see the session summary).
+
 **Step 13 started 2026-10-25, reduced to the offline evaluation (team, D-0214); the next session is a server session.** C5 (released datasets: survey-grade ground truth, NeedQA collection, packaging) is dropped; the paper claims C1 to C4. Steps 10 to 13 stay open; 10 to 12 close after the final campus visit. Work, in order, all on the server with the recordings already there:
 1. **S13.4 table harness:** `beliefnav_eval.tables`, one command that regenerates every `docs/09` table from logs and replays. Localization (RQ1, §3.2): B-classic, B-hloc, Ours-SH, Ours-MH on the held-out PJ queries (`localize_eval` variants) and the three LaMAR CAB sessions; no new public benchmark is downloaded (D-0214 default). Belief ablations (RQ2, §3.3) on the held-out walks with saved fixes (`session_replay`): without multi-hypothesis, gravity gate, text, Wi-Fi, motion events, `p_D`, all non-visual cues; integrity-availability curves, time to a correct commit, wrong-floor commits, bootstrap intervals. Prompt policies (RQ3) in simulation until the pilot. Need search (RQ4, §5): the baselines of §5.2 and the search policies of §5.3 on the checked PJ needs (E-12-04) and the simulated building, including the clarification policy of D-0059.
 2. **S13.5:** integrity diagrams with and without the multi-cue belief (`beliefnav_eval.integrity`), and calibration transfer from floor 5 to floor 6 (§3.8).
