@@ -4496,3 +4496,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The mapping run behind the published maps stays untouched (E-12-03); the merge keeps the review to what the map lacks, which is what bounds a floor's review time.
 **Consequences.** Draft `dbe534dd1c9e4` (from v5, knowledge rules applied) holds 227 proposals to review (156 on floor 5, 71 on floor 6; the model agrees with 80) after 102 were merged. P7.2 is measured when the team reviews a floor and times it.
 **Affects.** `DraftStore.decide`, `DraftStore.put_proposals`, Studio `Decision`, `beliefnav_api.knowledge`, `StudioConfig`, Map Studio `ProposalPanel` and `PlacePanel`.
+
+### D-0211: Claude checks the drafted needs; seven rows wait for one fact from the team
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.3) |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Claude checks the sheet and asks only what it cannot tell); Claude (the verdicts) |
+
+**Context.** D-0203 had the team mark each of the 489 model-drafted needs right or wrong. The team cannot check them all and asked Claude to check them closely and ask only about what it cannot tell.
+**Options considered.** Wait for the team's sheet; Claude checks every row against the map and the faculty pages and lists the facts it lacks.
+**Decision.** Claude checked every row (script and verdicts in `$BELIEFNAV_DATA/experiments/s12_3_needs/check_needs.py` and `checked.jsonl`, `checked_by: claude`): 373 right; 89 corrected (vague requests given every fitting place, such as "the CSBS classroom" for both CSBS rooms; the two heads of department who have two rooms each, Dr. Nalini (S-511 and the ISE HOD room) and Dr. Ashok Kumar (S-525 and the CSBS HOD room); research areas widened over synonyms such as ML and machine learning, and matched per person, not per cabin; the 12 "English department head" requests set to no place, since the PJ block has no English department); 20 dropped (invented staff such as "Professor Smith", facts the map lacks such as "the biometrics lab", and requests with no answer such as "Do you know where I can find one?"); 7 held: requests for admissions or fees, whose answer depends on whether the department offices take them.
+**Reasons.** Most rows can be decided from the map and the faculty pages; only the role of the offices is a fact Claude cannot see.
+**Consequences.** The checked labels are the model's wording checked by a model, which the paper states; NeedQA or the user study carries the claims about real wording (D-0203). E-12-04 uses them.
+**Affects.** D-0203, E-12-04.
