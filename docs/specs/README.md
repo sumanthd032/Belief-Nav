@@ -23,10 +23,10 @@ These documents define what BeliefNav must do and how. They are the reference fo
 | 10 | [Task Catalogue](10-Implementation-Plan.md) | Task IDs (P0.1 to P10) with acceptance tests and gates |
 | 11 | [System Requirements](11-System-Requirements-Hardware-Software.md) | GPU server, phone, laptop, network, evaluation kit |
 | 12 | [Risk Register](12-Risk-Register.md) | Risks R1 to R25 with mitigations and fallbacks |
-| 13 | [Publication Strategy](13-Publication-Strategy.md) | Venues, paper outline, timeline |
+| 13 | [Publication Strategy](13-Publication-Strategy.md) | Venues, paper outline, timeline (not in the current plan, D-0219) |
 | 15 | [Formative Study](15-Formative-Study-and-Survey-Instruments.md) | Survey, observation, interview and audit instruments |
 | 16 | [Feasibility Assessment](16-Feasibility-Assessment.md) | Feasibility verdict and gates G1 to G4 |
 | 17 | [Mobile Feasibility](17-Mobile-Android-Feasibility.md) | Phone-side findings H1 to H16 and device tests T1 to T10 |
-| 18 | [Prompt Pilot Protocol](18-Prompt-Pilot-Protocol.md) | Spots, conditions, procedure, measures and consent of the S11.8 prompt pilot |
+| 18 | [Prompt Pilot Protocol](18-Prompt-Pilot-Protocol.md) | Spots, conditions, procedure, measures and consent of the S11.8 prompt pilot (not in the current plan, D-0219) |
 
 The architecture decision records are in `DECISIONS.md` (entries D-0001 to D-0016 and later).

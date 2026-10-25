@@ -1,6 +1,6 @@
 # BeliefNav (Belief-Nav repository): rules and context for Claude Code
 
-Indoor AR navigation on a normal Android phone: vision-based localization with a calibrated, aliasing-aware floor belief (no building hardware, no barometer), plus need-aware, uncertainty-calibrated guidance. BMSCE capstone project (Dept. of ISE), aimed at ACM IMWUT. Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
+Indoor AR navigation on a normal Android phone: vision-based localization with a calibrated, aliasing-aware floor belief (no building hardware, no barometer), plus need-aware, uncertainty-calibrated guidance. BMSCE capstone project (Dept. of ISE); no paper venue is chosen, and the plan ends at the capstone (D-0219). Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
 
 This is the **implementation repository**. The research archive (paper PDFs, literature notes, novelty audit, CPU prototypes) is the separate private repository `sumanthd032/BeliefNav-research` (D-0017).
 

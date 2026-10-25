@@ -88,6 +88,7 @@ Run on InLoc, LaMAR and BMSCE-MF Q. Report accuracy, latency and wrong-floor rat
 - **Optional, if a second phone is available:** a barometer-on vs barometer-off comparison, to position the barometer-free design.
 
 ### 3.4 RQ3: active disambiguation
+**Status (D-0219).** Only the simulation run (E-13-03) is in the current plan; the field protocol below, the pilot and the repetition in the user study are kept for a later paper.
 - **Protocol.** 20 aliased start spots × 3 conditions × 2 operators (team members, blinded to the condition order), with randomized order:
   - **Passive:** the user just walks the route prefix.
   - **Random prompt:** a random heading from the same action set.
@@ -98,6 +99,7 @@ Run on InLoc, LaMAR and BMSCE-MF Q. Report accuracy, latency and wrong-floor rat
 - **Pilot first.** Three to four participants, six spots, the three conditions in rotation (docs/18), to size this comparison and check that people follow the prompts.
 
 ### 3.5 Disambiguation-modality comparison (novelty audit, angle 3; an IMWUT/ISMAR ingredient)
+**Status (D-0219).** Not in the current plan; kept for a later paper.
 - **Design.** Within-subjects (N = 16-24, same participants as §6 or a separate session), from aliased starts. Five conditions:
   - (a) **IG camera-pointing prompt** (ours);
   - (b) **verbal/tap question** chosen by IG (LangLoc-style: "Which room number is on the door to your left?"), with human answer reliability modelled;
@@ -165,6 +167,7 @@ Hold out one floor (or a second building if available). Test whether the fix cal
 ---
 
 ## 6. End-to-end user study (RQ5)
+**Status (D-0219).** Not in the current plan; kept for a later paper.
 
 ### 6.1 Design
 - **Within-subjects, 3 conditions, N = 24.** A Latin square covers all 6 condition orders × 4.

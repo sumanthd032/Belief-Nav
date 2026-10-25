@@ -1,5 +1,7 @@
 # Conference paper (IEEE format)
 
+**Status.** Not in the current plan (D-0219): no venue is chosen. The draft was last updated with the Step 6 results (2026-10-16) and is kept for a later paper.
+
 A six-page IEEE conference paper on BeliefNav, written from the project's measured results.
 
 ## Build

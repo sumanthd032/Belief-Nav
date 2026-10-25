@@ -1,5 +1,7 @@
 # 18: Prompt Pilot Protocol (P6.4, S11.8)
 
+**Status.** Not in the current plan (D-0219): no paper venue is chosen, and the pilot exists to give a paper its evidence. The protocol is kept for a later paper.
+
 The first field comparison of camera prompts (claim C2): no prompts, random prompts and information-gain prompts, from aliased start spots in the PJ block, with three to four participants at the final visit (D-0190). It runs in about 1 to 1.5 hours with one phone. The numbers it gives are descriptive: they size the main comparison of docs/09 §3.4 (20 spots, 3 conditions, 2 operators) and show whether people follow the prompts. They are not a test of C2.
 
 ## 1. Questions

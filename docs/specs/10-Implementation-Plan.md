@@ -2,7 +2,7 @@
 
 **Strategy: MVP first, research second.** The plan reaches a robust single-floor AR navigator (the MVP) early. The research contributions (multi-floor belief, active disambiguation, conformal needs, expected-cost search) are then layered onto a system that already works. Every phase ends in a **gate** with measurable acceptance criteria. Do not start the next phase's research features until the gate passes.
 
-Estimated total: **~30-36 weeks** of steady work. Claude Code shortens the coding, but scanning, field testing and the user study take real calendar time.
+Steps 0 to 9 and 13 took 15 days (2026-10-11 to 2026-10-25); `STEPS.md` keeps the actual and the remaining days (D-0219).
 
 ---
 
@@ -84,7 +84,7 @@ Estimated total: **~30-36 weeks** of steady work. Claude Code shortens the codin
 | P6.1 View signatures + empirical localizability from S2 | `L(n,b)` map visualized; calibration of `L` checked |
 | P6.2 IG action selection + prompt UI (visual + haptic) | Unit tests on toy maps; prompt latency < 100 ms |
 | P6.3 Common-prefix guidance + uncertainty-adaptive cues | Replay tests; field pilot |
-| P6.4 Pilot: passive vs random vs IG prompts (n = 3-4 people) | Time-to-correct-floor and failures reported |
+| P6.4 Pilot: passive vs random vs IG prompts (n = 3-4 people) | Time-to-correct-floor and failures reported (not in the current plan, D-0219) |
 
 ### P7: Affordance-annotated place graph + need service + verification (≈4 weeks)
 | Task | Acceptance |
@@ -102,14 +102,14 @@ Estimated total: **~30-36 weeks** of steady work. Claude Code shortens the codin
 | P8.2 BMSCE-MF localization dataset packaging (blurred), pseudo-GT, splits, loaders | Datasheet written; evaluation scripts run |
 | P8.3 Baselines + ablations (docs/09) | Tables generated from logs |
 
-### P9: User study (≈3 weeks)
+### P9: User study (≈3 weeks; not in the current plan, D-0219)
 | Task | Acceptance |
 |---|---|
 | P9.1 Ethics/consent package, approval from guide/department | Approval obtained |
 | P9.2 Pilot (n = 3-4), fix issues | Protocol frozen |
 | P9.3 Main study (n = 18-24, within-subjects) | Data complete; analysis notebook |
 
-### P10: Paper and artifact release (≈4 weeks)
+### P10: Paper and artifact release (≈4 weeks; not in the current plan, D-0219)
 Paper(s) per docs/13. Code + dataset + models released with a license; reproducibility checklist.
 
 ---
@@ -121,7 +121,7 @@ Paper(s) per docs/13. Code + dataset + models released with a license; reproduci
 | **M1 MVP** | P4 | Single-floor robust AR navigation to named places, with measured registration error |
 | **M2 Aliasing-aware** | P6 | Multi-floor belief, wrong-floor detection, active prompts. Enough for a workshop / IPIN-style paper |
 | **M3 Need-aware** | P7 | Conformal need → plan → verify. Complete system |
-| **M4 Evidence** | P9 | Datasets, ablations, user study. Ready for a top-venue submission |
+| **M4 Hardened** | Step 14 (S14.1, S14.2) | A hardened, accessibility-reviewed system for the capstone demonstration (D-0219) |
 
 ---
 

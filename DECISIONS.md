@@ -4684,3 +4684,26 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The report is needed before the study; a graded report must hold only measured results.
 **Consequences.** S15.5's report work starts now; the study chapter is updated if Step 14 runs before submission. `report/README.md` states the page limit.
 **Affects.** `report/`, `STEPS.md` Step 15, `HANDOFF.md`.
+
+### D-0219: The plan ends at the capstone: no paper, prompt pilot or user study
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 11, 14, 15 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha), on Claude's proposal |
+
+**Context.** No paper venue is confirmed: `docs/13` names IMWUT and ISMAR, and the team has chosen neither. The prompt pilot (S11.8, `docs/18`), the user study (S14.3 to S14.7) and the release work (S15.2 to S15.4) exist to give a paper its evidence. Separately, the step sizes in `STEPS.md` were Step 0 estimates (38 to 51 weeks in sequence, 30 to 38 with overlaps); Steps 0 to 9 and 13 took 15 days (2026-10-11 to 2026-10-25), so the sizes no longer help planning.
+**Options considered.** Keep the full plan; keep only the prompt pilot; drop the paper and the work that exists for it, and finish the capstone.
+**Decision.** (1) Not in the plan: the paper (S15.1, the IMWUT plan of `docs/13`, the IEEE draft in `paper/`); the prompt pilot (S11.8, P6.4) and the field prompt comparison of S11.9; the user study with study mode, approvals, its pilot and the analysis (S14.3 to S14.7, P9); the licence review, the artifact and the dataset release (S15.2 to S15.4, P10). (2) Kept: the final visit of 2026-10-26 without the pilot; the processing and closes of Steps 10 to 12; the PJ need refit (S12.3, S12.4); Step 14 as hardening (S14.1) and the accessibility review (S14.2, whose form the team decides); Step 15 as the capstone deliverables (S15.5: report, demo video, presentation) and the handover (S15.6) with a clean-clone build check. (3) `STEPS.md` records the days each finished step took and a day estimate for each open one; the calendar is set from the capstone dates once the team has them.
+**Reasons.** The team's reasoning: the venue is not confirmed, and the pilot and the study are done for the paper. Without them the remaining work is about one to two weeks.
+**Consequences.**
+- The visit is about 2 to 2.5 hours and needs no consent sheets, recruits or guide approval.
+- Step 14's done-when is Claude's default: `./gradlew check` and the device accessibility tests pass, a guided walk with a need search runs on the phone without a crash or a stuck screen, and the review's fixes are in. Step 15 is done when the capstone deliverables are accepted and the repository builds and passes its tests from a clean clone.
+- RQ3 and C2 rest on simulation (E-13-03); the confuser share and spread of S11.4, which needed the pilot's look-alike starts, are a stated limit.
+- The report describes the pilot and the user study as future work, not as later steps (S15.5).
+- The LaMAR RQ1 rows (D-0217) stay until the team decides; Claude recommends dropping them, since they mainly serve a paper.
+- `docs/13`, `docs/18`, `docs/09` §3.4, §3.5 and §6, and `docs/10` P6.4, P9 and P10 are kept for a later paper and marked as not in the current plan. If a venue is chosen, the pilot and the study come back as planned work.
+**Affects.** `STEPS.md`, `HANDOFF.md`, `docs/03`, `docs/09`, `docs/10`, `docs/13`, `docs/18`, `docs/specs/README.md`, `PROJECT.md`, `PRODUCT.md`, `CLAUDE.md`, `paper/README.md`, `report/chapters/ch08-results.tex` (a comment only).

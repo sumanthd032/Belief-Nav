@@ -1,6 +1,6 @@
 # BeliefNav: Implementation Steps
 
-The whole project is built in **Step 0 plus fifteen steps**. When Step 15 is done, BeliefNav is complete: the app, the server, the mapping pipeline, Map Studio, the mapped building, the datasets, the evaluation, the user study, the paper and the release.
+The whole project is built in **Step 0 plus fifteen steps**. When Step 15 is done, BeliefNav is complete as a capstone project: the app, the server, the mapping pipeline, Map Studio, the mapped building, the offline evaluation, the final report and the handover. A paper, the prompt pilot, the user study and a public release are not in the plan (D-0219).
 
 Each step has a clear goal, a list of sub-tasks, a concrete outcome, tests that decide when it is done, and a **Review and adapt** section that is filled in when the step closes. The review is where we look at what really happened and change the later steps if needed. The plan is a starting point, not a contract: changes are expected, and every change is recorded in `DECISIONS.md`.
 
@@ -20,53 +20,48 @@ Rules that apply to every step are in `CLAUDE.md` (frames, timestamps, no magic 
 
 ## Overview
 
-| Step | Title | Machine | Spec tasks | Claims | Rough size |
+| Step | Title | Machine | Spec tasks | Claims | Time (actual, or estimate for open steps) |
 |---|---|---|---|---|---|
-| 0 | Repository and working system | Laptop | n/a | n/a | 1 to 2 days |
-| 1 | Core foundations and shared contracts | Laptop | parts of P0.4 | n/a | 1 to 2 weeks |
-| 2 | Localization belief engine in simulation | Laptop | P4.2, P4.3, P5.3, P6.2, P6.3 (simulation parts) | C1, C2, C3 | 2 to 3 weeks |
-| 3 | Need engine in simulation | Laptop | P7.3, P7.4, P7.5 (simulation parts) | C4 | 2 weeks |
-| 4 | Android app foundation, design system and capture mode | Laptop + phone | P0.5, P1.1 | n/a | 3 weeks |
-| 5 | GPU server setup | **GPU server** | P0.1 to P0.4 | n/a | 1 to 2 weeks |
-| 6 | First scans, decisive experiment and formative study | Server + phone | P1.2 to P1.5 | C1 motivation | 2 to 3 weeks |
-| 7 | Offline mapping pipeline | Server | P2.1 to P2.6, P5.1, P5.2, P6.1 | n/a | 3 to 4 weeks |
-| 8 | Map Studio | Laptop + server | P2.5 (tool), P7.2 (base) | C5 support | 2 to 3 weeks |
-| 9 | Localization service and evaluation harness | Server | P3.1 to P3.6 | C1 support | 2 to 3 weeks |
-| 10 | Android runtime MVP on one floor | Phone + server | P4.1 to P4.5 | MVP (M1) | 3 weeks |
-| 11 | Multi-floor belief and active disambiguation, live | Phone + server | P5.3 to P5.6, P6.1 to P6.4 | C1, C2, C3 (M2) | 3 to 4 weeks |
-| 12 | Need understanding, live | Phone + server | P7.1 to P7.5 | C4 (M3) | 3 to 4 weeks |
-| 13 | Full offline evaluation (reduced, D-0214) | Server | P8.3 | offline evidence for C1 to C4 | about 1 week |
-| 14 | Hardening, accessibility review and user study | All | P9.1 to P9.3 | System (M4) | 4 to 5 weeks |
-| 15 | Paper, release and final handover | Laptop | P10 | All | 4 weeks |
+| 0 | Repository and working system | Laptop | n/a | n/a | 1 day |
+| 1 | Core foundations and shared contracts | Laptop | parts of P0.4 | n/a | 1 day |
+| 2 | Localization belief engine in simulation | Laptop | P4.2, P4.3, P5.3, P6.2, P6.3 (simulation parts) | C1, C2, C3 | 1 day |
+| 3 | Need engine in simulation | Laptop | P7.3, P7.4, P7.5 (simulation parts) | C4 | 1 day |
+| 4 | Android app foundation, design system and capture mode | Laptop + phone | P0.5, P1.1 | n/a | 1 day |
+| 5 | GPU server setup | **GPU server** | P0.1 to P0.4 | n/a | 1 day |
+| 6 | First scans, decisive experiment and formative study | Server + phone | P1.2 to P1.5 | C1 motivation | 2 days |
+| 7 | Offline mapping pipeline | Server | P2.1 to P2.6, P5.1, P5.2, P6.1 | n/a | 5 days |
+| 8 | Map Studio | Laptop + server | P2.5 (tool), P7.2 (base) | C5 support | 7 days |
+| 9 | Localization service and evaluation harness | Server | P3.1 to P3.6 | C1 support | 2 days |
+| 10 | Android runtime MVP on one floor | Phone + server | P4.1 to P4.5 | MVP (M1) | open; 1 to 3 days after the final visit |
+| 11 | Multi-floor belief and active disambiguation, live | Phone + server | P5.3 to P5.6, P6.1 to P6.3 | C1, C2, C3 (M2) | open; closes with Step 10 |
+| 12 | Need understanding, live | Phone + server | P7.1 to P7.5 | C4 (M3) | open; closes with Step 10, plus 1 day for the PJ need refit |
+| 13 | Full offline evaluation (reduced, D-0214) | Server | P8.3 | offline evidence for C1 to C4 | 1 day |
+| 14 | Hardening and accessibility review | Laptop + phone | none (P9 not in the plan, D-0219) | System (M4) | 2 to 4 days, plus any review sessions |
+| 15 | Capstone deliverables and final handover | Laptop | none (P10 not in the plan, D-0219) | n/a | 3 to 5 days |
 
 **Machine boundary.** Steps 0 to 4 need only this laptop (and the phone in Step 4). From Step 5 on, the GPU server is needed. Once the team confirms the machine, Step 5 sets it up completely.
 
-**Milestones.** M1 (MVP, end of Step 10): single-floor AR navigation to named places. M2 (end of Step 11): multi-floor belief, wrong-floor detection, active prompts. M3 (end of Step 12): need, plan, verify. M4 (end of Step 14): datasets, ablations, user study; ready for submission.
+**Milestones.** M1 (MVP, end of Step 10): single-floor AR navigation to named places. M2 (end of Step 11): multi-floor belief, wrong-floor detection, active prompts. M3 (end of Step 12): need, plan, verify. M4 (end of Step 14): a hardened, accessibility-reviewed system, ready for the capstone demonstration.
 
-**Gates** (`docs/16 §5`). G1 device capability: Step 4 (T5 in Step 5). G2 aliasing severity: Step 6. G3 map quality: Step 7. G4 approvals: before the formative study (Step 6) and before the user study (Step 14).
+**Gates** (`docs/16 §5`). G1 device capability: Step 4 (T5 in Step 5). G2 aliasing severity: Step 6. G3 map quality: Step 7. G4 approvals: before the formative study (Step 6) and before any review sessions with outside users (S14.2).
 
 ---
 
-## Calendar and parallel work
+## Calendar
 
-Done one after another, the step sizes above add up to about **38 to 51 weeks**. Several steps can overlap, which brings the critical path down to about **30 to 38 weeks**:
+Work started on 2026-10-11. Steps 0 to 9 and 13 closed by 2026-10-25, in 15 days (dates in the status board). Only one Claude Code session runs at a time (D-0031), so steps are interleaved; people work (scan visits, the formative study, the team's checks of drafted needs and of Map Studio) ran alongside the coding.
 
-| Overlap | Why it is safe |
-|---|---|
-| Step 3 alongside Step 2 | Both need only Step 1; one is Kotlin (phone engine), the other Python (need engine) |
-| Step 5 as soon as the GPU machine is confirmed, even during Step 4 | Server setup does not touch the app |
-| Step 4 device tests (S4.8) alongside Step 5 | Step 6 needs only the G1 capture-path decision |
-| Step 7 pipeline work (S7.0 to S7.8) before Step 6, on public, home and corridor data (D-0093) | The stages are tested on data with known answers; the two MVP floors (S7.9, D-0097), localizability (S7.10) and G3 wait for the Step 6 scans, and the rework items of D-0093 are checked then |
-| The Step 5 network test (S5.6) at the campus visit with the Step 4 field tests (D-0090) | The server is ready; only the measurement from the building remains, and Step 6 needs it first |
-| The Step 6 scans of floors 5 and 6 on the same visit as the field tests (D-0099) | The floor 5 pilot is validated on site before the other scans; if a field test changes the capture settings, the affected scans are taken again |
-| Step 8 (Map Studio) alongside Step 9 (localization service) | Different code bases; both read the same map store |
-| NeedQA collection (part of Step 13) alongside Steps 11 and 12 | It is people work: writing and annotating needs |
+What is left, in days of work (estimates, D-0219):
 
-**People work that can start any time** (no code, no machine): collecting floor plans, room lists, opening hours and class timetables for the block; preparing the formative-study forms (`docs/15`); asking the Civil Engineering department about a total station; printing AprilTags.
+| Work | Time | Depends on |
+|---|---|---|
+| Final campus visit (Steps 10 to 12) | 2026-10-26, about 2 to 2.5 hours | Server and phones ready (`HANDOFF.md` checklist) |
+| Processing, reruns and the closes of Steps 10 to 12 | 1 to 3 days | The visit's uploads on the server |
+| PJ need refit (S12.3, S12.4) | 1 day | A server session |
+| Step 14: hardening and accessibility review | 2 to 4 days, plus any review sessions | Steps 10 to 12 |
+| Step 15: report results, presentation, demo video, handover | 3 to 5 days | Step 14 |
 
-**Rough calendar** (starting mid-October 2026, with the overlaps): MVP (M1) around February to March 2027; complete system (M3) around April to May 2027; user study and evidence (M4) around June to July 2027. The IMWUT cycle of **1 August 2027** is realistic; 1 May 2027 is not. The capstone review dates may need an earlier demonstration (for example the Step 4 app on mock data or the Step 10 MVP); the plan is adjusted once those dates are known.
-
-Only one Claude Code session runs at a time (D-0031), so coding steps are interleaved rather than run in parallel; the overlaps above save calendar time mainly through people work running alongside the coding.
+The capstone review and submission dates set the calendar; it is fixed here once the team has them.
 
 ---
 
@@ -100,7 +95,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Machine** | Laptop |
 | **Depends on** | The research archive (`BeliefNav-research`) |
 | **Spec tasks** | none |
-| **Rough size** | 1 to 2 days |
+| **Time** | 1 day (2026-10-11) |
 
 **Goal.** A clean, private implementation repository that any teammate or Claude session can open and understand, with rules that are enforced by tools rather than memory.
 
@@ -143,7 +138,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Machine** | Laptop (no GPU, no phone) |
 | **Depends on** | Step 0 |
 | **Spec tasks** | Parts of P0.4 (monorepo scaffold, CI) |
-| **Rough size** | 1 to 2 weeks |
+| **Time** | 1 day (2026-10-11) |
 
 **Goal.** Build the shared base that every later step stands on: frame math in both languages, configuration, data schemas, the calibration toolkit, and a synthetic test building.
 
@@ -189,7 +184,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Step 1 |
 | **Spec tasks** | Simulation parts of P4.2, P4.3, P5.3, P5.5, P6.2, P6.3 |
 | **Claims** | C1, C2, C3 |
-| **Rough size** | 2 to 3 weeks |
+| **Time** | 1 day (2026-10-11) |
 
 **Goal.** Implement the phone-side brain of BeliefNav (alignment filter, multi-floor belief, evidence models, routing, prompts, robust prefixes, decision layer) as pure Kotlin modules, and evaluate it on simulated look-alike buildings before any building data exists.
 
@@ -237,7 +232,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Step 1 |
 | **Spec tasks** | Simulation parts of P7.3, P7.4, P7.5 |
 | **Claims** | C4 |
-| **Rough size** | 2 weeks |
+| **Time** | 1 day (2026-10-11) |
 
 **Goal.** Implement the server-side need pipeline (understand, retrieve, score, calibrate, build conformal sets, plan the visiting order, verify, certify the loop) with a pluggable model backend, and evaluate it on a synthetic place graph.
 
@@ -285,7 +280,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Steps 1 and 2 (engine modules), `UX.md` |
 | **Spec tasks** | P0.5, P1.1 |
 | **Gate** | G1 (device capability), except T5 (needs the server) and T6 (needs a second phone) |
-| **Rough size** | 3 weeks |
+| **Time** | 1 day (2026-10-11) |
 
 **Goal.** A real app on the phone: the complete design system and every screen working on mock data (including the accessibility modes), an ARCore session with the device capability report, and a capture mode that can record mapping sessions.
 
@@ -334,7 +329,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Steps 1 and 3 |
 | **Spec tasks** | P0.1, P0.2, P0.3, P0.4 |
 | **Gate** | G1 test T5 (connectivity) |
-| **Rough size** | 1 to 2 weeks |
+| **Time** | 1 day (2026-10-12) |
 
 **Goal.** A working, documented, repeatable server: drivers, Python stack, vision libraries, the shared vision-language model, the API online, health checks and a measured network path.
 
@@ -383,7 +378,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Steps 4 and 5, the Step 4 field tests on the A56: T1, T3, T7, T8, a 30-minute capture and a TalkBack walk-through (D-0072), and the Step 5 network test: the phone reaches the server over the chosen path, T5 and the upload rate (D-0090). The scans of S6.2 and S6.3 may run on the same visit as these tests, once the floor 5 pilot passes the validator on site (D-0099) |
 | **Spec tasks** | P1.2, P1.3, P1.4, P1.5 |
 | **Gate** | G2 (aliasing severity); G4 for the formative study |
-| **Rough size** | 2 to 3 weeks (the formative study runs in parallel) |
+| **Time** | 2 days (2026-10-15 to 2026-10-16) |
 
 **Goal.** Learn how the real building behaves: validate the scan protocol, and measure how often a standard pipeline puts people on the wrong floor. Start collecting real needs.
 
@@ -422,7 +417,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Step 6 for S7.9, S7.10 and G3; S7.0 to S7.8 start early on public, home and corridor data (D-0093) |
 | **Spec tasks** | P1.2 (validator), P2.1 to P2.6, P5.1, P5.2, P6.1 (localizability v0) |
 | **Gate** | G3 (map quality) |
-| **Rough size** | 3 to 4 weeks |
+| **Time** | 5 days (2026-10-12 to 2026-10-16) |
 
 **Goal.** The `beliefnav-map` pipeline that turns sessions into a complete, versioned, quality-checked map, for any number of buildings chosen by `building_id` (`PRODUCT.md` §9); the MVP map covers two floors of the PJ block (D-0097).
 
@@ -463,7 +458,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Machine** | Laptop (web development) + server (Studio API) |
 | **Depends on** | Step 7 |
 | **Spec tasks** | P2.5 (verifier tool), base of P7.2 |
-| **Rough size** | 2 to 3 weeks |
+| **Time** | 7 days (2026-10-16 to 2026-10-22) |
 
 **Goal.** The web app where a person reviews, corrects, completes and publishes a map (`ARCHITECTURE.md §4.3`).
 
@@ -497,7 +492,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Steps 7 and 8 |
 | **Spec tasks** | P3.1 to P3.6 |
 | **Claims** | Foundation for C1 |
-| **Rough size** | 2 to 3 weeks |
+| **Time** | 2 days (2026-10-22 to 2026-10-23) |
 
 **Goal.** The production `/v1/localize` endpoint with calibrated multi-floor hypotheses, and a one-command evaluation harness. Floor 5 is the evaluation floor; floor 6 stays as mapped for the stairs demonstration (D-0146).
 
@@ -527,7 +522,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Machine** | Phone + server |
 | **Depends on** | Steps 4, 8 and 9; before the first live walk, the carried G1 field tests (T1, T7, the T5 walk, the T8 loop, TalkBack) or their fallbacks (D-0110) |
 | **Spec tasks** | P4.1 to P4.5 |
-| **Rough size** | 3 weeks |
+| **Time** | Open since 2026-10-23; closes 1 to 3 days after the final visit (estimate) |
 
 **Goal.** A visitor can be guided on one floor to a named destination with stable world-locked AR, in every accessibility mode.
 
@@ -559,9 +554,9 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 |---|---|
 | **Machine** | Phone + server |
 | **Depends on** | Step 10 |
-| **Spec tasks** | P5.3 to P5.6, P6.1 to P6.4 |
+| **Spec tasks** | P5.3 to P5.6, P6.1 to P6.3 |
 | **Claims** | C1, C2, C3 |
-| **Rough size** | 3 to 4 weeks |
+| **Time** | Open since 2026-10-24; closes with Step 10 (estimate) |
 
 **Goal.** The full multi-floor belief with text, Wi-Fi and motion evidence, certified commitment, camera prompts and robust prefixes, running live in the building.
 
@@ -573,14 +568,15 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 - **S11.5 Integrity dashboard (P5.6).** Committed-wrong-floor and committed-wrong-place rates on the aliased-start protocol, including look-alike spots within a floor (G2, D-0109).
 - **S11.6 Prompts (P6.2).** Information-gain prompts with visual and haptic cues; prompt latency under 100 ms.
 - **S11.7 Robust prefixes (P6.3).** Common-prefix guidance and cue modes switched by the belief.
-- **S11.8 Pilot (P6.4).** Passive versus random versus information-gain prompts, three to four people.
-- **S11.9 Prompts where they should matter (D-0051).** Before claiming C2: a misread-robust rule for floor-deciding plates (fitted `beta_text` below 1, or two consistent reads), and the prompt comparison at aliased spots with sparse signs, where random turns rarely find text. Simulation showed no gain in the plate-rich ISE corridor.
+- **S11.9 Misread-robust plates (D-0051).** A misread-robust rule for floor-deciding plates (fitted `beta_text` below 1, or two consistent reads).
+
+The prompt pilot (S11.8, P6.4) and a field comparison of prompt policies are not in the plan (D-0219): RQ3 rests on simulation (E-13-03), and the confuser share and spread of S11.4 are a stated limit.
 
 **Outcome.** Milestone M2: the C1 to C3 system working in the building.
 
-**Done when.** The P5.3 to P6.4 acceptance tests pass.
+**Done when.** The P5.3 to P6.3 acceptance tests pass.
 
-**What I need from you.** Pilot participants (three to four, can be team members' friends), lift and stair recordings.
+**What I need from you.** Lift and stair recordings.
 
 **Review and adapt.** *(filled at step close)*
 - Do field results match the simulation of Step 2? Where not, what changes?
@@ -596,7 +592,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Steps 3, 8 and 11 |
 | **Spec tasks** | P7.1 to P7.5 |
 | **Claims** | C4 |
-| **Rough size** | 3 to 4 weeks |
+| **Time** | Open since 2026-10-25; closes with Step 10, plus 1 day for the PJ need refit (estimate) |
 
 **Goal.** "I need X" works end to end in the building: candidate sets with guarantees, a visiting order, checks on arrival and replanning.
 
@@ -628,7 +624,7 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 | **Depends on** | Step 12 |
 | **Spec tasks** | P8.3, offline experiments of `docs/09` §3 to §5 and §7 |
 | **Claims** | The offline evidence for C1 to C4 (C5 is not pursued, D-0214) |
-| **Rough size** | About 1 week |
+| **Time** | 1 day (2026-10-25) |
 
 **Goal.** Every offline experiment, with baselines and ablations, on the recordings already on the server, and one command that regenerates every table of the paper.
 
@@ -652,60 +648,55 @@ Only one Claude Code session runs at a time (D-0031), so coding steps are interl
 
 ---
 
-## Step 14: Hardening, accessibility review and user study (milestone M4)
+## Step 14: Hardening and accessibility review (milestone M4)
 
 | | |
 |---|---|
-| **Machine** | All |
-| **Depends on** | Step 13 |
-| **Spec tasks** | P9.1 to P9.3, the modality comparison of `docs/09 §3.5` |
-| **Rough size** | 4 to 5 weeks |
+| **Machine** | Laptop + phone, server |
+| **Depends on** | Steps 10 to 12 |
+| **Spec tasks** | none (the P9 study is not in the plan, D-0219) |
+| **Time** | 2 to 4 days of work, plus any review sessions (estimate) |
 
-**Goal.** A robust system, reviewed with real users including low-vision and wheelchair users, and the main user study.
+**Goal.** A robust system for the capstone demonstration, checked for accessibility.
 
 **Sub-tasks.**
-- **S14.1 Hardening.** Thermal and battery behaviour, second device (T6), crash and edge-case fixes, offline behaviour.
-- **S14.2 Accessibility review.** Sessions with low-vision users and users who avoid stairs (wheelchair users once that mode ships, D-0112); fixes; decision on shipping a Kannada interface (D-0021).
-- **S14.3 Study mode complete.** Consent, conditions, logging, export.
-- **S14.4 Approvals (P9.1).** Ethics and consent package, as arranged by the team.
-- **S14.5 Pilot (P9.2).** Three to four participants; protocol frozen.
-- **S14.6 Main study (P9.3).** N = 18 to 24 within-subjects, three conditions, plus the modality comparison.
-- **S14.7 Analysis.** Mixed-effects models, questionnaires, thematic analysis, notebooks.
+- **S14.1 Hardening.** Thermal and battery behaviour, a second device (T6) if one can be borrowed, crash and edge-case fixes, offline behaviour.
+- **S14.2 Accessibility review.** Sessions with low-vision users and users who avoid stairs (wheelchair users once that mode ships, D-0112), or the team's TalkBack and low-vision check if no sessions are held (the team decides); fixes; decision on shipping a Kannada interface (D-0021).
 
-**Outcome.** Milestone M4: evidence ready for submission.
+Study mode, approvals, the study pilot, the main study and its analysis (S14.3 to S14.7, P9) are not in the plan (D-0219).
 
-**Done when.** The P9 acceptance tests pass and the analysis notebook reproduces every reported number.
+**Outcome.** Milestone M4: a hardened, accessibility-reviewed system, ready for the capstone demonstration.
 
-**What I need from you.** Recruitment, approvals, a second ARCore phone on study days, experimenters for each session.
+**Done when.** `./gradlew check` and the device accessibility tests pass, a guided walk with a need search runs on the phone without a crash or a stuck screen, and the review's fixes are in.
+
+**What I need from you.** The form of the accessibility review (sessions or the team's check), and a second ARCore phone for a day if one can be borrowed.
 
 **Review and adapt.** *(filled at step close)*
-- What do participants' results and comments change in the paper's story?
+- What do the hardening and the review change before the demonstration?
 - Result: *pending*
 
 ---
 
-## Step 15: Paper, release and final handover
+## Step 15: Capstone deliverables and final handover
 
 | | |
 |---|---|
 | **Machine** | Laptop |
 | **Depends on** | Step 14 |
-| **Spec tasks** | P10 |
-| **Rough size** | 4 weeks |
+| **Spec tasks** | none (P10 is not in the plan, D-0219) |
+| **Time** | 3 to 5 days (estimate) |
 
-**Goal.** The IMWUT submission, the released artifacts, the capstone deliverables, and a repository that someone else could pick up.
+**Goal.** The capstone deliverables, and a repository that someone else could pick up.
 
 **Sub-tasks.**
-- **S15.1 Paper.** IMWUT draft following `docs/13 §2`, figures generated from logs, claims checked against `docs/03 §4` with the wording of the Step 13 review (D-0215, D-0216), an AI-use disclosure that follows the ACM authorship policy.
-- **S15.2 Licence review.** Check every dependency and model for the release (D-0027); swap anything that cannot ship.
-- **S15.3 Artifact.** Code, models, configs and a reproducibility checklist.
-- **S15.4 Dataset release.** BMSCE-MF and NeedQA, as permitted.
-- **S15.5 Capstone deliverables.** Final report (in `report/`, at most 120 pages, started early on 2026-10-25, D-0218), demo video, presentation.
-- **S15.6 Final handover.** `HANDOFF.md`, `DECISIONS.md` and every document brought to their final state.
+- **S15.5 Capstone deliverables.** Final report (in `report/`, at most 120 pages, started early on 2026-10-25, D-0218) with the final visit's results at the `% RESULT:` places and the pilot and the user study described as future work; demo video; presentation.
+- **S15.6 Final handover.** `HANDOFF.md`, `DECISIONS.md` and every document brought to their final state; the code builds and its tests pass from a clean clone.
 
-**Outcome.** The submitted paper and the released project.
+The paper, the licence review, the artifact and the dataset release (S15.1 to S15.4, P10) are not in the plan (D-0219).
 
-**Done when.** The paper is submitted, the artifact builds from a clean clone, and the capstone deliverables are accepted.
+**Outcome.** The finished capstone project.
+
+**Done when.** The capstone deliverables are accepted, and the repository builds and passes its tests from a clean clone.
 
 **Review and adapt.** *(filled at step close)*
 - What would we do differently? (Recorded for the team and future students.)

@@ -140,4 +140,4 @@ Two things the product does not do: it is not marketed for emergencies or evacua
 - The product and company name: BeliefNav, or a new one.
 
 ## 14. Research and the paper
-The paper (target ACM IMWUT) claims the research contributions C1 to C5 (`docs/03`, `PROJECT.md` §8). In the capstone presentation they take one slide. They explain why the product works in look-alike buildings, but customers buy the outcomes in section 6.
+The research contributions C1 to C4 (`docs/03`, `PROJECT.md` §8; C5 is not pursued, D-0214) are reported in the capstone report; no paper venue is chosen (D-0219). In the capstone presentation they take one slide. They explain why the product works in look-alike buildings, but customers buy the outcomes in section 6.

@@ -1,5 +1,7 @@
 # 13: Publication Strategy (Venues, Timeline, Paper Plans)
 
+**Status.** Not in the current plan (D-0219): no paper venue is chosen. This document is kept as the reference for a later paper.
+
 ## 1. Recommendation
 
 | Priority | Venue | Why it fits | Format / timing |

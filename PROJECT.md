@@ -4,7 +4,7 @@
 **System name:** BeliefNav
 **Institution:** BMS College of Engineering, Bangalore. Department of Information Science and Engineering. Course 23IS6PWPW1, batch 19.
 **Team:** Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. **Guide:** Dr. H. S. Guruprasad.
-**Target venue:** ACM IMWUT (flagship). IEEE ISMAR is the alternative.
+**Target venue:** none chosen; no paper is in the current plan (D-0219). `docs/13` keeps the venue analysis (IMWUT, ISMAR) for later.
 
 > **In one sentence.** With nothing but a normal Android phone, BeliefNav takes a person from "I need X" to a place in the building that really provides X, while keeping track of where the person might be and which places might work, and it never shows a confident arrow when it could be wrong.
 

@@ -140,6 +140,7 @@ yes = yes · partial = partial · no = no · ? = undocumented (closed commercial
 ---
 
 ## 6. Venue-specific framing
+**Status (D-0219).** No venue is chosen and no paper is in the current plan; the claims serve the capstone report, and these framings are kept for a later paper.
 - **IMWUT (flagship):** all of C1-C5 + system. The story is "a phone that knows when it doesn't know which floor you're on, and still gets you to what you need". The headline is H1 (C1-C3) with the modality study, then H2 (C4) and H3 (C5).
 - **ISMAR (alternative or second paper):** C1 + C3 (integrity-aware AR guidance and hypothesis-robust cues) + C2 as an AR interaction technique, with a focused study. Needs appear only as the application scenario, because language-goal AR navigation is already at ISMAR 2025 (Yang et al.).
 - **NeurIPS D&B (optional):** C5 with baselines on both halves.
