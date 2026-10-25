@@ -4445,3 +4445,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Rules state what they assume in one file the team can read; the plates and the faculty pages already carry the facts; the affordance words match what the calibrator was fitted on. Model-proposed affordances come with S12.1.
 **Consequences.** A new map version carries the knowledge (calibrators carried, D-0170). Places with no matching rule (S-501, S-519, S-520) have no affordances until reviewed. Printing, photocopying and first aid have no place in the PJ map, so such needs fall back to the help desk.
 **Affects.** `beliefnav_need.knowledge`, `beliefnav_need.cards`, `beliefnav_api.knowledge`, `server/need/configs/bmsce_pj.json`.
+
+### D-0208: The need service answers on the current PJ map; thresholds wait for the checked needs
+| Field | Value |
+|---|---|
+| Date | 2026-10-25 |
+| Step | 12 (S12.3, S12.4) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default) |
+
+**Context.** `/v1/need` answered on the simulated building, so every request from a phone holding a PJ map was refused (map version mismatch). E-12-02 measured the service on the model-drafted PJ needs of D-0203 before the team's check: the calibrator and classifier fitted on the simulated building rank well on PJ (development AUROC 0.84), but the conformal thresholds fitted there cover too little (0.76 at alpha 0.1 on the development split), and thresholds refitted on the unchecked PJ calibration split reach the coverage only with sets of nearly every candidate (about 39).
+**Options considered.** Keep serving the simulated building until the team's check; serve PJ with the refitted thresholds; serve PJ with the simulator's fitted state and refit the thresholds on the checked needs.
+**Decision.** `ServeConfig.need_building` (`bmsce_pj`): the need service answers on that building's current map with the help desk of its knowledge rules, and the calibrator, classifier and thresholds fitted on the simulated building. After the team's check of `sheet.csv`, the thresholds are refitted on the checked PJ calibration split and E-12-02 is repeated. Clarifying questions name kinds of place a person would answer with ("A computer lab", "Ladies rest room") for PJ labels too.
+**Reasons.** The phone's live need flow has to work at the final visit. Thresholds refitted on labels known to hold wrong drafts would bake the errors in, and sets of 39 places are no answer. The simulator's state is what Step 3 tested.
+**Consequences.** Until the refit, PJ sets carry no coverage guarantee (measured 0.76 at alpha 0.1), which the paper and the summary say. A new map version needs `systemctl --user restart beliefnav-api`. Generic aliases in the PJ map ("Office", "Department office", "Faculty room", "HOD", "Head of the department") make general requests look like named ones and are for the Studio review (S12.2).
+**Affects.** `beliefnav_api.serve`, `beliefnav_need.clarify`, `docs/06 §4`.
