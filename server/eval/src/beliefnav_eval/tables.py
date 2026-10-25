@@ -79,6 +79,22 @@ def produce_s13_5(d: Path) -> None:
     run(d, replay_logs(), S135Config(), "E-13-05")
 
 
+def produce_s13_6(d: Path) -> None:
+    from beliefnav_eval.s13_6 import S136Config, run
+
+    # The load test runs against the live API: only on request
+    # (python -m beliefnav_eval.s13_6 --load), its result is kept.
+    old = (
+        json.loads((d / "s13_6.json").read_text())
+        if (d / "s13_6.json").exists()
+        else {}
+    )
+    doc = run(d, S136Config(), load=False, exp_id="E-13-06")
+    if "gpu_load" in old and "gpu_load" not in doc:
+        doc["gpu_load"] = old["gpu_load"]
+        (d / "s13_6.json").write_text(json.dumps(doc, indent=1) + "\n")
+
+
 # Renderers -----------------------------------------------------------------
 
 
@@ -301,6 +317,59 @@ def render_s13_5(d: Path) -> str:
     )
 
 
+def render_s13_6(d: Path) -> str:
+    doc = json.loads((d / "s13_6.json").read_text())
+    lat = [
+        [k, num(v["p50"]), num(v["p95"]), v["n"]] for k, v in doc["latency_ms"].items()
+    ]
+    bw = doc["bandwidth"]
+    bt = doc["battery"]
+    parts = [
+        "## System costs (docs/09 §7)",
+        "",
+        "Latency per answered query from the phone's live reports on the campus "
+        "Wi-Fi (network: round trip less the server's total). They ran before "
+        "the GPU clocks were locked (D-0180), which since saves about 23 ms of "
+        "server time on a routine query (E-10-05).",
+        "",
+        table(["stage", "p50 ms", "p95 ms", "queries"], lat),
+        "",
+        f"Bandwidth during the live tests ({num(bw['minutes'], 1)} min, "
+        f"{num(bw['queries_per_min'], 1)} queries a minute, the 1.5 s period of an "
+        "uncommitted phone): "
+        f"{num(bw['up_kb_per_min'])} kB a minute up ({num(bw['query_kb_p50'], 1)} kB "
+        f"a query), {num(bw['down_kb_per_min'])} kB down. Committed guidance queries "
+        "every 8 s or 6 m, about a fifth of that.",
+        "",
+        f"Battery and heat (T1, {bt['source']}): {num(bt['drop_pct'])}% in "
+        f"{num(bt['minutes'], 1)} min of guidance, "
+        f"{num(bt['drop_pct_per_30_min'], 1)}% per 30 min; thermal status at most "
+        f"{bt['thermal_status_max']}.",
+    ]
+    if "gpu_load" in doc:
+        rows = [
+            [
+                n,
+                num(v["answers_per_s"], 1),
+                num(v["latency_p50_ms"]),
+                num(v["latency_p95_ms"]),
+                num(v["gpu_memory_max_mb"] / 1024, 1),
+            ]
+            for n, v in doc["gpu_load"].items()
+        ]
+        parts += [
+            "",
+            "GPU load: held-out query frames sent to the live /v1/localize by "
+            "simulated clients, each sending as fast as answers return (the "
+            "resident language model shares the GPU).",
+            "",
+            table(
+                ["clients", "answers per s", "p50 ms", "p95 ms", "GPU memory GB"], rows
+            ),
+        ]
+    return "\n".join(parts)
+
+
 @dataclass(frozen=True)
 class Table:
     name: str
@@ -313,6 +382,7 @@ TABLES = (
     Table("rq2", produce_rq2, render_rq2),
     Table("rq4", produce_rq4, render_rq4),
     Table("s13_5", produce_s13_5, render_s13_5),
+    Table("s13_6", produce_s13_6, render_s13_6),
 )
 
 
