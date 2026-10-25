@@ -29,7 +29,7 @@ Last updated: 2026-10-25 (server session: Step 12 server items done; the laptop 
 - **S12.2 Map Studio v1** (D-0210): proposals show the caption, the model's check and editable "Offers visitors"; places get an "Offers visitors" field; proposals that duplicate a mapped place are merged at once. Studio rebuilt and live.
 
 **For the team:**
-1. **Check the drafted needs:** `pj_needs_sheet.csv` on the server's Windows Desktop (489 rows): "right?" y or n, and the correct place for an n. Then a server session refits the thresholds on the checked calibration split and repeats E-12-02.
+1. **Drafted needs: checked by Claude at the team's request (D-0211, E-12-04).** 373 right, 89 corrected, 20 dropped. **One question left for the team:** do the department offices in PJ (for example the ISE office) take admission forms and fee payments, or is that a central office outside the block? It decides 7 rows (pj-0300, 0301, 0303, 0304, 0306, 0308, 0310). Result on the checked needs: AUROC 0.88, coverage 0.82 at alpha 0.1 with the served thresholds (still below NFR-COV-01); a PJ refit needs several hundred more drafted needs (next server session).
 2. **Review draft `dbe534dd1c9e4` in Map Studio** (`https://127.0.0.1:8443/studio/` on the server, an admin or mapmaker account): 227 proposals (156 on floor 5, 71 on floor 6), and the seed affordances of places (unverified). **Time one floor's review for P7.2 (at most 2 hours).** Also remove the generic aliases that make general requests look named: "Office" and "Department office" (ISE office), "Faculty room", "HOD" and "Head of the department". Then publish (a new version; restart `beliefnav-api`).
 3. At the visit: about 30 to 45 minutes of verification frames in the map-maker app (D-0202), as already listed.
 
