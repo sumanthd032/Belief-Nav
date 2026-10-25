@@ -53,7 +53,7 @@ The objectives of the project are the following.
  \item To resolve floor ambiguity actively, by choosing the camera direction that is expected to reduce the uncertainty most per second of user effort, and by giving instructions that are correct under every live hypothesis so the user can keep walking.
  \item To understand needs expressed in natural language, return a set of candidate places that contains a satisfying one with a stated probability, order the candidates to minimise expected walking, and check each candidate with the camera on arrival.
  \item To provide a repeatable one-time mapping process: a phone capture protocol, a GPU mapping pipeline with quality checks, and a review tool for people who maintain the map.
- \item To support low-vision users and users who avoid stairs through presentation and routing modes on the same core.
+ \item To support low-vision users through presentation modes on the same core: larger text, high contrast, spoken guidance and full screen-reader support.
  \item To evaluate every part of the system with measurable criteria and a reproducible record of every experiment.
 \end{enumerate}
 
@@ -62,11 +62,11 @@ The objectives of the project are the following.
 The scope of the project is set by the evaluation site, the device and the time available.
 
 \begin{itemize}
- \item \textbf{Building.} The system is demonstrated on floors 5 and 6 of the PJ block. The architecture does not depend on this building; the map store and client bundle are keyed by a building identifier, so another building needs only a new scan.
+ \item \textbf{Building.} The system is demonstrated on floors 5 and 6 of the PJ block. The architecture does not depend on this building; the map store and client bundle are keyed by a building identifier, and a visitor chooses the building by scanning its location-code poster, so another building needs only a new scan and a new code.
  \item \textbf{Device.} The client is an Android application. ARCore is the only on-device tracker. The Samsung Galaxy A56 5G is the reference phone. iOS is outside the scope.
  \item \textbf{Server.} Heavy vision and language work runs on one GPU workstation on the campus network, reached over campus Wi-Fi. No paid cloud service or external language model API is used; every model runs locally.
  \item \textbf{Mapping.} A building is scanned once by the team. Opening hours, services and timetables can change later without a new scan. Major renovations need a partial re-scan.
- \item \textbf{Users.} Visitors and students who can hold a phone, including low-vision users (through larger text, high contrast and spoken guidance) and users who avoid stairs (through step-free routing).
+ \item \textbf{Users.} Visitors and students who can hold a phone, including low-vision users (through larger text, high contrast and spoken guidance). Step-free routing and a wheelchair mode are left to a later version.
  \item \textbf{Offline behaviour.} Without the server the app keeps tracking and offers name search from the stored bundle, with a clearly labelled degraded mode. Need understanding and visual relocalization require the server.
 \end{itemize}
 
@@ -120,12 +120,12 @@ BeliefNav treats indoor navigation as acting under two uncertainties at once, as
 The main features of the proposed system are these.
 
 \begin{enumerate}
- \item \textbf{Integrity-aware multi-floor localization.} The server returns several pose hypotheses for each query image, always including the best match on every other floor that looks similar. The phone weighs them with what else it knows: room plates read by on-device text recognition, Wi-Fi scans compared with fingerprints recorded during mapping, and floor changes detected from ARCore's height on stairs and from the pattern of a lift ride. The belief commits to one hypothesis, and only then shows world-locked AR arrows, when the strongest hypothesis passes a threshold certified to keep the rate of wrong commits below a set target.
+ \item \textbf{Integrity-aware multi-floor localization.} The server returns several pose hypotheses for each query image, always including the best match on every other floor that looks similar. The phone weighs them with what else it knows: room plates read by on-device text recognition, Wi-Fi scans compared with fingerprints recorded during mapping, and floor changes detected from ARCore's tracked height on stairs and in lifts. The belief commits to one hypothesis, and only then shows world-locked AR arrows, when the strongest hypothesis passes a threshold certified to keep the rate of wrong commits below a set target.
  \item \textbf{The user as the actuator.} When the belief is ambiguous, the app asks the user to point the camera in the direction with the highest expected information gain per second of effort, for example at a room plate that would read differently on the two candidate floors.
  \item \textbf{Instructions valid under every hypothesis.} While the floor is still uncertain, the app finds the part of the route that is the same under every live hypothesis (``walk straight about 15 m'') and gives it at once. The walk itself often brings the deciding view.
  \item \textbf{Need understanding with a guarantee.} A local vision-language model expands the need into the kinds of places that could serve it, scores candidate places from the building's place graph, and a calibrated conformal procedure returns a set that contains at least one satisfying place with a chosen probability. The set is chosen to keep the expected walking short, and the candidates are visited in the order that minimises expected walking, found by an exact dynamic program.
  \item \textbf{Checking on arrival.} Near each candidate, the camera checks it: text recognition looks for words such as ``CLOSED'', and the server's vision-language model answers a templated yes or no question. A failed candidate is dropped and the plan is solved again from where the user stands.
- \item \textbf{One app for everyone.} Low-vision mode adds larger text, high contrast, spoken guidance and full screen-reader support. Step-free mode removes stairs from routes and prefers lifts and ramps.
+ \item \textbf{One app for everyone.} Low-vision mode adds larger text, high contrast, spoken guidance, ``Where am I?'' and ``Read the sign'', with full screen-reader support.
 \end{enumerate}
 
 The phone does everything that must be real-time or local: tracking, rendering, text recognition, the belief filter, prompts, routing and decisions. The GPU server does the heavy work: image retrieval, feature matching, pose solving, and every language and vision model call. They communicate over HTTPS on the campus Wi-Fi network. The remaining chapters state the problem precisely (Chapter~\ref{ch:problem}), review the literature (Chapters~\ref{ch:survey} and~\ref{ch:summary}), specify the requirements (Chapter~\ref{ch:srs}), describe the design (Chapter~\ref{ch:design}) and implementation (Chapter~\ref{ch:impl}), and present the results (Chapter~\ref{ch:results}) and testing (Chapter~\ref{ch:testing}).
