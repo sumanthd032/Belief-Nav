@@ -1054,6 +1054,9 @@ class StudioConfig(Config):
     # Roles that may sign in and work only from these client addresses.
     local_only_roles: tuple[str, ...] = ("admin", "mapmaker")
     local_hosts: tuple[str, ...] = ("127.0.0.1", "::1")
+    # A place proposal this close to a place of its floor that already carries
+    # its class is merged as a duplicate when proposals reach a draft (S12.2).
+    proposal_same_place_m: float = 1.5
 
 
 class RegistrationConfig(Config):

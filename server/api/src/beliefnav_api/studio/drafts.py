@@ -218,10 +218,13 @@ class DraftStore:
         user: str,
         name: str | None = None,
         target: str | None = None,
+        affordances: list[str] | None = None,
     ) -> dict:
         """Accept (a new point of interest in the place graph at the nearest
-        graph node of its floor), reject, or merge a POI proposal into an
-        existing place (a duplicate: nothing is added)."""
+        graph node of its floor, with the proposal's caption and the
+        affordances the reviewer kept, by default the suggested ones), reject,
+        or merge a POI proposal into an existing place (a duplicate: nothing
+        is added)."""
         self._require_open(draft_id)
         props = self.proposals(draft_id)
         p = next((x for x in props if x["id"] == proposal_id), None)
@@ -258,6 +261,10 @@ class DraftStore:
                     xyz=p["xyz"],
                     nav_node=near.id,
                     label=label,
+                    caption=p.get("caption", ""),
+                    affordances=list(
+                        p.get("affordances", []) if affordances is None else affordances
+                    ),
                     class_hist={p["label"]: p["n_views"]},
                     n_obs=p["n_views"],
                     verified=True,
@@ -276,6 +283,42 @@ class DraftStore:
         )
         self._log(draft_id, user, f"{decision}_proposal", {"proposal": proposal_id})
         return p
+
+    @_locked
+    def put_proposals(
+        self, draft_id: str, proposals: list[dict], user: str, same_place_m: float
+    ) -> dict:
+        """Replace an open draft's proposals (from ``beliefnav_eval.proposals``,
+        S12.1). A proposal within ``same_place_m`` of a place of its floor that
+        already carries its class is a duplicate and is merged at once, so the
+        review shows only what the map lacks."""
+        self._require_open(draft_id)
+        if any(p.get("status") != "proposed" for p in self.proposals(draft_id)):
+            raise ValueError("the draft has decided proposals; start a new draft")
+        scene = self.product(draft_id, "scene_graph")
+        merged = 0
+        for p in proposals:
+            missing = {"id", "label", "floor", "xyz", "n_views"} - set(p)
+            if missing:
+                raise ValueError(f"proposal without {sorted(missing)}")
+            p["status"] = "proposed"
+            xyz = np.asarray(p["xyz"])
+            same = [
+                n
+                for n in scene.nodes
+                if n.floor == p["floor"]
+                and (p["label"] in n.class_hist or n.label.lower() == p["label"])
+                and float(np.linalg.norm(np.asarray(n.xyz) - xyz)) <= same_place_m
+            ]
+            if same:
+                p.update(status="merged", merged_into=same[0].id, decided_by="auto")
+                merged += 1
+        (self.dir(draft_id) / "proposals.json").write_text(
+            json.dumps({"proposals": proposals}, indent=1) + "\n"
+        )
+        summary = {"proposals": len(proposals), "merged_as_duplicates": merged}
+        self._log(draft_id, user, "put_proposals", summary)
+        return summary
 
     def timetables(self, draft_id: str) -> list[Timetable]:
         p = self.dir(draft_id) / "timetables.json"

@@ -128,6 +128,9 @@ class Decision(BaseModel):
     target: str | None = Field(
         None, description="the place a merged proposal duplicates"
     )
+    affordances: list[str] | None = Field(
+        None, description="kept on an accepted place; default: the suggested ones"
+    )
 
 
 class CurrentRequest(BaseModel):
@@ -391,7 +394,13 @@ def decide(draft_id: str, proposal_id: str, req: Decision, request: Request, s: 
     try:
         return JSONResponse(
             st.drafts.decide(
-                draft_id, proposal_id, req.decision, s.user, req.name, req.target
+                draft_id,
+                proposal_id,
+                req.decision,
+                s.user,
+                req.name,
+                req.target,
+                req.affordances,
             )
         )
     except KeyError:

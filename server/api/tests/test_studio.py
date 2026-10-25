@@ -614,3 +614,52 @@ def test_user_names_ignore_case_and_spaces(tmp_path):
     assert store.name_of(" ADA") == "Ada"
     got = store.sign_in("ada", pw)
     assert got is not None and got[1].user == "Ada"
+
+
+def test_s12_proposals_merge_duplicates_and_accept_with_affordances(studio):
+    client, pw, _ = studio
+    tok = sign_in(client, "ada", pw["ada"])
+    did = client.post("/v1/studio/buildings/b/drafts", json={}, headers=tok).json()[
+        "id"
+    ]
+    store = client.app.state.studio.drafts
+    new = [
+        {
+            "id": "poi_f5_9",
+            "label": "water dispenser",
+            "floor": 5,
+            "xyz": [1.0, 1.0, 0.0],
+            "n_views": 4,
+            "score_max": 0.6,
+            "score_mean": 0.5,
+            "caption": "A water dispenser with two taps.",
+            "affordances": ["drinking water"],
+            "shows": True,
+        },
+        {
+            "id": "poi_f5_10",
+            "label": "cr 501",
+            "floor": 5,
+            "xyz": [4.5, 0.0, 0.0],
+            "n_views": 2,
+            "score_max": 0.3,
+            "score_mean": 0.3,
+        },
+    ]
+    summary = store.put_proposals(did, new, "ada", 1.5)
+    assert summary == {"proposals": 2, "merged_as_duplicates": 1}
+    props = {p["id"]: p for p in store.proposals(did)}
+    assert props["poi_f5_10"]["merged_into"] == "s_n1"
+    r = client.post(
+        f"/v1/studio/drafts/{did}/proposals/poi_f5_9",
+        json={"decision": "accept", "affordances": ["drinking water", "seating"]},
+        headers=tok,
+    )
+    assert r.status_code == 200
+    scene = store.product(did, "scene_graph")
+    placed = next(n for n in scene.nodes if n.id == "s_poi_f5_9")
+    assert placed.caption == "A water dispenser with two taps."
+    assert placed.affordances == ["drinking water", "seating"]
+    # Proposals are replaced only before any decision.
+    with pytest.raises(ValueError):
+        store.put_proposals(did, new, "ada", 1.5)
