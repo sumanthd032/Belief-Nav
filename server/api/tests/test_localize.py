@@ -243,6 +243,14 @@ def test_pipeline_drops_a_pose_that_disagrees_with_gravity():
     assert debug and not any(d["gravity_ok"] for d in debug)
 
 
+def test_a_run_is_placed_at_its_answer_or_its_best_keyframe():
+    loc = Localizer(make_index(), FakeModels())
+    assert loc.run(jpeg(), meta()).area == "n5_0"
+    wrong = fr.rot_x(math.radians(20)) @ fr.gravity_in_camera(fr.gl_from_cv(TRUE))
+    # No answer: the place of the best retrieved keyframe (kf1).
+    assert loc.run(jpeg(), meta(gravity=wrong)).area == "n5_1"
+
+
 def test_queue_runs_urgent_first_and_replaces_waiting_normal_requests():
     q = LocalizeQueue()
     gate = threading.Event()
@@ -309,6 +317,19 @@ def test_route_answers_and_checks_versions_and_images(client):
         == 422
     )
     assert post(c, {}, meta()).status_code == 401
+
+
+def test_route_counts_outcomes_for_the_change_flags(client, tmp_path):
+    from datetime import UTC, datetime
+
+    from beliefnav_api.feedback import FeedbackStore
+
+    c, hdr = client
+    fb = FeedbackStore(tmp_path / "feedback")
+    c.app.state.feedback = fb
+    assert post(c, hdr, meta()).status_code == 200
+    counts = fb.localization("b", datetime.now(UTC).date())
+    assert counts["b_v1-aaaa"] == {"n5_0": [1, 0]}
 
 
 def test_route_is_in_the_openapi_document(client):

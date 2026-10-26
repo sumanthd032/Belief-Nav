@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from beliefnav_core.schemas.api import (
     BuildingInfo,
+    FeedbackRequest,
     HealthResponse,
     LocalizeMeta,
     LocalizeResponse,
@@ -60,6 +61,7 @@ REGISTRY: dict[str, dict[str, type[BaseModel]]] = {
             HealthResponse,
             BuildingInfo,
             LocationCode,
+            FeedbackRequest,
         )
     },
     "belief": {"BeliefSummary": BeliefSummary},

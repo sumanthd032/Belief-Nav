@@ -1,4 +1,5 @@
-"""Online API models: phone to server (docs/06 §2.2, §2.5, §2.6; ARCHITECTURE §7.1).
+"""Online API models: phone to server (docs/06 §2.2, §2.5, §2.6, §2.6b;
+ARCHITECTURE §7.1).
 
 Images travel as multipart JPEG next to the ``*Meta`` JSON part.
 """
@@ -11,7 +12,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from beliefnav_core.config import LocalizationConfig, NeedConfig
+from beliefnav_core.config import FeedbackConfig, LocalizationConfig, NeedConfig
 from beliefnav_core.schemas.common import (
     Box,
     Id,
@@ -325,3 +326,60 @@ class VerifyResponse(Schema):
     next: VerifyNext
     p_after: Probability | None = None
     """``P(the place satisfies | answer)`` from the request's prior."""
+
+
+# Feedback
+
+
+class FeedbackKind(StrEnum):
+    ARRIVAL = "ARRIVAL"
+    """The answer at a place of a need's plan: "Works" or "Does not work"."""
+    SURVEY = "SURVEY"
+    """Ratings and a suggestion after guidance, given with consent."""
+
+
+class ArrivalAnswer(StrEnum):
+    WORKS = "WORKS"
+    DOES_NOT_WORK = "DOES_NOT_WORK"
+
+
+Rating = Annotated[int, Field(ge=1, le=5)]
+Suggestion = Annotated[
+    str, Field(min_length=1, max_length=FeedbackConfig().suggestion_max_chars)
+]
+
+
+class FeedbackRequest(Schema):
+    """``POST /v1/feedback`` (S14.8, D-0221): an arrival answer or a survey.
+    It carries no device identifier, and the server keeps only the day."""
+
+    request_id: UUID
+    map_version: MapVersion
+    kind: FeedbackKind
+    place: Id | None = Field(
+        default=None,
+        description="scene node: the place answered (ARRIVAL) or the destination",
+    )
+    question_template: QuestionTemplate | None = None
+    answer: ArrivalAnswer | None = None
+    consent: bool = False
+    map_rating: Rating | None = None
+    route_rating: Rating | None = None
+    suggestion: Suggestion | None = None
+
+    @model_validator(mode="after")
+    def _fields_match_kind(self) -> FeedbackRequest:
+        survey = (self.map_rating, self.route_rating, self.suggestion)
+        if self.kind is FeedbackKind.ARRIVAL:
+            if self.place is None or self.answer is None:
+                raise ValueError("an arrival answer names the place and the answer")
+            if any(v is not None for v in survey):
+                raise ValueError("an arrival answer carries no survey fields")
+            return self
+        if not self.consent:
+            raise ValueError("a survey is sent only with consent")
+        if self.answer is not None or self.question_template is not None:
+            raise ValueError("a survey carries no arrival answer")
+        if all(v is None for v in survey):
+            raise ValueError("a survey carries a rating or a suggestion")
+        return self

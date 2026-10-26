@@ -6,6 +6,7 @@ import io
 import json
 import math
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -138,6 +139,17 @@ def carry_calibrators(
     return True
 
 
+@dataclass
+class LocalizeRun:
+    """One request's response, its candidates before the p_correct cut, and
+    the navigation node it is placed at: the best answer's place, else the
+    place of the best retrieved keyframe (the change flags of S14.8)."""
+
+    resp: api.LocalizeResponse
+    debug: list[dict]
+    area: str | None
+
+
 class Localizer:
     def __init__(
         self,
@@ -160,6 +172,10 @@ class Localizer:
     ) -> tuple[api.LocalizeResponse, list[dict]]:
         """The response, and every candidate before the p_correct cut (for the
         harness and the calibrator)."""
+        run = self.run(jpeg, meta)
+        return run.resp, run.debug
+
+    def run(self, jpeg: bytes, meta: api.LocalizeMeta) -> LocalizeRun:
         import pycolmap
 
         cfg, ix = self.cfg, self.index
@@ -311,7 +327,11 @@ class Localizer:
             }
             for c in cands
         ]
-        return resp, debug
+        if hyps:
+            area = hyps[0].place_node
+        else:
+            area = ix.places[int(top[0])] if len(top) else None
+        return LocalizeRun(resp, debug, area)
 
     def _solve(
         self, p2a, p3a, cam, est, intr, meta, cluster_floor, best_sim, sims, top_floors

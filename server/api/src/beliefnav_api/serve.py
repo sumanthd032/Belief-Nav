@@ -29,6 +29,7 @@ import time
 from pathlib import Path
 
 from beliefnav_api.app import create_app
+from beliefnav_api.feedback import FeedbackStore
 from beliefnav_api.keys import DEFAULT_PATH, KeyStore
 from beliefnav_api.localize.models import GpuModels
 from beliefnav_api.localize.routes import LocalizeService
@@ -229,6 +230,7 @@ def main() -> None:
     app = create_app(keys=KeyStore(cfg.api_keys))
     app.state.need, app.state.verifier = build(cfg)
     app.state.maps = MapStore(data_root() / "maps")
+    app.state.feedback = FeedbackStore(data_root() / "feedback")
     studio_web = Path(__file__).resolve().parents[4] / "apps/map-studio/dist"
     if studio_web.is_dir():
         app.mount(
@@ -247,6 +249,7 @@ def main() -> None:
             data_root() / "studio" / "drafts", app.state.maps, data_root()
         ),
         maps=app.state.maps,
+        feedback=app.state.feedback,
     )
     uvicorn.run(
         app,

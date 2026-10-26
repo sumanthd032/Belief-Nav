@@ -21,6 +21,7 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 | App, capture mode, verification frames (D-0202) | The frame of each Yes or No tap with its place and question; team members only in view | Yes, as experiment data for the arrival verifier (S12.5) | Phone `sessions/`, then the laptop and server `$BELIEFNAV_DATA/sessions/`; kept with the experiment like study data, not deleted with the mapping sessions |
 | App, capture mode | Images or MP4, poses, IMU, Wi-Fi (BSSIDs), depth, operator annotations | Yes | Phone, then laptop archive disk and server `$BELIEFNAV_DATA/sessions/`; deleted from the server after the map version is checked (`docs/11 §2.6`) |
 | Server, online API | Query JPEGs, OCR strings, need text, request metadata | Images: no (unless the request carries a study consent flag). Request log without images: yes | Server request log, rotated after 90 days unless part of an experiment |
+| App and server, feedback (S14.8, D-0221) | Arrival answers ("Works" or "Does not work" at a place of a need's plan: place, question kind, answer); a survey only after the person agrees on the feedback card (map rating, route rating, one suggestion of at most 280 characters, the destination); counts of localization queries and failures per map area | Yes, without the device, its key, the time of day or any image; only the UTC day is kept. Settings, "Ask for feedback after arrival", stops the card | `$BELIEFNAV_DATA/feedback/<building_id>/` on the server, deleted after 90 days; read in Map Studio by signed-in accounts |
 | Server, map store | Keyframes, features, 3D points, text anchors, place graph | Yes | `$BELIEFNAV_DATA/maps/`, current and previous versions |
 | Map Studio | Reviewer edits, user accounts, annotations | Yes | Server database |
 | Speech input | Audio | No | Android `SpeechRecognizer`, on-device where available |
@@ -59,5 +60,6 @@ BeliefNav uses a camera inside a building where people work and study. This docu
 ## 7. Data deletion
 - Raw sessions: deleted from the server after the map version is built and checked; kept on the archive disk until the dataset release, then deleted unless released.
 - Test sessions recorded outside the college (the Step 4 sessions recorded at a teammate's home): only in `$BELIEFNAV_DATA/sessions/` on the server for pipeline tests, never shared, and deleted from the server when Step 7 closes (D-0094).
+- Feedback records and localization counts: whole day files deleted by the server after 90 days (`FeedbackConfig.retention_days`, D-0221). A suggestion that names a person is deleted by hand from its day file.
 - Study data: kept until the paper's analysis is final and the artifact is published, then reduced to what the release needs.
 - On request from a participant: delete their records within one week and note the deletion (without personal details) in the study log.

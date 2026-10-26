@@ -42,6 +42,7 @@ CAN = {
     "edit_places": {Role.ADMIN, Role.MAPMAKER, Role.REVIEWER},
     "create_draft": {Role.ADMIN, Role.MAPMAKER},
     "manage_accounts": {Role.ADMIN},
+    "read_feedback": {Role.ADMIN, Role.MAPMAKER, Role.REVIEWER},
 }
 
 SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}

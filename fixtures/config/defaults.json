@@ -688,6 +688,14 @@
     },
     "api": {
       "max_upload_bytes": 2097152
+    },
+    "feedback": {
+      "retention_days": 90,
+      "suggestion_max_chars": 280,
+      "place_min_failures": 3,
+      "place_failure_share": 0.5,
+      "area_min_queries": 30,
+      "area_failure_share": 0.5
     }
   },
   "hashes": {
@@ -719,6 +727,7 @@
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
     "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
-    "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78"
+    "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78",
+    "feedback": "7fd11f16bb1245102a0a1f1085d59bef1c608a92c507192b0b4ffad7d8524990"
   }
 }

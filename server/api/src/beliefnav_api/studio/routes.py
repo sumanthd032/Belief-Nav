@@ -11,6 +11,7 @@ import io
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -20,6 +21,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from beliefnav_api.feedback import FeedbackReport, FeedbackStore
 from beliefnav_api.studio.accounts import CAN, AccountStore, LoginGuard, Role, Session
 from beliefnav_api.studio.drafts import PRODUCT_MODELS, CalibratorsMissing, DraftStore
 from beliefnav_core import mapstore
@@ -39,6 +41,7 @@ class Studio:
     maps: MapStore
     config: StudioConfig = field(default_factory=StudioConfig)
     guard: LoginGuard | None = None
+    feedback: FeedbackStore | None = None
 
     def __post_init__(self):
         if self.guard is None:
@@ -297,6 +300,28 @@ def set_current(building_id: str, req: CurrentRequest, request: Request, s: Acti
     except CalibratorsMissing as e:
         raise HTTPException(409, str(e)) from None
     return Response(status_code=204)
+
+
+@router.get("/buildings/{building_id}/feedback", response_model=FeedbackReport)
+def feedback(
+    building_id: str,
+    request: Request,
+    s: Active,
+    map_version: str | None = None,
+):
+    """Change flags, ratings and suggestions of one map version, by default
+    the current one (S14.8, D-0221)."""
+    allowed(s, "read_feedback")
+    st = studio_of(request)
+    if st.feedback is None:
+        raise HTTPException(503, "feedback is not configured")
+    if building_id not in st.maps.buildings():
+        raise HTTPException(404, f"no building {building_id}")
+    if map_version is not None and map_version not in st.maps.versions(building_id):
+        raise HTTPException(404, f"no version {map_version}")
+    return st.feedback.report(
+        st.maps, building_id, map_version, datetime.now(UTC).date()
+    )
 
 
 @router.get("/buildings/{building_id}/versions/{version}/qa")

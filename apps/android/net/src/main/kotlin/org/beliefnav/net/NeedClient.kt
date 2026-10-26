@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.beliefnav.contracts.ContractJson
+import org.beliefnav.contracts.api.FeedbackRequest
 import org.beliefnav.contracts.api.MapVersionConflict
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
@@ -16,7 +17,7 @@ import org.beliefnav.contracts.config.QueryConfig
 import java.io.IOException
 import kotlin.math.pow
 
-/** What a need or arrival-check request came to (docs/06 §2.5, §2.6, §9). */
+/** What a need, arrival-check or feedback request came to (docs/06 §2.5, §2.6, §2.6b, §9). */
 sealed interface ServiceOutcome<out T> {
     data class Answer<T>(
         val response: T,
@@ -42,7 +43,7 @@ sealed interface ServiceOutcome<out T> {
 }
 
 /**
- * Blocking client for `POST /v1/need` and `POST /v1/verify`; call it from a
+ * Blocking client for `POST /v1/need`, `POST /v1/verify` and `POST /v1/feedback`; call it from a
  * worker thread, with an [http] client whose timeouts suit the model's work
  * ([QueryConfig.needTimeoutS], [QueryConfig.verifyTimeoutS]). HTTP 503 (the
  * server is loading) is retried [QueryConfig.retries] times with exponential
@@ -77,6 +78,12 @@ class NeedClient(
         return call(post("v1/verify").post(body).build()) { Lenient.decodeFromString(VerifyResponse.serializer(), it) }
     }
 
+    /** An arrival answer or a survey (S14.8, D-0221); the server answers 204 with no body. */
+    fun feedback(req: FeedbackRequest): ServiceOutcome<Unit> {
+        val body = ContractJson.encodeToString(FeedbackRequest.serializer(), req).toRequestBody(JSON)
+        return call(post("v1/feedback").post(body).build()) { }
+    }
+
     private fun post(path: String): Request.Builder = Request.Builder().url(baseUrl.resolve(path)!!).header("X-API-Key", apiKey)
 
     private fun <T> call(
@@ -91,7 +98,7 @@ class NeedClient(
                 http.newCall(request).execute().use { r ->
                     val rtt = (clockNs() - t0) / NS_PER_MS
                     when (r.code) {
-                        200 -> {
+                        200, 204 -> {
                             return ServiceOutcome.Answer(decode(r.body.string()), rtt)
                         }
 

@@ -62,6 +62,16 @@
       "model": "LocationCode"
     },
     {
+      "file": "api/FeedbackRequest.arrival.json",
+      "family": "api",
+      "model": "FeedbackRequest"
+    },
+    {
+      "file": "api/FeedbackRequest.survey.json",
+      "family": "api",
+      "model": "FeedbackRequest"
+    },
+    {
       "file": "api/BuildingInfo.current.json",
       "family": "api",
       "model": "BuildingInfo"

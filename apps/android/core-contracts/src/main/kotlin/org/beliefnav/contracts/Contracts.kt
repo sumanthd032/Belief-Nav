@@ -2,6 +2,7 @@ package org.beliefnav.contracts
 
 import kotlinx.serialization.KSerializer
 import org.beliefnav.contracts.api.BuildingInfo
+import org.beliefnav.contracts.api.FeedbackRequest
 import org.beliefnav.contracts.api.HealthResponse
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.LocalizeResponse
@@ -49,6 +50,7 @@ object Contracts {
             ("api" to "HealthResponse") to HealthResponse.serializer(),
             ("api" to "BuildingInfo") to BuildingInfo.serializer(),
             ("api" to "LocationCode") to LocationCode.serializer(),
+            ("api" to "FeedbackRequest") to FeedbackRequest.serializer(),
             ("belief" to "BeliefSummary") to BeliefSummary.serializer(),
             ("map" to "NavGraph") to NavGraph.serializer(),
             ("map" to "SceneGraph") to SceneGraph.serializer(),

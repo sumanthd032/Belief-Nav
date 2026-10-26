@@ -628,6 +628,24 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
     ("api", "LocationCode", "pj"): api.LocationCode(
         code="PJBMSC", building_id=BUILDING, name="PJ block, BMSCE"
     ),
+    ("api", "FeedbackRequest", "arrival"): api.FeedbackRequest(
+        request_id=REQ_1,
+        map_version=VERSION,
+        kind=api.FeedbackKind.ARRIVAL,
+        place="F5-W-01",
+        question_template=api.QuestionTemplate.PRESENT,
+        answer=api.ArrivalAnswer.DOES_NOT_WORK,
+    ),
+    ("api", "FeedbackRequest", "survey"): api.FeedbackRequest(
+        request_id=REQ_2,
+        map_version=VERSION,
+        kind=api.FeedbackKind.SURVEY,
+        place="F5-R-505",
+        consent=True,
+        map_rating=4,
+        route_rating=5,
+        suggestion="The water dispenser by 507 has moved to the stairs.",
+    ),
     ("api", "BuildingInfo", "current"): api.BuildingInfo(
         building_id=BUILDING,
         map_version=VERSION,

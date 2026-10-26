@@ -267,3 +267,25 @@ data class VerifyResponse(
     /** P(the place satisfies | answer) from the request's prior. */
     @SerialName("p_after") val pAfter: Double? = null,
 )
+
+@Serializable
+enum class FeedbackKind { ARRIVAL, SURVEY }
+
+@Serializable
+enum class ArrivalAnswer { WORKS, DOES_NOT_WORK }
+
+/** `POST /v1/feedback` (S14.8, D-0221): an arrival answer, or ratings and a suggestion given with consent; no device identifier. */
+@Serializable
+data class FeedbackRequest(
+    @SerialName("request_id") val requestId: String,
+    @SerialName("map_version") val mapVersion: String,
+    val kind: FeedbackKind,
+    /** Scene node: the place answered (ARRIVAL) or the destination (SURVEY). */
+    val place: String? = null,
+    @SerialName("question_template") val questionTemplate: QuestionTemplate? = null,
+    val answer: ArrivalAnswer? = null,
+    val consent: Boolean = false,
+    @SerialName("map_rating") val mapRating: Int? = null,
+    @SerialName("route_rating") val routeRating: Int? = null,
+    val suggestion: String? = null,
+)

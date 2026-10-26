@@ -140,6 +140,18 @@ VerifyResponse { request_id: uuid, p_yes: f64, answer: enum{YES, NO, UNSURE}, ev
 ```
 The server takes the step of docs/07 §6.3 with the same function the evaluation replays (`beliefnav_need.verify.next_step`), so the live loop is the certified one: YES gives `ARRIVED`, UNSURE gives `ASK`, NO gives `ASK` while the posterior `p_after` stays at `NeedConfig.replan_threshold` or more and `NEXT` otherwise (D-0205).
 
+### 2.6b Feedback and map change flags
+```text
+POST /v1/feedback  FeedbackRequest { request_id: uuid, map_version, kind: enum{ARRIVAL, SURVEY},
+                                     place: scene_node?, question_template: enum{OPEN, PRESENT, WORKING, FREE_SEAT}?,
+                                     answer: enum{WORKS, DOES_NOT_WORK}?,               # ARRIVAL: required
+                                     consent: bool = false, map_rating: 1..5?, route_rating: 1..5?,
+                                     suggestion: str? (at most FeedbackConfig.suggestion_max_chars) }   # SURVEY: consent true, one of the three
+  -> 204; 404 unknown map version; 409 MapVersionConflict when not the current version; 422 a field that does not match the kind
+GET /v1/studio/buildings/{building_id}/feedback?map_version=V  -> FeedbackReport (Map Studio, every role; default: the current version)
+```
+The phone sends an `ARRIVAL` record for each "Works" or "Does not work" (and Yes or No) at a place of a need's plan, and a `SURVEY` only after the person agreed on the feedback card (UX.md 5.6a). Neither carries a device identifier. The server appends each record to `$BELIEFNAV_DATA/feedback/<building_id>/<day>.jsonl` with the UTC day only, and counts every localization query per map version and area in `loc_<day>.json`: the area is the place node of the best answer, else of the best retrieved keyframe, and a query without an answer counts as a failure. Day files older than `FeedbackConfig.retention_days` (90) are deleted. For one map version, a place is flagged for an edit when its "Does not work" answers reach `place_min_failures` and `place_failure_share` of its answers, and an area is flagged for a re-scan when its queries reach `area_min_queries` and their failures `area_failure_share`; the flags are counts against these thresholds, not probabilities. Map Studio lists the flags with place names (a node without a place takes the nearest place of its floor), the rating means and counts, and the suggestions. A new map version starts with no flags, so a fix published from Studio clears them (S14.8, D-0221).
+
 ### 2.6a Buildings and bundles
 ```text
 GET /v1/codes/{code}                    -> LocationCode { code, building_id, name }; 404 for an unknown or retired code

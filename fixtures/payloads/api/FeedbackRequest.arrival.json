@@ -1,0 +1,9 @@
+{
+  "request_id": "6f1c2d3e-4a5b-4c6d-8e7f-001122334455",
+  "map_version": "bmsce_ise-v0.1-0f3a9c21",
+  "kind": "ARRIVAL",
+  "place": "F5-W-01",
+  "question_template": "PRESENT",
+  "answer": "DOES_NOT_WORK",
+  "consent": false
+}

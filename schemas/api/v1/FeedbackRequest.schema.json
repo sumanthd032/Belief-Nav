@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:beliefnav:schemas:api:v1:FeedbackRequest",
+  "x-schema-version": "1.1.0",
+  "$defs": {
+    "ArrivalAnswer": {
+      "enum": [
+        "WORKS",
+        "DOES_NOT_WORK"
+      ],
+      "title": "ArrivalAnswer",
+      "type": "string"
+    },
+    "FeedbackKind": {
+      "enum": [
+        "ARRIVAL",
+        "SURVEY"
+      ],
+      "title": "FeedbackKind",
+      "type": "string"
+    },
+    "QuestionTemplate": {
+      "enum": [
+        "OPEN",
+        "PRESENT",
+        "WORKING",
+        "FREE_SEAT"
+      ],
+      "title": "QuestionTemplate",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "``POST /v1/feedback`` (S14.8, D-0221): an arrival answer or a survey.\nIt carries no device identifier, and the server keeps only the day.",
+  "properties": {
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "map_version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Map Version",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/FeedbackKind"
+    },
+    "place": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "scene node: the place answered (ARRIVAL) or the destination",
+      "title": "Place"
+    },
+    "question_template": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QuestionTemplate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArrivalAnswer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "consent": {
+      "default": false,
+      "title": "Consent",
+      "type": "boolean"
+    },
+    "map_rating": {
+      "anyOf": [
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Map Rating"
+    },
+    "route_rating": {
+      "anyOf": [
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Route Rating"
+    },
+    "suggestion": {
+      "anyOf": [
+        {
+          "maxLength": 280,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suggestion"
+    }
+  },
+  "required": [
+    "request_id",
+    "map_version",
+    "kind"
+  ],
+  "title": "FeedbackRequest",
+  "type": "object"
+}

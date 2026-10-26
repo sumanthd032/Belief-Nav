@@ -1042,6 +1042,25 @@ class ApiConfig(Config):
     max_upload_bytes: int = 2_097_152
 
 
+class FeedbackConfig(Config):
+    """Visitor feedback and map change flags (S14.8, D-0221, PRIVACY.md)."""
+
+    # Records older than this many days are deleted (team, D-0221).
+    retention_days: int = 90
+    # Longest suggestion a survey may carry, in characters.
+    suggestion_max_chars: int = 280
+    # A place is flagged for an edit when, within the retention window, at
+    # least this many "Does not work" answers make at least this share of
+    # its arrival answers.
+    place_min_failures: int = 3
+    place_failure_share: float = 0.5
+    # An area (the navigation node a localization query is placed at) is
+    # flagged for a re-scan when at least this many queries came from it and
+    # at least this share of them found no position.
+    area_min_queries: int = 30
+    area_failure_share: float = 0.5
+
+
 class StudioConfig(Config):
     """Map Studio sign-in protection (D-0163). Studio is reachable from the
     campus Wi-Fi, so failed sign-ins are limited and the roles that edit or
@@ -1138,6 +1157,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "formative": FormativeConfig,
     "need": NeedConfig,
     "api": ApiConfig,
+    "feedback": FeedbackConfig,
 }
 
 COMPONENTS: dict[str, type[Config]] = {**PHONE_COMPONENTS, **SERVER_COMPONENTS}

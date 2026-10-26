@@ -684,3 +684,36 @@ def test_an_accepted_proposal_never_reuses_a_place_id(studio):
     assert r.status_code == 200 and r.json()["scene_node"] == "s_poi_f5_0_1"
     ids = [n.id for n in store.product(did, "scene_graph").nodes]
     assert len(ids) == len(set(ids))
+
+
+def test_feedback_report_for_every_role(studio, tmp_path):
+    from beliefnav_api.feedback import FeedbackStore
+    from beliefnav_core.schemas import api
+
+    client, pw, _ = studio
+    st = client.app.state.studio
+    tok = sign_in(client, "rev", pw["rev"])
+    url = "/v1/studio/buildings/b/feedback"
+    assert client.get(url, headers=tok).status_code == 503
+    st.feedback = FeedbackStore(tmp_path / "feedback")
+    st.feedback.add(
+        "b",
+        api.FeedbackRequest(
+            request_id="6f1c2d3e-4a5b-4c6d-8e7f-001122334455",
+            map_version=V1,
+            kind="ARRIVAL",
+            place="s_n1",
+            answer="DOES_NOT_WORK",
+        ),
+        datetime.now(UTC).date(),
+    )
+    r = client.get(url, headers=tok)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["map_version"] == V1
+    assert body["places"][0]["name"] == "CR 501"
+    assert client.get(url + "?map_version=b_v9-9", headers=tok).status_code == 404
+    assert (
+        client.get("/v1/studio/buildings/zz/feedback", headers=tok).status_code == 404
+    )
+    assert client.get(url).status_code == 401

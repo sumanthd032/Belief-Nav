@@ -7,6 +7,7 @@ import logging
 import sys
 import threading
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -193,7 +194,21 @@ async def localize(
         return _error(422, "the image must be a JPEG")
 
     def work():
-        return svc.localizer(building, m.map_version).localize(frame, m)[0]
+        run = svc.localizer(building, m.map_version).run(frame, m)
+        fb = getattr(request.app.state, "feedback", None)
+        if fb is not None and run.area is not None:
+            # The change flags of S14.8 must never cost a localization answer.
+            try:
+                fb.count_localization(
+                    building,
+                    m.map_version,
+                    run.area,
+                    bool(run.resp.hypotheses),
+                    datetime.now(UTC).date(),
+                )
+            except OSError:
+                log.exception("localization outcome not counted")
+        return run.resp
 
     fut = svc.queue.submit(m.device_id, m.priority, work)
     try:

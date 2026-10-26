@@ -1,6 +1,60 @@
 {
   "components": {
     "schemas": {
+      "AreaFlag": {
+        "properties": {
+          "area": {
+            "description": "navigation node the queries were placed at",
+            "title": "Area",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "name": {
+            "description": "the place at the node, else the nearest one",
+            "title": "Name",
+            "type": "string"
+          },
+          "queries": {
+            "title": "Queries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "name",
+          "queries",
+          "failures",
+          "flagged"
+        ],
+        "title": "AreaFlag",
+        "type": "object"
+      },
+      "ArrivalAnswer": {
+        "enum": [
+          "WORKS",
+          "DOES_NOT_WORK"
+        ],
+        "title": "ArrivalAnswer",
+        "type": "string"
+      },
       "BeliefPlace": {
         "additionalProperties": false,
         "description": "One belief component as the need service sees it: place and weight.",
@@ -313,6 +367,185 @@
         ],
         "title": "EmptyReason",
         "type": "string"
+      },
+      "FeedbackKind": {
+        "enum": [
+          "ARRIVAL",
+          "SURVEY"
+        ],
+        "title": "FeedbackKind",
+        "type": "string"
+      },
+      "FeedbackReport": {
+        "description": "What Map Studio shows for one map version of a building.",
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaFlag"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "building_id": {
+            "title": "Building Id",
+            "type": "string"
+          },
+          "map_version": {
+            "title": "Map Version",
+            "type": "string"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceFlag"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "retention_days": {
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SurveyAnswer"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "survey": {
+            "$ref": "#/components/schemas/SurveySummary"
+          },
+          "versions": {
+            "description": "map versions with records, newest first",
+            "items": {
+              "type": "string"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "building_id",
+          "map_version",
+          "versions",
+          "retention_days",
+          "since",
+          "places",
+          "areas",
+          "survey",
+          "suggestions"
+        ],
+        "title": "FeedbackReport",
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "additionalProperties": false,
+        "description": "``POST /v1/feedback`` (S14.8, D-0221): an arrival answer or a survey.\nIt carries no device identifier, and the server keeps only the day.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArrivalAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent": {
+            "default": false,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedbackKind"
+          },
+          "map_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Rating"
+          },
+          "map_version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Map Version",
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "scene node: the place answered (ARRIVAL) or the destination",
+            "title": "Place"
+          },
+          "question_template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionTemplate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "route_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Rating"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "maxLength": 280,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "request_id",
+          "map_version",
+          "kind"
+        ],
+        "title": "FeedbackRequest",
+        "type": "object"
       },
       "FixCalibrator": {
         "additionalProperties": false,
@@ -1069,6 +1302,65 @@
         "title": "PasswordRequest",
         "type": "object"
       },
+      "PlaceFlag": {
+        "properties": {
+          "does_not_work": {
+            "title": "Does Not Work",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "last_day": {
+            "title": "Last Day",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "works": {
+            "title": "Works",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "name",
+          "works",
+          "does_not_work",
+          "flagged",
+          "last_day"
+        ],
+        "title": "PlaceFlag",
+        "type": "object"
+      },
+      "QuestionTemplate": {
+        "enum": [
+          "OPEN",
+          "PRESENT",
+          "WORKING",
+          "FREE_SEAT"
+        ],
+        "title": "QuestionTemplate",
+        "type": "string"
+      },
       "Role": {
         "enum": [
           "admin",
@@ -1077,6 +1369,127 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "SurveyAnswer": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "map_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Rating"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "route_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Rating"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "SurveyAnswer",
+        "type": "object"
+      },
+      "SurveySummary": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "map_rating_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Rating Mean"
+          },
+          "map_ratings": {
+            "description": "answers per rating, 1 to 5",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Map Ratings",
+            "type": "array"
+          },
+          "route_rating_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Rating Mean"
+          },
+          "route_ratings": {
+            "description": "answers per rating, 1 to 5",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Route Ratings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers",
+          "map_ratings",
+          "route_ratings"
+        ],
+        "title": "SurveySummary",
+        "type": "object"
       },
       "TimetableCsv": {
         "properties": {
@@ -1473,6 +1886,54 @@
         "summary": "Location Code"
       }
     },
+    "/v1/feedback": {
+      "post": {
+        "description": "An arrival answer or a survey (S14.8, D-0221), kept for the change\nflags in Map Studio without the device or its key.",
+        "operationId": "feedback_v1_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No valid X-API-Key header"
+          },
+          "404": {
+            "description": "Unknown map version"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapVersionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feedback"
+      }
+    },
     "/v1/localize": {
       "post": {
         "operationId": "localize_v1_localize_post",
@@ -1727,6 +2188,70 @@
           }
         ],
         "summary": "New Draft",
+        "tags": [
+          "studio"
+        ]
+      }
+    },
+    "/v1/studio/buildings/{building_id}/feedback": {
+      "get": {
+        "description": "Change flags, ratings and suggestions of one map version, by default\nthe current one (S14.8, D-0221).",
+        "operationId": "feedback_v1_studio_buildings__building_id__feedback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "required": true,
+            "schema": {
+              "title": "Building Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "map_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Map Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Feedback",
         "tags": [
           "studio"
         ]

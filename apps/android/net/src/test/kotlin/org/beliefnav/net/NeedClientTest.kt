@@ -5,6 +5,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.beliefnav.contracts.ContractJson
+import org.beliefnav.contracts.api.FeedbackRequest
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedStatus
 import org.beliefnav.contracts.api.VerifyAnswer
@@ -89,6 +90,18 @@ class NeedClientTest {
         assertEquals("/v1/verify", req.url.encodedPath)
         val body = req.body!!.utf8()
         assertTrue("name=\"meta\"" in body && meta.sceneNode in body && "name=\"image\"" in body)
+    }
+
+    @Test
+    fun `feedback is sent as JSON and a 204 is an answer`() {
+        val survey = ContractJson.decodeFromString(FeedbackRequest.serializer(), File(fixtures, "FeedbackRequest.survey.json").readText())
+        reply(204)
+        assertInstanceOf(ServiceOutcome.Answer::class.java, client().feedback(survey))
+        val req = server.takeRequest()
+        assertEquals("/v1/feedback", req.url.encodedPath)
+        assertEquals(survey, ContractJson.decodeFromString(FeedbackRequest.serializer(), req.body!!.utf8()))
+        reply(409, "{\"error\":\"map_version_mismatch\",\"current_map_version\":\"v2\"}")
+        assertEquals(ServiceOutcome.MapChanged("v2"), client().feedback(survey))
     }
 
     @Test

@@ -1,5 +1,5 @@
-"""FastAPI application: ``/v1/need``, ``/v1/verify``, ``/v1/buildings`` and
-``/healthz``.
+"""FastAPI application: ``/v1/need``, ``/v1/verify``, ``/v1/feedback``,
+``/v1/buildings`` and ``/healthz``.
 
 The services are attached to ``app.state`` after creation, so the OpenAPI
 document can be generated without loading any model. Query images are read
@@ -16,11 +16,12 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Request, Security, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import APIKeyHeader
 from pydantic import ValidationError
 from starlette.formparsers import MultiPartParser
 
+from beliefnav_api.feedback import FeedbackStore
 from beliefnav_api.keys import HEADER, KeyStore
 from beliefnav_api.localize.routes import LOCALIZE_PATH
 from beliefnav_api.localize.routes import router as localize_router
@@ -86,6 +87,9 @@ def create_app(
 
     def map_store(request: Request) -> MapStore | None:
         return getattr(request.app.state, "maps", None)
+
+    def feedback_store(request: Request) -> FeedbackStore | None:
+        return getattr(request.app.state, "feedback", None)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -184,6 +188,33 @@ def create_app(
         if not frame.startswith(JPEG_MAGIC):
             return _error(422, "the image must be a JPEG")
         return _json(verifier.handle(m, svc.pipe, now(), frame=frame))
+
+    @app.post(
+        "/v1/feedback",
+        status_code=204,
+        responses={
+            404: {"description": "Unknown map version"},
+            **CONFLICT,
+            **UNAUTHORIZED,
+        },
+    )
+    def feedback(req: api.FeedbackRequest, request: Request) -> Response:
+        """An arrival answer or a survey (S14.8, D-0221), kept for the change
+        flags in Map Studio without the device or its key."""
+        store, fb = map_store(request), feedback_store(request)
+        if store is None or fb is None:
+            return _error(503, "feedback is not configured")
+        building = next(
+            (b for b in store.buildings() if req.map_version in store.versions(b)),
+            None,
+        )
+        if building is None:
+            return _error(404, f"no map version {req.map_version}")
+        current = store.current(building)
+        if current != req.map_version:
+            return _conflict(current)
+        fb.add(building, req, now().date())
+        return Response(status_code=204)
 
     @app.get(
         "/v1/codes/{code}",
