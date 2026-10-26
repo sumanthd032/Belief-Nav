@@ -232,6 +232,26 @@ def run(bundle: Path, drafts_path: Path, out: Path, fitted_path: Path, exp_id=No
     return doc
 
 
+def write_thresholds(doc: dict, bundle: Path, drafts: Path, exp_id) -> Path:
+    """The refitted thresholds as the building's served ones (D-0223)."""
+    from beliefnav_api.serve import ServeConfig, thresholds_path
+
+    scene = m.SceneGraph.model_validate_json((bundle / "scene_graph.json").read_text())
+    cfg = ServeConfig(need_building=scene.building_id)
+    path = thresholds_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = {
+        "building_id": scene.building_id,
+        "map_version": scene.map_version,
+        "exp_id": exp_id,
+        "needs": str(drafts),
+        "lam": doc["config"]["lam"],
+        "thresholds": doc["refit_thresholds"],
+    }
+    path.write_text(json.dumps(out, indent=1) + "\n")
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     from beliefnav_api.serve import ServeConfig, cache_key, data_root
 
@@ -240,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--drafts", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--exp-id", default=None)
+    ap.add_argument(
+        "--write-thresholds",
+        action="store_true",
+        help="serve the thresholds refitted on these needs (D-0223)",
+    )
     a = ap.parse_args(argv)
     fitted = (
         data_root()
@@ -247,6 +272,8 @@ def main(argv: list[str] | None = None) -> int:
         / f"{cache_key(ServeConfig(), NeedConfig())}.pkl"
     )
     doc = run(a.bundle, a.drafts, a.out, fitted, a.exp_id)
+    if a.write_thresholds:
+        print("written", write_thresholds(doc, a.bundle, a.drafts, a.exp_id))
     print(json.dumps(doc["dev"], indent=1))
     return 0
 

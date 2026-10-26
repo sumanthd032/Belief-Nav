@@ -65,6 +65,17 @@ class MondrianThresholds:
             "pooled_classes": list(self.pooled_classes),
         }
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> MondrianThresholds:
+        return cls(
+            float(d["alpha"]),
+            float(d["delta"]),
+            {k: float(v) for k, v in d["qhat"].items()},
+            {k: int(v) for k, v in d["n"].items()},
+            float(d["pooled"]),
+            tuple(d["pooled_classes"]),
+        )
+
 
 def fit_mondrian(
     r: ArrayLike,

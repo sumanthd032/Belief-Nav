@@ -15,11 +15,14 @@ world. The calibrator, the classifier and the conformal thresholds are fitted
 on the simulated world (building-independent features); fitting calls the
 model a few thousand times, so the fitted state is cached under
 ``$BELIEFNAV_DATA/models/need-fitted`` and keyed by everything it depends on.
-A new map version needs a restart of the service.
+A new map version needs a restart of the service. Thresholds fitted on the
+building's own needs (``beliefnav_eval.pj_need_eval --write-thresholds``,
+D-0223) replace the simulated world's when their file exists.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import logging
@@ -41,6 +44,7 @@ from beliefnav_core.config import NeedConfig
 from beliefnav_core.config.base import Config, canonical_hash
 from beliefnav_core.mapstore import MapStore
 from beliefnav_need.cards import cards
+from beliefnav_need.conformal import MondrianThresholds
 from beliefnav_need.distances import Distances
 from beliefnav_need.embed import HashingEmbedder
 from beliefnav_need.fit import fit
@@ -83,6 +87,9 @@ class ServeConfig(Config):
     # The arrival-check fit of beliefnav_eval.verify_calib, under the data
     # root; without it /v1/verify keeps the OCR stand-in (S12.5).
     verifier_fit: str = "models/verifier/current.json"
+    # Conformal thresholds fitted on the building's needs, under the data
+    # root; without the file the simulated world's are served (D-0223).
+    need_thresholds: str = "models/need-thresholds/{building}.json"
 
 
 def data_root() -> Path:
@@ -188,6 +195,16 @@ def build(cfg: ServeConfig) -> tuple[NeedService, StubVerifier]:
             calibrator=pipe.calibrator,
             classifier=pipe.classifier,
         )
+        own = building_thresholds(cfg)
+        if own is not None:
+            thresholds, meta = own
+            fitted = dataclasses.replace(fitted, thresholds=thresholds)
+            log.info(
+                "conformal thresholds of %s, fitted on %s (%s)",
+                cfg.need_building,
+                meta.get("map_version"),
+                meta.get("exp_id"),
+            )
         service = NeedService(live, nav, help_desk, fitted, need_cfg)
     log.info("need service on %s", service.map_version)
     fit_path = data_root() / cfg.verifier_fit
@@ -197,6 +214,28 @@ def build(cfg: ServeConfig) -> tuple[NeedService, StubVerifier]:
         return service, VlmVerifier(VlmScorer(model), fit_)
     log.info("arrival checks on the OCR stand-in (no %s)", fit_path)
     return service, StubVerifier(fitted.verifier)
+
+
+def thresholds_path(cfg: ServeConfig) -> Path:
+    return data_root() / cfg.need_thresholds.format(building=cfg.need_building)
+
+
+def building_thresholds(cfg: ServeConfig):
+    """The building's own thresholds per alpha and the file's metadata, or
+    None. Every served alpha must be in the file."""
+    path = thresholds_path(cfg)
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text())
+    if float(doc["lam"]) != cfg.lam:
+        raise ValueError(f"{path} was fitted at lambda {doc['lam']}, not {cfg.lam}")
+    th = {
+        float(a): MondrianThresholds.from_dict(t) for a, t in doc["thresholds"].items()
+    }
+    missing = set(cfg.alphas) - set(th)
+    if missing:
+        raise ValueError(f"{path} has no thresholds for alpha {sorted(missing)}")
+    return th, {k: v for k, v in doc.items() if k != "thresholds"}
 
 
 def served_building(cfg: ServeConfig, rules_dir: Path | None = None):
