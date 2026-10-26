@@ -22,7 +22,7 @@ Last updated: 2026-10-25 (laptop: plan cut to the capstone, D-0219; Step 13 clos
 1. **Final campus visit, 2026-10-27** (about 2 to 2.5 hours): the checklist below, items 1 to 12. Still needed: one person for 30 to 45 minutes of verification frames.
 2. **After the visit** (1 to 3 days): pull and upload the sessions; fit the verifier (`verify_calib`) and restart `beliefnav-api`; registration error, T7, T5, the OCR fit, the ribbon jumps; rerun `beliefnav_eval.tables` with the visit's logs; close Steps 10 to 12.
 3. **Server session:** the PJ need refit (several hundred more drafted needs; coverage 0.82 against NFR-COV-01). The LaMAR RQ1 rows (D-0217) wait for the team; Claude recommends dropping them.
-4. **Step 14** (2 to 4 days): S14.1 hardening; S14.2 the accessibility review, in a form the team chooses.
+4. **Step 14** (3.5 to 6 days): S14.1 hardening; S14.8 visitor feedback and map change flags (team, D-0221); S14.2 the accessibility review, in a form the team chooses.
 5. **Step 15** (3 to 5 days): the report's `% RESULT:` places and its pilot and study text reworded as future work, the demo video, the presentation, the handover with a clean-clone build check.
 6. **Last of all, S15.7 (team, D-0220):** after the Step 15 close and once the coding and the server work are done, take the working files out of the repository (`CLAUDE.md`, `.claude/`, `STEPS.md`, `DECISIONS.md`, `HANDOFF.md`, `docs/notes/`), rewrite the references to them, and leave a repository that reads as a professional project.
 

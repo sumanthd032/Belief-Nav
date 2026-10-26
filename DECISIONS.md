@@ -4724,3 +4724,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's request. Removing the files earlier would break the step workflow and the session handoff, which depend on them.
 **Consequences.** `tools/report_check.py facts` reads `EXPERIMENTS.md`, so the report check runs before S15.7 or reads the archived copy. Removed files stay in git history unless the history is rewritten or a fresh repository is made from the final tree; the team keeps the history as it is (2026-10-25). Where the archive goes is the team's choice at S15.7.
 **Affects.** `STEPS.md` Step 15, `HANDOFF.md`.
+
+### D-0221: Visitor feedback and map change flags join Step 14
+| Field | Value |
+|---|---|
+| Date | 2026-10-26 |
+| Step | 14 (new S14.8) |
+| Type | Scope change |
+| Size | Medium |
+| Status | Accepted |
+| Decided by | Team (Sumantha): the team's idea, scope chosen from Claude's options |
+
+**Context.** The team asked how the system keeps up with changes in the building and proposed asking visitors, with consent first, about their experience (the map, the route, suggestions) and using the answers to improve the maps. Today small changes are tolerated by localization (`docs/04 §5`, item 5, map staleness), structural changes need a partial re-scan, and Map Studio edits the content. The arrival answers ("Works", "Does not work", Yes and No at "Is X here?") already exist on the phone (UX.md), but nothing collects them per place for the map owner.
+**Options considered.** Both parts after the final visit; change flags only (about 0.5 to 1 day); the survey only (about 1 day); future work only, with no code.
+**Decision.** Both, in Step 14 after the final visit, as S14.8: (1) map change flags in Map Studio, per place, from repeated "Does not work" and No answers and from repeated localization failures in an area, so the team sees what to edit or re-scan; (2) an optional feedback card after arrival that asks for consent first, then a map rating, how clear the route was and one suggestion, stored on the server with no images and no device identifier and listed in Map Studio. The apps installed for the visit stay as they are.
+**Reasons.** The flags answer "how does the map stay current" with a working mechanism built from signals the app already has. The survey adds the visitor's own view. Before the capstone the answers come mostly from the team, since no outside users are in the plan (D-0219), so the value is the mechanism and its demonstration.
+**Consequences.** Step 14 grows by about 1.5 to 2 days. A `PRIVACY.md` row, the consent text, a length cap on the suggestion text and calibration of any new score (CLAUDE.md rule 6) are settled at the Step 14 start, with the specs edited when the design is fixed. Any new library is checked against `versions.md` and `THIRD_PARTY.md`.
+**Affects.** `STEPS.md` Step 14 and the calendar, `HANDOFF.md`; later `PRIVACY.md`, `UX.md`, `PRODUCT.md`, the API contract and Map Studio.

@@ -58,7 +58,7 @@ What is left, in days of work (estimates, D-0219):
 | Final campus visit (Steps 10 to 12) | 2026-10-27, about 2 to 2.5 hours | Server and phones ready (`HANDOFF.md` checklist) |
 | Processing, reruns and the closes of Steps 10 to 12 | 1 to 3 days | The visit's uploads on the server |
 | PJ need refit (S12.3, S12.4) | 1 day | A server session |
-| Step 14: hardening and accessibility review | 2 to 4 days, plus any review sessions | Steps 10 to 12 |
+| Step 14: hardening, visitor feedback and accessibility review | 3.5 to 6 days, plus any review sessions | Steps 10 to 12 |
 | Step 15: report results, presentation, demo video, handover | 3 to 5 days | Step 14 |
 
 The capstone review and submission dates set the calendar; it is fixed here once the team has them.
@@ -655,19 +655,20 @@ The prompt pilot (S11.8, P6.4) and a field comparison of prompt policies are not
 | **Machine** | Laptop + phone, server |
 | **Depends on** | Steps 10 to 12 |
 | **Spec tasks** | none (the P9 study is not in the plan, D-0219) |
-| **Time** | 2 to 4 days of work, plus any review sessions (estimate) |
+| **Time** | 3.5 to 6 days of work, plus any review sessions (estimate) |
 
 **Goal.** A robust system for the capstone demonstration, checked for accessibility.
 
 **Sub-tasks.**
 - **S14.1 Hardening.** Thermal and battery behaviour, a second device (T6) if one can be borrowed, crash and edge-case fixes, offline behaviour.
+- **S14.8 Visitor feedback and map change flags (D-0221).** Map Studio flags places with repeated "Does not work" and No answers and areas with repeated localization failures, for an edit or a re-scan; an optional feedback card after arrival asks for consent first, then a map rating, route clarity and one suggestion, stored on the server with no images and no device identifier and listed in Map Studio.
 - **S14.2 Accessibility review.** Sessions with low-vision users and users who avoid stairs (wheelchair users once that mode ships, D-0112), or the team's TalkBack and low-vision check if no sessions are held (the team decides); fixes; decision on shipping a Kannada interface (D-0021).
 
 Study mode, approvals, the study pilot, the main study and its analysis (S14.3 to S14.7, P9) are not in the plan (D-0219).
 
 **Outcome.** Milestone M4: a hardened, accessibility-reviewed system, ready for the capstone demonstration.
 
-**Done when.** `./gradlew check` and the device accessibility tests pass, a guided walk with a need search runs on the phone without a crash or a stuck screen, and the review's fixes are in.
+**Done when.** `./gradlew check` and the device accessibility tests pass, a guided walk with a need search runs on the phone without a crash or a stuck screen, a feedback answer and a change flag reach Map Studio, and the review's fixes are in.
 
 **What I need from you.** The form of the accessibility review (sessions or the team's check), and a second ARCore phone for a day if one can be borrowed.
 
