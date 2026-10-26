@@ -4673,6 +4673,8 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** `docs/03 §4` lists the time gain under "Do NOT claim" for C2 until a field result exists. The visit checklist in `HANDOFF.md` runs on 2026-10-26; the reruns and closes of Steps 10 to 12 follow it.
 **Affects.** `docs/03 §4`, `server/eval` (`rq1.py`, `tables.py`, next server session), `HANDOFF.md`.
 
+**Addendum (2026-10-26, team, Sumantha).** The LaMAR RQ1 rows are dropped, as Claude recommended: with no paper in the plan (D-0219) they would add a server session for a comparison the capstone does not need. RQ1 stays on the held-out PJ queries (E-13-01); public data remain in the model choice on LaMAR CAB (E-09-03, E-07-02). `docs/09` §3.2, `STEPS.md`, `HANDOFF.md` and the report's `% RESULT:` place are updated.
+
 ### D-0218: The final project report is written now, within 120 pages
 | Field | Value |
 |---|---|
@@ -4709,7 +4711,7 @@ For the video: convert it into a fake capture session (it would claim poses it d
 - Step 14's done-when is Claude's default: `./gradlew check` and the device accessibility tests pass, a guided walk with a need search runs on the phone without a crash or a stuck screen, and the review's fixes are in. Step 15 is done when the capstone deliverables are accepted and the repository builds and passes its tests from a clean clone.
 - RQ3 and C2 rest on simulation (E-13-03); the confuser share and spread of S11.4, which needed the pilot's look-alike starts, are a stated limit.
 - The report describes the pilot and the user study as future work, not as later steps (S15.5).
-- The LaMAR RQ1 rows (D-0217) stay until the team decides; Claude recommends dropping them, since they mainly serve a paper.
+- The LaMAR RQ1 rows (D-0217) stay until the team decides; Claude recommends dropping them, since they mainly serve a paper. Dropped (team, 2026-10-26; addendum to D-0217).
 - `docs/13`, `docs/18`, `docs/09` §3.4, §3.5 and §6, and `docs/10` P6.4, P9 and P10 are kept for a later paper and marked as not in the current plan. If a venue is chosen, the pilot and the study come back as planned work.
 **Affects.** `STEPS.md`, `HANDOFF.md`, `docs/03`, `docs/09`, `docs/10`, `docs/13`, `docs/18`, `docs/specs/README.md`, `PROJECT.md`, `PRODUCT.md`, `CLAUDE.md`, `paper/README.md`, `report/chapters/ch08-results.tex` (a comment only).
 

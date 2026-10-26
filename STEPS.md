@@ -644,7 +644,7 @@ The prompt pilot (S11.8, P6.4) and a field comparison of prompt policies are not
 
 **Review and adapt.** Filled at close (report D-0215, plan change D-0216).
 - Which claims are strongly supported, which need softer wording (`docs/03 §4`)? C1 is strongly supported on wrong floor (no wrong-floor commitment in field replays; the multi-cue belief halves wrong-place commitment, 2.33% against 5.12%); its cue fusion rests on simulation until the visit's logs, and transfer to an unseen floor is a stated limit. C2 is not shown to save time in simulation: the paper words prompts as integrity-preserving (information-gain prompts mislead 0.07% against 0.34% for random) unless the pilot shows a time gain. C3 has simulation evidence only (E-02-06). C4 is weaker than planned: coverage 84.4% at alpha 0.1 is below NFR-COV-01 without a PJ refit, and the DP order does not beat best ratio on realized walks; both are reported as negative results.
-- Result: P8.3 passes; one command regenerates every offline table (E-13-01 to E-13-07). Carried (D-0216): reruns with the final visit's logs before Steps 10 to 12 close, the floor 6 transfer after a floor 6 rescan, RQ1 rows on LaMAR CAB in the next server session.
+- Result: P8.3 passes; one command regenerates every offline table (E-13-01 to E-13-07). Carried (D-0216): reruns with the final visit's logs before Steps 10 to 12 close, the floor 6 transfer after a floor 6 rescan. RQ1 rows on LaMAR CAB: dropped (team, 2026-10-26, D-0217).
 
 ---
 

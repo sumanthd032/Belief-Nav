@@ -80,7 +80,7 @@ Benchmark choices and current SOTA numbers are taken from `research-papers/01/FI
 | Ours-SH | Our server pipeline (MegaLoc + ALIKED/LightGlue + gravity-checked PnP), single hypothesis |
 | Ours-MH | Same pipeline returning calibrated multi-hypotheses (evaluated as top-1 and oracle-top-k) |
 
-Run on InLoc, LaMAR and BMSCE-MF Q. Report accuracy, latency and wrong-floor rate.
+Run on BMSCE-MF Q (the held-out PJ queries). Public data (LaMAR CAB) enter through the model choice of §2 and E-09-03, not as RQ1 rows (D-0217). Report accuracy, latency and wrong-floor rate.
 
 ### 3.3 RQ2: aliasing-aware belief (on Q sequences, replayed deterministically from logs)
 - **Ablations:** −multi-hypothesis (commit to the best fix), −gravity gate, −text evidence, −Wi-Fi evidence, −motion events, −`p_D` (no negative evidence), −all non-visual cues.
