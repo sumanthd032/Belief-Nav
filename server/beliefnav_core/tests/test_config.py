@@ -65,7 +65,7 @@ def test_spec_defaults():
     assert len(cfg.ActiveConfig().yaw_actions_deg) == 8
     assert cfg.RoutingConfig().prefix_min_length_m == 4.0
     assert cfg.DecisionConfig().disambiguate_entropy_bits == 0.5
-    assert cfg.NeedConfig().recall_top_n == 40
+    assert cfg.NeedConfig().recall_top_n == 60
     assert cfg.LocalizationConfig().max_hypotheses == 5
 
 

@@ -979,7 +979,9 @@ class FormativeConfig(Config):
 class NeedConfig(Config):
     """Need grounding, conformal sets and search (docs/07 §5 and §6)."""
 
-    recall_top_n: int = 40
+    # 60 of the PJ map's 198 cards: at 40, faculty asked for by subject
+    # ranked just past the cut (D-0222).
+    recall_top_n: int = 60
     # The model feature of the score calibrator (D-0092): the backend's
     # log-odds, unclipped; or the Step 3 feature, P(Yes) clipped to
     # [1e-6, 1 - 1e-6], kept to reproduce Step 3.

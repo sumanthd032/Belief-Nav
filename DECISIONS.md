@@ -287,6 +287,10 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0216 | Plan change after Step 13: visit reruns, floor 6 transfer and LaMAR rows carried | Plan change | Minor | 13 | Accepted |
 | D-0217 | Team answers after Step 13: LaMAR rows, C2 wording, final visit date | Decision | Major | 13 | Accepted |
 | D-0218 | The final project report is written now, within 120 pages | Plan change | Major | 15 | Accepted |
+| D-0219 | The plan ends at the capstone: no paper, prompt pilot or user study | Plan change | Major | 13 to 15 | Accepted |
+| D-0220 | The working files leave the repository at the very end | Plan change | Minor | 15 | Accepted |
+| D-0221 | Visitor feedback and map change flags join Step 14 | Scope change | Medium | 14 | Accepted |
+| D-0222 | Need recall keeps 60 cards and the PJ cards carry visitor synonyms | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4742,3 +4746,29 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** Step 14 grows by about 1.5 to 2 days of work, done first. The flags are counts against thresholds in one config object, not a new probability, so rule 6 of CLAUDE.md does not apply. `PRIVACY.md`, `UX.md` and the API spec change with the code. The visit's arrival answers and the team's survey answers become the first feedback records. Any new library is checked against `versions.md` and `THIRD_PARTY.md`.
 **Affects.** `STEPS.md` Step 14 and the calendar, `HANDOFF.md`; later `PRIVACY.md`, `UX.md`, `PRODUCT.md`, the API contract and Map Studio.
 **Revision (2026-10-26, team, after the first check on the phone).** On days the feedback page does not open by itself, a thank-you card follows a live arrival instead of Home, with a "Help us improve this map" link to the page; the link is hidden while feedback is off in Settings. The questions changed on Claude's proposal, chosen by the team: "How easy was it to find your way?" and "How clear were the directions?" (1 to 5), "Was anything different from the app?" (a place moved or closed, a path or door blocked, a name or sign wrong, or No), and "Anything else to improve?". The third question asks directly about building changes, the purpose of S14.8; its counts and reports show in Map Studio. Options considered: the change question, a rewording only, the questions unchanged.
+
+### D-0222: Need recall keeps 60 cards and the PJ cards carry visitor synonyms
+| Field | Value |
+|---|---|
+| Date | 2026-10-26 |
+| Step | 12 (S12.3, S12.4, the PJ need refit) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1) |
+
+**Context.** The refitted PJ thresholds of E-12-04 were infinite at alpha 0.05 and 0.1. The cause is not the sample size alone: on map v7, 13 of the 230 usable checked needs (9 of 101 in the calibration split) never reached the model, so their nonconformity score is infinite. Five ask for an "elevator" or a "bulletin board", words no card held (the cards say "Lift" and "notices"); eight ask for a teacher by subject, and the right cabin ranked 40 to 68 by the hashing retriever, just past `NeedConfig.recall_top_n = 40` of 198 cards.
+**Options considered.** More drafted needs only; synonyms in the knowledge rules only; a larger recall cut only; both; a learned embedder for recall (a new model on the GPU and a new fit, too large before the capstone).
+**Decision.** Both. `recall_top_n` is 60. The PJ rules add the affordances "elevator" (lifts), "bulletin board" (notice boards), "staircase" (stairs), "water cooler" and "water fountain" (drinking water), published as a new map version. Measured on the 469 checked needs with the served thresholds at alpha 0.1:
+
+| Cards | Recall cut | Not reached (cal / dev) | Coverage | Mean set | Scoring s per need |
+|---|---|---|---|---|---|
+| v7 | 40 | 9 / 4 | 0.783 | 8.2 | 1.09 |
+| v7 | 60 | 5 / 1 | 0.813 | 10.8 | 1.22 |
+| v7 plus synonyms | 40 | 5 / 4 | 0.809 | 8.5 | 1.09 |
+| v7 plus synonyms | 60 | 1 / 1 | 0.835 | 11.1 | 1.21 |
+
+**Reasons.** The synonyms are building knowledge any visitor uses, not phrasings fitted to the sheet; the larger cut costs about 0.12 s per need. The gaps were found on the checked needs, so these needs are no longer a clean calibration set: the PJ thresholds are fitted on newly drafted needs (the refit), and the checked needs serve as development data.
+**Consequences.** The need fit's cache key changes, so `beliefnav-api` refits on the simulated building once (about 11 minutes) at its next start. Sets grow by about 2.5 places; above `max_set_size` the service asks a clarifying question, as before.
+**Affects.** `NeedConfig`, `fixtures/config/defaults.json`, `server/need/configs/bmsce_pj.json`, the PJ map version, E-12-05.
+

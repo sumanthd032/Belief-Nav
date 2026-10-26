@@ -648,7 +648,7 @@
       "seed": 0
     },
     "need": {
-      "recall_top_n": 40,
+      "recall_top_n": 60,
       "score_feature": "logodds",
       "calibrator_selection": true,
       "calibrator_holdout_share": 0.3,
@@ -726,7 +726,7 @@
     "localization": "e385f6f6727a610731dc5856f05cb6e9415677793465592518f548027419353b",
     "aliasing": "857a6fea98ba546e6f4b0d27b9ac78a776b56774789c38ddb36a73370f50ef14",
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
-    "need": "a98c47246c55dd5666e341839ce370cef9b98569fdda3c42575dcef31e812158",
+    "need": "5acfb332439acd3d0b6debe2e80794d277b3c847f3498c1b1be2ea4748ebe29c",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78",
     "feedback": "7fd11f16bb1245102a0a1f1085d59bef1c608a92c507192b0b4ffad7d8524990"
   }
