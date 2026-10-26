@@ -23,7 +23,7 @@ from beliefnav_need.knowledge import KnowledgeRules, apply, merge_duplicates
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("rules", type=Path)
-    ap.add_argument("--user", default="claude")
+    ap.add_argument("--user", default="system")
     ap.add_argument("--publish", action="store_true")
     ap.add_argument(
         "--merge-duplicates",
