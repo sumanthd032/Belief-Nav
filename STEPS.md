@@ -55,7 +55,7 @@ What is left, in days of work (estimates, D-0219):
 
 | Work | Time | Depends on |
 |---|---|---|
-| Final campus visit (Steps 10 to 12) | 2026-10-26, about 2 to 2.5 hours | Server and phones ready (`HANDOFF.md` checklist) |
+| Final campus visit (Steps 10 to 12) | 2026-10-27, about 2 to 2.5 hours | Server and phones ready (`HANDOFF.md` checklist) |
 | Processing, reruns and the closes of Steps 10 to 12 | 1 to 3 days | The visit's uploads on the server |
 | PJ need refit (S12.3, S12.4) | 1 day | A server session |
 | Step 14: hardening and accessibility review | 2 to 4 days, plus any review sessions | Steps 10 to 12 |
