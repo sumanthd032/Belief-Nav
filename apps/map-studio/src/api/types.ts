@@ -186,3 +186,50 @@ export interface ItemDiff {
 }
 
 export type DraftDiff = Record<string, Record<string, ItemDiff>>;
+
+/** S14.8 (D-0221): what visitors reported for one map version. */
+export interface PlaceFlag {
+  place: string;
+  name: string;
+  floor?: number | null;
+  works: number;
+  does_not_work: number;
+  flagged: boolean;
+  last_day: string;
+}
+
+export interface AreaFlag {
+  area: string;
+  name: string;
+  floor?: number | null;
+  queries: number;
+  failures: number;
+  flagged: boolean;
+}
+
+export interface SurveyAnswer {
+  day: string;
+  place?: string | null;
+  place_name?: string | null;
+  map_rating?: number | null;
+  route_rating?: number | null;
+  suggestion?: string | null;
+}
+
+export interface FeedbackReport {
+  building_id: string;
+  map_version: string;
+  versions: string[];
+  retention_days: number;
+  since: string;
+  places: PlaceFlag[];
+  areas: AreaFlag[];
+  survey: {
+    answers: number;
+    map_rating_mean?: number | null;
+    route_rating_mean?: number | null;
+    map_ratings: number[];
+    route_ratings: number[];
+  };
+  suggestions: SurveyAnswer[];
+}

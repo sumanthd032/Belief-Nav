@@ -10,6 +10,7 @@ import {
 import { api, ApiError } from "../api/client";
 import type { BuildingSummary, DraftInfo, Me } from "../api/types";
 import { useKeys, type KeyAction } from "./keys";
+import { Feedback } from "./Feedback";
 import { Publish } from "./Publish";
 
 export interface Layers {
@@ -60,7 +61,7 @@ export function Shell({
   const [inspector, setInspector] = useState<ReactNode>(null);
   const [queue, setQueue] = useState(0);
   const [error, setError] = useState("");
-  const [view, setView] = useState<"map" | "publish">("map");
+  const [view, setView] = useState<"map" | "publish" | "feedback">("map");
   const [dirty, setDirty] = useState(false);
   const childAction = useRef<((a: KeyAction) => void) | null>(null);
   const registerAction = useCallback((register: (a: KeyAction) => void) => {
@@ -170,6 +171,9 @@ export function Shell({
             [
               ["map", "Map"],
               ["publish", "Publish"],
+              ...(me.can.includes("read_feedback")
+                ? ([["feedback", "Feedback"]] as const)
+                : []),
             ] as const
           ).map(([v, label]) => (
             <button
@@ -278,6 +282,7 @@ export function Shell({
               }}
             />
           )}
+          {view === "feedback" && building && <Feedback building={building} />}
           {building && draft && Workspace ? (
             <div
               hidden={view !== "map"}

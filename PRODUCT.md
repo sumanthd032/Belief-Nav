@@ -26,7 +26,7 @@ These spaces share the conditions where simple indoor navigation fails: many flo
 4. **Map building.** Our servers build the 3D map, read the room plates, lay out the walking routes and produce a quality report.
 5. **Review with the customer.** In Map Studio the customer checks names, departments, opening hours and accessibility notes, and hides what visitors should not see.
 6. **Launch.** The building goes live in the app. QR posters at entrances and help desks tell visitors how to start.
-7. **Maintenance.** Map updates when the building changes, content updates, app updates, hosting and support.
+7. **Maintenance.** Map updates when the building changes, guided by the change flags and visitor feedback in Map Studio; content updates, app updates, hosting and support.
 
 The time and cost of steps 3 to 5 are measured on the PJ block in Steps 6 and 7. They set the price.
 
@@ -109,7 +109,7 @@ Already in place: plain product language in the app's text (no research terms), 
 |---|---|---|
 | No permission to scan, especially in hospitals and airports | No map | Written agreement first; public areas only; the site's rules apply to our map makers |
 | Glass atriums, open halls and crowds in malls and airports | Weaker camera positioning | Extra mapping passes; text and Wi-Fi evidence; measured in the first pilots |
-| The building changes (shops, wards, counters) | Stale maps | Partial updates, Map Studio edits, the maintenance contract |
+| The building changes (shops, wards, counters) | Stale maps | Change flags in Map Studio from visitors' "Does not work" answers and from failed position fixes per area (S14.8), then Map Studio edits or a partial re-scan; the maintenance contract |
 | Server cost per visitor | Lower margin | Measured in Step 9; more work moved onto the phone over time |
 | A store listing per customer (option B) | Maintenance load | Option A by default |
 

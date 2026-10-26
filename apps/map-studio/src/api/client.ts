@@ -3,6 +3,7 @@ import type {
   DraftChecks,
   DraftDiff,
   DraftInfo,
+  FeedbackReport,
   FloorRaster,
   LoginResponse,
   Me,
@@ -124,6 +125,11 @@ export const api = {
   qa: (id: string) => json<DraftChecks>(`/drafts/${id}/qa/checks`),
   publish: (id: string) =>
     json<DraftInfo>(`/drafts/${id}/publish`, { method: "POST" }),
+  feedback: (buildingId: string, version?: string) =>
+    json<FeedbackReport>(
+      `/buildings/${buildingId}/feedback` +
+        (version ? `?map_version=${encodeURIComponent(version)}` : ""),
+    ),
   setCurrent: (buildingId: string, version: string) =>
     call(`/buildings/${buildingId}/current`, {
       method: "POST",
