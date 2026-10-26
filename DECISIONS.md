@@ -291,6 +291,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0220 | The working files leave the repository at the very end | Plan change | Minor | 15 | Accepted |
 | D-0221 | Visitor feedback and map change flags join Step 14 | Scope change | Medium | 14 | Accepted |
 | D-0222 | Need recall keeps 60 cards and the PJ cards carry visitor synonyms | Decision | Minor | 12 | Accepted |
+| D-0223 | The need service serves conformal thresholds fitted on the PJ needs | Decision | Minor | 12 | Accepted |
 
 ---
 
@@ -4771,4 +4772,21 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The synonyms are building knowledge any visitor uses, not phrasings fitted to the sheet; the larger cut costs about 0.12 s per need. The gaps were found on the checked needs, so these needs are no longer a clean calibration set: the PJ thresholds are fitted on newly drafted needs (the refit), and the checked needs serve as development data.
 **Consequences.** The need fit's cache key changes, so `beliefnav-api` refits on the simulated building once (about 11 minutes) at its next start. Sets grow by about 2.5 places; above `max_set_size` the service asks a clarifying question, as before.
 **Affects.** `NeedConfig`, `fixtures/config/defaults.json`, `server/need/configs/bmsce_pj.json`, the PJ map version, E-12-05.
+
+### D-0223: The need service serves conformal thresholds fitted on the PJ needs
+| Field | Value |
+|---|---|
+| Date | 2026-10-26 |
+| Step | 12 (S12.4, the PJ need refit) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1; the refit is the planned server session of `HANDOFF.md`) |
+
+**Context.** D-0208 served thresholds fitted on the simulated building, because the PJ calibration split was too small. After D-0222, a second draw of 631 checked PJ needs gives 146 calibration needs that are satisfiable and not named (E-12-05).
+**Options considered.** Keep the simulated world's thresholds; serve thresholds fitted on the PJ needs; fit per need class (each class has 14 to 67 calibration needs, against `NeedConfig.min_calibration_per_class` = 300, so every class would be pooled anyway).
+**Decision.** Serve the PJ thresholds, pooled over the need classes as before. `ServeConfig.need_thresholds` names a file under the data root (`models/need-thresholds/bmsce_pj.json`, written by `pj_need_eval --write-thresholds`, with the map version, the experiment and lambda); when it exists it replaces the simulated world's thresholds, and a file fitted at another lambda or without a served alpha is refused at start. The calibrator and the classifier stay fitted on the simulated world.
+**Reasons.** On the new draw's development intents the PJ thresholds cover 0.936, 0.894 and 0.775 at alpha 0.05, 0.1 and 0.2, against 0.924, 0.856 and 0.682 for the simulated ones; on the first set they also do better (0.857 at alpha 0.1, against 0.806 on its development split). Sets grow by about 2.7 places at alpha 0.1, and the service asks a clarifying question for large sets.
+**Consequences.** NFR-COV-01 is met on the new draw for pooled coverage at alpha 0.05 and 0.1, missed by 0.005 at 0.2, and not shown per class; on the differently drafted first set it is missed. The report states this as a limit: the guarantee holds for needs like the drafted calibration needs. The file was fitted on `bmsce_pj_v8-131ef013`; a Studio publish that changes the cards does not refit it, so after content changes rerun `pj_need_eval --write-thresholds` on the checked needs and restart `beliefnav-api`. Removing the file returns to the simulated thresholds.
+**Affects.** `server/api/src/beliefnav_api/serve.py`, `beliefnav_eval.pj_need_eval`, `beliefnav_need.conformal`, E-12-05.
 
