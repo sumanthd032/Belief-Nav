@@ -120,6 +120,8 @@ class PjNeedsConfig(Config):
     off_hours_share: float = 0.2
     week_start: str = "2026-10-26"  # a Monday
     seed: int = 12
+    # Ids of a second draw must not clash with the first set's (D-0222).
+    id_prefix: str = "pj"
 
 
 def base_label(label: str) -> str:
@@ -242,7 +244,7 @@ def draft(scene: m.SceneGraph, drafter: Drafter, cfg: PjNeedsConfig) -> list[dic
             start = starts[int(rng.integers(len(starts)))]
             rows.append(
                 {
-                    "need_id": f"pj-{len(rows):04d}",
+                    "need_id": f"{cfg.id_prefix}-{len(rows):04d}",
                     "text": text,
                     "intent": job["intent"],
                     "need_class": job["need_class"],
@@ -283,13 +285,30 @@ def write_sheet(rows: list[dict], scene: m.SceneGraph, path: Path) -> None:
             w.writerow([r["need_id"], r["text"], r["intent"], places, "", ""])
 
 
+def config_from(sets: list[str]) -> PjNeedsConfig:
+    """The defaults with ``FIELD=VALUE`` overrides; an unknown field fails."""
+    base = PjNeedsConfig().model_dump()
+    over = dict(kv.split("=", 1) for kv in sets)
+    unknown = set(over) - set(base)
+    if unknown:
+        raise ValueError(f"no PjNeedsConfig field {sorted(unknown)}")
+    return PjNeedsConfig.model_validate({**base, **over})
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--bundle", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--exp-id", default=None)
+    ap.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="FIELD=VALUE",
+        help="override a PjNeedsConfig field, e.g. seed=13 (a further draw)",
+    )
     a = ap.parse_args(argv)
-    cfg = PjNeedsConfig()
+    cfg = config_from(a.set)
     scene = m.SceneGraph.model_validate_json(
         (a.bundle / "scene_graph.json").read_text()
     )

@@ -7,6 +7,7 @@ from beliefnav_eval.pj_needs import (
     PjNeedsConfig,
     areas_of,
     base_label,
+    config_from,
     jobs,
     request_time,
     split_of,
@@ -78,3 +79,14 @@ def test_request_times_are_mostly_in_office_hours():
     ts = [request_time(rng, cfg) for _ in range(500)]
     inside = [t.isoweekday() <= 6 and 9 <= t.hour < 17 for t in ts]
     assert 0.7 < np.mean(inside) < 0.9
+
+
+def test_config_overrides():
+    cfg = config_from(["seed=13", "per_group=24", "id_prefix=pj2"])
+    assert (cfg.seed, cfg.per_group, cfg.id_prefix) == (13, 24, "pj2")
+    assert cfg.per_area == PjNeedsConfig().per_area
+    try:
+        config_from(["sead=13"])
+    except ValueError:
+        return
+    raise AssertionError("an unknown field must fail")
