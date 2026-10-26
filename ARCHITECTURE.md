@@ -221,6 +221,7 @@ All requests carry `X-API-Key` (per device) and `map_version`. Bodies are JSON, 
 | `POST /v1/localize` | Relocalization | JPEG, intrinsics, `T_A_Cgl(t)`, gravity, `t_ns`, OCR strings, optional Wi-Fi, optional prior, priority | up to 5 hypotheses: pose, covariance, floor, place, features, `p_correct`; timings | p50 150 ms server-side |
 | `POST /v1/need` | Need to plan | text, language, local time, belief summary, constraints (step-free), alpha, optional clarification answer | status (OK, CLARIFY, EMPTY), candidates with probabilities and explanations, conformal set, visiting order, expected cost | p50 2.5 s |
 | `POST /v1/verify` | Arrival check | JPEG, candidate, question template, OCR strings | `p_yes`, answer, evidence | about 1 s |
+| `POST /v1/feedback` | Arrival answers and consented surveys for the change flags (S14.8) | place, answer or ratings and a suggestion; no device identifier | 204 | n/a |
 | `POST /v1/studylog` | Study export | zipped event log (consented sessions only) | ack | n/a |
 
 Exact field lists are in `docs/06 §2` and become the OpenAPI document in `schemas/`.

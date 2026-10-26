@@ -30,5 +30,9 @@ class SettingsStoreTest {
             assertTrue(s.lowVision)
             assertEquals(ThemeChoice.DARK, s.theme)
             assertTrue(file.length() > 0)
+            assertTrue(s.askFeedback)
+            first.update { it.copy(askFeedback = false, feedbackAskedDay = "2026-10-27") }
+            val f = first.settings.first()
+            assertEquals(false to "2026-10-27", f.askFeedback to f.feedbackAskedDay)
         }
 }

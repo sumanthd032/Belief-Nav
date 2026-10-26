@@ -38,6 +38,9 @@ data class AppSettings(
     val saveGuidanceLogs: Boolean = false,
     /** The building chosen on the start screen (D-0185); null before the first one. */
     val currentBuilding: String? = null,
+    /** The feedback card after arrival (UX.md 5.6a, D-0221), and the day it last showed. */
+    val askFeedback: Boolean = true,
+    val feedbackAskedDay: String? = null,
 ) {
     /** Routes avoid stairs for both stair-avoiding and wheelchair users. */
     val stepFree: Boolean get() = mobility != Mobility.WALKING
@@ -65,6 +68,8 @@ class SettingsStore(
         val developerUnlocked = booleanPreferencesKey("developer_unlocked")
         val saveGuidanceLogs = booleanPreferencesKey("save_guidance_logs")
         val currentBuilding = stringPreferencesKey("current_building")
+        val askFeedback = booleanPreferencesKey("ask_feedback")
+        val feedbackAskedDay = stringPreferencesKey("feedback_asked_day")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -81,6 +86,8 @@ class SettingsStore(
             developerUnlocked = this[Keys.developerUnlocked] ?: d.developerUnlocked,
             saveGuidanceLogs = this[Keys.saveGuidanceLogs] ?: d.saveGuidanceLogs,
             currentBuilding = this[Keys.currentBuilding] ?: d.currentBuilding,
+            askFeedback = this[Keys.askFeedback] ?: d.askFeedback,
+            feedbackAskedDay = this[Keys.feedbackAskedDay] ?: d.feedbackAskedDay,
         )
     }
 
@@ -96,6 +103,8 @@ class SettingsStore(
         this[Keys.developerUnlocked] = s.developerUnlocked
         this[Keys.saveGuidanceLogs] = s.saveGuidanceLogs
         s.currentBuilding?.let { this[Keys.currentBuilding] = it } ?: remove(Keys.currentBuilding)
+        this[Keys.askFeedback] = s.askFeedback
+        s.feedbackAskedDay?.let { this[Keys.feedbackAskedDay] = it } ?: remove(Keys.feedbackAskedDay)
     }
 
     companion object {

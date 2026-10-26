@@ -32,7 +32,7 @@ import org.beliefnav.app.settings.ThemeChoice
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 
-/** Settings (UX.md 5.7): mobility, vision, voice, haptics, theme, about. */
+/** Settings (UX.md 5.7): mobility, vision, voice, haptics, theme, privacy and the feedback card, about. */
 @Composable
 fun SettingsContent(
     settings: AppSettings,
@@ -109,6 +109,9 @@ fun SettingsContent(
             HorizontalDivider(Modifier.padding(vertical = Spacing.m))
             Section(stringResource(R.string.settings_privacy))
             Text(stringResource(R.string.privacy_summary))
+            Toggle(stringResource(R.string.privacy_ask_feedback), settings.askFeedback) { on ->
+                onChange { it.copy(askFeedback = on) }
+            }
             HorizontalDivider(Modifier.padding(vertical = Spacing.m))
             Choice(stringResource(R.string.title_about), selected = null, onClick = onAbout)
         }

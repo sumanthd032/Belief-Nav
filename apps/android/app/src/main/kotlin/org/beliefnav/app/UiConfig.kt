@@ -32,4 +32,8 @@ data class UiConfig(
     /** The live prompt state is republished when the turn left changes by this much, or the ring by [promptRingStep]. */
     val promptTurnStepDeg: Double = 1.0,
     val promptRingStep: Double = 0.02,
+    /** The feedback card's suggestion (UX.md 5.6a): the server's FeedbackConfig.suggestion_max_chars. */
+    val feedbackMaxChars: Int = 280,
+    /** "Thank you" stays this long after the card is sent. */
+    val feedbackThanksS: Double = 1.5,
 )

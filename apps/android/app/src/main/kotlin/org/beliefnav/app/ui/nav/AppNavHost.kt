@@ -22,15 +22,18 @@ import org.beliefnav.app.feedback.GuidanceFeedback
 import org.beliefnav.app.guidance.Glance
 import org.beliefnav.app.guidance.nearbyPlace
 import org.beliefnav.app.live.LiveGuide
+import org.beliefnav.app.need.feedbackDue
 import org.beliefnav.app.settings.AppSettings
 import org.beliefnav.app.settings.DEMO_BUILDING
 import org.beliefnav.app.settings.SettingsStore
+import org.beliefnav.app.ui.AfterAnswer
 import org.beliefnav.app.ui.AppViewModel
 import org.beliefnav.app.ui.screens.AboutScreen
 import org.beliefnav.app.ui.screens.BuildingScreen
 import org.beliefnav.app.ui.screens.CaptureScreen
 import org.beliefnav.app.ui.screens.DeveloperScreen
 import org.beliefnav.app.ui.screens.DiagnosticsScreen
+import org.beliefnav.app.ui.screens.FeedbackScreen
 import org.beliefnav.app.ui.screens.GuidanceScreen
 import org.beliefnav.app.ui.screens.HomeScreen
 import org.beliefnav.app.ui.screens.LiveCamera
@@ -46,6 +49,7 @@ import org.beliefnav.app.ui.screens.StateGallery
 import org.beliefnav.app.ui.screens.StudyScreen
 import org.beliefnav.app.ui.screens.arColors
 import org.beliefnav.app.ui.screens.pilotLetter
+import java.time.LocalDate
 
 /** The app's navigation graph (UX.md section 4). */
 @Composable
@@ -85,6 +89,22 @@ fun AppNavHost(
     val noBuilding = building == null && settings.currentBuilding != DEMO_BUILDING
     val afterBuilding: () -> Unit = {
         nav.navigate(if (settings.onboardingDone) Home else Onboarding) { popUpTo(nav.graph.id) { inclusive = true } }
+    }
+    // The feedback card follows live guidance that ended at its destination, at most once a day (UX.md 5.6a).
+    val afterStop: (AfterAnswer) -> Unit = { a ->
+        val today = LocalDate.now()
+        when {
+            a == AfterAnswer.GOING_ON -> {}
+
+            a == AfterAnswer.ENDED_LIVE && feedbackDue(settings.askFeedback, settings.feedbackAskedDay, today) -> {
+                change { it.copy(feedbackAskedDay = today.toString()) }
+                nav.navigate(FeedbackCard) { popUpTo(Home) }
+            }
+
+            else -> {
+                nav.popBackStack(Home, inclusive = false)
+            }
+        }
     }
     LaunchedEffect(pendingLink) {
         val l = pendingLink ?: return@LaunchedEffect
@@ -201,14 +221,8 @@ fun AppNavHost(
                     vm.endGuidance()
                     nav.popBackStack(Home, inclusive = false)
                 },
-                onWorks = {
-                    vm.endGuidance()
-                    nav.popBackStack(Home, inclusive = false)
-                },
-                onDoesNotWork = {
-                    vm.nextStop(settings.stepFree)
-                    if (stops.size <= 1) nav.popBackStack(Home, inclusive = false)
-                },
+                onWorks = { afterStop(vm.answerStop(true, settings.stepFree)) },
+                onDoesNotWork = { afterStop(vm.answerStop(false, settings.stepFree)) },
                 onFeedback = { spoken, cues ->
                     if (speak && spoken != null) feedback.speak(spoken, settings.speechRate)
                     for (c in cues) feedback.cue(c, sound = speak, haptics = settings.haptics)
@@ -252,6 +266,19 @@ fun AppNavHost(
                     } else {
                         null
                     },
+            )
+        }
+        composable<FeedbackCard> {
+            val home: () -> Unit = { nav.popBackStack(Home, inclusive = false) }
+            FeedbackScreen(
+                cfg = vm.cfg,
+                rehearsal = vm.feedbackRehearsal,
+                onSend = vm::sendSurvey,
+                onNever = {
+                    change { it.copy(askFeedback = false) }
+                    home()
+                },
+                onDone = home,
             )
         }
         composable<SettingsScreen> {

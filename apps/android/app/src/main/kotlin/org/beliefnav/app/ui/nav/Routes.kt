@@ -20,6 +20,9 @@ object Guidance
 object Arrival
 
 @Serializable
+object FeedbackCard
+
+@Serializable
 object SettingsScreen
 
 @Serializable

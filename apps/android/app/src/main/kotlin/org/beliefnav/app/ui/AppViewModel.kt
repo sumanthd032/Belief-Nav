@@ -32,11 +32,13 @@ import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.need.NeedQuery
 import org.beliefnav.app.need.NeedState
+import org.beliefnav.app.need.arrivalFeedback
 import org.beliefnav.app.need.checkOutcome
 import org.beliefnav.app.need.needRequest
 import org.beliefnav.app.need.needState
 import org.beliefnav.app.need.questionFor
 import org.beliefnav.app.need.remainingOrder
+import org.beliefnav.app.need.surveyFeedback
 import org.beliefnav.app.need.verifyMeta
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
@@ -45,6 +47,7 @@ import org.beliefnav.capture.CaptureRecorder
 import org.beliefnav.capture.CaptureSettings
 import org.beliefnav.capture.SessionPlan
 import org.beliefnav.contracts.api.BeliefPlace
+import org.beliefnav.contracts.api.FeedbackRequest
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
 import org.beliefnav.contracts.api.NeedStatus
@@ -102,6 +105,9 @@ sealed interface CodeLoad {
     /** The server could not be reached, or the download failed its checks. */
     data object Unreachable : CodeLoad
 }
+
+/** Where an answer at a stop leaves guidance: going on, ended, or ended after live guidance, when the feedback card may follow (UX.md 5.6a). */
+enum class AfterAnswer { GOING_ON, ENDED, ENDED_LIVE }
 
 /** Live guidance the guidance screen should run with the camera (the stops are on the live map). */
 data class LivePlan(
@@ -238,6 +244,15 @@ class AppViewModel(
         val dest = getApplication<Application>().getExternalFilesDir(null)?.let { File(it, REPORT_DIR) } ?: return null
         return withContext(Dispatchers.IO) { runCatching { maps.export(id, dest) }.getOrNull()?.absolutePath }
     }
+
+    /** The live guidance that last ended at its destination, for the feedback card (UX.md 5.6a). */
+    private data class Arrival(
+        val mapVersion: String,
+        val place: String?,
+        val send: Boolean,
+    )
+
+    private var arrival: Arrival? = null
 
     /** The plan being followed; the first stop is the current destination. */
     private val _stops = MutableStateFlow<List<Stop>>(emptyList())
@@ -679,6 +694,54 @@ class AppViewModel(
             } ?: dest.orEmpty()
         _stops.value = listOfNotNull(dest?.let { Stop(it, name) })
         play(d, null, stepFree)
+    }
+
+    /**
+     * "Works" or "Does not work" (also Yes or No) at the current stop. At a
+     * place of a need's plan the answer goes to the server for the change
+     * flags (docs/06 §2.6b, D-0221); then guidance ends or goes on.
+     */
+    fun answerStop(
+        works: Boolean,
+        stepFree: Boolean,
+    ): AfterAnswer {
+        val place = _stops.value.firstOrNull()?.place
+        val version = _liveMap.value?.mapVersion?.takeIf { _livePlan.value != null }
+        // The demo and the rehearsal answer with simulated positions: nothing of theirs is sent.
+        val send = version != null && _livePlan.value?.rehearsalStart == null
+        if (send && version != null && place != null) {
+            post(arrivalFeedback(place, questionFor(livePlaceKind[place]), works, version))
+        }
+        val last = works || _stops.value.size <= 1
+        if (works) endGuidance() else nextStop(stepFree)
+        if (!last) return AfterAnswer.GOING_ON
+        arrival = version?.let { Arrival(it, place, send) }
+        return if (version != null) AfterAnswer.ENDED_LIVE else AfterAnswer.ENDED
+    }
+
+    /** True when the feedback card follows the rehearsal, whose answers are not sent. */
+    val feedbackRehearsal: Boolean get() = arrival?.send == false
+
+    /** The feedback card's answers, given after the person agreed (UX.md 5.6a). */
+    fun sendSurvey(
+        mapRating: Int?,
+        routeRating: Int?,
+        suggestion: String,
+    ) {
+        val a = arrival?.takeIf { it.send } ?: return
+        surveyFeedback(mapRating, routeRating, suggestion, a.place, a.mapVersion, cfg.feedbackMaxChars)?.let(::post)
+    }
+
+    /** Sends a feedback record in the background; off campus the record is lost, never retried (D-0221). */
+    private fun post(req: FeedbackRequest) {
+        viewModelScope.launch {
+            val key = keys.read() ?: return@launch
+            withContext(Dispatchers.IO) {
+                val q = QueryConfig()
+                val e = ServerEndpoint.CAMPUS
+                runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.timeoutS), q).feedback(req) }
+            }
+        }
     }
 
     /** "Does not work": move on to the next stop of the plan. */
