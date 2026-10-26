@@ -343,6 +343,14 @@ class ArrivalAnswer(StrEnum):
     DOES_NOT_WORK = "DOES_NOT_WORK"
 
 
+class BuildingChange(StrEnum):
+    """An answer to "Was anything different from the app?"; none is "No"."""
+
+    PLACE_MOVED_OR_CLOSED = "PLACE_MOVED_OR_CLOSED"
+    PATH_BLOCKED = "PATH_BLOCKED"
+    NAME_OR_SIGN_WRONG = "NAME_OR_SIGN_WRONG"
+
+
 Rating = Annotated[int, Field(ge=1, le=5)]
 Suggestion = Annotated[
     str, Field(min_length=1, max_length=FeedbackConfig().suggestion_max_chars)
@@ -363,13 +371,28 @@ class FeedbackRequest(Schema):
     question_template: QuestionTemplate | None = None
     answer: ArrivalAnswer | None = None
     consent: bool = False
-    map_rating: Rating | None = None
-    route_rating: Rating | None = None
+    ease_rating: Rating | None = Field(
+        default=None, description="How easy was it to find your way?"
+    )
+    directions_rating: Rating | None = Field(
+        default=None, description="How clear were the directions?"
+    )
+    changes: list[BuildingChange] | None = Field(
+        default=None,
+        description="Was anything different from the app? An empty list is No",
+    )
     suggestion: Suggestion | None = None
 
     @model_validator(mode="after")
     def _fields_match_kind(self) -> FeedbackRequest:
-        survey = (self.map_rating, self.route_rating, self.suggestion)
+        if self.changes is not None and len(set(self.changes)) != len(self.changes):
+            raise ValueError("each change is named once")
+        survey = (
+            self.ease_rating,
+            self.directions_rating,
+            self.changes,
+            self.suggestion,
+        )
         if self.kind is FeedbackKind.ARRIVAL:
             if self.place is None or self.answer is None:
                 raise ValueError("an arrival answer names the place and the answer")
@@ -381,5 +404,5 @@ class FeedbackRequest(Schema):
         if self.answer is not None or self.question_template is not None:
             raise ValueError("a survey carries no arrival answer")
         if all(v is None for v in survey):
-            raise ValueError("a survey carries a rating or a suggestion")
+            raise ValueError("a survey answers at least one question")
         return self

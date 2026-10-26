@@ -197,8 +197,15 @@ After a lift ride the screen asks "Which floor did you get off at?" with one lar
 - A room asked for by name is not checked: the person reads the door plate.
 - Each "Works" or "Does not work" (and each Yes or No) at a place of a need's plan also goes to the server, without anything that identifies the phone, so places that keep failing show up in Map Studio (docs/06 §2.6b).
 
-### 5.6a Feedback card
-When guidance ends at the destination ("Works", or "Does not work" at the last place), a card asks first: "Help improve this map?" with "Two quick ratings and one suggestion if you like. No photos and nothing that identifies this phone are sent; answers are kept for 90 days." The buttons are "Yes, share", "Not now" and "Don't ask again". Only after "Yes, share" come the questions: "How good was the map?" and "How clear was the route?", each with five buttons from 1 (poor) to 5 (great), and "Anything to improve?" with a text field of at most 280 characters. "Send" needs at least one answer; "Skip" leaves. A short "Thank you" follows, then Home. The card shows at most once a day, whatever the answer. During the home rehearsal it shows but sends nothing, since the rehearsal's answers are simulated. "Don't ask again" turns off Settings, Privacy, "Ask for feedback after arrival", which turns it back on. TalkBack reads each rating button as "Rating 4 of 5" with its question.
+### 5.6a Thank-you card and feedback page
+When live guidance ends at the destination ("Works", or "Does not work" at the last place), the feedback page opens by itself at most once a day. On other arrivals a thank-you card opens instead of Home: "You have arrived at CR 506" and "Thank you for using BeliefNav." with **Done**, or, when no place of the plan worked, "Sorry, no place in the plan worked out" and "The help desk can help." with **Go to the help desk** and **Done**. Under them a small link, "Help us improve this map", opens the feedback page; it is hidden while Settings, Privacy, "Ask for feedback after arrival" is off.
+
+The feedback page asks first: "Help improve this map?" with "Four quick questions; answer as many as you like. No photos and nothing that identifies this phone are sent; answers are kept for 90 days." The buttons are "Yes, share", "Not now" and "Don't ask again". Only after "Yes, share" come the questions:
+1. "How easy was it to find your way?" and 2. "How clear were the directions?", each with five buttons from 1 (poor) to 5 (great); TalkBack reads each as "Rating 4 of 5" with its question.
+3. "Was anything different from the app?" with tick boxes "A place moved or closed", "A path or door was blocked", "A name or sign was wrong" and "No, all as shown"; ticking "No" clears the others. These answers feed Map Studio (section 13).
+4. "Anything else to improve?", a text field of at most 280 characters.
+
+"Send" needs at least one answer; "Skip" leaves. A short "Thank you" follows, then Home. During the home rehearsal the page shows but sends nothing, since the rehearsal's answers are simulated. "Don't ask again" turns the Settings switch off.
 
 ### 5.7 Settings
 Mobility (walking, avoid stairs; wheelchair shown as coming soon), vision (larger text and spoken guidance, high contrast), voice (speed, on or off), haptics, units (metres), privacy (what is sent, what is kept, and "Ask for feedback after arrival"), about (version, map version, licences). Developer menu after seven taps on the version.
@@ -335,7 +342,7 @@ Map Studio is a desktop web app for reviewers, admins and annotators. It shares 
 ```
 
 - Left: floors, layers, the review queue. Centre: the 3D or 2D view. Right: the inspector for the selected item.
-- The Feedback tab (every role, S14.8) shows one map version at a time: change flags first ("Check Drinking water, floor 5: 3 of 4 visitors said it does not work", "Re-scan near CR 506, floor 5: 15 of 30 position fixes failed"), then the arrival answers by place, the position fixes by area, the two rating means with their counts, and the suggestions with their day and place.
+- The Feedback tab (every role, S14.8) shows one map version at a time: change flags first ("Check Drinking water, floor 5: 3 of 4 visitors said it does not work", "Re-scan near CR 506, floor 5: 15 of 30 position fixes failed"), then the arrival answers by place, the position fixes by area, the two rating means with their counts, how many visitors found each change ("A place moved or closed: 2; No, all as shown: 5"), and the reported changes and suggestions with their day and place.
 - Keyboard first for fast review: `A` accept, `R` reject, `E` edit, `N` next, `G` toggle graph, `1` to `9` switch floors.
 - Every edit goes into a draft; the header shows draft or published, and Publish shows a diff first.
 - Same principles: plain words, no colour-only meaning, 4.5:1 contrast, works at 200 percent browser zoom.

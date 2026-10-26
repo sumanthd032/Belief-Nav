@@ -125,6 +125,16 @@
         "title": "Body_verify_v1_verify_post",
         "type": "object"
       },
+      "BuildingChange": {
+        "description": "An answer to \"Was anything different from the app?\"; none is \"No\".",
+        "enum": [
+          "PLACE_MOVED_OR_CLOSED",
+          "PATH_BLOCKED",
+          "NAME_OR_SIGN_WRONG"
+        ],
+        "title": "BuildingChange",
+        "type": "string"
+      },
       "BuildingInfo": {
         "additionalProperties": false,
         "description": "``GET /v1/buildings/{building_id}``: the current map of a building and\nits client bundle (docs/08 \u00a79, S7.8).",
@@ -401,6 +411,14 @@
             "title": "Places",
             "type": "array"
           },
+          "reports": {
+            "description": "answers naming a change or giving a suggestion, newest first",
+            "items": {
+              "$ref": "#/components/schemas/SurveyAnswer"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
           "retention_days": {
             "title": "Retention Days",
             "type": "integer"
@@ -408,13 +426,6 @@
           "since": {
             "title": "Since",
             "type": "string"
-          },
-          "suggestions": {
-            "items": {
-              "$ref": "#/components/schemas/SurveyAnswer"
-            },
-            "title": "Suggestions",
-            "type": "array"
           },
           "survey": {
             "$ref": "#/components/schemas/SurveySummary"
@@ -437,7 +448,7 @@
           "places",
           "areas",
           "survey",
-          "suggestions"
+          "reports"
         ],
         "title": "FeedbackReport",
         "type": "object"
@@ -456,15 +467,27 @@
               }
             ]
           },
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BuildingChange"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Was anything different from the app? An empty list is No",
+            "title": "Changes"
+          },
           "consent": {
             "default": false,
             "title": "Consent",
             "type": "boolean"
           },
-          "kind": {
-            "$ref": "#/components/schemas/FeedbackKind"
-          },
-          "map_rating": {
+          "directions_rating": {
             "anyOf": [
               {
                 "maximum": 5.0,
@@ -475,7 +498,25 @@
                 "type": "null"
               }
             ],
-            "title": "Map Rating"
+            "description": "How clear were the directions?",
+            "title": "Directions Rating"
+          },
+          "ease_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How easy was it to find your way?",
+            "title": "Ease Rating"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedbackKind"
           },
           "map_version": {
             "maxLength": 128,
@@ -511,19 +552,6 @@
             "format": "uuid",
             "title": "Request Id",
             "type": "string"
-          },
-          "route_rating": {
-            "anyOf": [
-              {
-                "maximum": 5.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Route Rating"
           },
           "suggestion": {
             "anyOf": [
@@ -1372,11 +1400,19 @@
       },
       "SurveyAnswer": {
         "properties": {
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BuildingChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "day": {
             "title": "Day",
             "type": "string"
           },
-          "map_rating": {
+          "directions_rating": {
             "anyOf": [
               {
                 "type": "integer"
@@ -1385,7 +1421,18 @@
                 "type": "null"
               }
             ],
-            "title": "Map Rating"
+            "title": "Directions Rating"
+          },
+          "ease_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ease Rating"
           },
           "place": {
             "anyOf": [
@@ -1408,17 +1455,6 @@
               }
             ],
             "title": "Place Name"
-          },
-          "route_rating": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Route Rating"
           },
           "suggestion": {
             "anyOf": [
@@ -1444,7 +1480,18 @@
             "title": "Answers",
             "type": "integer"
           },
-          "map_rating_mean": {
+          "changes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "answers naming each change",
+            "propertyNames": {
+              "$ref": "#/components/schemas/BuildingChange"
+            },
+            "title": "Changes",
+            "type": "object"
+          },
+          "directions_rating_mean": {
             "anyOf": [
               {
                 "type": "number"
@@ -1453,17 +1500,17 @@
                 "type": "null"
               }
             ],
-            "title": "Map Rating Mean"
+            "title": "Directions Rating Mean"
           },
-          "map_ratings": {
+          "directions_ratings": {
             "description": "answers per rating, 1 to 5",
             "items": {
               "type": "integer"
             },
-            "title": "Map Ratings",
+            "title": "Directions Ratings",
             "type": "array"
           },
-          "route_rating_mean": {
+          "ease_rating_mean": {
             "anyOf": [
               {
                 "type": "number"
@@ -1472,21 +1519,28 @@
                 "type": "null"
               }
             ],
-            "title": "Route Rating Mean"
+            "title": "Ease Rating Mean"
           },
-          "route_ratings": {
+          "ease_ratings": {
             "description": "answers per rating, 1 to 5",
             "items": {
               "type": "integer"
             },
-            "title": "Route Ratings",
+            "title": "Ease Ratings",
             "type": "array"
+          },
+          "unchanged": {
+            "description": "answers of \"No\": nothing was different",
+            "title": "Unchanged",
+            "type": "integer"
           }
         },
         "required": [
           "answers",
-          "map_ratings",
-          "route_ratings"
+          "ease_ratings",
+          "directions_ratings",
+          "changes",
+          "unchanged"
         ],
         "title": "SurveySummary",
         "type": "object"

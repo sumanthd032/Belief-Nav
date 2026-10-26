@@ -1,6 +1,7 @@
 package org.beliefnav.app.need
 
 import org.beliefnav.contracts.api.ArrivalAnswer
+import org.beliefnav.contracts.api.BuildingChange
 import org.beliefnav.contracts.api.FeedbackKind
 import org.beliefnav.contracts.api.FeedbackRequest
 import org.beliefnav.contracts.api.QuestionTemplate
@@ -32,33 +33,45 @@ fun arrivalFeedback(
     )
 
 /**
- * The card's answers, sent only after the person agreed; null when nothing was
+ * The feedback page's answers (UX.md 5.6a). [changes] is null when "Was
+ * anything different from the app?" was not answered, and empty for "No".
+ */
+data class SurveyAnswers(
+    val easeRating: Int? = null,
+    val directionsRating: Int? = null,
+    val changes: Set<BuildingChange>? = null,
+    val suggestion: String = "",
+) {
+    val any: Boolean get() = easeRating != null || directionsRating != null || changes != null || suggestion.isNotBlank()
+}
+
+/**
+ * The page's answers, sent only after the person agreed; null when nothing was
  * answered. The suggestion is trimmed and cut to [maxChars].
  */
 fun surveyFeedback(
-    mapRating: Int?,
-    routeRating: Int?,
-    suggestion: String,
+    a: SurveyAnswers,
     place: String?,
     mapVersion: String,
     maxChars: Int,
     requestId: String = UUID.randomUUID().toString(),
 ): FeedbackRequest? {
     val text =
-        suggestion
+        a.suggestion
             .trim()
             .take(maxChars)
             .trim()
             .ifEmpty { null }
-    if (mapRating == null && routeRating == null && text == null) return null
+    if (!a.copy(suggestion = text.orEmpty()).any) return null
     return FeedbackRequest(
         requestId = requestId,
         mapVersion = mapVersion,
         kind = FeedbackKind.SURVEY,
         place = place,
         consent = true,
-        mapRating = mapRating,
-        routeRating = routeRating,
+        easeRating = a.easeRating,
+        directionsRating = a.directionsRating,
+        changes = a.changes?.sortedBy { it.ordinal },
         suggestion = text,
     )
 }

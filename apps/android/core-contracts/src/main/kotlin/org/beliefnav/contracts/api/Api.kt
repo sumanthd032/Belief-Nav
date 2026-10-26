@@ -274,6 +274,10 @@ enum class FeedbackKind { ARRIVAL, SURVEY }
 @Serializable
 enum class ArrivalAnswer { WORKS, DOES_NOT_WORK }
 
+/** An answer to "Was anything different from the app?"; none is "No". */
+@Serializable
+enum class BuildingChange { PLACE_MOVED_OR_CLOSED, PATH_BLOCKED, NAME_OR_SIGN_WRONG }
+
 /** `POST /v1/feedback` (S14.8, D-0221): an arrival answer, or ratings and a suggestion given with consent; no device identifier. */
 @Serializable
 data class FeedbackRequest(
@@ -285,7 +289,11 @@ data class FeedbackRequest(
     @SerialName("question_template") val questionTemplate: QuestionTemplate? = null,
     val answer: ArrivalAnswer? = null,
     val consent: Boolean = false,
-    @SerialName("map_rating") val mapRating: Int? = null,
-    @SerialName("route_rating") val routeRating: Int? = null,
+    /** How easy was it to find your way? 1 to 5. */
+    @SerialName("ease_rating") val easeRating: Int? = null,
+    /** How clear were the directions? 1 to 5. */
+    @SerialName("directions_rating") val directionsRating: Int? = null,
+    /** Was anything different from the app? An empty list is "No". */
+    val changes: List<BuildingChange>? = null,
     val suggestion: String? = null,
 )

@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,26 +40,31 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import org.beliefnav.app.R
 import org.beliefnav.app.UiConfig
+import org.beliefnav.app.need.SurveyAnswers
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
+import org.beliefnav.contracts.api.BuildingChange
 
 /**
- * The feedback card after arrival (UX.md 5.6a, D-0221): consent first, and
- * only then two ratings and a suggestion. [onSend] gets the answers; during the
- * home [rehearsal] the caller sends nothing, and the card says so.
+ * The feedback page (UX.md 5.6a, D-0221): consent first, and only then two
+ * ratings, what was different from the app, and a suggestion. [onSend] gets
+ * the answers; during the home [rehearsal] the caller sends nothing, and the
+ * page says so.
  */
 @Composable
 fun FeedbackScreen(
     cfg: UiConfig,
     rehearsal: Boolean,
-    onSend: (mapRating: Int?, routeRating: Int?, suggestion: String) -> Unit,
+    onSend: (SurveyAnswers) -> Unit,
     onNever: () -> Unit,
     onDone: () -> Unit,
 ) {
     var agreed by rememberSaveable { mutableStateOf(false) }
     var sent by rememberSaveable { mutableStateOf(false) }
-    var mapRating by rememberSaveable { mutableStateOf<Int?>(null) }
-    var routeRating by rememberSaveable { mutableStateOf<Int?>(null) }
+    var ease by rememberSaveable { mutableStateOf<Int?>(null) }
+    var directions by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Names of BuildingChange; null: not answered, empty: "No".
+    var changes by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var suggestion by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(sent) {
         if (!sent) return@LaunchedEffect
@@ -100,8 +107,9 @@ fun FeedbackScreen(
                 }
 
                 else -> {
-                    Rating(stringResource(R.string.feedback_q_map), mapRating) { mapRating = it }
-                    Rating(stringResource(R.string.feedback_q_route), routeRating) { routeRating = it }
+                    Rating(stringResource(R.string.feedback_q_ease), ease) { ease = it }
+                    Rating(stringResource(R.string.feedback_q_directions), directions) { directions = it }
+                    Changes(changes?.map(BuildingChange::valueOf)?.toSet()) { picked -> changes = picked.map { it.name } }
                     OutlinedTextField(
                         value = suggestion,
                         onValueChange = { suggestion = it.take(cfg.feedbackMaxChars) },
@@ -113,20 +121,61 @@ fun FeedbackScreen(
                         },
                         minLines = SUGGESTION_LINES,
                     )
-                    val any = mapRating != null || routeRating != null || suggestion.isNotBlank()
+                    val answers = SurveyAnswers(ease, directions, changes?.map(BuildingChange::valueOf)?.toSet(), suggestion)
                     Button(
                         {
-                            onSend(mapRating, routeRating, suggestion)
+                            onSend(answers)
                             sent = true
                         },
                         target,
-                        enabled = any,
+                        enabled = answers.any,
                         shape = shape,
                     ) { Text(stringResource(R.string.feedback_send)) }
                     OutlinedButton(onDone, target, shape = shape) { Text(stringResource(R.string.feedback_skip)) }
                 }
             }
         }
+    }
+}
+
+/**
+ * "Was anything different from the app?": tick any change, or "No", which
+ * clears them; ticking a change clears "No".
+ */
+@Composable
+private fun Changes(
+    picked: Set<BuildingChange>?,
+    onPick: (Set<BuildingChange>) -> Unit,
+) {
+    Text(stringResource(R.string.feedback_q_changes), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    val now = picked.orEmpty()
+    for ((change, label) in listOf(
+        BuildingChange.PLACE_MOVED_OR_CLOSED to R.string.feedback_change_place,
+        BuildingChange.PATH_BLOCKED to R.string.feedback_change_path,
+        BuildingChange.NAME_OR_SIGN_WRONG to R.string.feedback_change_sign,
+    )) {
+        Tick(stringResource(label), change in now) { on -> onPick(if (on) now + change else now - change) }
+    }
+    Tick(stringResource(R.string.feedback_change_none), picked?.isEmpty() == true) { on ->
+        if (on) onPick(emptySet())
+    }
+}
+
+@Composable
+private fun Tick(
+    label: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = LocalDimens.current.touchTarget)
+            .toggleable(checked, role = Role.Checkbox, onValueChange = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, Modifier.padding(start = Spacing.s))
     }
 }
 

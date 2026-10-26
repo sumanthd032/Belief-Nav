@@ -47,6 +47,7 @@ import org.beliefnav.app.ui.screens.SettingsContent
 import org.beliefnav.app.ui.screens.SoakTestScreen
 import org.beliefnav.app.ui.screens.StateGallery
 import org.beliefnav.app.ui.screens.StudyScreen
+import org.beliefnav.app.ui.screens.ThanksScreen
 import org.beliefnav.app.ui.screens.arColors
 import org.beliefnav.app.ui.screens.pilotLetter
 import java.time.LocalDate
@@ -90,7 +91,7 @@ fun AppNavHost(
     val afterBuilding: () -> Unit = {
         nav.navigate(if (settings.onboardingDone) Home else Onboarding) { popUpTo(nav.graph.id) { inclusive = true } }
     }
-    // The feedback card follows live guidance that ended at its destination, at most once a day (UX.md 5.6a).
+    // Live guidance that ended at its destination opens the feedback page at most once a day, else the thank-you card (UX.md 5.6a).
     val afterStop: (AfterAnswer) -> Unit = { a ->
         val today = LocalDate.now()
         when {
@@ -99,6 +100,10 @@ fun AppNavHost(
             a == AfterAnswer.ENDED_LIVE && feedbackDue(settings.askFeedback, settings.feedbackAskedDay, today) -> {
                 change { it.copy(feedbackAskedDay = today.toString()) }
                 nav.navigate(FeedbackCard) { popUpTo(Home) }
+            }
+
+            a == AfterAnswer.ENDED_LIVE -> {
+                nav.navigate(ThanksCard) { popUpTo(Home) }
             }
 
             else -> {
@@ -266,6 +271,24 @@ fun AppNavHost(
                     } else {
                         null
                     },
+            )
+        }
+        composable<ThanksCard> {
+            val a = vm.arrival
+            ThanksScreen(
+                name = a?.name.orEmpty(),
+                found = a?.found != false,
+                onFeedback = if (settings.askFeedback) ({ nav.navigate(FeedbackCard) { popUpTo(Home) } }) else null,
+                onHelpDesk =
+                    if (vm.helpDeskKnown) {
+                        {
+                            vm.startHelpDesk(helpDeskName, settings.stepFree)
+                            nav.navigate(Guidance) { popUpTo(Home) }
+                        }
+                    } else {
+                        null
+                    },
+                onDone = { nav.popBackStack(Home, inclusive = false) },
             )
         }
         composable<FeedbackCard> {

@@ -32,6 +32,7 @@ import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.app.need.FakeNeedService
 import org.beliefnav.app.need.NeedQuery
 import org.beliefnav.app.need.NeedState
+import org.beliefnav.app.need.SurveyAnswers
 import org.beliefnav.app.need.arrivalFeedback
 import org.beliefnav.app.need.checkOutcome
 import org.beliefnav.app.need.needRequest
@@ -245,14 +246,19 @@ class AppViewModel(
         return withContext(Dispatchers.IO) { runCatching { maps.export(id, dest) }.getOrNull()?.absolutePath }
     }
 
-    /** The live guidance that last ended at its destination, for the feedback card (UX.md 5.6a). */
-    private data class Arrival(
+    /** The live guidance that last ended at its destination, for the thank-you and feedback cards (UX.md 5.6a). */
+    data class Arrival(
+        val name: String,
+        /** False when "Does not work" ended the plan. */
+        val found: Boolean,
         val mapVersion: String,
         val place: String?,
+        /** False after the rehearsal, whose answers are simulated. */
         val send: Boolean,
     )
 
-    private var arrival: Arrival? = null
+    var arrival: Arrival? = null
+        private set
 
     /** The plan being followed; the first stop is the current destination. */
     private val _stops = MutableStateFlow<List<Stop>>(emptyList())
@@ -553,6 +559,15 @@ class AppViewModel(
         pendingReplan = needIsLive && !s.positionKnown
     }
 
+    /** Whether the last need search names a help desk on the map, for [startHelpDesk]. */
+    val helpDeskKnown: Boolean
+        get() =
+            (_need.value as? NeedState.Answered)
+                ?.response
+                ?.plan
+                ?.fallback
+                ?.let(::navOf) != null
+
     /** Guidance to the help desk of the current results, named [name]. */
     fun startHelpDesk(
         name: String,
@@ -705,7 +720,8 @@ class AppViewModel(
         works: Boolean,
         stepFree: Boolean,
     ): AfterAnswer {
-        val place = _stops.value.firstOrNull()?.place
+        val stop = _stops.value.firstOrNull()
+        val place = stop?.place
         val version = _liveMap.value?.mapVersion?.takeIf { _livePlan.value != null }
         // The demo and the rehearsal answer with simulated positions: nothing of theirs is sent.
         val send = version != null && _livePlan.value?.rehearsalStart == null
@@ -715,21 +731,17 @@ class AppViewModel(
         val last = works || _stops.value.size <= 1
         if (works) endGuidance() else nextStop(stepFree)
         if (!last) return AfterAnswer.GOING_ON
-        arrival = version?.let { Arrival(it, place, send) }
+        arrival = version?.let { Arrival(stop?.name.orEmpty(), works, it, place, send) }
         return if (version != null) AfterAnswer.ENDED_LIVE else AfterAnswer.ENDED
     }
 
     /** True when the feedback card follows the rehearsal, whose answers are not sent. */
     val feedbackRehearsal: Boolean get() = arrival?.send == false
 
-    /** The feedback card's answers, given after the person agreed (UX.md 5.6a). */
-    fun sendSurvey(
-        mapRating: Int?,
-        routeRating: Int?,
-        suggestion: String,
-    ) {
+    /** The feedback page's answers, given after the person agreed (UX.md 5.6a). */
+    fun sendSurvey(answers: SurveyAnswers) {
         val a = arrival?.takeIf { it.send } ?: return
-        surveyFeedback(mapRating, routeRating, suggestion, a.place, a.mapVersion, cfg.feedbackMaxChars)?.let(::post)
+        surveyFeedback(answers, a.place, a.mapVersion, cfg.feedbackMaxChars)?.let(::post)
     }
 
     /** Sends a feedback record in the background; off campus the record is lost, never retried (D-0221). */

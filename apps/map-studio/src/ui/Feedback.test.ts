@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeedbackReport } from "../api/types";
-import { flagLines, ratingLine } from "./Feedback";
+import { changeLine, flagLines, ratingLine } from "./Feedback";
 
 const report: FeedbackReport = {
   building_id: "b",
@@ -40,12 +40,18 @@ const report: FeedbackReport = {
   ],
   survey: {
     answers: 2,
-    map_rating_mean: 4.5,
-    route_rating_mean: null,
-    map_ratings: [0, 0, 0, 1, 1],
-    route_ratings: [0, 0, 0, 0, 0],
+    ease_rating_mean: 4.5,
+    directions_rating_mean: null,
+    ease_ratings: [0, 0, 0, 1, 1],
+    directions_ratings: [0, 0, 0, 0, 0],
+    changes: {
+      PLACE_MOVED_OR_CLOSED: 2,
+      PATH_BLOCKED: 0,
+      NAME_OR_SIGN_WRONG: 1,
+    },
+    unchanged: 3,
   },
-  suggestions: [],
+  reports: [],
 };
 
 describe("feedback summary", () => {
@@ -61,5 +67,11 @@ describe("feedback summary", () => {
       "4.5 from 2 answers (1: 0, 2: 0, 3: 0, 4: 1, 5: 1)",
     );
     expect(ratingLine(null, [0, 0, 0, 0, 0])).toBe("No answers");
+  });
+
+  it("counts what visitors found different", () => {
+    expect(changeLine(report)).toBe(
+      "A place moved or closed: 2; A name or sign was wrong: 1; No, all as shown: 3",
+    );
   });
 });

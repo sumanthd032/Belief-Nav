@@ -211,10 +211,15 @@ export interface SurveyAnswer {
   day: string;
   place?: string | null;
   place_name?: string | null;
-  map_rating?: number | null;
-  route_rating?: number | null;
+  ease_rating?: number | null;
+  directions_rating?: number | null;
+  changes: BuildingChange[];
   suggestion?: string | null;
 }
+
+/** Answers to "Was anything different from the app?". */
+export type BuildingChange =
+  "PLACE_MOVED_OR_CLOSED" | "PATH_BLOCKED" | "NAME_OR_SIGN_WRONG";
 
 export interface FeedbackReport {
   building_id: string;
@@ -226,10 +231,12 @@ export interface FeedbackReport {
   areas: AreaFlag[];
   survey: {
     answers: number;
-    map_rating_mean?: number | null;
-    route_rating_mean?: number | null;
-    map_ratings: number[];
-    route_ratings: number[];
+    ease_rating_mean?: number | null;
+    directions_rating_mean?: number | null;
+    ease_ratings: number[];
+    directions_ratings: number[];
+    changes: Record<BuildingChange, number>;
+    unchanged: number;
   };
-  suggestions: SurveyAnswer[];
+  reports: SurveyAnswer[];
 }

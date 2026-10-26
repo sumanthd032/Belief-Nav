@@ -259,20 +259,34 @@
     <!-- Feedback card (UX.md 5.6a, D-0221) -->
     <string name="title_feedback">Feedback</string>
     <string name="feedback_consent_title">Help improve this map?</string>
-    <string name="feedback_consent_body">Two quick ratings and one suggestion if you like. No photos and nothing that identifies this phone are sent; answers are kept for 90 days.</string>
+    <string name="feedback_consent_body">Four quick questions; answer as many as you like. No photos and nothing that identifies this phone are sent; answers are kept for 90 days.</string>
     <string name="feedback_consent_yes">Yes, share</string>
     <string name="feedback_not_now">Not now</string>
     <string name="feedback_never">Don\'t ask again</string>
-    <string name="feedback_q_map">How good was the map?</string>
-    <string name="feedback_q_route">How clear was the route?</string>
+    <string name="feedback_q_ease">How easy was it to find your way?</string>
+    <string name="feedback_q_directions">How clear were the directions?</string>
+    <string name="feedback_q_changes">Was anything different from the app?</string>
+    <string name="feedback_change_place">A place moved or closed</string>
+    <string name="feedback_change_path">A path or door was blocked</string>
+    <string name="feedback_change_sign">A name or sign was wrong</string>
+    <string name="feedback_change_none">No, all as shown</string>
     <string name="feedback_scale">1 is poor, 5 is great</string>
     <string name="feedback_rating_cd">Rating %1$d of 5</string>
-    <string name="feedback_q_suggestion">Anything to improve?</string>
+    <string name="feedback_q_suggestion">Anything else to improve?</string>
     <string name="feedback_chars">%1$d of %2$d characters</string>
     <string name="feedback_send">Send</string>
     <string name="feedback_skip">Skip</string>
     <string name="feedback_thanks">Thank you</string>
     <string name="feedback_rehearsal">Rehearsal: answers are not sent</string>
+
+    <!-- Thank-you card (UX.md 5.6a) -->
+    <string name="title_thanks">Arrived</string>
+    <string name="thanks_arrived">You have arrived at %1$s</string>
+    <string name="thanks_body">Thank you for using BeliefNav.</string>
+    <string name="thanks_not_found">Sorry, no place in the plan worked out</string>
+    <string name="thanks_help_desk">The help desk can help.</string>
+    <string name="thanks_improve">Help us improve this map</string>
+    <string name="action_done">Done</string>
 
     <!-- About and developer. -->
     <string name="about_version">Version %1$s</string>

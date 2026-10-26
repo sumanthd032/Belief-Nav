@@ -1,6 +1,25 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import type { BuildingSummary, FeedbackReport } from "../api/types";
+import type {
+  BuildingChange,
+  BuildingSummary,
+  FeedbackReport,
+} from "../api/types";
+
+export const CHANGE_NAMES: Record<BuildingChange, string> = {
+  PLACE_MOVED_OR_CLOSED: "A place moved or closed",
+  PATH_BLOCKED: "A path or door was blocked",
+  NAME_OR_SIGN_WRONG: "A name or sign was wrong",
+};
+
+/** "A place moved or closed: 2; ...; No, all as shown: 5", or "No answers". */
+export function changeLine(r: FeedbackReport): string {
+  const parts = (Object.keys(CHANGE_NAMES) as BuildingChange[])
+    .filter((k) => r.survey.changes[k])
+    .map((k) => `${CHANGE_NAMES[k]}: ${r.survey.changes[k]}`);
+  if (r.survey.unchanged) parts.push(`No, all as shown: ${r.survey.unchanged}`);
+  return parts.length ? parts.join("; ") : "No answers";
+}
 
 /** "4.5 from 2 answers (1: 0, 2: 0, 3: 0, 4: 1, 5: 1)", or "No answers". */
 export function ratingLine(mean: number | null | undefined, counts: number[]) {
@@ -162,36 +181,39 @@ export function Feedback({ building }: { building: BuildingSummary }) {
           ) : (
             <p className="muted">No position fixes counted yet.</p>
           )}
-          <h3>Visitor ratings</h3>
+          <h3>Visitor answers</h3>
           <p>
-            Map:{" "}
+            Finding the way:{" "}
             {ratingLine(
-              report.survey.map_rating_mean,
-              report.survey.map_ratings,
+              report.survey.ease_rating_mean,
+              report.survey.ease_ratings,
             )}
           </p>
           <p>
-            Route:{" "}
+            Directions:{" "}
             {ratingLine(
-              report.survey.route_rating_mean,
-              report.survey.route_ratings,
+              report.survey.directions_rating_mean,
+              report.survey.directions_ratings,
             )}
           </p>
-          <h3>Suggestions</h3>
-          {report.suggestions.length ? (
+          <p>Different from the app: {changeLine(report)}</p>
+          <h3>Reported changes and suggestions</h3>
+          {report.reports.length ? (
             <ul>
-              {report.suggestions.map((s, i) => (
+              {report.reports.map((s, i) => (
                 <li key={`${s.day}-${i}`}>
                   <span className="muted">
                     {s.day}
                     {s.place_name ? `, ${s.place_name}` : ""}:
                   </span>{" "}
-                  {s.suggestion}
+                  {[...s.changes.map((c) => CHANGE_NAMES[c]), s.suggestion]
+                    .filter(Boolean)
+                    .join(". ")}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted">No suggestions yet.</p>
+            <p className="muted">No reported changes or suggestions yet.</p>
           )}
         </>
       )}

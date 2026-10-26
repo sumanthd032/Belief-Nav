@@ -23,6 +23,9 @@ object Arrival
 object FeedbackCard
 
 @Serializable
+object ThanksCard
+
+@Serializable
 object SettingsScreen
 
 @Serializable

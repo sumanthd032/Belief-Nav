@@ -99,8 +99,9 @@ def survey(v=V2, **extra):
         "kind": "SURVEY",
         "place": "s_r",
         "consent": True,
-        "map_rating": 4,
-        "route_rating": 5,
+        "ease_rating": 4,
+        "directions_rating": 5,
+        "changes": ["NAME_OR_SIGN_WRONG"],
         "suggestion": "Signs at the lift would help.",
     }
     body.update(extra)
@@ -125,11 +126,14 @@ def test_answers_are_kept_by_day_without_the_device(setup):
     "body",
     [
         survey(consent=False),
-        survey(map_rating=None, route_rating=None, suggestion=None),
-        survey(map_rating=6),
+        survey(ease_rating=None, directions_rating=None, changes=None, suggestion=None),
+        survey(ease_rating=6),
+        survey(changes=["PATH_BLOCKED", "PATH_BLOCKED"]),
+        survey(changes=["ON_FIRE"]),
         survey(suggestion="x" * (FeedbackConfig().suggestion_max_chars + 1)),
         survey(answer="WORKS"),
-        arrival(map_rating=3),
+        arrival(ease_rating=3),
+        arrival(changes=[]),
         arrival(place=None),
         arrival(answer=None),
     ],
@@ -161,7 +165,8 @@ def test_flags_need_enough_failures(tmp_path):
     for _ in range(2):  # below place_min_failures
         add(arrival("s_r", "DOES_NOT_WORK"))
     add(survey())
-    add(survey(map_rating=5, route_rating=None, suggestion=None))
+    add(survey(ease_rating=5, directions_rating=None, changes=[], suggestion=None))
+    add(survey(ease_rating=None, changes=None, suggestion=None))
     for i in range(30):  # at area_min_queries, half without a position
         fb.count_localization("b", V2, "n2", i % 2 == 0, DAY)
     for _ in range(29):  # every query failed, but too few to judge
@@ -181,11 +186,15 @@ def test_flags_need_enough_failures(tmp_path):
     assert near.name == "near Drinking water" and near.flagged
     assert (near.queries, near.failures) == (30, 15)
     assert lone.name == "Drinking water" and not lone.flagged
-    assert rep.survey.answers == 2 and rep.survey.map_rating_mean == 4.5
-    assert rep.survey.map_ratings == [0, 0, 0, 1, 1]
-    assert rep.survey.route_ratings == [0, 0, 0, 0, 1]
-    [s] = rep.suggestions
+    assert rep.survey.answers == 3 and rep.survey.ease_rating_mean == 4.5
+    assert rep.survey.ease_ratings == [0, 0, 0, 1, 1]
+    assert rep.survey.directions_ratings == [0, 0, 0, 0, 2]
+    assert rep.survey.changes[api.BuildingChange.NAME_OR_SIGN_WRONG] == 1
+    assert rep.survey.changes[api.BuildingChange.PATH_BLOCKED] == 0
+    assert rep.survey.unchanged == 1
+    [s] = rep.reports
     assert s.place_name == "CR 501" and s.suggestion.startswith("Signs")
+    assert s.changes == [api.BuildingChange.NAME_OR_SIGN_WRONG]
 
 
 def test_each_map_version_has_its_own_flags(tmp_path):

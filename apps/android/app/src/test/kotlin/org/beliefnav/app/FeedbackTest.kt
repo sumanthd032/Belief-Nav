@@ -4,10 +4,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.beliefnav.app.need.SurveyAnswers
 import org.beliefnav.app.need.arrivalFeedback
 import org.beliefnav.app.need.feedbackDue
 import org.beliefnav.app.need.surveyFeedback
 import org.beliefnav.contracts.api.ArrivalAnswer
+import org.beliefnav.contracts.api.BuildingChange
 import org.beliefnav.contracts.api.FeedbackKind
 import org.beliefnav.contracts.api.QuestionTemplate
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,20 +40,31 @@ class FeedbackTest {
         assertEquals(ArrivalAnswer.DOES_NOT_WORK, r.answer)
         assertEquals("s_w", r.place)
         assertFalse(r.consent)
-        assertNull(r.mapRating ?: r.routeRating ?: r.suggestion)
+        assertNull(r.easeRating ?: r.directionsRating ?: r.suggestion)
+        assertNull(r.changes)
         assertEquals(ArrivalAnswer.WORKS, arrivalFeedback("s_w", QuestionTemplate.OPEN, true, "v7").answer)
     }
 
     @Test
     fun `a survey carries consent and is trimmed, an empty one is not sent`() {
-        assertNull(surveyFeedback(null, null, "   ", "s_r", "v7", max))
-        val r = surveyFeedback(4, null, "  More signs  ", "s_r", "v7", max)!!
+        assertNull(surveyFeedback(SurveyAnswers(suggestion = "   "), "s_r", "v7", max))
+        val r = surveyFeedback(SurveyAnswers(easeRating = 4, suggestion = "  More signs  "), "s_r", "v7", max)!!
         assertEquals(FeedbackKind.SURVEY, r.kind)
         assertTrue(r.consent)
-        assertEquals(4, r.mapRating)
+        assertEquals(4, r.easeRating)
         assertEquals("More signs", r.suggestion)
-        assertNull(r.answer)
-        assertEquals(max, surveyFeedback(null, null, "x".repeat(max + 50), null, "v7", max)!!.suggestion!!.length)
+        assertNull(r.answer ?: r.changes)
+        val long = surveyFeedback(SurveyAnswers(suggestion = "x".repeat(max + 50)), null, "v7", max)!!
+        assertEquals(max, long.suggestion!!.length)
+    }
+
+    @Test
+    fun `no is an empty list of changes, and changes keep one order`() {
+        val no = surveyFeedback(SurveyAnswers(changes = emptySet()), null, "v7", max)!!
+        assertEquals(emptyList<BuildingChange>(), no.changes)
+        val picked = setOf(BuildingChange.NAME_OR_SIGN_WRONG, BuildingChange.PLACE_MOVED_OR_CLOSED)
+        val some = surveyFeedback(SurveyAnswers(changes = picked), null, "v7", max)!!
+        assertEquals(listOf(BuildingChange.PLACE_MOVED_OR_CLOSED, BuildingChange.NAME_OR_SIGN_WRONG), some.changes)
     }
 
     @Test

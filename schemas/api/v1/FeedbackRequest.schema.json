@@ -11,6 +11,16 @@
       "title": "ArrivalAnswer",
       "type": "string"
     },
+    "BuildingChange": {
+      "description": "An answer to \"Was anything different from the app?\"; none is \"No\".",
+      "enum": [
+        "PLACE_MOVED_OR_CLOSED",
+        "PATH_BLOCKED",
+        "NAME_OR_SIGN_WRONG"
+      ],
+      "title": "BuildingChange",
+      "type": "string"
+    },
     "FeedbackKind": {
       "enum": [
         "ARRIVAL",
@@ -89,7 +99,7 @@
       "title": "Consent",
       "type": "boolean"
     },
-    "map_rating": {
+    "ease_rating": {
       "anyOf": [
         {
           "maximum": 5,
@@ -101,9 +111,10 @@
         }
       ],
       "default": null,
-      "title": "Map Rating"
+      "description": "How easy was it to find your way?",
+      "title": "Ease Rating"
     },
-    "route_rating": {
+    "directions_rating": {
       "anyOf": [
         {
           "maximum": 5,
@@ -115,7 +126,24 @@
         }
       ],
       "default": null,
-      "title": "Route Rating"
+      "description": "How clear were the directions?",
+      "title": "Directions Rating"
+    },
+    "changes": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/BuildingChange"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Was anything different from the app? An empty list is No",
+      "title": "Changes"
     },
     "suggestion": {
       "anyOf": [

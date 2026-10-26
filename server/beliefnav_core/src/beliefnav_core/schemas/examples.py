@@ -642,8 +642,9 @@ EXAMPLES: dict[tuple[str, str, str], Schema] = {
         kind=api.FeedbackKind.SURVEY,
         place="F5-R-505",
         consent=True,
-        map_rating=4,
-        route_rating=5,
+        ease_rating=4,
+        directions_rating=5,
+        changes=[api.BuildingChange.PLACE_MOVED_OR_CLOSED],
         suggestion="The water dispenser by 507 has moved to the stairs.",
     ),
     ("api", "BuildingInfo", "current"): api.BuildingInfo(

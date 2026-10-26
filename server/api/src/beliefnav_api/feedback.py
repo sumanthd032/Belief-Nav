@@ -54,17 +54,22 @@ class SurveyAnswer(BaseModel):
     day: str
     place: str | None = None
     place_name: str | None = None
-    map_rating: int | None = None
-    route_rating: int | None = None
+    ease_rating: int | None = None
+    directions_rating: int | None = None
+    changes: list[api.BuildingChange] = []
     suggestion: str | None = None
 
 
 class SurveySummary(BaseModel):
     answers: int
-    map_rating_mean: float | None = None
-    route_rating_mean: float | None = None
-    map_ratings: list[int] = Field(description="answers per rating, 1 to 5")
-    route_ratings: list[int] = Field(description="answers per rating, 1 to 5")
+    ease_rating_mean: float | None = None
+    directions_rating_mean: float | None = None
+    ease_ratings: list[int] = Field(description="answers per rating, 1 to 5")
+    directions_ratings: list[int] = Field(description="answers per rating, 1 to 5")
+    changes: dict[api.BuildingChange, int] = Field(
+        description="answers naming each change"
+    )
+    unchanged: int = Field(description='answers of "No": nothing was different')
 
 
 class FeedbackReport(BaseModel):
@@ -78,7 +83,9 @@ class FeedbackReport(BaseModel):
     places: list[PlaceFlag]
     areas: list[AreaFlag]
     survey: SurveySummary
-    suggestions: list[SurveyAnswer]
+    reports: list[SurveyAnswer] = Field(
+        description="answers naming a change or giving a suggestion, newest first"
+    )
 
 
 class FeedbackStore:
@@ -229,19 +236,24 @@ class FeedbackStore:
             hist = [sum(v == k for v in vals) for k in range(1, 6)]
             return hist, (round(sum(vals) / len(vals), 2) if vals else None)
 
-        map_hist, map_mean = ratings("map_rating")
-        route_hist, route_mean = ratings("route_rating")
-        suggestions = [
+        ease_hist, ease_mean = ratings("ease_rating")
+        directions_hist, directions_mean = ratings("directions_rating")
+        changes = {c: 0 for c in api.BuildingChange}
+        for r in surveys:
+            for c in r.get("changes") or []:
+                changes[api.BuildingChange(c)] += 1
+        reports = [
             SurveyAnswer(
                 day=r["day"],
                 place=r.get("place"),
                 place_name=names.place(r["place"])[0] if r.get("place") else None,
-                map_rating=r.get("map_rating"),
-                route_rating=r.get("route_rating"),
+                ease_rating=r.get("ease_rating"),
+                directions_rating=r.get("directions_rating"),
+                changes=r.get("changes") or [],
                 suggestion=r.get("suggestion"),
             )
             for r in sorted(surveys, key=lambda r: r["day"], reverse=True)
-            if r.get("suggestion")
+            if r.get("suggestion") or r.get("changes")
         ]
         return FeedbackReport(
             building_id=building_id,
@@ -253,12 +265,14 @@ class FeedbackStore:
             areas=areas,
             survey=SurveySummary(
                 answers=len(surveys),
-                map_rating_mean=map_mean,
-                route_rating_mean=route_mean,
-                map_ratings=map_hist,
-                route_ratings=route_hist,
+                ease_rating_mean=ease_mean,
+                directions_rating_mean=directions_mean,
+                ease_ratings=ease_hist,
+                directions_ratings=directions_hist,
+                changes=changes,
+                unchanged=sum(r.get("changes") == [] for r in surveys),
             ),
-            suggestions=suggestions,
+            reports=reports,
         )
 
 
