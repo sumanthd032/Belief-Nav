@@ -284,27 +284,27 @@ The localization belief and the need engine were accepted on simulated data befo
  \label{tab:sim-accept}
  \small
  \renewcommand{\arraystretch}{1.25}
- \begin{tabularx}{\textwidth}{|X|p{5.2cm}|p{1.6cm}|}
+ \begin{tabularx}{\textwidth}{|X|p{6.6cm}|}
  \hline
- \textbf{Criterion} & \textbf{Outcome} & \textbf{Status} \\
+ \textbf{Criterion} & \textbf{Outcome} \\
  \hline
- The belief is misleading far less often than trusting the best fix and than a single-hypothesis tracker & 0.14\% against 26.0\% and 10.97\% (E-02-02) & Pass \\
+ The belief is misleading far less often than trusting the best fix and than a single-hypothesis tracker & 0.14\% against 26.0\% and 10.97\% (E-02-02) \\
  \hline
- Learn-then-Test certifies a commit threshold for a 1\% misleading target & $\tau = 0.99$ certified; 0.05\% on fresh sessions (E-02-04) & Pass \\
+ Learn-then-Test certifies a commit threshold for a 1\% misleading target & $\tau = 0.99$ certified; 0.05\% on fresh sessions (E-02-04) \\
  \hline
- The fused floor probability is calibrated & ECE 0.020 (E-02-07) & Pass \\
+ The fused floor probability is calibrated & ECE 0.020 (E-02-07) \\
  \hline
- Information-gain prompts shorten the time to a correct commit & No difference in simulation (E-02-05) & Not met \\
+ Information-gain prompts shorten the time to a correct commit & No difference in simulation (E-02-05) \\
  \hline
- Need-set coverage in the band per class at $\alpha = 0.1$ & Three of four classes; one over-covers (E-03-01) & Partly \\
+ Need-set coverage in the band per class at $\alpha = 0.1$ & Three of four classes; one over-covers (E-03-01) \\
  \hline
- Median need-set size at most 3 at $\alpha = 0.1$ & 3.0 (E-03-02) & Pass \\
+ Median need-set size at most 3 at $\alpha = 0.1$ & 3.0 (E-03-02) \\
  \hline
- Cost-aware sets walk less at equal coverage & 15.7 to 17.4\% less in all splits (E-03-03) & Pass \\
+ Cost-aware sets walk less at equal coverage & 15.7 to 17.4\% less in all splits (E-03-03) \\
  \hline
- Certified loop settings hold on fresh needs & All held under exchangeable splits (E-03-04) & Pass \\
+ Certified loop settings hold on fresh needs & All held under exchangeable splits (E-03-04) \\
  \hline
- Need scores are calibrated & ECE 0.021 and 0.010 (E-03-05) & Pass \\
+ Need scores are calibrated & ECE 0.021 and 0.010 (E-03-05) \\
  \hline
  \end{tabularx}
 \end{table}
@@ -360,35 +360,35 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \label{tab:device-outcomes}
  \small
  \renewcommand{\arraystretch}{1.25}
- \begin{tabularx}{\textwidth}{|p{2.6cm}|X|p{1.4cm}|}
+ \begin{tabularx}{\textwidth}{|p{2.6cm}|X|}
  \hline
- \textbf{Test} & \textbf{Measured} & \textbf{Status} \\
+ \textbf{Test} & \textbf{Measured} \\
  \hline
- T2 & Encode 19.4 ms, readback 14.0 ms at the 95th percentile; no dropped frames (E-04-02) & Pass \\
+ T2 & Encode 19.4 ms, readback 14.0 ms at the 95th percentile; no dropped frames (E-04-02) \\
  \hline
- T3 & High resolution 10 of 10 up to 4 m; routine 10 of 10 up to 3 m (E-04-06) & Pass \\
+ T3 & High resolution 10 of 10 up to 4 m; routine 10 of 10 up to 3 m (E-04-06) \\
  \hline
- T4 & Boot clock; residual 0.17 ms, correlation 0.996 (E-04-03) & Pass \\
+ T4 & Boot clock; residual 0.17 ms, correlation 0.996 (E-04-03) \\
  \hline
- T8 & Five stair climbs measured at 3.54 to 3.64 m; lift rides tracked, with a 3.4 s pause at one lift door (E-04-07) & Pass \\
+ T8 & Five stair climbs measured at 3.54 to 3.64 m; lift rides tracked, with a 3.4 s pause at one lift door (E-04-07) \\
  \hline
- T9 & 1920x1080 H.264 at 30 fps; all 9,365 custom samples intact (E-04-04) & Pass \\
+ T9 & 1920x1080 H.264 at 30 fps; all 9,365 custom samples intact (E-04-04) \\
  \hline
- T10 (in part) & Memory peak 457 MB; no janky main-thread frames under a guidance-like load (E-04-05) & Pass \\
+ T10 (in part) & Memory peak 457 MB; no janky main-thread frames under a guidance-like load (E-04-05) \\
  \hline
- 30-minute capture & 0.55\% of frame intervals late, under the validator's 1\% limit (E-04-08) & Pass \\
+ 30-minute capture & 0.55\% of frame intervals late, under the validator's 1\% limit (E-04-08) \\
  \hline
- T1 & 31.9 minutes of guidance on battery: 30.0 fps median, thermal status 0, one tracking loss of 11.7 s when the room light was switched off (E-10-13) & Pass \\
+ T1 & 31.9 minutes of guidance on battery: 30.0 fps median, thermal status 0, one tracking loss of 11.7 s when the room light was switched off (E-10-13) \\
  \hline
- T7 & Committed again 0.47 and 3.57 s after raising; the first engine committed a wrong floor for 15.6 s in a lowered stop by the stairwell, fixed and replayed with no wrong floor (E-10-04, E-11-04); after the pocket the error grew to 2.5 m against the window fit before the next fix & Partly \\
+ T7 & Committed again 0.47 and 3.57 s after raising; the first engine committed a wrong floor for 15.6 s in a lowered stop by the stairwell, fixed and replayed with no wrong floor (E-10-04, E-11-04); after the pocket the error grew to 2.5 m against the window fit before the next fix \\
  \hline
- T8 loop & Lift to the unmapped floor 7 and back: no false answer on floor 7, right again 5 s after return (E-10-04) & Pass \\
+ T8 loop & Lift to the unmapped floor 7 and back: no false answer on floor 7, right again 5 s after return (E-10-04) \\
  \hline
- T5 (in part) & Round trips at 8 spots on floors 5 and 6 (E-10-05); no campus Wi-Fi in either floor 5 lift lobby; in live guidance two gaps of 43 and 46 s without an answer, one run arriving 0.4 s after the link returned (E-10-14) & Partly \\
+ T5 (in part) & Round trips at 8 spots on floors 5 and 6 (E-10-05); no campus Wi-Fi in either floor 5 lift lobby; in live guidance two gaps of 43 and 46 s without an answer, one run arriving 0.4 s after the link returned (E-10-14) \\
  \hline
- TalkBack & Home, search, results, guidance and settings with TalkBack on: everything read out and reachable & Pass \\
+ TalkBack & Home, search, results, guidance and settings with TalkBack on: everything read out and reachable \\
  \hline
- Live guidance & Seven runs on map v8: first commitment median 5.0 s; 3 of 7 walked to the arrival, 4 ended by the tester before the place, one of them without a position after a 43 s gap; 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) & Partly \\
+ Live guidance & Seven runs on map v8: first commitment median 5.0 s; 3 of 7 walked to the arrival, 4 ended by the tester before the place, one of them without a position after a 43 s gap; 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) \\
  \hline
  \end{tabularx}
 \end{table}
@@ -402,65 +402,65 @@ Each build step had acceptance tests with a measurable criterion (Table~\ref{tab
 \begin{spacing}{1.1}
 \small
 \renewcommand{\arraystretch}{1.2}
-\begin{longtable}{|p{4.2cm}|p{4.4cm}|p{4.4cm}|p{1.6cm}|}
+\begin{longtable}{|p{4.2cm}|p{4.8cm}|p{5.6cm}|}
 \caption{Acceptance tests of Steps 7 to 13}\label{tab:accept}\\
 \hline
-\textbf{Test} & \textbf{Criterion} & \textbf{Measured} & \textbf{Status} \\
+\textbf{Test} & \textbf{Criterion} & \textbf{Measured} \\
 \hline
 \endfirsthead
 \hline
-\textbf{Test} & \textbf{Criterion} & \textbf{Measured} & \textbf{Status} \\
+\textbf{Test} & \textbf{Criterion} & \textbf{Measured} \\
 \hline
 \endhead
 \hline
 \endfoot
-P2.3 Reconstruction & Registration at least 95\%, reprojection below 1.5 px & 100\%, 1.53 px (E-07-05) & Partly \\
+P2.3 Reconstruction & Registration at least 95\%, reprojection below 1.5 px & 100\%, 1.53 px (E-07-05) \\
 \hline
-P2.4 Text anchors & 90\% of floor plates & 6 of 21 by OCR; 31 room codes with the vision reader (E-07-06, E-08-01) & Not met \\
+P2.4 Text anchors & 90\% of floor plates & 6 of 21 by OCR; 31 room codes with the vision reader (E-07-06, E-08-01) \\
 \hline
-P2.5 Navigation graph & All corridors, at most 10 fixes & 1 fix (E-07-07) & Pass \\
+P2.5 Navigation graph & All corridors, at most 10 fixes & 1 fix (E-07-07) \\
 \hline
-P2.6 Map store and bundle & At most 25 MB, hashes verified & 152 KB; tampered copy refused (E-07-08) & Pass \\
+P2.6 Map store and bundle & At most 25 MB, hashes verified & 152 KB; tampered copy refused (E-07-08) \\
 \hline
-P3.1 Localization endpoint & p50 at most 150 ms & 108 ms offline (E-09-06); 160 ms live (E-13-06) & Partly \\
+P3.1 Localization endpoint & p50 at most 150 ms & 108 ms offline (E-09-06); 160 ms live (E-13-06) \\
 \hline
-P3.2 Ground truth & Uncertainty estimated & 2.4 cm, 0.15 degrees (E-09-01) & Pass \\
+P3.2 Ground truth & Uncertainty estimated & 2.4 cm, 0.15 degrees (E-09-01) \\
 \hline
-P3.3 Evaluation harness & One command, one report & Done (E-09-02) & Pass \\
+P3.3 Evaluation harness & One command, one report & Done (E-09-02) \\
 \hline
-P3.4 Model choice & Documented with numbers & MegaLoc and ALIKED (E-09-03) & Pass \\
+P3.4 Model choice & Documented with numbers & MegaLoc and ALIKED (E-09-03) \\
 \hline
-P3.5 Fix calibrator & ECE reported, NEES about 4 & 0.025, 4.00 (E-09-05) & Pass \\
+P3.5 Fix calibrator & ECE reported, NEES about 4 & 0.025, 4.00 (E-09-05) \\
 \hline
-P3.6 Network study & p50 and p95 per mapped floor & 16 and 207 ms (E-10-05) & Pass \\
+P3.6 Network study & p50 and p95 per mapped floor & 16 and 207 ms (E-10-05) \\
 \hline
-P4.2 Alignment and smoothing & No jumps over 0.3 m & At most 0.13 m in replays (E-10-07), 0.125 m live (E-10-14) & Pass \\
+P4.2 Alignment and smoothing & No jumps over 0.3 m & At most 0.13 m in replays (E-10-07), 0.125 m live (E-10-14) \\
 \hline
-P4.4 AR rendering & At least 30 fps & 30.0 fps (E-10-09, E-10-13) & Pass \\
+P4.4 AR rendering & At least 30 fps & 30.0 fps (E-10-09, E-10-13) \\
 \hline
-P4.5 Registration at 5 tags & Median and p90 reported & Survey done (E-10-03); registration walk not run (D-0224) & Not measured \\
+P4.5 Registration at 5 tags & Median and p90 reported & Survey done (E-10-03); registration walk not run (D-0224) \\
 \hline
-P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode; tuned on the same sessions (E-11-01) & Pass \\
+P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode; tuned on the same sessions (E-11-01) \\
 \hline
-P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05); wrong place 4.82\%, above NFR-INT-01 (E-13-05) & Partly \\
+P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05); wrong place 4.82\%, above NFR-INT-01 (E-13-05) \\
 \hline
-P6.1 Localizability & Calibration checked & ECE 0.036; not yet informative (E-07-09) & Partly \\
+P6.1 Localizability & Calibration checked & ECE 0.036; not yet informative (E-07-09) \\
 \hline
-P6.2 Prompt latency & Under 100 ms & 82 to 87 ms (E-11-02) & Pass \\
+P6.2 Prompt latency & Under 100 ms & 82 to 87 ms (E-11-02) \\
 \hline
-P6.4 Prompt pilot & Time to the correct floor & Protocol and materials ready; not run (D-0219) & Dropped \\
+P6.4 Prompt pilot & Time to the correct floor & Protocol and materials ready; not run (D-0219) \\
 \hline
-P7.1 Place proposals & Recall at least 80\% & 90\% (E-12-03) & Pass \\
+P7.1 Place proposals & Recall at least 80\% & 90\% (E-12-03) \\
 \hline
-P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) & Pass \\
+P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) \\
 \hline
-P7.3 Need service & AUROC reported & 0.88 and 0.92 on the building's needs (E-12-04, E-12-05) & Pass \\
+P7.3 Need service & AUROC reported & 0.88 and 0.92 on the building's needs (E-12-04, E-12-05) \\
 \hline
-P7.4 Conformal sets and planner & Coverage in band; DP equals brute force & DP exact; pooled coverage 0.894 at $\alpha$ = 0.1 in the case study, not per class (E-12-05) & Partly \\
+P7.4 Conformal sets and planner & Coverage in band; DP equals brute force & DP exact; pooled coverage 0.894 at $\alpha$ = 0.1 in the case study, not per class (E-12-05) \\
 \hline
-P7.5 Arrival verifier & Sensitivity and specificity & No verification frames collected (D-0224) & Not measured \\
+P7.5 Arrival verifier & Sensitivity and specificity & No verification frames collected (D-0224) \\
 \hline
-P8.3 Baselines and ablations & Tables generated from logs & One command, E-13-01 to E-13-07 & Pass \\
+P8.3 Baselines and ablations & Tables generated from logs & One command, E-13-01 to E-13-07 \\
 \hline
 \end{longtable}
 \end{spacing}

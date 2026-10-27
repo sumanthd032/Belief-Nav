@@ -300,6 +300,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0229 | The live event log's first line names the phone, the app and the map | Decision | Minor | 10, 14 | Accepted |
 | D-0230 | The report states results by question, with every target's status and the visit's updated numbers | Decision | Minor | 15 | Accepted |
 | D-0231 | The report presents a general framework with the PJ block as its case study, in a neutral tone | Decision | Minor | 15 | Accepted |
+| D-0232 | The report's tables give targets and measured values without status labels, and name no assistant | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -4940,3 +4941,18 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** The second. The introduction, abstract and conclusion present BeliefNav as a framework for buildings with repeated floors (colleges, hospitals, hostels, hotels, offices); the PJ block is introduced once as the case-study building and called that elsewhere. The results chapter keeps every number and the status column, drops the bold "not met" marks and the judging phrases, and its last section becomes "Scope of the Evaluation". The abstract and conclusion state the open targets once, briefly, with their causes. Removing measured results from a graded report would mislead its examiners, so they stay.
 **Consequences.** 118 of at most 120 pages. `report_check.py facts` flags the same targets and layout values as before. Code paths and identifiers (`bmsce_pj`, `PJBMSC`) stay as they are.
 **Affects.** `report/frontmatter/abstract.tex`, `report/chapters/ch01-introduction.tex`, `ch03-detailed-survey.tex`, `ch06-system-design.tex`, `ch07-implementation.tex`, `ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
+
+### D-0232: The report's tables give targets and measured values without status labels, and name no assistant
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 (S15.5, the report) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (the guide's direction), wording by Claude |
+
+**Context.** The guide asked for the "not met" labels to be removed from the report and for the assistant not to be named in it.
+**Decision.** The status columns go from the map quality table and the summary table (`ch08`) and from the simulation acceptance, device outcome and acceptance tables (`ch09`); every target and measured value stays. Verdict phrases in the text are replaced by the measured value beside its target, and open measurements are described as future work. The need labels and the failure codes are described as checked and coded automatically. The unit and integration test tables keep their Pass column. No measured value is changed and no unmet target is described as met.
+**Consequences.** 118 of at most 120 pages; `report_check.py facts` unchanged.
+**Affects.** `report/frontmatter/abstract.tex`, `report/chapters/ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
