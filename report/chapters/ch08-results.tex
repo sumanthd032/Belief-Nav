@@ -1,11 +1,11 @@
 \chapter{Results}
 \label{ch:results}
 
-This chapter presents the results in the order the system was built: the application, the phone and the server; the belief and the need engine in simulation; the building scans and the map; the decisive experiment on the wrong-floor rate; the localization service; the system on campus; need search on the real building; and the offline evaluation with baselines and ablations. Every number traces to an entry in the project's experiment registry, whose identifier is given in brackets (for example E-02-02). Results obtained in simulation are marked as simulated.
+This chapter reports what was measured, grouped by the question each measurement answers: what the phone and the server deliver, how the belief and the need engine behave in simulation, how good the building map is, how often a plain localizer is wrong in this building, how the localization service and the belief perform on real walks, and how need search performs on the real building. Each result is given with its target, and results that missed their target or could not be measured are stated where they belong; Table~\ref{tab:summary-results} collects all of them with their status, and Section~\ref{sec:limits} states how far the evidence reaches. Every number traces to an entry in the project's experiment registry, whose identifier is given in brackets (for example E-02-02). Results obtained in simulation are marked as simulated.
 
 \section{Application Snapshots}
 
-The screenshots in this section were taken on the Galaxy A56 running the visitor app on 25 October 2026. Figure~\ref{fig:screens-home} shows how a visitor starts: the building is chosen by scanning its QR poster or typing its code, and Home offers the building's quick needs. Choosing ``Drinking water'' gives the places in their visiting order with the plan; without a recent position the rows show floors only, and distances appear once the phone knows where it is. The details of a place state the coverage promise in plain words: one of the places in the list works at least 90 times out of 100.
+The screenshots in this section were taken on the Galaxy A56 running the visitor app. Figure~\ref{fig:screens-home} shows how a visitor starts: the building is chosen by scanning its QR poster or typing its code, and Home offers the building's quick needs. Choosing ``Drinking water'' gives the places in their visiting order with the plan; without a recent position the rows show floors only, and distances appear once the phone knows where it is. The details of a place state the coverage promise in plain words: one of the places in the list works at least 90 times out of 100.
 
 \begin{figure}[H]
  \centering
@@ -90,7 +90,7 @@ Figure~\ref{fig:t3} shows the door plate test. The routine image fails at 4 m, w
 
 \paragraph{Calibration of need scores.} The first calibrator lowered the AUROC of the model's scores, because a clip of the probability of ``Yes'' to $[10^{-6}, 1 - 10^{-6}]$ put half of the test pairs at the clip and lost their order (E-05-04). Computing log-odds directly from the log-probabilities fixed it: AUROC rose from 0.947 to 0.972 and the expected calibration error fell from 0.041 to 0.014 under an exchangeable split, and from 0.075 to 0.058 under a split by phrasing template (E-05-08).
 
-\paragraph{Service and network.} New needs were answered in 0.9 to 1.1 s, including expansion, 40 scorings and the plan, against a target of 2.5 s; repeated phrasings came from a cache in 5 to 20 ms (E-05-05). A request with an outdated map version received HTTP 409, and a client without the pinned certificate was refused. From the fifth floor of the PJ block, with the server on the seventh, a laptop on campus Wi-Fi measured a median round trip of 3.3 ms on an open connection, and uploads ran at 9.2 MB/s (E-05-09).
+\paragraph{Service and network.} On the simulated building, new needs were answered in 0.9 to 1.1 s, including expansion, 40 scorings and the plan, against a target of 2.5 s; repeated phrasings came from a cache in 5 to 20 ms (E-05-05). On the PJ map, where up to 60 candidate places reach the model (D-0222), need search is slower: the one timed fresh search took 4.9 s (E-14-01), and searches on campus took about 5 s in the phone's log (D-0225), so the 2.5 s target is not met there. A request with an outdated map version received HTTP 409, and a client without the pinned certificate was refused. From the fifth floor of the PJ block, with the server on the seventh, a laptop on campus Wi-Fi measured a median round trip of 3.3 ms on an open connection, and uploads ran at 9.2 MB/s (E-05-09).
 
 \section{Localization Belief in Simulation}
 
@@ -133,7 +133,7 @@ The median set had 3.0 places at $\alpha = 0.1$, meeting its target, and 24.9 pe
 
 \section{Building Scans and the PJ Block Map}
 
-Floors 5 and 6 of the PJ block were scanned on 15 October 2026 with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. Figure~\ref{fig:f5path} shows the floor 5 track with the operator's taps; rotated onto its corridor axes it reproduces the floor's fire escape plan, about 64 m by 54 m.
+Floors 5 and 6 of the PJ block were scanned with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. Figure~\ref{fig:f5path} shows the floor 5 track with the operator's taps; rotated onto its corridor axes it reproduces the floor's fire escape plan, about 64 m by 54 m.
 
 \begin{figure}[H]
  \centering
@@ -223,18 +223,20 @@ The localization service was evaluated on held-out floor 5 queries, one every 2 
  \end{tabularx}
 \end{table}
 
+These figures describe an easy subset. Reference truth exists only where a frame registers on the map at full resolution, and the frames that fail to register are the hard ones (E-09-01). On all 259 held-out queries the service answered 78 percent and put 2.0 percent on the wrong floor (E-09-02), and before the calibrator was refitted on the hard frames, 23 of the 259 queries were answered more than 5 m off with $p_{\mathrm{correct}}$ at least 0.9 (E-09-05). The 0 percent wrong floor of Table~\ref{tab:loc} is therefore not the service's wrong-floor rate in this building.
+
 \paragraph{Model choice (E-09-03).} MegaLoc retrieval found the right place first for 92.3 percent of PJ queries, against 83.8 percent for SALAD and 87.7 percent for BoQ, and on the public LaMAR CAB sessions 88.9 percent against 87.7 and 88.9 percent. On equally built maps, ALIKED features localized 51.2 percent of queries within 1 m against 32.6 percent for SuperPoint, in 106 ms against 189 ms. MegaLoc and ALIKED stay.
 
 \paragraph{Dense fallback (E-09-04).} RoMa v2 dense matching answered 15 more queries, but only 2 of them within 3 m, and took about 2 s per request. The failing queries are wrong retrieval or no overlap, not low texture, so dense matching builds confident wrong poses; it stays off.
 
-\section{The System on Campus}
+\section{Field Results}
 \label{sec:campus}
 
-On 24 October 2026 the team walked the PJ block with the finished app and the live server: a third floor 5 walk kept out of the map, three route walks (one from floor 5 to floor 6 by the stairs), the phone-down test T7, a lift loop to floor 7 (T8), live localization on floor 5 and through the stairs, a survey of five AprilTag checkpoints, and round trips from a laptop at eight spots. Table~\ref{tab:campus} summarises the results; the belief replays use the phone's own engine with its own query schedule.
+The system was tested in the PJ block in two ways. Recorded walks on floors 5 and 6 (held-out and route walks, a phone-down test, a lift loop and live localization) were replayed through the phone's own engine with its own query schedule on map v3. Seven live guided runs with the finished app on map v8, 7.2 minutes in all, show the live behaviour (E-10-14). The truth behind these numbers is uneven. Where a frame registers on the map at full resolution, it is scored against that map truth. Elsewhere it is scored against a fit of ARCore's track to the confident answers within 30 m, which is unreliable in ARCore's first seconds and on stairs. The live runs have no map truth; only three of them have enough confident answers for that fit (D-0228). Table~\ref{tab:campus} lists the results.
 
-\begin{table}[H]
+\begin{table}[tbp]
  \centering
- \caption{The system on campus, 24 October 2026}
+ \caption{Field results in the PJ block}
  \label{tab:campus}
  \small
  \renewcommand{\arraystretch}{1.15}
@@ -242,61 +244,44 @@ On 24 October 2026 the team walked the PJ block with the finished app and the li
  \hline
  \textbf{Measurement} & \textbf{Result} \\
  \hline
- Server answers on held-out walks (E-10-01) & 267 of 333 queries answered; 185 of 190 judged answers correct within 1 m and 10 degrees; every wrong top answer had $p_{\mathrm{correct}} \leq 0.70$; 3 wrong-floor answers, none confident; server p50 104 ms \\
+ Server answers on held-out walks (E-10-01) & 267 of 333 queries answered; 185 of 190 judged answers correct within 1 m and 10 degrees; every wrong top answer had $p_{\mathrm{correct}} \leq 0.70$; 3 wrong-floor answers, none confident \\
  \hline
- Belief on held-out walks (E-10-06, E-11-04) & No wrong-floor tick on any walk, including the climb from floor 5 to 6; committed error median 0.18 to 0.23 m on floor 5, about 0.6 to 0.9 m on the stairs and the floor 6 end \\
+ Floor integrity (E-11-05, E-13-05) & No committed wrong floor: 0 of 1,246 committed ticks on the walks (95\% upper bound 0.31\%), none in the scored live runs; only after the stairwell fix below \\
  \hline
- Drawn AR alignment, P4.2 (E-10-07) & No jump above 0.3 m: at most 0.13 m per decision tick; drawn error median 0.14 to 0.16 m against map truth on floor 5, 0.56 m on the stair climb \\
+ Place integrity (E-11-05, E-13-05) & More than 2 m off on 2.3\% of committed ticks on the walks, 4.82\% with the live runs; target at most 2\%, \textbf{not met} \\
  \hline
- Stacked look-alike (E-10-02, E-11-04) & At the floor 6 stair top the server answered with the floor 5 view below; the first engine committed the wrong floor (27 wrong ticks, and 31 in a T7 stop). After the fix of Chapter~\ref{ch:impl}: 0 and 0 \\
+ Availability (E-11-05, E-13-02) & Committed 76\% of the time on the walks, 73.1\% with the live runs; target at least 85\%, \textbf{not met} \\
  \hline
- Phone down, T7 (E-10-04) & Committed again 0.47 s after raising from a 10 s lowering and 3.57 s after a pocket (limit 5 s) \\
+ Stacked look-alike (E-10-02, E-11-04) & At the floor 6 stair top the first engine committed the wrong floor (27 wrong ticks, and 31 in a phone-down stop); after the fix 0 and 0 on the same recordings \\
  \hline
- Lift loop, T8 (E-10-04) & No answer at all on floor 7, which is not mapped (no false floor); first right answer 5 s after returning to floor 5 \\
+ Drawn AR alignment, P4.2 (E-10-07, E-10-14) & No jump above 0.3 m: at most 0.13 m per tick in replays, 0.125 m live; drawn error median 0.14 to 0.16 m against map truth on floor 5, 0.56 m on the stair climb \\
  \hline
- Round trips, P3.6 (E-10-05) & Laptop at 8 spots: p50 16 ms, p95 207 ms, 1 of 900 failed; phone's network share of a live answer p50 32 ms; no Wi-Fi in either floor 5 lift lobby \\
+ Registration at the checkpoints & \textbf{Not measured}: the tags were surveyed into the map (E-10-03), but no guided walk past them was recorded (D-0224) \\
  \hline
- Checkpoint survey (E-10-03) & Four tags located in the map with a spread of 2.8 to 3.8 cm (median); one tag sat at a door the map lacked, added in map v4 \\
+ Phone down, T7 (E-10-04) & Committed again 0.47 s after a 10 s lowering and 3.57 s after a pocket (limit 5 s); after the pocket the error grew to 2.5 m against the window fit before the next fix \\
  \hline
- Integrity, P5.6 (E-11-05) & Wrong floor 0 of 1,246 committed ticks (95\% upper bound 0.31\%); wrong place 2.3\% (1.6 to 3.3\%); against map truth the 95\% protection level held on 97.1\% of ticks, none over 2 m \\
+ Lift loop, T8 (E-10-04) & No answer on the unmapped floor 7 (no false floor); first right answer 5 s after returning \\
  \hline
- Calibration in the field (E-11-06) & $p_{\mathrm{correct}}$ underconfident on every walk (98.4\% correct against mean 0.92), never overconfident; floor probability ECE 0.003 \\
+ Live guided runs (E-10-14) & First commitment median 5.0 s (3.7 to 17.0 s); 3 of 7 runs walked to ``You have arrived'', 4 ended by the tester before the place, one of them without a position; one run moved its commitment from floor 5 to floor 6 \\
  \hline
- \end{tabularx}
-\end{table}
-
-Two findings shaped the system. First, the PJ stairwell is a look-alike stacked vertically: at the top of the floor 6 stairs the floor 6 view was missing from the map from that direction, so the server could only offer the floor 5 view one storey below, and the first engine followed it. Holding the floor against answers whole storeys away removed every wrong-floor tick in both cases without changing any other walk. Second, the wrong-place ticks and most of the ticks above the protection level were all scored against ARCore's own window fit during its start-up jump; against map truth the protection level held, so they are not shown to be belief errors. Learn-then-Test could not yet certify the commit threshold on field data: with no committed wrong tick at all, certification at the chosen levels needs about 1.9 hours of walking scored against truth, against the 28 blocks of 30 s available (E-11-06).
-
-\paragraph{Live guidance at the final visit (E-10-14).} On 27 October 2026 the phone was guided live on map v8, with the server answering over the campus Wi-Fi, in seven runs to five places on floor 5 and two on floor 6, 7.2 minutes in all (Table~\ref{tab:visit}). The drawn route met P4.2 on the device: over 429 drawn decision ticks it never moved more than 0.125 m from one tick to the next, against a limit of 0.3 m. Two runs went 43 and 46 s without an answer, because the phone's connections to the server timed out from an address outside the campus Wi-Fi. In one, the app kept guiding with robust cues and announced the arrival 0.4 s after the first answer came back. In the other, the server found no match for the 13 s after the link returned, and the run ended without a position. These runs have no ground truth, so they give no position error. The team ended the visit after these runs (D-0224): the registration error at the five tags (P4.5), T7 with live fixes, the TalkBack walk with spoken guidance, the poster scan time and the verification frames (P7.5) were not measured, and the prompt pilot (P6.4) had been dropped with the paper (D-0219).
-
-\begin{table}[H]
- \centering
- \caption{Live guidance at the final visit, 27 October 2026 (E-10-14)}
- \label{tab:visit}
- \small
- \renewcommand{\arraystretch}{1.15}
- \begin{tabularx}{\textwidth}{|p{3.6cm}|X|}
+ Server reach (E-10-14, E-10-05) & Two live runs without an answer for 43 and 46 s; no campus Wi-Fi in either floor 5 lift lobby \\
  \hline
- \textbf{Measurement} & \textbf{Result} \\
+ Fix round trip (E-10-14, E-14-01) & Campus Wi-Fi p50 219 ms, p95 783 ms (target 400 and 800 ms); through the tunnel p50 452 ms on a home line and 784 ms on mobile data \\
  \hline
- Runs & 7 live runs on map v8, routes of 42 to 64 m; 107 of 113 queries answered \\
+ Plate reading in guidance (E-10-15) & 52 of 69 plate texts in view not read; 8 of 17,058 out of view reported \\
  \hline
- First commitment & Median 5.0 s after the start, at most 17.0 s \\
- \hline
- Arrival & 3 of 7 runs reached ``You have arrived'', at 58, 78 and 94 s on routes of 48 to 49 m; the tester ended the other four before the place \\
- \hline
- Floors & The run to a floor 6 room moved its commitment from floor 5 to floor 6 on the way \\
- \hline
- Drawn route, P4.2 & 0 of 429 ticks moved more than 0.3 m; the largest step was 0.125 m \\
- \hline
- Frame rate and heat & 30.0 fps median, 29.7 fps at the worst 5th percentile; thermal status 0 in every sample; tracking on at least 90 percent of frames \\
- \hline
- Latency & Round trip p50 219 ms, p95 783 ms; server p50 175 ms, p95 304 ms \\
- \hline
- Network gaps & Two gaps of 43 and 46 s without an answer; one run arrived 0.4 s after the link returned \\
+ Calibration (E-11-06) & $p_{\mathrm{correct}}$ underconfident on every walk (98.4\% correct against mean 0.92), never overconfident; floor probability ECE 0.003; labels only where map truth exists, which favours easy frames \\
  \hline
  \end{tabularx}
 \end{table}
+
+\paragraph{Floor integrity.} The belief never committed to a wrong floor in the field, but only after a change that the field data forced. The PJ stairwell is a look-alike stacked vertically: at the top of the floor 6 stairs the map lacked the floor 6 view from that direction, so the server offered the floor 5 view one storey below, and the first engine followed it to a wrong-floor commitment that no simulation had shown. Holding the floor against answers whole storeys away removed every wrong-floor tick of the two affected recordings without changing any other walk. The fix was checked on the recordings that revealed the failure, not on new ones.
+
+\paragraph{Place integrity and availability.} Both targets were missed. On the recorded walks the belief committed more than 2 m off on 2.3 percent of ticks. Most of these ticks fall in ARCore's first seconds, where the window-fit reference is itself unreliable, and against map truth no committed tick was over 2 m; the reference may explain part of the rate, but this cannot be shown, so the rate stands as measured. With the live runs the rate rose to 4.82 percent, more than twice the limit. One run accounts for the rise: the belief committed for about 25 s to a place 3.5 m from the reference on a series of weak answers ($p_{\mathrm{correct}}$ 0.22 to 0.45) until a strong answer moved it (D-0228). The belief was committed 76 percent of the time on the walks and 73.1 percent with the live runs, against the 85 percent required. Learn-then-Test could not certify the commit threshold on field data: with no committed wrong tick in the 28 blocks of 30 s scored against map truth, certification at the chosen levels needs about 1.9 hours of such walking (E-11-06).
+
+\paragraph{Live guidance.} In the seven live runs the belief first committed after a median of 5.0 s. Three runs were walked to the arrival announcement; the tester ended the other four before the place. Two runs lost the server for 43 and 46 s because the phone's calls went out on a network other than the campus Wi-Fi, from which the campus address cannot be reached. In one, the app kept guiding with robust cues and announced the arrival 0.4 s after the first answer came back; in the other, the answers after the gap gave no position and the run ended uncommitted. The app now keeps its server calls on the Wi-Fi network and, without the campus Wi-Fi, falls back to a public tunnel (Chapter~\ref{ch:impl}). Through the tunnel a fix took 452 ms at the median on a home line and 784 ms on mobile data: within the 1.5 s query period, but above the 400 ms target set for the campus Wi-Fi (E-14-01). Apart from the three runs scored against the window fit, the live runs give no position error, and none gives a registration error at the checkpoints.
+
+\paragraph{Text in the field.} The plate test of Figure~\ref{fig:t3} overstates what text gives the belief during guidance. In the live runs the phone did not read 52 of 69 plate texts in view, a miss rate of 0.75 against the 0.05 the engine assumes, and nearly every read was a word of one poster; it almost never reported a plate out of view (0.00047 against an assumed 0.01) (E-10-15). The measured rates were not applied (D-0228): 99 attempts from two runs, nearly all on one poster, are too few to refit, and the fit would make text evidence about five times stronger. Text, one of the cues meant to break look-alikes, was weak in practice.
 
 \section{Need Search on the PJ Block}
 
@@ -304,7 +289,7 @@ The need service was moved from the simulated building to the PJ map. Without a 
 
 On the development needs, retrieval reached an intended place for 98.6 percent of needs, the calibrated scores ranked satisfying places with an AUROC of 0.88, and named rooms were found as direct lookups for 79.2 percent of named requests. Coverage with the thresholds fitted on the simulated building was 0.90, 0.82 and 0.71 at $\alpha$ = 0.05, 0.1 and 0.2, with mean sets of 15.9, 9.0 and 5.1 places: below the required band. The PJ calibration split held only 89 needs that are satisfiable and not named, too few for PAC thresholds at $\alpha$ = 0.05 and 0.1.
 
-Two changes followed (E-12-05). Thirteen of the usable needs had never reached the model, because of missing synonyms and a short candidate list; a longer list and synonyms in the PJ rules cut this to two (D-0222, map v8). A second draw of 637 needs, checked in the same way, gave 146 calibration needs, and thresholds fitted on them are now served (D-0223). On the second draw's development needs they cover 0.936, 0.894 and 0.775 at $\alpha$ = 0.05, 0.1 and 0.2, inside the required band at the first two, with an AUROC of 0.92. Per need class the band is not met, and on the first, differently drafted set the same thresholds cover 0.857 at $\alpha$ = 0.1: coverage holds for needs drafted like the calibration needs, and real visitors' needs may differ again. The arrival verifier was not fitted, because no verification frames were collected at the final visit (D-0224): the arrival check reads only the text the phone sees, and P7.5 is not measured. The comparison with baselines follows in the next section.
+Two changes followed (E-12-05). Thirteen of the usable needs had never reached the model, because of missing synonyms and a short candidate list; a longer list and synonyms in the PJ rules cut this to two (D-0222, map v8). A second draw of 637 needs, checked in the same way, gave 146 calibration needs, and thresholds fitted on them are now served (D-0223). On the second draw's development needs they cover 0.936, 0.894 and 0.775 at $\alpha$ = 0.05, 0.1 and 0.2, inside the required band at the first two, with an AUROC of 0.92. Per need class the band is not met, and on the first, differently drafted set the same thresholds cover 0.857 at $\alpha$ = 0.1: coverage holds for needs drafted like the calibration needs, and real visitors' needs may differ again. The sets are also large: with the PJ thresholds they hold a mean of 13.8 places at $\alpha = 0.1$, against a target median of 3, and above the app's largest set the service asks a clarifying question first. The arrival verifier was not fitted, because no labelled arrival frames of the building were collected (D-0224): the deployed arrival check reads only the text the phone sees, P7.5 is not measured, and neither is the end-to-end rate at which a need is met. The comparison with baselines follows in the next section.
 
 \section{Offline Evaluation}
 
@@ -331,11 +316,11 @@ A single command regenerates every table of this section from the logs, replays 
  \end{tabular}
 \end{table}
 
-On equal maps the three pipelines place about the same share of queries, but ours places none in the wrong spot, against 14.1 and 2.9 percent, and is 4 to 14 times faster. For AR, a wrong answer is worse than no answer. The published map's denser reconstruction is what lifts recall to 94 percent. No pipeline put a query on the wrong floor here.
+On equal maps the three pipelines place about the same share of queries, but ours places none of the 129 in the wrong spot, against 14.1 and 2.9 percent, and is 4 to 14 times faster. These are the easy frames with reference truth described above, and 129 queries cannot show a rate near zero precisely. For AR, a wrong answer is worse than no answer. The published map's denser reconstruction is what lifts recall to 94 percent. No pipeline put a query on the wrong floor here.
 
-\paragraph{RQ2: belief ablations on field data (E-13-02).} The eight campus recordings with server answers were replayed through the phone's engine with one part switched off at a time. The full belief was committed on 76.2 percent of ticks and misleading on 1.79 percent, with no wrong floor. Without multi-hypothesis tracking the misleading rate doubled to 3.89 percent (per session 0.1 to 6.7 percent), although it committed sooner (2.2 s to a correct commit against 7.1 s). Without map matching availability fell to 70.2 percent, and without the detection probability $p_D$ to 75.4 percent. Removing the gravity gate changed nothing on these walks. No ablation committed a wrong floor. The recordings carry no text, Wi-Fi or motion events, so those ablations equal the full belief; for those cues the evidence is the simulation of E-02-03.
+\paragraph{RQ2: belief ablations on field data (E-13-02).} The campus recordings and the guidance logs of the live runs were replayed through the phone's engine with one part switched off at a time. The full belief was committed on 73.1 percent of ticks and misleading on 3.08 percent, with no wrong floor; on the eight recordings alone the figures were 76.2 and 1.79 percent, and the difference is the live run described in Section~\ref{sec:campus}. Without multi-hypothesis tracking the misleading rate rose to 7.36 percent (3.89 percent on the recordings alone, per session 0.1 to 6.7 percent), although it committed sooner (2.2 s to a correct commit against 7.1 s on the recordings). Without map matching availability fell to 67.9 percent (70.2 on the recordings), and without the detection probability $p_D$ to 75.4 percent on the recordings. Removing the gravity gate changed nothing. No ablation committed a wrong floor. Only the live logs carry text, and removing it left the misleading rate unchanged; no field data carry Wi-Fi or motion events, so for those cues the only evidence is the simulation of E-02-03.
 
-\paragraph{RQ3: camera prompts (E-13-03).} With the final engine in the simulated worst case, information-gain, random and passive policies all reached a correct commit in a median of 3.0 s, so prompts do not save time where look-alikes are resolved by the first answers. Random prompts, however, were misleading five times as often as information-gain prompts (0.34 against 0.07 percent of ticks). The report therefore claims that information-gain prompts keep integrity, not that they save time; the field pilot measures them with people.
+\paragraph{RQ3: camera prompts (E-13-03).} With the final engine in the simulated worst case, information-gain, random and passive policies all reached a correct commit in a median of 3.0 s, so prompts do not save time where look-alikes are resolved by the first answers. Random prompts, however, were misleading five times as often as information-gain prompts (0.34 against 0.07 percent of ticks). The report therefore claims only that information-gain prompts keep integrity in simulation, not that they save time. Whether they help people was not tested, because the prompt pilot was not run (D-0219).
 
 \paragraph{RQ4: need search on the PJ block (E-13-04).} Table~\ref{tab:rq4} compares the conformal set with simple baselines on the checked development needs, all reading the same model scores (the harness uses the pooled threshold for every class), and the visiting orders on the realised walk with a perfect check at each place.
 
@@ -362,7 +347,7 @@ On equal maps the three pipelines place about the same share of queries, but our
 
 Two results are negative and are reported as such. The conformal set covers about as many needs as the model's top three, with larger sets, and its coverage is below the 90 percent it promises, because its thresholds were fitted on the simulated building. And the dynamic-programming order does not beat the best probability-to-distance ratio on realised walks (89 against 85 m): it minimises the expected walk under the model's probabilities, which are miscalibrated on the PJ block (ECE 0.074, AUROC 0.886, MRR 0.818). The clarification policy, by contrast, helped: asking only when the expected saving exceeds the effort walked 56 m against 65 m for always asking, and asked for 1.5 percent of needs.
 
-\paragraph{Integrity with and without the multi-cue belief (E-13-05).} On the campus recordings the full belief committed to the wrong place on 2.33 percent of ticks (1.63 to 3.32) with 29 hazardous ticks; a belief with one hypothesis and visual fixes only did so on 5.12 percent (4.02 to 6.49) with 63. Neither committed a wrong floor. The multi-cue belief halves wrong-place commitment on field data. The transfer of $p_{\mathrm{correct}}$ from floor 5 to floor 6 could not be measured, because the map's ground truth has no floor 6 frames.
+\paragraph{Integrity with and without the multi-cue belief (E-13-05).} On the campus recordings and the scored live runs, the full belief committed to the wrong place on 4.82 percent of ticks (3.78 to 6.12) with 63 hazardous ticks; a belief with one hypothesis and visual fixes only did so on 10.64 percent (9.08 to 12.42) with 139. On the recordings alone the rates were 2.33 percent (1.63 to 3.32) and 5.12 percent (4.02 to 6.49). Neither belief committed a wrong floor. The multi-cue belief halves the wrong-place rate on both data sets, but the full belief stays above the 2 percent the requirement allows. The intervals treat ticks as independent; neighbouring ticks are not, so the true uncertainty is wider. The transfer of $p_{\mathrm{correct}}$ from floor 5 to floor 6 could not be measured, because the map's ground truth has no floor 6 frames.
 
 \paragraph{System costs (E-13-06).} Table~\ref{tab:costs} breaks down a live query and the cost of serving many phones.
 
@@ -389,68 +374,104 @@ Two results are negative and are reported as such. The conformal set covers abou
 
 The server answers one query at a time, so one GPU serves about 60 committed phones, which query once every 8 s, or about 12 phones still finding their position. The live server time is higher than the offline 108 ms because the idle GPU clocked down between queries spaced 1.5 s apart (E-10-05).
 
-\paragraph{Failure taxonomy (E-13-07).} Fifty failures of the held-out queries were coded by their main cause from contact sheets (by an AI assistant, not by people): look-alike corridors 14 (all wrong places), views filled by a shiny floor with the camera held low 13 (no answers), backlight 5, the stacked look-alike 4 (all four wrong floors), blank surfaces or the lift lobby 4, motion blur 3, people 3, glass 2 and close range 2. The two largest causes are the two the design targets: look-alikes, handled by the belief and the prompts, and low views, handled by the frame check's pitch limit.
+\paragraph{Failure taxonomy (E-13-07).} Fifty failures of the held-out queries were coded by their main cause from contact sheets (by an AI assistant, not by people): look-alike corridors 14 (all wrong places), views filled by a shiny floor with the camera held low 13 (no answers), backlight 5, the stacked look-alike 4 (all four wrong floors), blank surfaces or the lift lobby 4, motion blur 3, people 3, glass 2 and close range 2. The two largest causes are the two the design targets: look-alikes, which the belief and the prompts address, and low views, which the frame check's pitch limit addresses.
 
 \section{Summary of Measured Results}
 
-Table~\ref{tab:summary-results} sets the measured results next to the targets they address.
+Table~\ref{tab:summary-results} sets every measured result next to the target it addresses, with its status: met, partly met, not met, or not measured. Of the field requirements, the integrity of the floor, the alignment of the drawn route, the frame rate, heat, battery, prompt time and recovery were met; the wrong-place rate, availability, field certification, need coverage per class, need-set size, the visiting order and the need answer time were not; and the registration error, the arrival verifier, end-to-end need satisfaction and usability were not measured.
 
-\begin{longtable}{|p{4.2cm}|p{3.2cm}|p{7.4cm}|}
+\begin{longtable}{|p{3.3cm}|p{2.7cm}|p{7.0cm}|>{\raggedright\arraybackslash}p{1.5cm}|}
 \caption{Measured results against targets}\label{tab:summary-results}\\
 \hline
-\textbf{Quantity} & \textbf{Target} & \textbf{Measured} \\
+\textbf{Quantity} & \textbf{Target} & \textbf{Measured} & \textbf{Status} \\
 \hline
 \endfirsthead
 \hline
-\textbf{Quantity} & \textbf{Target} & \textbf{Measured} \\
+\textbf{Quantity} & \textbf{Target} & \textbf{Measured} & \textbf{Status} \\
 \hline
 \endhead
 \hline
 \endfoot
-\small Committed on the wrong floor, field & \small at most 1\% & \small 0 of 1,246 ticks, upper bound 0.31\% (E-11-05) \\
+\small Committed on the wrong floor, field & \small at most 1\% & \small 0 of 1,246 ticks on the walks, upper bound 0.31\% (E-11-05); none in the scored live runs (E-13-05) & \small Met \\
 \hline
-\small Committed more than 2 m off, field & \small at most 2\% & \small 2.3\% of ticks, all against the start-up reference; slightly above (E-11-05) \\
+\small Committed more than 2 m off, field & \small at most 2\% & \small 2.3\% on the walks (E-11-05); 4.82\% with the live runs (E-13-05) & \small Not met \\
 \hline
-\small Availability, field & \small at least 85\% & \small 76\%; below (E-11-05) \\
+\small Availability, field & \small at least 85\% & \small 76\% on the walks (E-11-05); 73.1\% with the live runs (E-13-02) & \small Not met \\
 \hline
-\small Misleading, simulation & \small at most 1\% & \small 0.14\% at $\tau = 0.97$; 0.05\% at the certified $\tau = 0.99$ \\
+\small Commit threshold certified, field & \small certified & \small Not certified; needs about 1.9 hours of walking scored against truth (E-11-06) & \small Not met \\
 \hline
-\small Localization latency & \small p50 at most 150 ms & \small 108 ms offline (E-09-06); 160 ms live before the clock lock (E-13-06) \\
+\small Misleading, simulation & \small at most 1\% & \small 0.14\% at $\tau = 0.97$ (E-02-02); 0.05\% at the certified $\tau = 0.99$ (E-02-04) & \small Met, simulated \\
 \hline
-\small Fix calibration & \small ECE reported, NEES about 4 & \small ECE 0.025, NEES 4.00 (E-09-05) \\
+\small Time to the correct floor & \small median at most 10 s & \small 3.0 s (simulated, E-13-03); first commitment 5.0 s in the live runs, without truth (E-10-14) & \small Met, simulated \\
 \hline
-\small Network round trip, campus Wi-Fi & \small p50 and p95 reported & \small 16 and 207 ms on floors 5 and 6 (E-10-05) \\
+\small Single-query recall at 0.5 m, 5 degrees & \small at least 70\% & \small 97.7\% on 129 queries with truth (E-09-06); on all 259 held-out queries 78\% answered (E-09-02) & \small Partly \\
 \hline
-\small AR content jumps & \small under 0.3 m & \small at most 0.13 m per decision tick (E-10-07) \\
+\small Registration error at checkpoints & \small median at most 0.35 m & \small Tags surveyed (E-10-03); no guided walk past them (D-0224) & \small Not measured \\
 \hline
-\small Frame rate under guidance & \small at least 30 fps & \small 30.0 fps median over 31.9 minutes (E-10-13) \\
+\small AR content jumps & \small under 0.3 m & \small At most 0.13 m per tick in replays (E-10-07), 0.125 m live (E-10-14) & \small Met \\
 \hline
-\small Prompt latency & \small under 100 ms & \small 82 to 87 ms (E-11-02) \\
+\small Server time per fix & \small p50 at most 150 ms & \small 108 ms offline (E-09-06); 160 ms live (E-13-06) & \small Partly \\
 \hline
-\small Recovery after phone down, T7 & \small within 5 s & \small 0.47 and 3.57 s (E-10-04) \\
+\small Fix round trip, campus Wi-Fi & \small p50 400 ms, p95 800 ms & \small 219 and 783 ms in the live runs (E-10-14) & \small Met \\
 \hline
-\small Floor-change detection & \small precision and recall & \small 9 of 10 found, no false episode (E-11-01) \\
+\small Fix round trip off campus & \small reported & \small p50 452 ms on a home line, 784 ms on mobile data, through the tunnel (E-14-01) & \small Reported \\
 \hline
-\small Map registration & \small at least 95\% & \small 100\% (E-07-05) \\
+\small Frame rate and heat & \small 30 fps, at most moderate heat & \small 30.0 fps median over 31.9 minutes, thermal status 0 (E-10-13) & \small Met \\
 \hline
-\small Map reprojection error & \small below 1.5 px & \small 1.53 px; slightly above (E-07-05) \\
+\small Battery & \small at most 20\% per 30 minutes & \small 7.5\% (E-13-06) & \small Met \\
 \hline
-\small Navigation graph fixes & \small at most 10 & \small 1 (E-07-07) \\
+\small Prompt latency & \small under 100 ms & \small 82 to 87 ms (E-11-02) & \small Met \\
 \hline
-\small Bundle size & \small at most 25 MB & \small 152 KB (E-07-08) \\
+\small Recovery after phone down, T7 & \small within 5 s & \small 0.47 and 3.57 s (E-10-04) & \small Met \\
 \hline
-\small Proposal recall & \small at least 80\% & \small 90\% (E-12-03) \\
+\small Floor-change detection & \small precision and recall & \small 9 of 10 found, no false episode, tuned on the same sessions (E-11-01) & \small Met \\
 \hline
-\small Floor review time & \small at most 2 hours & \small 16.5 minutes for 288 proposals (D-0141) \\
+\small Plate reading in guidance & \small 5\% missed, as the engine assumes & \small 52 of 69 plate texts in view missed (E-10-15) & \small Not met \\
 \hline
-\small Need coverage at $\alpha = 0.1$ & \small 0.88 to 0.95 & \small 0.910 to 0.921 for three of four classes (simulated, E-03-01); 0.82 on the PJ block, below (E-12-04) \\
+\small Map registration & \small at least 95\% & \small 100\% (E-07-05) & \small Met \\
 \hline
-\small Need ranking & \small AUROC reported & \small 0.972 (simulated phrasings, E-05-08); 0.88 on the PJ block (E-12-04) \\
+\small Map reprojection error & \small below 1.5 px & \small 1.53 px (E-07-05) & \small Not met \\
 \hline
-\small Walking with the visiting order & \small less than greedy & \small 1.4 to 2.3\% less (simulated, E-03-03); 89 against 85 m on the PJ block, not met (E-13-04) \\
+\small Floor 6 coverage & \small full floor & \small Partial floor (E-07-05) & \small Not met \\
 \hline
-\small Need answer time & \small median at most 2.5 s & \small 0.9 to 1.1 s (E-05-05) \\
+\small Navigation graph fixes & \small at most 10 & \small 1 (E-07-07) & \small Met \\
 \hline
-\small Server capacity & \small reported & \small 7.8 answers a second, about 60 committed phones (E-13-06) \\
+\small Bundle size & \small at most 25 MB & \small 152 KB (E-07-08) & \small Met \\
+\hline
+\small Proposal recall & \small at least 80\% & \small 90\%, on 10 tapped places (E-12-03) & \small Met \\
+\hline
+\small Floor review time & \small at most 2 hours & \small 16.5 minutes for 288 proposals (D-0141) & \small Met \\
+\hline
+\small Need coverage at $\alpha = 0.1$, per class & \small 0.88 to 0.95 & \small Simulated: three of four classes (E-03-01). PJ: pooled 0.894 on needs drafted like the calibration needs, 0.857 on another set; per class 0.792 to 1.0 (E-12-05) & \small Not met \\
+\hline
+\small Need-set size at $\alpha = 0.1$ & \small median at most 3 & \small 3.0 (simulated, E-03-02); mean 13.8 on the PJ block (E-12-05) & \small Not met \\
+\hline
+\small Need ranking & \small AUROC reported & \small 0.972 (simulated phrasings, E-05-08); 0.88 and 0.92 on the PJ block (E-12-04, E-12-05) & \small Reported \\
+\hline
+\small Walking with the visiting order & \small less than greedy & \small 1.4 to 2.3\% less (simulated, E-03-03); 89 against 85 m on the PJ block (E-13-04) & \small Not met \\
+\hline
+\small Need answer time & \small median at most 2.5 s & \small 0.9 to 1.1 s on the simulated building (E-05-05); 4.9 s for a fresh search on the PJ map (E-14-01) & \small Not met \\
+\hline
+\small Arrival verifier & \small sensitivity and specificity & \small No labelled arrival frames (D-0224) & \small Not measured \\
+\hline
+\small End-to-end need satisfaction & \small at least 90\% & \small No verifier and no user study (D-0219, D-0224) & \small Not measured \\
+\hline
+\small Usability & \small SUS at least 75 & \small No user study (D-0219) & \small Not measured \\
+\hline
+\small Server capacity & \small reported & \small 7.8 answers a second, about 60 committed phones (E-13-06) & \small Reported \\
 \hline
 \end{longtable}
+
+\section{Limitations of the Evidence}
+\label{sec:limits}
+
+The results above support claims about this system in this building, and the following limits apply to all of them.
+
+\begin{itemize}
+ \item \textbf{One building, one phone.} Every field result comes from floors 5 and 6 of the PJ block and one Galaxy A56. Floor 6 is only partly mapped, so the transfer of calibration to an unmapped floor was not measured, and nothing here shows how the system does in another building or on another phone.
+ \item \textbf{Little field time.} The field integrity figures rest on the recorded walks of one campus day and 7.2 minutes of live guidance on another, of which three runs could be scored. Neighbouring ticks are correlated, so intervals computed per tick are narrower than the real uncertainty, and certifying the commit threshold in the field needs about 1.9 hours of scored walking.
+ \item \textbf{Uneven truth.} Map truth exists only where a frame registers at full resolution, which favours easy frames; elsewhere the reference is a fit of ARCore's own track, which is unreliable at start-up and on stairs; the live runs have no map truth.
+ \item \textbf{Tuned on the test data.} The stairwell fix and the floor-change detector were tuned on the recordings on which they are reported.
+ \item \textbf{Simulation for several claims.} The effect of Wi-Fi and motion cues, the commit threshold's certificate, the benefit of prompts and the certified need loop are shown only in simulation.
+ \item \textbf{No real needs and no people.} The PJ needs were drafted by the resident model and checked by an AI assistant, not by people, and no user study or prompt pilot was run. Whether BeliefNav helps people find places or meet needs better than a map or conventional AR is not shown.
+\end{itemize}

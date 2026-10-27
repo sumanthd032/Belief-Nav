@@ -380,7 +380,7 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \hline
  T1 & 31.9 minutes of guidance on battery: 30.0 fps median, thermal status 0, one tracking loss of 11.7 s when the room light was switched off (E-10-13) & Pass \\
  \hline
- T7 & Committed again 0.47 and 3.57 s after raising; the first engine committed a wrong floor for 15.6 s in a lowered stop by the stairwell, fixed and replayed with no wrong floor (E-10-04, E-11-04) & Pass after fix \\
+ T7 & Committed again 0.47 and 3.57 s after raising; the first engine committed a wrong floor for 15.6 s in a lowered stop by the stairwell, fixed and replayed with no wrong floor (E-10-04, E-11-04); after the pocket the error grew to 2.5 m against the window fit before the next fix & Partly \\
  \hline
  T8 loop & Lift to the unmapped floor 7 and back: no false answer on floor 7, right again 5 s after return (E-10-04) & Pass \\
  \hline
@@ -388,12 +388,12 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \hline
  TalkBack & Home, search, results, guidance and settings with TalkBack on: everything read out and reachable & Pass \\
  \hline
- Live guidance & Seven runs on map v8: first commitment median 5.0 s, 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) & Pass \\
+ Live guidance & Seven runs on map v8: first commitment median 5.0 s; 3 of 7 walked to the arrival, 4 ended by the tester before the place, one of them without a position after a 43 s gap; 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) & Partly \\
  \hline
  \end{tabularx}
 \end{table}
 
-T6 needs a second ARCore phone and was not run. T7 with live fixes and the TalkBack walk with spoken guidance were not repeated at the final visit (D-0224); their rows give the earlier measurements.
+T3 measures reading at a known plate held in view. In guidance the phone did much worse: it did not read 52 of 69 plate texts in view, and nearly all its reads were words of one poster (E-10-15). T6 needs a second ARCore phone and was not run. T7 with live fixes and the TalkBack walk with spoken guidance were not run with the finished app (D-0224); their rows give the earlier measurements.
 
 \section{Acceptance Tests of the Build Steps}
 
@@ -422,7 +422,7 @@ P2.5 Navigation graph & All corridors, at most 10 fixes & 1 fix (E-07-07) & Pass
 \hline
 P2.6 Map store and bundle & At most 25 MB, hashes verified & 152 KB; tampered copy refused (E-07-08) & Pass \\
 \hline
-P3.1 Localization endpoint & p50 at most 150 ms & 108 ms (E-09-06) & Pass \\
+P3.1 Localization endpoint & p50 at most 150 ms & 108 ms offline (E-09-06); 160 ms live (E-13-06) & Partly \\
 \hline
 P3.2 Ground truth & Uncertainty estimated & 2.4 cm, 0.15 degrees (E-09-01) & Pass \\
 \hline
@@ -440,9 +440,9 @@ P4.4 AR rendering & At least 30 fps & 30.0 fps (E-10-09, E-10-13) & Pass \\
 \hline
 P4.5 Registration at 5 tags & Median and p90 reported & Survey done (E-10-03); registration walk not run (D-0224) & Not measured \\
 \hline
-P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode (E-11-01) & Pass \\
+P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode; tuned on the same sessions (E-11-01) & Pass \\
 \hline
-P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05) & Pass \\
+P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05); wrong place 4.82\%, above NFR-INT-01 (E-13-05) & Partly \\
 \hline
 P6.1 Localizability & Calibration checked & ECE 0.036; not yet informative (E-07-09) & Partly \\
 \hline

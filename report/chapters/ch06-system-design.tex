@@ -30,7 +30,7 @@ The architecture follows nine principles.
  \item \textbf{No building hardware.} No beacons or markers are installed for the deployed system.
 \end{enumerate}
 
-\paragraph{Deployment.} Figure~\ref{fig:deployment} shows how the system is deployed on campus. The GPU server is a college workstation running Ubuntu 24.04 in WSL2. The API runs as a systemd user service with TLS on port 8443, and the vision-language model runs in a separate vLLM process that listens only on the local machine. One Hyper-V firewall rule opens port 8443 to the campus Wi-Fi address range and nothing else. The phone pins the server's certificate and sends a per-device API key with every request.
+\paragraph{Deployment.} Figure~\ref{fig:deployment} shows how the system is deployed on campus. The GPU server is a college workstation running Ubuntu 24.04 in WSL2. The API runs as a systemd user service with TLS on port 8443, and the vision-language model runs in a separate vLLM process that listens only on the local machine. One Hyper-V firewall rule opens port 8443 to the campus Wi-Fi address range and nothing else. The phone pins the server's certificate and sends a per-device API key with every request. For phones off the campus Wi-Fi, a Cloudflare quick tunnel on the server forwards public requests to the same port; the API refuses Map Studio through it, and the phone learns the tunnel's address, which changes whenever the tunnel restarts, from the server's health answer on campus (D-0227). Through the tunnel Cloudflare decrypts the calls at its edge, so query images and need text pass through its servers.
 
 \begin{figure}[H]
  \centering

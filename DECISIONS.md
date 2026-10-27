@@ -298,6 +298,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0227 | Off the campus Wi-Fi the app falls back to the quick tunnel | Decision | Major | 14 | Accepted |
 | D-0228 | The visit's guidance logs join the offline tables; the OCR fit is recorded and the priors stay | Decision | Minor | 10, 13 | Accepted |
 | D-0229 | The live event log's first line names the phone, the app and the map | Decision | Minor | 10, 14 | Accepted |
+| D-0230 | The report states results by question, with every target's status and the visit's updated numbers | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -4905,3 +4906,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** One source for the values, and no change at the app's call sites. The map version tells a replay which bundle the log was recorded on.
 **Consequences.** Logs from builds after this decision pass the schema without the server's fill-in, which stays for the E-10-14 logs. No reader of the logs used the old empty values. The engine's trace is unchanged.
 **Affects.** `apps/android/decision` (`EngineSession`, `LiveEngine`, `LiveEngineTest`).
+
+### D-0230: The report states results by question, with every target's status and the visit's updated numbers
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 (S15.5, the report) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (review of the report, 2026-10-28), wording by Claude |
+
+**Context.** The team's review of the report: the results were written around the final visit (a dated paragraph and table of its own, a sentence in the conclusion), not as general findings, and bad results were hidden. Checked against `EXPERIMENTS.md`, the report: listed only two negative results in the abstract; kept the pre-visit integrity numbers (wrong place 2.33%, misleading 1.79%) after D-0228 raised them to 4.82% and 3.08%; left out the OCR fit (E-10-15: 52 of 69 plate texts in view missed); gave the need answer time only from the simulated building (0.9 to 1.1 s; about 5 s on the PJ map); gave localization figures from the 129 easy frames with truth without saying so beside them; marked live guidance "Pass" with 3 of 7 runs walked to the place; and had a summary table without a status column that left out the unmet need-set size, the unmeasured verifier, end-to-end need satisfaction and usability. The report also still called the server campus-only (D-0227).
+**Options considered.** Add the missing numbers to the existing text; restructure the results by question with a status for every target and a section on the limits of the evidence.
+**Decision.** Restructure. In `ch08`: the campus day and the visit become one "Field Results" section (one table, paragraphs on floor integrity, place integrity and availability, live guidance, text in the field); RQ2 and the integrity comparison carry the D-0228 numbers, with the recordings-only numbers beside them; the localization section states the easy-subset limit; the summary table gives every target a status (met, partly, not met, not measured, reported); a new section lists the limits of the evidence (one building and phone, little field time, uneven truth, tuning on test data, simulation-only claims, no real needs and no people). The abstract and the conclusion state the missed targets with the met ones. `ch09` outcome rows for live guidance, T7, P3.1 and P5.6 become Partly. `ch01`, `ch05` NFR-SEC-01, `ch06` and `ch07` describe the tunnel fallback (D-0225, D-0227, E-14-01).
+**Reasons.** A report that a reader can trust states each result against its target where it belongs; the visit is evidence for general findings, not a section of its own.
+**Consequences.** The report is 119 of at most 120 pages. `report_check.py facts` flags only targets, layout values and rounding. The IEEE paper in `paper/` was not changed.
+**Affects.** `report/frontmatter/abstract.tex`, `report/chapters/ch01-introduction.tex`, `ch05-srs.tex`, `ch06-system-design.tex`, `ch07-implementation.tex`, `ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
