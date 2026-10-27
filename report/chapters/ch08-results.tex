@@ -134,14 +134,13 @@ The median set had 3.0 places at $\alpha = 0.1$, meeting its target, and 24.9 pe
 
 \section{Building Scans and the Map}
 
-Floors 5 and 6 of the case-study building were scanned with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. While recording, the app shows the length, frames, images, Wi-Fi scans and tracking, and one-tap buttons label the floor, lift doors, stairs, entrances, points of interest and verification frames (Figure~\ref{fig:capture}); after each walk it lists what the session holds, so a poor walk can be repeated at once. Figure~\ref{fig:f5plan} shows the published map of floor 5, drawn from its client bundle: the navigation graph covers every corridor of a floor of about 64 m by 54 m, with the stairs, lifts, rooms and other places a visitor can ask for.
+Floors 5 and 6 of the case-study building were scanned with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. Figure~\ref{fig:f5plan} shows the published map of floor 5, drawn from its client bundle: the navigation graph covers every corridor of a floor of about 64 m by 54 m, with the stairs, lifts, rooms and other places a visitor can ask for.
 
 \begin{figure}[H]
  \centering
- \begin{subfigure}[b]{0.26\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/capture_recording.jpg}\caption{Capture mode while recording, with the one-tap labels}\label{fig:capture}\end{subfigure}\hfill
- \begin{subfigure}[b]{0.70\textwidth}\centering\includegraphics[width=\textwidth]{figures/plots/floor5_plan.pdf}\caption{The published map of floor 5: stairs, lifts, rooms and other places on the navigation graph, on a 10 m grid}\label{fig:f5plan}\end{subfigure}
- \caption{From a capture walk to a published floor map}
- \label{fig:scan-to-map}
+ \includegraphics[width=0.72\textwidth]{figures/plots/floor5_plan.pdf}
+ \caption{The published map of floor 5: stairs, lifts, rooms and other places on the navigation graph, on a 10 m grid}
+ \label{fig:f5plan}
 \end{figure}
 
 \paragraph{Look-alikes fool the map builder too.} Matching the held-out walks to the mapping walk by the shape of the path alone picked the half-turn mirror of the floor; Wi-Fi fingerprints resolved it (E-06-01). A plain structure-from-motion map of floor 5, built without ARCore priors, registered 1,617 of 1,629 keyframes at 1.36 px and looked healthy, yet it had merged the two directions of each corridor and the parallel corridors, folding the floor into a few metres (E-06-03). When the walks were joined, two different staircases matched each other with 670 geometric inliers, because they are built the same way (E-07-04). Perceptual aliasing breaks a standard pipeline already within one floor. The final pipeline therefore triangulates from ARCore's poses, keeps stair climbs and different bridges out of matching, and accepts a link between walks only when Wi-Fi agrees. On the public LaMAR phone sessions the same pipeline aligned to the AR poses with an RMSE of 6 cm and a gravity error of 0.41 degrees (E-07-02).
