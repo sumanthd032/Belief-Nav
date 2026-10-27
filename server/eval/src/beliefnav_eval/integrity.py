@@ -72,6 +72,21 @@ def wilson(k: int, n: int, z: float) -> tuple[float, float] | None:
     return (max(0.0, c - h), min(1.0, c + h))
 
 
+def read_guide(path: Path) -> list:
+    """A guidance event log. The app's logs of 2026-10-27 (E-10-14) leave
+    ``device`` and ``app_version`` of ``session_start`` empty, which the
+    schema refuses; they are taken from the log's ``-summary.json``."""
+    lines = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+    summary = path.with_name(path.name.replace("-events.jsonl", "-summary.json"))
+    for d in lines:
+        if d.get("type") == "session_start" and summary.exists():
+            s = json.loads(summary.read_text())
+            for k in ("device", "app_version"):
+                if not d.get(k) and s.get(k):
+                    d[k] = s[k]
+    return [ev.parse_event(json.dumps(d)) for d in lines]
+
+
 def guide_events(events: list, start_floor: int, cfg: IntegrityConfig) -> list:
     """A guidance log with ``ground_truth`` at its query frames (module doc)."""
     sent = {e.request_id: e for e in events if isinstance(e, ev.LocalizeSent)}
@@ -216,14 +231,17 @@ def run(
     lives: list[Path] = (),
     exp_id: str | None = None,
     belief=None,
+    guide_bundle: Path | None = None,
 ) -> dict:
     """``belief``: a ``BeliefConfig`` to run instead of the default (S13.5:
-    without the multi-cue belief)."""
+    without the multi-cue belief). ``guide_bundle``: the map the guidance
+    logs were recorded on, when it is not ``bundle``."""
     from beliefnav_eval.engine import Engine
     from beliefnav_eval.live_replay import LiveReplayConfig, events_of
     from beliefnav_eval.live_replay import load as load_live
 
     jobs: list[tuple[str, list, float | None]] = []
+    guide_jobs: list[tuple[str, list, float | None]] = []
     for p in logs:
         jobs.append(
             (
@@ -233,8 +251,10 @@ def run(
             )
         )
     for p, floor in guides:
-        events = [ev.parse_event(x) for x in p.read_text().splitlines() if x.strip()]
-        jobs.append((p.stem, guide_events(events, floor, cfg), cfg.truth_max_age_s))
+        events = read_guide(p)
+        guide_jobs.append(
+            (p.stem, guide_events(events, floor, cfg), cfg.truth_max_age_s)
+        )
     empty = []
     for p in lives:
         rep = load_live(p)
@@ -246,15 +266,20 @@ def run(
 
     sessions: dict[str, dict] = {}
     configs = {"belief": belief.model_dump(mode="json")} if belief else None
-    with Engine(bundle, configs, prompts=False) as eng:
-        for name, events, age in jobs:
-            sessions[name] = score(runs.run_open_loop(eng, events, name, age), cfg)
+    groups = [(bundle, jobs), (guide_bundle or bundle, guide_jobs)]
+    for b, group in groups:
+        if not group:
+            continue
+        with Engine(b, configs, prompts=False) as eng:
+            for name, events, age in group:
+                sessions[name] = score(runs.run_open_loop(eng, events, name, age), cfg)
     out.mkdir(parents=True, exist_ok=True)
     points = [p for s in sessions.values() for p in s["stanford"]]
     stanford_plot(points, cfg.alert_limit_m, out / "stanford.png")
     doc = {
         "config": cfg.model_dump(),
         "bundle": str(bundle),
+        "guide_bundle": str(guide_bundle or bundle),
         "pooled": pooled(sessions, cfg),
         "empty_reports": empty,
         "sessions": {
@@ -300,9 +325,21 @@ def main(argv: list[str] | None = None) -> int:
         "--live", type=Path, nargs="*", default=[], help="live-*.json reports"
     )
     ap.add_argument("--exp-id", default=None, help="writes run.json (E-<step>-<nn>)")
+    ap.add_argument(
+        "--guide-bundle", type=Path, default=None, help="the guidance logs' map"
+    )
     a = ap.parse_args(argv)
     guides = [(Path(g.rsplit(":", 1)[0]), int(g.rsplit(":", 1)[1])) for g in a.guide]
-    doc = run(a.bundle, a.out, IntegrityConfig(), a.log, guides, a.live, a.exp_id)
+    doc = run(
+        a.bundle,
+        a.out,
+        IntegrityConfig(),
+        a.log,
+        guides,
+        a.live,
+        a.exp_id,
+        guide_bundle=a.guide_bundle,
+    )
     print(json.dumps(doc["pooled"], indent=1))
     return 0
 

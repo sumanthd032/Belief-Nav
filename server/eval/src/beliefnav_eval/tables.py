@@ -62,9 +62,19 @@ def replay_logs() -> list[Path]:
 
 def produce_rq2(d: Path) -> None:
     from beliefnav_eval.rq2 import Rq2Config, run
+    from beliefnav_eval.s13_5 import S135Config, visit_guides
 
-    bundle = data_root() / "maps/bmsce_pj/bmsce_pj_v3-ccfe7001/bundle"
-    run(bundle, replay_logs(), d, Rq2Config(), "E-13-02")
+    s135 = S135Config()
+    bundle = data_root() / s135.bundle
+    run(
+        bundle,
+        replay_logs(),
+        d,
+        Rq2Config(),
+        "E-13-02",
+        visit_guides(s135),
+        data_root() / s135.visit_bundle,
+    )
 
 
 def produce_rq3(d: Path) -> None:

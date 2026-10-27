@@ -7,7 +7,9 @@ time: the held-out walks and T7 sessions as ``session_replay`` fed them
 scored within ``truth_max_age_s``) and the live reports with queries (their
 ``live_replay`` event logs). The query schedule is the one FULL's closed
 loop chose; an ablation that would have queried at other times is replayed
-on the same answers, which the table states.
+on the same answers, which the table states. The phone's guidance logs of
+the final visit (E-10-14, map v8) join with truth from the ARCore window fit
+(``integrity.guide_events``), replayed on their own map.
 
 Per ablation: the integrity-availability curve over ``taus`` (commit
 threshold swept with the engine's commit gate opened), misleading and
@@ -113,19 +115,51 @@ def summarize(results: list[runs.SessionResult], cfg: Rq2Config, tau: float) -> 
     }
 
 
-def run(bundle: Path, logs: list[Path], out: Path, cfg: Rq2Config, exp_id=None) -> dict:
+def guide_sessions(guides: list[tuple[Path, int]]) -> dict[str, list]:
+    """Guidance logs with truth from the ARCore window fit, by session."""
+    from beliefnav_eval.integrity import IntegrityConfig, guide_events, read_guide
+
+    out = {}
+    for p, floor in guides:
+        events = read_guide(p)
+        out[p.name.split(".")[0]] = guide_events(events, floor, IntegrityConfig())
+    return out
+
+
+def run(
+    bundle: Path,
+    logs: list[Path],
+    out: Path,
+    cfg: Rq2Config,
+    exp_id=None,
+    guides: list[tuple[Path, int]] = (),
+    guide_bundle: Path | None = None,
+) -> dict:
+    """``guides``: guidance logs with their start floor, replayed on
+    ``guide_bundle`` (their own map version; ``bundle`` when None)."""
     from beliefnav_eval.engine import Engine
 
     base = BeliefConfig()
     tau = base.commit.min_weight
-    events = {p.name.split(".")[0]: load(p) for p in logs}
-    doc: dict = {"config": cfg.model_dump(), "logs": [str(p) for p in logs], "rows": {}}
+    groups = [(bundle, {p.name.split(".")[0]: load(p) for p in logs})]
+    if guides:
+        groups.append((guide_bundle or bundle, guide_sessions(list(guides))))
+    events = {k: v for _, g in groups for k, v in g.items()}
+    doc: dict = {
+        "config": cfg.model_dump(),
+        "logs": [str(p) for p in logs],
+        "guides": [f"{p}:{f}" for p, f in guides],
+        "bundles": sorted({str(b) for b, _ in groups}),
+        "rows": {},
+    }
     for name, belief in belief_ablations(base).items():
-        with Engine(bundle, _belief(belief, min_weight=0.0), prompts=False) as eng:
-            results = [
-                runs.run_open_loop(eng, e, sid, cfg.truth_max_age_s)
-                for sid, e in events.items()
-            ]
+        results = []
+        for b, group in groups:
+            with Engine(b, _belief(belief, min_weight=0.0), prompts=False) as eng:
+                results += [
+                    runs.run_open_loop(eng, e, sid, cfg.truth_max_age_s)
+                    for sid, e in group.items()
+                ]
         doc["rows"][name] = summarize(results, cfg, tau)
         r = doc["rows"][name]
         print(name, {k: r[k] for k in ("availability", "misleading", "wrong_floor")})
@@ -150,9 +184,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bundle", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--exp-id", default=None)
-    ap.add_argument("logs", type=Path, nargs="+")
+    ap.add_argument("--guide", action="append", default=[], metavar="EVENTS:FLOOR")
+    ap.add_argument("--guide-bundle", type=Path, default=None)
+    ap.add_argument("logs", type=Path, nargs="*")
     a = ap.parse_args(argv)
-    run(a.bundle, a.logs, a.out, Rq2Config(), a.exp_id)
+    guides = [(Path(g.rsplit(":", 1)[0]), int(g.rsplit(":", 1)[1])) for g in a.guide]
+    run(a.bundle, a.logs, a.out, Rq2Config(), a.exp_id, guides, a.guide_bundle)
     return 0
 
 

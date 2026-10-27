@@ -2,7 +2,8 @@
 and calibration transfer from floor 5 to floor 6 (§3.8).
 
 Integrity: ``beliefnav_eval.integrity`` on the campus recordings (the RQ2
-logs) under FULL and under a belief without the multi-cue machinery: one
+logs, with the final visit's guidance logs on map v8) under FULL and under a
+belief without the multi-cue machinery: one
 hypothesis and the visual fixes only (every non-visual cue weighted 0).
 
 Transfer: ``p_correct`` was fitted on floor 5 queries only (E-09-05). Its
@@ -36,6 +37,10 @@ class S135Config(Config):
         "experiments/s10_t7_t8_fixes",
     )
     ece_bins: int = 10
+    # The final visit's guidance logs (E-10-14), on their own map, start floor.
+    visit_bundle: str = "maps/bmsce_pj/bmsce_pj_v8-131ef013/bundle"
+    visit_logs: str = "experiments/E-10-14/logs"
+    visit_start_floor: int = 5
 
 
 def data_root() -> Path:
@@ -104,6 +109,11 @@ def transfer(cfg: S135Config) -> dict:
     return out
 
 
+def visit_guides(cfg: S135Config) -> list[tuple[Path, int]]:
+    d = data_root() / cfg.visit_logs
+    return [(p, cfg.visit_start_floor) for p in sorted(d.glob("guide-*-events.jsonl"))]
+
+
 def run(out: Path, logs: list[Path], cfg: S135Config, exp_id=None) -> dict:
     from beliefnav_eval.integrity import IntegrityConfig
     from beliefnav_eval.integrity import run as integrity
@@ -113,12 +123,19 @@ def run(out: Path, logs: list[Path], cfg: S135Config, exp_id=None) -> dict:
     rows = {}
     for name, belief in (("full", base), ("single visual", single_visual(base))):
         d = integrity(
-            bundle, out / name.replace(" ", "_"), IntegrityConfig(), logs, belief=belief
+            bundle,
+            out / name.replace(" ", "_"),
+            IntegrityConfig(),
+            logs,
+            visit_guides(cfg),
+            belief=belief,
+            guide_bundle=data_root() / cfg.visit_bundle,
         )
         rows[name] = d["pooled"]
     doc = {
         "config": cfg.model_dump(),
         "logs": [str(p) for p in logs],
+        "guides": [str(p) for p, _ in visit_guides(cfg)],
         "integrity": rows,
         "transfer_p_correct": transfer(cfg),
     }

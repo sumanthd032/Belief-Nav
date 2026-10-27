@@ -14,6 +14,7 @@ from beliefnav_eval.integrity import (
     IntegrityConfig,
     guide_events,
     pooled,
+    read_guide,
     run,
     score,
     wilson,
@@ -173,3 +174,24 @@ def test_simulated_logs_run_through_the_engine(tmp_path):
     assert p["wrong_floor_ticks"] == 0
     assert (tmp_path / "stanford.png").exists()
     assert json.loads((tmp_path / "stanford.json").read_text())
+
+
+def test_read_guide_fills_empty_device_and_version_from_the_summary(tmp_path):
+    start = {
+        "type": "session_start",
+        "t_ns": 1,
+        "schema_version": "1.1.0",
+        "session_id": "guide-x",
+        "mode": "USER",
+        "device": "",
+        "app_version": "",
+        "config_hashes": {},
+    }
+    log = tmp_path / "guide-A-1-events.jsonl"
+    log.write_text(json.dumps(start) + "\n")
+    with pytest.raises(ValueError):
+        ev.parse_event(json.dumps(start))
+    summary = {"device": "SM-A566E", "app_version": "0.1.0"}
+    (tmp_path / "guide-A-1-summary.json").write_text(json.dumps(summary))
+    events = read_guide(log)
+    assert (events[0].device, events[0].app_version) == ("SM-A566E", "0.1.0")
