@@ -344,6 +344,7 @@ Map Studio is a desktop web app for reviewers, admins and annotators. It shares 
 ```
 
 - Left: floors, layers, the review queue. Centre: the 3D or 2D view. Right: the inspector for the selected item.
+- The 3D view shows the floor's map points on a dark ground with the navigation graph in teal, kept visible through walls. Its tools: a ceiling cut (points kept up to 0.8 to 3.5 m above the floor, 2.2 m at first, so the corridors show from above), photo or height colours, depth shading that outlines walls and doors, and Save image (a PNG at twice the screen's pixels, for reports).
 - The Feedback tab (every role, S14.8) shows one map version at a time: change flags first ("Check Drinking water, floor 5: 3 of 4 visitors said it does not work", "Re-scan near CR 506, floor 5: 15 of 30 position fixes failed"), then the arrival answers by place, the position fixes by area, the two rating means with their counts, how many visitors found each change ("A place moved or closed: 2; No, all as shown: 5"), and the reported changes and suggestions with their day and place.
 - Keyboard first for fast review: `A` accept, `R` reject, `E` edit, `N` next, `G` toggle graph, `1` to `9` switch floors.
 - Every edit goes into a draft; the header shows draft or published, and Publish shows a diff first.

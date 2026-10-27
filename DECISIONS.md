@@ -303,6 +303,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0232 | The report's tables give targets and measured values without status labels, and name no assistant | Decision | Minor | 15 | Accepted |
 | D-0233 | The report leaves out the measurements that were not made | Decision | Minor | 15 | Accepted |
 | D-0234 | The report is about the idea; deployment details and site logistics leave it | Decision | Minor | 15 | Accepted |
+| D-0235 | Map Studio's 3D view cuts the ceiling, shades depth and saves images | Decision | Minor | 8, 15 | Accepted |
 
 ---
 
@@ -4988,3 +4989,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** Future enhancements are extensions of the idea, not work to strengthen the deployment (team, the same day): self-correcting maps, mapping by the building's users, localization on the phone alone, outdoor to indoor, a conversational need assistant, live availability of places, personal navigation, guidance without a screen, shared localization, emergency guidance. Elsewhere: the network and tunnel text, WSL and the firewall details, the map version history, the decision numbers, the test dates and team details are removed or written for any site (`ch01`, `ch02`, `ch05`, `ch06`, `ch07`, `ch08`, `ch09`, the deployment, architecture and overview figures). The case-study hardware stays in the SRS hardware table, and the measured results keep their experiment numbers.
 **Consequences.** 115 of at most 120 pages; `report_check.py facts` flags only targets and layout values.
 **Affects.** `report/chapters/*.tex`, `report/figures/fig-deployment.tex`, `fig-architecture.tex`, `fig-overview.tex`.
+
+### D-0235: Map Studio's 3D view cuts the ceiling, shades depth and saves images
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 8 (Map Studio), 15 (the report's figure) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (the 3D map did not look good), design by Claude |
+
+**Context.** The 3D view drew each floor's points (0.5 m below to 3 m above the floor, from the server) as square dots of a fixed 5 cm size on a light ground, with 1 px graph lines. Seen from above, the ceiling hid the corridors, and far points shrank below a pixel. The team wants a better view and a picture of it in the report.
+**Options considered.** Larger points only; a static render on the server for the report only; a better view in Map Studio with an image export.
+**Decision.** The last. `views/cloudScene.ts` (new) holds the scene: a ceiling cut above the floor (the graph nodes' median height, else a low quantile of the points), round points of 8 cm that never draw smaller than 2.5 CSS pixels, photo colours converted to linear light, or a grey to amber height ramp, eye-dome lighting as a post pass (neighbours with no point add nothing, so a sparse map is not outlined everywhere), the graph as 3 px teal lines with node dots drawn through walls, a first view that frames the floor from above and one side, and Save image at twice the screen's pixels. The settings sit in one `VIEW` object. `CloudView.tsx` adds the tools to the view. Checked by eye on a synthetic floor in headless Chrome; the real floors need the server.
+**Consequences.** Map Studio tests 43 passed, lint, type check and build pass. A server session pulls, runs `npx vite build` in `apps/map-studio`, restarts `beliefnav-api`, opens the 3D view of floor 5 and saves an image for the report. No server or API change.
+**Affects.** `apps/map-studio/src/views/cloudScene.ts`, `CloudView.tsx`, `CloudView.test.ts`, `UX.md` section 13.
