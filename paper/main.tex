@@ -1,4 +1,4 @@
-% Conference paper in IEEE format. Build with: latexmk -pdf main.tex
+% Conference paper in IEEE format. Build with: latexmk main.tex
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage{cite}
@@ -22,7 +22,7 @@ B.M.S. College of Engineering, Bengaluru, India}
 \maketitle
 
 \begin{abstract}
-Camera-based positioning lets a smartphone navigate indoors without installed hardware, but it trusts its best image match, and in buildings whose floors look alike that match is often on the wrong floor. Navigation interfaces add a second problem: they expect an exact destination, while visitors usually state a need that several places may or may not satisfy. We present BeliefNav, which handles both as calibrated uncertainty on a mid-range Android phone without a barometer. The phone keeps a mixture of hypotheses over its floor and place, fed by server relocalization results that deliberately include look-alike candidates, by room plates read on the device, by Wi-Fi scans and by stair and lift events, and it commits to a position only above a threshold certified by Learn-then-Test. Needs are scored by a locally served vision-language model; Mondrian conformal sets with a PAC quantile guarantee that a satisfying place is included, and an exact dynamic program orders the set by expected walking. In a seven-floor academic block, a plain localizer placed 9.3\% of returned fixes on the wrong floor and 32.2\% in the wrong place on the right floor. On the same walks the belief never committed to the wrong floor and was misleading on 4.1\% of decision ticks, against 41.5\% for trusting each fix. In simulation, cost-aware sets reduced walking by 15.7 to 17.4\% at equal coverage.
+Camera-based positioning lets a smartphone navigate indoors without installed hardware, but it trusts its best image match, and in buildings whose floors look alike that match is often on the wrong floor or in the wrong corridor. Navigation interfaces add a second problem: they expect an exact destination, while visitors usually state a need that several places may or may not satisfy. We present BeliefNav, a framework that treats both problems as calibrated uncertainty on a mid-range Android phone without a barometer. The phone keeps a mixture of hypotheses over its floor and place, fed by server relocalization answers that deliberately include look-alike candidates, room plates read on the device, Wi-Fi scans and stair and lift events, and it commits to a position only above a threshold certified by Learn-then-Test. Needs are scored by a locally served vision-language model; Mondrian conformal sets with a PAC quantile contain a satisfying place with a chosen probability, and an exact dynamic program orders them by expected walking. In a seven-storey college block used as the case study, a plain localizer put 9.3\% of its fixes on the wrong floor and 32.2\% in the wrong place. On equally built maps our localization placed none of 129 held-out queries in the wrong place, against 14.1\% and 2.9\% for two standard pipelines, at 4 to 14 times their speed. Replayed through the phone's engine, field walks and live guided runs produced no wrong-floor commitment, and the multi-cue belief halved the wrong-place rate of a single-hypothesis visual tracker. In simulation, cost-aware need sets reduced walking by 15.7 to 17.4\% at equal coverage.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -31,32 +31,33 @@ indoor localization, augmented reality, perceptual aliasing, integrity, conforma
 
 \section{Introduction}
 
-A phone that runs a visual-inertial tracker such as ARCore~\cite{arcore} knows how it has moved, and a server holding a 3D model of a building can match a camera image against that model to place the phone in the building's frame~\cite{sarlin2019coarse,lynen2020large}. The combination gives centimetre-level AR guidance without beacons or other installed hardware, which is why it suits a college campus. It has a weakness that grows with the building's regularity. Academic blocks repeat the same corridors floor after floor, and image retrieval that is right 85 to 90\% of the time within one floor falls to 58 to 66\% when the floors are pooled~\cite{tao2025textinplace}. The wrong matches are not marked as uncertain: the pipeline keeps its best candidate and draws a precise arrow on the wrong floor.
+A phone that runs a visual-inertial tracker such as ARCore~\cite{arcore} knows how it has moved, and a server holding a 3D model of a building can match a camera image against that model to place the phone in the building's frame~\cite{sarlin2019coarse,lynen2020large}. Together they give centimetre-level AR guidance without beacons or other installed hardware, which suits large buildings such as colleges, hospitals and offices. The approach has a weakness that grows with the building's regularity. Many such buildings repeat one floor plan storey after storey, and image retrieval that is right 85 to 90\% of the time within one floor falls to 58 to 66\% when the floors are pooled~\cite{tao2025textinplace}. The wrong matches are not marked as uncertain: the pipeline keeps its best candidate and draws a precise arrow on the wrong floor.
 
-The second problem lies with the user. Navigation applications ask for a room name, but a first-year student or a visitor typically knows only what they need: to print a document, to refill a bottle, to reach an office before it closes. Several places may serve the need, and any of them may be closed or out of order when the user arrives.
+The second problem lies with the user. Navigation applications ask for a room name, but a newcomer usually knows only what they need: to print a document, to refill a bottle, to reach an office before it closes. Several places may serve the need, and any of them may be closed or out of order when the user arrives.
 
-We built BeliefNav to treat both problems as uncertainty that is represented explicitly, calibrated on held-out data and used to choose the next action. This paper makes the following contributions.
+BeliefNav treats both problems as uncertainty that is represented explicitly, calibrated on held-out data and used to choose the next action. This paper makes the following contributions.
 
 \begin{itemize}
-\item A measurement of perceptual aliasing in a real look-alike academic block with a mid-range phone: a plain localizer put 9.3\% of returned fixes on the wrong floor and 32.2\% in the wrong place on the right floor, and a plain structure-from-motion map of a single floor folded onto itself.
-\item An aliasing-aware mixture belief over floor and place that classifies each server hypothesis as own, look-alike or unexplained evidence, fuses on-device text, Wi-Fi and motion cues without a barometer, and commits only above a threshold certified by Learn-then-Test~\cite{angelopoulos2021ltt}. On real walks it removed every wrong-floor commitment.
+\item A measurement of perceptual aliasing in a real look-alike building with a mid-range phone: a plain localizer put 9.3\% of its fixes on the wrong floor and 32.2\% in the wrong place, and a plain structure-from-motion map of a single floor folded onto itself.
+\item An aliasing-aware mixture belief over floor and place that treats look-alike answers, including those one storey up or down, as their own kind of evidence, fuses on-device text, Wi-Fi and motion cues without a barometer, and commits only above a threshold certified by Learn-then-Test~\cite{angelopoulos2021ltt}.
 \item Two ways of involving the user while the floor is uncertain: camera prompts chosen by information gain per second of effort, and instructions that are valid under every live hypothesis.
-\item Conformal \emph{search} sets for needs, whose efficiency is measured by the expected walking of the search they induce rather than by their size, ordered by an exact dynamic program and closed by camera verification with a certified outcome rate.
+\item Conformal \emph{search} sets for needs, whose efficiency is judged by the walking of the search they induce rather than by their size, ordered by an exact dynamic program and checked on arrival.
+\item A complete system and its evaluation: phone capture, a mapping pipeline with a review tool, a calibrated localization service compared with standard pipelines on equal maps, and the belief on field walks and live guidance.
 \end{itemize}
 
 \section{Related Work}
 
-\textbf{Visual localization and aliasing.} Hierarchical localization retrieves candidate images and solves a pose from local matches~\cite{sarlin2019coarse}; modern pipelines use learned retrieval such as MegaLoc~\cite{berton2025megaloc} and matchers such as LightGlue~\cite{lindenberger2023lightglue}. Indoor benchmarks show that textureless walls and distractor floors remain hard~\cite{taira2018inloc,sarlin2022lamar}. TextInPlace re-ranks candidates by scene text and recovers much of the cross-floor loss~\cite{tao2025textinplace}, and Doppelgangers prevents look-alike surfaces from being merged during mapping~\cite{cai2023doppelgangers}. These methods return a single answer without a calibrated probability.
+\textbf{Visual localization and aliasing.} Hierarchical localization retrieves candidate images and solves a pose from local matches~\cite{sarlin2019coarse}; current pipelines use learned retrieval such as MegaLoc~\cite{berton2025megaloc} and matchers such as LightGlue~\cite{lindenberger2023lightglue}. Indoor benchmarks show that textureless walls and distractor floors remain hard~\cite{taira2018inloc,sarlin2022lamar}. TextInPlace re-ranks candidates by scene text and recovers much of the cross-floor loss~\cite{tao2025textinplace}, and Doppelgangers keeps look-alike surfaces apart during mapping~\cite{cai2023doppelgangers}. These methods return a single answer without a calibrated probability.
 
 \textbf{Floors without a barometer.} Wi-Fi fingerprints identify floors well even when they localize poorly~\cite{zhuo2022grafics}, and inertial signals reveal lift and stair transitions~\cite{wang2012unloc,he2025eleson}. Phone trackers drift most on stairs~\cite{kim2022empirical} and fail in closed lifts~\cite{cortes2018advio}. TWC-SLAM combines text and Wi-Fi with fixed thresholds on robots~\cite{li2025twcslam}, and SignLoc updates multi-floor hypotheses from directional signs~\cite{zimmerman2025signloc}; neither produces a calibrated floor posterior on a phone.
 
-\textbf{Active and human-in-the-loop localization.} Robots choose viewpoints that maximise localization success~\cite{li2025actloc,hanlon2024active}. People have been used as sensors that confirm landmarks~\cite{fallah2012navatar} or answer entropy-selected questions~\cite{amoozandeh2022entropy,panwar2026langloc}. Guidance that adapts to localization accuracy dates back to marker-based handheld AR~\cite{mulloni2011handheld}. We ask the person to point the camera and derive instructions from the user's own competing hypotheses.
+\textbf{Active and human-in-the-loop localization.} Robots choose viewpoints that maximise localization success~\cite{li2025actloc,hanlon2024active}. People have served as sensors that confirm landmarks~\cite{fallah2012navatar} or answer entropy-selected questions~\cite{amoozandeh2022entropy,panwar2026langloc}, and handheld AR has adapted its guidance to the accuracy of tracking~\cite{mulloni2011handheld}. We ask the person to point the camera and derive instructions from the competing hypotheses themselves.
 
-\textbf{Needs and calibrated sets.} Demand-driven navigation studies agents that seek any object satisfying a need, mostly in simulation~\cite{wang2023ddn,qian2026intentionnav}. KnowNo applies conformal prediction to language-model planners and returns sets that contain an acceptable option~\cite{ren2023knowno}, and related work extends the idea to place recognition and safe planning~\cite{xu2025partial,doula2025safepath}. Language-informed object search orders locations by expected cost~\cite{paudel2026llm}. None of these judges a set by the walking it causes for a person whose start position is itself uncertain.
+\textbf{Needs and calibrated sets.} Demand-driven navigation studies agents that seek any object satisfying a need, mostly in simulation~\cite{wang2023ddn,qian2026intentionnav}. KnowNo applies conformal prediction to language-model planners and returns sets that contain an acceptable option~\cite{ren2023knowno}, and related work extends the idea to place recognition and safe planning~\cite{xu2025partial,doula2025safepath}. Language-informed object search orders locations by expected cost~\cite{paudel2026llm}. None of these judges a set by the walking it causes for a person whose own position is uncertain.
 
 \section{System Overview}
 
-BeliefNav has an offline side, run once per building, and an online side (Fig.~\ref{fig:arch}). An operator walks each floor with the phone in a capture mode that records the camera stream, ARCore poses, IMU, Wi-Fi scans, depth and one-tap labels for floors, stairs, lifts and points of interest. A mapping pipeline on a GPU workstation builds a structure-from-motion map, text anchors, a navigation graph and a place graph annotated with affordances, opening hours and timetables. At run time the phone tracks with ARCore, reads text with ML Kit~\cite{mlkit}, maintains the belief and renders guidance; the server answers relocalization, need and verification requests over HTTPS on campus Wi-Fi, with every model running locally.
+BeliefNav has an offline side, run once per building, and an online side (Fig.~\ref{fig:arch}). An operator walks each floor with the phone in a capture mode that records the camera stream, ARCore poses, IMU, Wi-Fi scans, depth and one-tap labels for floors, stairs, lifts and points of interest. A mapping pipeline on a GPU workstation builds a 3D map, text anchors, a navigation graph and a place graph annotated with affordances, opening hours and timetables, and a reviewer corrects and publishes it in a web tool, Map Studio. At run time the phone tracks with ARCore, reads text with ML Kit~\cite{mlkit}, maintains the belief and renders guidance; the server answers relocalization, need and arrival requests over HTTPS on the building's Wi-Fi, with every model running locally.
 
 \begin{figure}[t]
 \centering
@@ -64,7 +65,7 @@ BeliefNav has an offline side, run once per building, and an online side (Fig.~\
  b/.style={draw, rounded corners=2pt, align=center, minimum height=0.7cm, text width=2.1cm, fill=#1},
  b/.default=white, a/.style={-{Stealth[length=1.6mm]}, semithick}]
  \node[b=blue!6] (cap) {Capture mode\\(phone)};
- \node[b=blue!6, right=of cap] (map) {Mapping pipeline\\(GPU server)};
+ \node[b=blue!6, right=of cap] (map) {Mapping pipeline\\and Map Studio};
  \node[b=gray!10, right=of map] (store) {Map store and\\client bundle};
  \node[b=teal!10, below=0.7cm of cap] (app) {Phone: ARCore,\\OCR, belief, AR};
  \node[b=orange!10, below=0.7cm of store] (srv) {Server: localize,\\need, verify (VLM)};
@@ -86,13 +87,13 @@ The map frame $M$ and the ARCore frame $A$ share the gravity direction, so the t
 \begin{equation}
 h(x) = \begin{bmatrix} R_y(\psi)\,p^A + t \\ \psi + \psi^A \end{bmatrix}, \qquad z = \begin{bmatrix} p^M \\ \psi^M \end{bmatrix},
 \end{equation}
-with process noise that grows with the distance walked. A gravity gate rejects any fix whose implied transform is tilted by more than $4^\circ$, and a Mahalanobis gate at the 99.9\% level rejects fixes inconsistent with the hypothesis. AR content follows a rate-limited copy of the estimate, and large corrections are shown as an explicit re-alignment.
+with process noise that grows with the distance walked. A gravity gate rejects any fix whose implied transform is tilted by more than $4^\circ$, and a Mahalanobis gate at the 99.9\% level rejects fixes inconsistent with the hypothesis. AR content follows a rate-limited copy of the estimate, so the drawn route never jumps.
 
 \subsection{Aliasing-aware mixture belief}
 
-The belief is a mixture of up to six Gaussians over $x$, each carrying a floor and a place on the navigation graph. The server returns up to five hypotheses per query, always including the best candidate of every floor that appeared in retrieval, each with a calibrated probability $\pi_i$ of being correct. Comparing raw Gaussian densities across components would let volume effects decide floors, so each component $j$ instead classifies every fix: \emph{own} if it lies at $j$'s predicted view, \emph{alias} if it lies at one of $j$'s look-alike views (the same place on another floor, or the half-turn twin within a symmetric floor), and \emph{unexplained} otherwise. The best own fix contributes $p_D(j)\,o_i$, where $o_i$ is the calibrated odds of $\pi_i$ relative to the calibrator's base rate and $p_D(j)$ is the measured localizability of $j$'s view; if no fix is own, the factor $1 - p_D(j)$ applies, so a component that predicts a well-localizable view but receives no support loses weight. Alias fixes contribute the rate of confusers per look-alike view, and unexplained fixes a small constant. Strong fixes that match no component spawn a new component together with its look-alike twins, so a lone confuser cannot make the belief certain by normalization.
+The belief is a mixture of up to six Gaussians over $x$, each carrying a floor and a place on the navigation graph. The server returns up to five hypotheses per query, always including the best candidate of every floor that appeared in retrieval, each with a calibrated probability $\pi_i$ of being correct. Comparing raw Gaussian densities across components would let volume effects decide floors, so each component $j$ instead classifies every fix: \emph{own} if it lies at $j$'s predicted view, \emph{alias} if it lies at one of $j$'s look-alike views, and \emph{unexplained} otherwise. Look-alike views are the same place on another floor, the half-turn twin within a symmetric floor, and views whole storeys above or below, as in a stairwell that repeats on every floor. The best own fix contributes $p_D(j)\,o_i$, where $o_i$ is the calibrated odds of $\pi_i$ relative to the calibrator's base rate and $p_D(j)$ is the measured localizability of $j$'s view; if no fix is own, the factor $1 - p_D(j)$ applies, so a component that predicts a well-localizable view but receives no support loses weight. Alias fixes contribute the rate of confusers per look-alike view, and unexplained fixes a small constant. A component that would change the floor is weighed against every answer since tracking last restarted, whose alignment cannot jump a storey, and strong fixes that match no component spawn a new component together with its look-alike twins, so a lone confuser cannot make the belief certain by normalization.
 
-Room plates read on the phone support a component when they match an anchor predicted to be legible from its view and count strongly against it when they match an anchor that should not be visible there; strings repeated on every floor carry little weight automatically. Wi-Fi scans are compared with fingerprints recorded during mapping, stair climbs shift each component's floor by the climbed height, and a lift ride rebuilds the belief on every floor the lift serves. Because the cues are correlated, they are fused log-linearly,
+Room plates read on the phone support a component when they match an anchor predicted to be legible from its view and count against it when they match an anchor that should not be visible there; strings repeated on every floor carry little weight automatically. Wi-Fi scans are compared with fingerprints recorded during mapping, stair climbs detected from ARCore's height shift each component's floor, and a lift ride rebuilds the belief on every floor the lift serves. Because the cues are correlated, they are fused log-linearly,
 \begin{equation}
 \log w_j \propto \log w_j^{\text{prior}} + \textstyle\sum_k \beta_k \log L_j^{(k)},
 \end{equation}
@@ -100,7 +101,7 @@ and the fused floor probability is recalibrated.
 
 \subsection{Certified commitment}
 
-The belief commits, and only then draws world-locked arrows, when the heaviest component reaches weight $\tau$ and its 95\% horizontal error ellipse is under 1.5~m. A decision tick is \emph{misleading} when the belief is committed while the user is on the wrong floor or more than 2~m away, following the integrity vocabulary of visual navigation~\cite{zhu2022integrity}. We choose $\tau$ by Learn-then-Test~\cite{angelopoulos2021ltt}: candidate thresholds are tested from the most conservative down on held-out sessions with binomial p-values, and the smallest threshold whose misleading rate is certified below the target is used.
+The belief commits, and only then draws world-locked arrows, when the heaviest component reaches weight $\tau$ and its 95\% horizontal error ellipse is under 1.5~m. A decision tick is \emph{misleading} when the belief is committed while the user is on the wrong floor or more than 2~m away, following the integrity vocabulary of visual navigation~\cite{zhu2022integrity}. We choose $\tau$ by Learn-then-Test~\cite{angelopoulos2021ltt}: candidate thresholds are tested from the most conservative down with binomial p-values, and the smallest threshold whose misleading rate is certified below the target is used.
 
 \subsection{The user in the loop}
 
@@ -108,143 +109,136 @@ While the belief is ambiguous, the phone evaluates turns of $0$, $\pm45$, $\pm90
 \begin{equation}
 IG(a) = H(w) - \textstyle\sum_o P(o\mid a)\, H(w \mid o, a).
 \end{equation}
-The prompt with the highest gain per second of effort is shown as an edge arrow; after alignment the phone captures a high-resolution frame and sends a priority query. In parallel, the routes from every component with weight at least 0.1 are expressed egocentrically, and their longest common prefix (turns within $30^\circ$, distances within 25\% or 3~m) is given as guidance when it is at least 4~m long, since it is correct whichever hypothesis is true.
+The prompt with the highest gain per second of effort is shown as an edge arrow; once the user has turned, the phone captures a high-resolution frame and sends a priority query. In parallel, the routes from every component with weight at least 0.1 are expressed egocentrically, and their longest common prefix (turns within $30^\circ$, distances within 25\% or 3~m) is given as guidance when it is at least 4~m long, since it is correct whichever hypothesis is true.
 
 \subsection{Conformal search for needs}
 
-A vision-language model, Qwen3-VL-8B in FP8 served by vLLM~\cite{kwon2023vllm}, expands the need into affordances, and the 40 most relevant places of the place graph are scored by the log-odds of ``Yes'' to a templated question, read directly from token log-probabilities. A logistic calibrator combines the log-odds with retrieval similarity and affordance overlap, and opening hours and timetables multiply in an availability prior. For calibration needs with satisfying sets $Y_m$, the nonconformity score is $r_m = 1 - \max_{c \in Y_m} p(q_m, c)$, and the set $C(q) = \{c : 1 - p(q,c) \le \hat q\}$ contains at least one satisfying place with probability $1-\alpha$ under exchangeability~\cite{vovk2005algorithmic,ren2023knowno}. We use a PAC quantile so that coverage holds for the given calibration set with probability $1-\delta$, and fit thresholds per need class (Mondrian) so that no class is under-covered.
+A vision-language model, Qwen3-VL-8B in FP8 served by vLLM~\cite{kwon2023vllm}, expands the need into affordances, and up to 60 places retrieved from the place graph are scored by the log-odds of ``Yes'' to a templated question, read directly from token log-probabilities. A logistic calibrator combines the log-odds with retrieval similarity and affordance overlap, and opening hours and timetables multiply in an availability prior. For calibration needs with satisfying sets $Y_m$, the nonconformity score is $r_m = 1 - \max_{c \in Y_m} p(q_m, c)$, and the set $C(q) = \{c : 1 - p(q,c) \le \hat q\}$ contains at least one satisfying place with probability $1-\alpha$ under exchangeability~\cite{vovk2005algorithmic,ren2023knowno}. A PAC quantile makes coverage hold for the given calibration set with probability $1-\delta$, and thresholds are fitted per need class (Mondrian) where a class has enough calibration needs, with a pooled threshold otherwise.
 
 Small sets are not the goal of a person who has to walk. We score candidates by $s_\lambda = p - \lambda\,\bar d / d_{\text{ref}}$, where $\bar d$ is the walking distance averaged over the pose belief, keep coverage for every fixed $\lambda$, and choose $\lambda$ on a second calibration split by the expected walking of the induced search. The visiting order minimises expected walking exactly,
 \begin{equation}
 J(S,l) = \min\Big(C_{\text{fail}}(l), \min_{c \notin S}\big[d(l,c) + (1-p_c)\,J(S \cup \{c\}, c)\big]\Big),
 \end{equation}
-in $O(n^2 2^n)$ time for sets of up to 12 places. On arrival, on-device text recognition and a templated question to the model update the candidate's probability by Bayes' rule with the verifier's measured sensitivity and specificity, and a failed candidate triggers a new plan. Treating the conformal parameters and the verifier threshold as one parameter, Learn-then-Test certifies settings whose rate of bad outcomes (ending at a place that does not work, or exhausting the set) stays below a target.
+in $O(n^2 2^n)$ time for sets of up to 12 places. On arrival, text read by the phone and a templated question to the model update the candidate's probability by Bayes' rule with the verifier's measured sensitivity and specificity, and a failed candidate triggers a new plan. Treating the conformal parameters and the verifier threshold as one parameter, Learn-then-Test certifies settings whose rate of bad outcomes (ending at a place that does not work, or exhausting the set) stays below a target.
 
 \section{Implementation}
 
-All phone-side algorithms are pure Kotlin/JVM modules shared by the Android app, the unit tests and a replay tool that drives them from recorded or simulated event logs. The app runs on a Samsung Galaxy A56 with ARCore 1.56 and has user, capture and study modes, a low-vision mode with large text, high contrast and speech, and a step-free routing mode. The server is a FastAPI service with TLS and per-device keys on an RTX PRO 4500 Blackwell (32~GB) workstation; the vision stack uses hloc, ALIKED~\cite{zhao2023aliked}, LightGlue, MegaLoc, PoseLib and COLMAP~\cite{schoenberger2016sfm}. A resumable mapping pipeline validates each capture session and keeps image pairs between floors only through staircase bridge sessions. Over 650 Python and over 400 Kotlin automated test runs check the implementation.
+All phone-side algorithms are pure Kotlin/JVM modules shared by the Android app, the unit tests and a replay tool that drives them from recorded or simulated event logs, so every field result is computed by the phone's own code. The app runs on a Samsung Galaxy A56 with ARCore, draws the route with its own OpenGL renderer, switches to glance cues when the phone is lowered, and offers a low-vision mode with large text, high contrast and speech (Fig.~\ref{fig:field}). The server is a FastAPI service with TLS and per-device keys on one RTX PRO 4500 (32~GB) workstation; localization uses MegaLoc retrieval, ALIKED~\cite{zhao2023aliked} features, LightGlue and gravity-checked PnP. The mapping pipeline triangulates from ARCore's poses rather than estimating them, links walks only where their Wi-Fi agrees, and reads door plates with the resident vision-language model. Map Studio shows each floor's map in 3D with the navigation graph for review, and publishes content-hashed map versions with their calibrators. More than 880 Python tests, about 590 Kotlin test runs and 36 web tests check the implementation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[height=4.1cm]{figures/studio_3d_floor5.png}\hfill
+\includegraphics[height=4.1cm]{figures/live_turn.jpg}\hspace{2pt}
+\includegraphics[height=4.1cm]{figures/live_adjusting.jpg}\hspace{2pt}
+\includegraphics[height=4.1cm]{figures/live_approach.jpg}
+\caption{Left: Map Studio's 3D view of floor 5 of the case-study building, with the ceiling cut away and the navigation graph in teal. Right: live AR guidance in the same building: a turn ahead, a re-alignment (``Adjusting''), and the approach to the turn.}
+\label{fig:field}
+\end{figure*}
 
 \section{Evaluation}
 
-\subsection{Aliasing in a real academic block}
+\subsection{Aliasing in a look-alike building}
 
-We scanned floors 5 and 6 of the PJ block of BMSCE, which share one layout of three long corridors joined by two cross corridors and are also close to symmetric under a half turn (Fig.~\ref{fig:path}). Mapping walks of 27.0 and 22.9 minutes covered each floor; five sessions bridged the floors through their staircases; two further walks on floor 5 provided held-out queries.
+The case study is the PJ block of BMSCE, a seven-storey college block whose floors 4 to 6 share one plan of three long corridors joined by two cross corridors, close to symmetric under a half turn. Floors 5 and 6 were scanned in mapping walks of 27.0 and 22.9 minutes, five sessions bridged them through their staircases, and separate walks provided held-out queries.
 
-\begin{figure}[t]
+Aliasing already broke plain mapping within one floor. A structure-from-motion map of floor 5 built without ARCore priors registered 1,617 of 1,629 keyframes at 1.36~px and looked healthy, yet it had merged the two directions of each corridor and the parallel corridors. When walks were joined, two different staircases matched each other with 670 geometric inliers. Triangulating from ARCore's poses and accepting links between walks only where Wi-Fi agreed gave a map that registered all 3,113 keyframes.
+
+We then localized 280 floor 5 queries, one per 2~m walked, against the joint floor 5 and 6 map with a plain localizer (MegaLoc top 30, LightGlue, PnP, at least 15 inliers); a fix counts as right within 2~m of the ARCore track carried into the map. Of 270 returned fixes, 9.3\% (95\% CI 4.7 to 15.1\%) lay on the wrong floor, and 32.2\% in the wrong place on the right floor with a median error of 20~m (Fig.~\ref{fig:g2}). Within-floor confusion was thus more than three times as frequent as wrong-floor confusion. Inlier counts separated the outcomes: right fixes had a median of 562 inliers, wrong-place fixes 66 and wrong-floor fixes 116, and only 1.1\% of misleading fixes reached the median of right fixes. This is the evidence the calibrated probability $\pi_i$ uses.
+
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figures/floor5_s1_path.png}
-\caption{ARCore track of the floor 5 mapping walk with the operator's labels (10~m grid).}
-\label{fig:path}
-\end{figure}
+\includegraphics[width=0.75\textwidth]{figures/g2_outcomes.pdf}
+\caption{A plain localizer in the case-study building: outcomes of 270 fixes, median inliers per outcome, and ARCore drift of the held-out walks.}
+\label{fig:g2}
+\end{figure*}
 
-A plain structure-from-motion map of floor 5, built without ARCore priors, registered 1,617 of 1,629 keyframes at a median reprojection error of 1.36~px, yet it was wrong: the map-to-ARCore rotation, which should be constant, differed by $180^\circ$ on stretches walked in the opposite direction (90th percentile $179^\circ$). The mapper had merged opposite directions of each corridor and the parallel look-alike corridors. Floor maps triangulated from the ARCore poses of each walk registered every keyframe (1,629 and 1,682) at 1.54 and 1.61~px, with RMSE of 0.18 and 0.17~m to ARCore and gravity errors of $0.44^\circ$ and $0.43^\circ$.
+\subsection{Localization service}
 
-We then localized 280 floor-5 queries, one per 2~m walked, against the joint floor 5 and 6 map with a plain localizer (MegaLoc top 30, LightGlue, PnP, at least 15 inliers). A fix counts as right within 2~m of the ARCore track carried into the map. Table~\ref{tab:g2} and Fig.~\ref{fig:g2} summarise the outcome. Of 270 returned fixes, 9.3\% (95\% CI 4.7 to 15.1\%) lay on the wrong floor, rising to 35.1\% for queries whose top retrieval came from floor 6, and 32.2\% lay in the wrong place on the right floor with a median error of 20~m. Inlier counts separated the outcomes: only 1.1\% of misleading fixes reached the median inlier count of right fixes, which is the kind of evidence the calibrated fix probability $\pi_i$ uses. The held-out walks also measured ARCore drift of 1.3, 1.4 and 3.0~m over 25, 50 and 100~m.
+Table~\ref{tab:rq1} compares our pipeline with two standard ones on 129 held-out floor 5 queries with reference truth, each using a map built the same way from the same camera poses. B-classic is NetVLAD~\cite{arandjelovic2016netvlad} retrieval with SuperPoint~\cite{detone2018superpoint} and LightGlue; B-hloc uses SALAD retrieval with the same matcher. On equal maps the three place about the same share of queries, but ours places none in the wrong spot and is 4 to 14 times faster. On the published map, recall rises to 93.8\% at 0.25~m and $2^\circ$ with a server median of 108~ms. On all 259 held-out queries, including views too hard to register for reference truth, the service answered 78\% and put 2.0\% on the wrong floor; the belief is designed to absorb such answers. The fix probability had a cross-validated expected calibration error of 0.025, and the inflated covariance a mean NEES of 4.00 for 4 degrees of freedom. On 7-Scenes the stack matched published hloc errors on six of seven scenes, and the Doppelgangers classifier~\cite{cai2023doppelgangers} separated right from wrong fixes less well than the inlier count (AUROC 0.883 against 0.923).
 
 \begin{table}[t]
-\caption{Plain localizer on floor 5 against the floor 5 and 6 map}
-\label{tab:g2}
+\caption{Localization on equally built floor 5 maps (129 queries)}
+\label{tab:rq1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+System & 0.25\,m, $2^\circ$ & 1\,m, $10^\circ$ & Wrong place & p50 \\
+\midrule
+B-classic & 43.4\% & 45.7\% & 14.1\% & 1,881\,ms \\
+B-hloc & 47.3\% & 51.2\% & 2.9\% & 549\,ms \\
+Ours & 48.1\% & 50.4\% & 0\% & 131\,ms \\
+\midrule
+Ours, full map & 93.8\% & 98.4\% & 0.8\% & 119\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The belief in the field}
+
+Recorded field walks (held-out and route walks, a phone-down test and a lift loop) and the logs of seven live guided runs were replayed through the phone's engine with its own query schedule. Frames that register on the map at full resolution give map truth; elsewhere the reference is a fit of ARCore's track to confident answers.
+
+\textbf{Floors.} The belief committed to no wrong floor: 0 of 1,246 committed ticks on the walks (95\% upper bound 0.31\%) and none in the scored live runs. The field data exposed one look-alike that simulation had not: at the top of a staircase the server answered with the identical stairwell one storey below, and the first engine followed it for 27 ticks of one walk and 31 of a phone-down stop. Treating answers whole storeys away as look-alikes removed every one of these ticks without changing any other walk. From ARCore's height alone the phone found 9 of 10 floor changes (stairs 6 of 6, lifts 3 of 4) with no false episode.
+
+\textbf{Places.} Table~\ref{tab:field} compares the full belief with a single-hypothesis tracker that uses visual fixes only. The multi-cue belief halves the wrong-place rate on the recorded walks and with the live runs. With the live runs the full belief was committed 73.1\% of the time; without multi-hypothesis tracking it was misleading on 7.36\% of ticks against 3.08\%, although it committed sooner, and without map matching availability fell to 67.9\%. On ticks scored against map truth the engine's 95\% protection level held 97.1\% of the time, and $p_{\mathrm{correct}}$ was never overconfident on any walk.
+
+\begin{table}[t]
+\caption{Committed more than 2\,m off, share of committed ticks}
+\label{tab:field}
 \centering
 \small
 \begin{tabular}{lcc}
 \toprule
-Outcome of returned fixes & Share & Median inliers \\
+Belief & Recorded walks & With live runs \\
 \midrule
-Right place & 58.5\% & 562 \\
-Wrong place, right floor & 32.2\% & 66 \\
-Wrong floor & 9.3\% & 116 \\
-\midrule
-With $4^\circ$ gravity check: wrong floor & 11.6\% & \\
-\phantom{With $4^\circ$ gravity check:} wrong place & 29.0\% & \\
+Full (multi-cue) & 2.33\% & 4.82\% \\
+Single hypothesis, visual & 5.12\% & 10.64\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.85\textwidth]{figures/g2_outcomes.pdf}
-\caption{Aliasing in the PJ block: outcomes of 270 fixes, median inliers per outcome, and ARCore drift of the held-out walks.}
-\label{fig:g2}
-\end{figure*}
+\textbf{Live guidance.} In the seven live runs the belief first committed after a median of 5.0~s, the drawn route never moved more than 0.125~m between decisions, and the app kept 30 frames per second. In the replayed walks the drawn route was off by a median of 0.14 to 0.16~m against map truth on floor 5, and after the phone was lowered for 10~s or pocketed, the belief committed again 0.47 and 3.57~s after it was raised.
 
-\subsection{Belief on real walks}
+\subsection{Commitment and prompts in simulation}
 
-We replayed the same fixes through the belief engine, unchanged, on the two held-out walks (291~s and 535~s) with a 0.5~s server round trip and $\tau = 0.97$. The fix probability $\pi_i$, computed from inliers and retrieval features, had an expected calibration error of 0.068 and 0.076 on the two walks. Over 1,508 decision ticks the engine never committed to the wrong floor and was misleading on 4.1\% of ticks, against 41.5\% of fixes for the localizer alone, while staying committed 72.0\% of the time (Table~\ref{tab:real}). On the shorter walk it was never misleading, with a committed position error of 0.35~m at the median and 0.84~m at the 90th percentile. The misleading ticks of the longer walk came from two stretches of weak fixes and two short stretches just over the 2~m limit; since ticks are correlated, they are best read as two wrong stretches in 14 minutes of walking.
+In a synthetic model of the building in which laboratories repeat on every floor, over 150 worst-case sessions, the belief at $\tau = 0.97$ was committed 66.3\% of the time and misleading on 0.14\% of ticks (0.08\% on the wrong floor), against 26.0\% for trusting the best fix and 10.97\% for a single-hypothesis tracker with the same gates. Learn-then-Test on 600 calibration sessions certified $\tau = 0.99$ for a 1\% target, which gave 0.05\% on fresh sessions. With the final engine, information-gain, random and passive policies all reached a correct commit in a median of 3.0~s, so prompts do not save time where the first answers resolve the look-alikes; random prompts, however, misled five times as often as information-gain prompts (0.34\% against 0.07\% of ticks). With prompts off, 46.5\% of uncommitted ticks carried a shared instruction of at least 4~m.
+
+\subsection{Needs}
+
+On 24,000 synthetic needs from 12 intents in 8 phrasing templates, coverage at $\alpha = 0.1$ stayed between 0.910 and 0.921 for three of four need classes when phrasings were exchangeable, with a median set of 3.0 places, and fell to 0.74 to 0.90 for unseen phrasings. Replaying the full loop, cost-aware sets reduced the realised walking from about 58 to 48~m (15.7 to 17.4\%) in all five splits at equal coverage, the dynamic program was 1.4 to 2.3\% shorter than the best greedy order, and every setting certified by Learn-then-Test held on fresh needs.
+
+On the case-study building, the resident model drafted needs with their intended places from the map, and each draft was checked against the map. Retrieval reached an intended place for 98.6\% of needs. Table~\ref{tab:rq4} compares the conformal set with baselines that read the same scores; the thresholds there came from the synthetic building. Thresholds refitted on 146 calibration needs of the building covered 0.894 at $\alpha = 0.1$ on needs drafted like them, with an AUROC of 0.92. Asking a clarifying question only when it saves walking cut the realised walk from 65 to 56~m against always asking. The dynamic-programming order walked 89~m against 85~m for the best probability-to-distance ratio, because it optimises under the model's probabilities, which were calibrated on the synthetic building.
 
 \begin{table}[t]
-\caption{Belief engine against the plain localizer on real walks}
-\label{tab:real}
+\caption{Need search on 242 checked needs of the building ($\alpha = 0.1$)}
+\label{tab:rq4}
 \centering
 \small
-\begin{tabular}{lccc}
+\begin{tabular}{lcc}
 \toprule
-System & Committed & Misleading & Wrong floor \\
+Method & Coverage & Set size \\
 \midrule
-Localizer, each fix & 96.4\% & 41.5\% & 9.3\% \\
-Belief, $\tau = 0.5$ & 80.1\% & 5.5\% & 0\% \\
-Belief, $\tau = 0.97$ & 72.0\% & 4.1\% & 0\% \\
-Belief, $\tau = 0.99$ & 70.4\% & 3.8\% & 0\% \\
+Keyword and category & 18.5\% & 1 \\
+Embedding, top 1 / top 3 & 56.4\% / 67.3\% & 1 / 3 \\
+Model score, top 1 / top 3 & 74.9\% / 86.3\% & 1 / 3 \\
+Conformal set (ours) & 84.4\% & 6.4 \\
+With clarification (ours) & 84.4\% & 4.4 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two checks support the setup. On all seven scenes of 7-Scenes (17,000 test images), our ALIKED and LightGlue stack matched the published hloc errors on six scenes; on Stairs, a flight of identical steps, its median error was 11.0~cm against 5~cm, and fixes over 50~cm off carried as many inliers as fixes under 10~cm. A learned look-alike classifier, Doppelgangers~\cite{cai2023doppelgangers}, separated right from wrong PJ fixes with an AUROC of 0.883 against 0.923 for the inlier count, and adding it did not help, so the system keeps the inlier-based $\pi_i$.
+\subsection{System costs}
 
-\subsection{Belief and commitment in simulation}
-
-The belief engine ran unchanged through the replay tool on simulated sessions in a synthetic model of the block in which laboratories LAB 1 to 5 repeat on every floor. Over 150 test sessions (Table~\ref{tab:integrity}, Fig.~\ref{fig:integrity}), the belief at $\tau = 0.97$ was misleading on 0.14\% of ticks at 66.3\% availability, against 26.0\% for trusting the best fix and 10.97\% for a single-hypothesis tracker with the same gates; the median time to a correct commit was 3.0~s. Learn-then-Test on 600 calibration sessions certified $\tau = 0.99$ for a 1\% target, which gave 0.05\% misleading (upper bound 0.11\%) on fresh sessions. Removing the mixture was by far the largest ablation (10.97\%); removing Wi-Fi or the gravity gate raised the rate to 0.21\% and 0.17\%. The fused floor probability had an expected calibration error of 0.020.
-
-\begin{table}[t]
-\caption{Integrity against availability (simulated, worst case)}
-\label{tab:integrity}
-\centering
-\small
-\begin{tabular}{cccc}
-\toprule
-$\tau$ & Availability & Misleading & Wrong floor \\
-\midrule
-0.8 & 86.6\% & 1.03\% & 0.83\% \\
-0.9 & 70.6\% & 0.41\% & 0.31\% \\
-0.97 & 66.3\% & 0.14\% & 0.08\% \\
-0.99 & 62.7\% & 0.05\% & 0.01\% \\
-\midrule
-\multicolumn{2}{l}{Trust the best fix} & 26.0\% & \\
-\multicolumn{2}{l}{Single hypothesis} & 10.97\% & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/step02_integrity.png}
-\caption{Misleading-information rate against availability (simulated).}
-\label{fig:integrity}
-\end{figure}
-
-Camera prompts did not shorten the time to a correct commit in simulation: the median was 3.6~s with information-gain prompts and with random prompts, against 3.0 to 3.3~s for a passive user, who already committed within seconds. With prompts off, 46.5\% of the uncommitted ticks carried a common prefix of at least 4~m, so the user could keep walking on an instruction valid on every candidate floor.
-
-\subsection{Needs in simulation}
-
-On 24,000 synthetic needs from 12 intents in 8 phrasing templates, coverage at $\alpha = 0.1$ stayed between 0.910 and 0.921 for three of four need classes when calibration and test phrasings were exchangeable, with a median set of 3.0 places; a medical class over-covered at 0.966. When test needs used unseen phrasings, coverage fell to 0.74 to 0.90, so calibration requires needs phrased as real users phrase them. Replaying the full loop from the true start, cost-aware sets reduced the realised walking from about 58~m to 48~m (15.7 to 17.4\%) in all five splits at equal coverage (Fig.~\ref{fig:tradeoff}), and the dynamic program was 1.4 to 2.3\% shorter than the best greedy order. Learn-then-Test certified 79 to 98 of 120 loop settings for a 0.15 bad-outcome target, and every certified setting held on fresh needs.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.85\columnwidth]{figures/step03_tradeoff.png}
-\caption{Walking against coverage for several $\lambda$ (simulated).}
-\label{fig:tradeoff}
-\end{figure}
-
-\subsection{Server and phone}
-
-On a need set of 240 training and 240 test needs, the FP8 vision-language model ranked places with an AUROC of 0.966 from raw log-probabilities, against 0.957 for a 4-bit version and 0.963 for a text-only model of the same size, so one vision-language model serves both language and image questions. After calibration the AUROC was 0.972 with an expected calibration error of 0.014. The service answered a new need in 0.9 to 1.1~s. On the Galaxy A56 the app rendered at 30 frames per second, encoded a routine query image in 19.4~ms (95th percentile), and read a real door plate from 4~m in high-resolution frames against 3~m in routine frames; ARCore frame times shared the boot clock with the IMU with a residual of 0.17~ms. A 27-minute mapping walk lost 0.55\% of frame intervals.
+A live fix spent 12~ms encoding on the phone, 31~ms on the network, 33~ms in retrieval, 105~ms in matching and 18~ms in PnP at the median. One GPU answered 7.8 queries a second for 1, 4 and 8 clients, enough for about 60 committed phones, which query once every 8~s. Over 31.9 minutes of guidance on battery the phone held 30 frames per second at thermal status 0 and used 7.5\% of its battery per 30 minutes, and a camera prompt appeared within 82 to 87~ms of its frame.
 
 \section{Discussion and Limitations}
 
-The measurements in the PJ block confirm that a plain pipeline is confidently wrong in a look-alike building, and they show that the problem is not limited to floors: within-floor confusion was more than three times as frequent as wrong-floor confusion, and it broke plain mapping before a second floor was involved. This argues for treating integrity in general, not only floor identity. On real walks the belief removed every wrong-floor commitment, but it was committed only 72\% of the time and misleading on 4.1\% of ticks, short of targets of 85\% and 2\%; the misleading ticks came from two stretches of consistently weak fixes, and the run did not yet use look-alike views within a floor. The wrong-floor rate was measured in one direction only, because the second floor was not walked twice. The need results come from simulation; information-gain prompts showed no benefit there, and need coverage depended on the phrasing of calibration needs. These point to view signatures in the map, the field evaluation and real need phrasings as the next steps.
+The case study shows that aliasing in a look-alike building is not limited to floors: within-floor confusion was three times as frequent and broke plain mapping before a second floor was involved, which argues for integrity in general rather than floor identity alone. The calibrated belief turned a localizer that was confidently wrong on 41.5\% of its fixes into one that never committed to a wrong floor, and halved wrong-place commitment against a single-hypothesis tracker. The field evidence is limited to one building, one phone, one day of recorded walks and 7.2 minutes of live guidance, so per-tick intervals understate the uncertainty, and certifying $\tau$ on field data needs about 1.9 hours of scored walking. Text reads during guidance were rarer than the map's legibility model predicts, which leaves room for stronger text evidence. The needs of the building were drafted by a model rather than collected from visitors, and the benefit of the system for people is left to a user study.
 
 \section{Conclusion}
 
-BeliefNav treats indoor AR navigation as acting under two calibrated uncertainties, where the user is and where the need can be met, on a mid-range phone without a barometer or installed hardware. In a real look-alike block, a plain localizer misplaced more than 40\% of its fixes; on the same walks the calibrated belief never committed to the wrong floor and cut misleading guidance to 4.1\% of decision ticks, and in simulation cost-aware conformal search reduced walking by about one sixth at equal coverage. A within-subjects user study in the same building will measure the end-to-end benefit for people.
+BeliefNav treats indoor AR navigation as acting under two calibrated uncertainties, where the user is and where the need can be met, on a mid-range phone without a barometer or installed hardware. In a real look-alike building, a plain localizer misplaced more than 40\% of its fixes, while our localization placed none of its held-out queries in the wrong place on equal maps and the calibrated belief committed to no wrong floor in the field; in simulation, cost-aware conformal search reduced walking by about one sixth at equal coverage. Because maps, bundles and calibrators are kept per building, the framework carries over to other buildings with repeated floors. Natural extensions are maps that correct themselves from everyday queries, localization on the phone alone, and need assistants that learn from real requests.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

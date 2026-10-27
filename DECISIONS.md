@@ -304,6 +304,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0233 | The report leaves out the measurements that were not made | Decision | Minor | 15 | Accepted |
 | D-0234 | The report is about the idea; deployment details and site logistics leave it | Decision | Minor | 15 | Accepted |
 | D-0235 | Map Studio's 3D view cuts the ceiling, shades depth and saves images | Decision | Minor | 8, 15 | Accepted |
+| D-0236 | The IEEE paper is brought up to the final results | Plan change | Minor | 15 | Accepted |
 
 ---
 
@@ -5005,3 +5006,18 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** The last. `views/cloudScene.ts` (new) holds the scene: a ceiling cut above the floor (the graph nodes' median height, else a low quantile of the points), round points of 8 cm that never draw smaller than 2.5 CSS pixels, photo colours converted to linear light, or a grey to amber height ramp, eye-dome lighting as a post pass (neighbours with no point add nothing, so a sparse map is not outlined everywhere), the graph as 3 px teal lines with node dots drawn through walls, a first view that frames the floor from above and one side, and Save image at twice the screen's pixels. The settings sit in one `VIEW` object. `CloudView.tsx` adds the tools to the view. Checked by eye on a synthetic floor in headless Chrome; the real floors need the server.
 **Consequences.** Map Studio tests 43 passed, lint, type check and build pass. A server session pulls, runs `npx vite build` in `apps/map-studio`, restarts `beliefnav-api`, opens the 3D view of floor 5 and saves an image for the report. No server or API change.
 **Affects.** `apps/map-studio/src/views/cloudScene.ts`, `CloudView.tsx`, `CloudView.test.ts`, `UX.md` section 13.
+
+### D-0236: The IEEE paper is brought up to the final results
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 |
+| Type | Plan change |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** D-0219 took the paper out of the plan; the draft in `paper/` stopped at the Step 6 results (2026-10-16). The team asked for the IEEE paper now.
+**Decision.** `paper/main.tex` is rewritten in the same six-page IEEE conference format and author list, for the idea with the PJ block as the case study, as the report is (D-0231, D-0234): the stacked look-alike rule in the method; the localization service against B-classic and B-hloc on equal maps (E-13-01, E-09-02, E-09-05, E-06-05, E-06-07); the belief in the field with the visit's logs (E-11-04, E-11-05, E-13-02, E-13-05, E-11-01, E-10-07, E-10-04, E-10-14, E-11-06); simulation (E-02-02, E-02-04, E-13-03, E-02-06); needs in simulation and on the building (E-03-01 to E-03-04, E-12-04, E-12-05, E-13-04); system costs (E-13-06, E-10-13, E-11-02); a short limitations section; Map Studio's 3D view and three live guidance screenshots as one figure. No venue is chosen, and the pilot and the study stay out of the plan.
+**Consequences.** Six pages; the text before the references shares 0.20% of its words in 8-word runs with the research archive (a run of chart numbers). The floor 5 track, integrity and walking plots leave the paper's figures.
+**Affects.** `paper/main.tex`, `paper/README.md`, `paper/figures/`.
