@@ -17,14 +17,15 @@ The screenshots in this section were taken on the Galaxy A56 running the visitor
  \label{fig:screens-home}
 \end{figure}
 
-Figure~\ref{fig:screens-states} shows guidance and the settings. While the phone does not yet know where it is, the sheet asks the user to hold the phone up and look along the corridor; once the belief is committed, the chip shows the floor, the minimap shows the position, and the sheet gives the next turn and the distance to the place, with Pause, Steps and End. These two screens come from the rehearsal mode, in which a stand-in server answers from the ARCore track (the sheet says so), so the camera shows a room rather than a corridor. Settings hold the building, the way the user gets around, the vision modes, voice and vibration.
+Figure~\ref{fig:screens-states} shows live guidance in the case-study building and the settings. Once the belief is committed, the route is drawn on the corridor floor as a ribbon, with an arrow and its distance at the next turn; the chip names the floor, the minimap shows the position on the floor plan, and the sheet gives the instruction and the distance to the place, with Pause, Steps and End. When a new answer moves the alignment, the chip says Adjusting and the route moves smoothly to its corrected place. Settings hold the building, the way the user gets around, the vision modes, voice and vibration.
 
 \begin{figure}[H]
  \centering
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_locating.jpg}\caption{Finding the position}\end{subfigure}\hspace{0.04\textwidth}
- \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_guidance.jpg}\caption{Committed guidance}\end{subfigure}\hspace{0.04\textwidth}
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/live_turn.jpg}\caption{A turn ahead}\end{subfigure}\hfill
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/live_adjusting.jpg}\caption{Adjusting the route}\end{subfigure}\hfill
+ \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/live_approach.jpg}\caption{Approaching the turn}\end{subfigure}\hfill
  \begin{subfigure}[t]{0.235\textwidth}\centering\includegraphics[width=\textwidth]{figures/screens/mg_settings.jpg}\caption{Settings}\end{subfigure}
- \caption{Guidance screens in rehearsal mode, and the settings}
+ \caption{Live AR guidance in the case-study building, and the settings}
  \label{fig:screens-states}
 \end{figure}
 
@@ -133,7 +134,14 @@ The median set had 3.0 places at $\alpha = 0.1$, meeting its target, and 24.9 pe
 
 \section{Building Scans and the Map}
 
-Floors 5 and 6 of the case-study building were scanned with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. Figure~\ref{fig:f5path} shows the floor 5 track with the operator's taps; rotated onto its corridor axes it reproduces the floor's fire escape plan, about 64 m by 54 m.
+Floors 5 and 6 of the case-study building were scanned with the Galaxy A56 in capture mode (E-06-01, E-04-08): a 27.0-minute mapping walk of floor 5 (about 440 m) and a 22.9-minute walk of floor 6 (about 517 m), five stair bridges between them, and two held-out walks of floor 5 that cover the mapping track within about 4 m. Every session passed the validator. After each walk the app lists what the session holds (Figure~\ref{fig:capture}): its length, frames and dropped frames, the longest gap, tracking, depth frames, sensor rates, Wi-Fi scans and the operator's taps, so a poor walk can be repeated at once. Figure~\ref{fig:f5path} shows the floor 5 track with the operator's taps; rotated onto its corridor axes it reproduces the floor's fire escape plan, about 64 m by 54 m.
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=0.3\textwidth]{figures/screens/capture_summary.jpg}
+ \caption{The capture summary after the floor 5 mapping walk}
+ \label{fig:capture}
+\end{figure}
 
 \begin{figure}[H]
  \centering
