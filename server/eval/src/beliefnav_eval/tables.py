@@ -504,12 +504,13 @@ def main(argv: list[str] | None = None) -> int:
     only = set(a.only.split(",")) if a.only else None
     parts = ["# BeliefNav offline tables (S13.4)", ""]
     for t in TABLES:
-        if only and t.name not in only:
-            continue
         d = a.out / t.name
-        if not a.reuse:
+        if not a.reuse and (only is None or t.name in only):
             t.produce(d)
-        parts += [t.render(d), ""]
+        # --only recomputes the tables it names; tables.md keeps every table
+        # with saved results.
+        if d.exists():
+            parts += [t.render(d), ""]
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "tables.md").write_text("\n".join(parts))
     print(a.out / "tables.md")

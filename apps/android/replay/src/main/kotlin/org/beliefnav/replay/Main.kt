@@ -35,6 +35,7 @@ private const val USAGE = """usage: replay --bundle DIR (--log FILE [--out FILE]
               [--config FILE] [--destination NODE] [--step-free] [--no-prompts]
        replay motion SESSION_DIR...
        replay spots BUNDLE_DIR
+       replay ocr BUNDLE_DIR LOG_WITH_TRUTH
 
 Batch mode replays an event log and writes the trace (JSON lines) to --out or
 standard output. Interactive mode reads one event per line from standard input
@@ -157,6 +158,16 @@ fun motion(
 fun main(args: Array<String>) {
     if (args.firstOrNull() == "motion") {
         motion(args.drop(1).map(::File), OutputStreamWriter(System.out).buffered())
+        return
+    }
+    if (args.firstOrNull() == "ocr" && args.size == 3) {
+        // OCR attempts seen from their truth poses, one JSON line each (D-0153).
+        val out = OutputStreamWriter(System.out).buffered()
+        val events = EventLog.parse(File(args[2]).readText())
+        for (c in ocrChecks(BundleLoader.load(File(args[1])), events)) {
+            out.write(ContractJson.encodeToString(OcrCheck.serializer(), c) + "\n")
+        }
+        out.flush()
         return
     }
     if (args.firstOrNull() == "spots" && args.size == 2) {
