@@ -1,11 +1,19 @@
 package org.beliefnav.app
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.beliefnav.app.live.WifiNetwork
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.contracts.config.PromptPolicy
+import org.beliefnav.contracts.config.QueryConfig
 import org.beliefnav.net.ServerEndpoint
+import org.beliefnav.net.ServerRoutes
 import org.beliefnav.net.WifiSocketFactory
 
 /**
@@ -36,11 +44,35 @@ class BeliefNavApplication : Application() {
     lateinit var wifi: WifiNetwork
         private set
 
-    /** The campus server, reached over the Wi-Fi even when Android prefers mobile data (D-0225). */
-    val campus: ServerEndpoint by lazy { ServerEndpoint.CAMPUS.copy(sockets = WifiSocketFactory(wifi)) }
+    /** Work that lasts as long as the process: keeping the tunnel's address. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * The campus server over the Wi-Fi (D-0225), and the quick tunnel behind it for when the phone has no
+     * Wi-Fi or the campus address does not answer (D-0227). A tunnel address learned on the campus path is
+     * kept in the settings, so the phone still has it off campus after an app start.
+     */
+    val routes: ServerRoutes by lazy {
+        ServerRoutes(
+            ServerEndpoint.CAMPUS.copy(sockets = WifiSocketFactory(wifi)),
+            wifi,
+            QueryConfig(),
+            onLearned = { url -> scope.launch { settings.update { it.copy(tunnelUrl = url) } } },
+        )
+    }
+
+    /** The server endpoint every client uses: the campus address with the tunnel to fall back to. */
+    val campus: ServerEndpoint by lazy { routes.endpoint }
 
     override fun onCreate() {
         super.onCreate()
         wifi = WifiNetwork(this)
+        scope.launch {
+            settings.settings
+                .map { it.tunnelUrl }
+                .distinctUntilChanged()
+                .collect { routes.setTunnel(it) }
+        }
+        routes.start()
     }
 }

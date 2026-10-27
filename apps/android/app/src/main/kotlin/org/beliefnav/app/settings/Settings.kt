@@ -41,6 +41,8 @@ data class AppSettings(
     /** The feedback card after arrival (UX.md 5.6a, D-0221), and the day it last showed. */
     val askFeedback: Boolean = true,
     val feedbackAskedDay: String? = null,
+    /** The quick tunnel's address, learned on the campus path or pasted in Developer settings (D-0227). */
+    val tunnelUrl: String? = null,
 ) {
     /** Routes avoid stairs for both stair-avoiding and wheelchair users. */
     val stepFree: Boolean get() = mobility != Mobility.WALKING
@@ -70,6 +72,7 @@ class SettingsStore(
         val currentBuilding = stringPreferencesKey("current_building")
         val askFeedback = booleanPreferencesKey("ask_feedback")
         val feedbackAskedDay = stringPreferencesKey("feedback_asked_day")
+        val tunnelUrl = stringPreferencesKey("tunnel_url")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -88,6 +91,7 @@ class SettingsStore(
             currentBuilding = this[Keys.currentBuilding] ?: d.currentBuilding,
             askFeedback = this[Keys.askFeedback] ?: d.askFeedback,
             feedbackAskedDay = this[Keys.feedbackAskedDay] ?: d.feedbackAskedDay,
+            tunnelUrl = this[Keys.tunnelUrl] ?: d.tunnelUrl,
         )
     }
 
@@ -105,6 +109,7 @@ class SettingsStore(
         s.currentBuilding?.let { this[Keys.currentBuilding] = it } ?: remove(Keys.currentBuilding)
         this[Keys.askFeedback] = s.askFeedback
         s.feedbackAskedDay?.let { this[Keys.feedbackAskedDay] = it } ?: remove(Keys.feedbackAskedDay)
+        s.tunnelUrl?.let { this[Keys.tunnelUrl] = it } ?: remove(Keys.tunnelUrl)
     }
 
     companion object {

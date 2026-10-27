@@ -50,6 +50,7 @@ import org.beliefnav.app.ui.screens.StudyScreen
 import org.beliefnav.app.ui.screens.ThanksScreen
 import org.beliefnav.app.ui.screens.arColors
 import org.beliefnav.app.ui.screens.pilotLetter
+import org.beliefnav.net.Route
 import java.time.LocalDate
 
 /** The app's navigation graph (UX.md section 4). */
@@ -341,6 +342,9 @@ fun AppNavHost(
                 pilot = pilot,
                 onPilot = vm::setPilotCondition,
                 onExportMap = vm::exportMap,
+                tunnelUrl = settings.tunnelUrl,
+                viaTunnel = vm.serverRoute() == Route.TUNNEL,
+                onTunnelUrl = vm::setTunnelUrl,
                 onBack = back,
             )
         }

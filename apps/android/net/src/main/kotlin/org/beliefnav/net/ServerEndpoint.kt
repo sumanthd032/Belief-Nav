@@ -23,6 +23,8 @@ data class ServerEndpoint(
     val spkiPins: Set<String>,
     /** Opens the sockets; the app routes the campus server over Wi-Fi with a [WifiSocketFactory] (D-0225). */
     val sockets: SocketFactory = SocketFactory.getDefault(),
+    /** The quick tunnel to fall back to off the campus Wi-Fi (D-0227); null keeps every call on this address. */
+    val routes: ServerRoutes? = null,
 ) {
     companion object {
         /** The college server on the campus Wi-Fi (D-0081) and its key (D-0088). */
@@ -64,7 +66,9 @@ class PinnedTrustManager(
  * An OkHttp client that talks only to [endpoint]'s pinned key. The hostname
  * check stays on: the certificate names the campus address and 127.0.0.1.
  * [connectTimeoutS] can be shorter than [timeoutS]: a model's answer may take
- * long once connected, but off campus the connection never comes.
+ * long once connected, but off campus the connection never comes. With
+ * [ServerEndpoint.routes], a call the campus address cannot take goes to the
+ * quick tunnel with the same timeouts (D-0227).
  */
 fun pinnedClient(
     endpoint: ServerEndpoint,
@@ -74,13 +78,18 @@ fun pinnedClient(
     val trust = PinnedTrustManager(endpoint.spkiPins)
     val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
     val ms = (timeoutS * 1000).toLong()
-    return OkHttpClient
-        .Builder()
-        .socketFactory(endpoint.sockets)
-        .sslSocketFactory(tls.socketFactory, trust)
-        .connectTimeout((connectTimeoutS * 1000).toLong(), TimeUnit.MILLISECONDS)
-        .readTimeout(ms, TimeUnit.MILLISECONDS)
-        .writeTimeout(ms, TimeUnit.MILLISECONDS)
-        .callTimeout(ms * 2, TimeUnit.MILLISECONDS)
-        .build()
+    val builder =
+        OkHttpClient
+            .Builder()
+            .socketFactory(endpoint.sockets)
+            .sslSocketFactory(tls.socketFactory, trust)
+            .connectTimeout((connectTimeoutS * 1000).toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(ms, TimeUnit.MILLISECONDS)
+            .writeTimeout(ms, TimeUnit.MILLISECONDS)
+            .callTimeout(ms * 2, TimeUnit.MILLISECONDS)
+    endpoint.routes?.let { routes ->
+        builder.addInterceptor(TunnelFallback(routes, routes.tunnelClient(timeoutS, connectTimeoutS)))
+        builder.addNetworkInterceptor(MarkOpened)
+    }
+    return builder.build()
 }

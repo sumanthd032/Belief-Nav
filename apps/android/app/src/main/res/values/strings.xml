@@ -455,6 +455,15 @@
     <string name="pilot_banner">Pilot %1$s</string>
     <string name="dev_export_map">Copy the map files to reports (no images)</string>
     <string name="dev_export_map_none">No map is installed.</string>
+    <string name="dev_tunnel">Internet route (quick tunnel)</string>
+    <string name="dev_tunnel_route_campus">Server calls now go over the campus Wi-Fi.</string>
+    <string name="dev_tunnel_route_tunnel">Server calls now go through the quick tunnel.</string>
+    <string name="dev_tunnel_none">No tunnel address yet. The phone learns it on the campus Wi-Fi.</string>
+    <string name="dev_tunnel_label">Tunnel address</string>
+    <string name="dev_tunnel_refused">Not a quick tunnel address. It looks like https://name.trycloudflare.com</string>
+    <string name="dev_tunnel_save">Use this address</string>
+    <string name="dev_tunnel_clear">Forget the address</string>
+    <string name="dev_tunnel_note">Off the campus Wi-Fi the phone uses this route. Cloudflare can read what passes through it, camera images included.</string>
     <string name="guidance_rehearsal_banner">Rehearsal: answers are simulated</string>
     <string name="guidance_no_key">This phone has no server key. Add it in Developer, Live localization.</string>
     <string name="ar_distance">%1$d m</string>

@@ -60,10 +60,14 @@ class WifiSocketFactory(
  * [QueryConfig.wifiReturnWaitS] for Wi-Fi to come back. Without Wi-Fi at the
  * start (off campus on mobile data), after a slow failure (the model's long
  * wait) and for any HTTP answer, the outcome stays final at once (D-0213).
+ * When [canFallBack] (a tunnel address is known, D-0227), the retry does not
+ * wait for the Wi-Fi: its call goes to the quick tunnel if the campus path is
+ * still gone.
  */
 fun <T> retryOnWifiLoss(
     route: WifiRoute,
     cfg: QueryConfig,
+    canFallBack: () -> Boolean = { false },
     sleep: (Long) -> Unit = Thread::sleep,
     clockNs: () -> Long = System::nanoTime,
     attempt: () -> ServiceOutcome<T>,
@@ -74,7 +78,7 @@ fun <T> retryOnWifiLoss(
     val fast = (clockNs() - t0) / NS_PER_S < cfg.wifiRetryMaxElapsedS
     if (out !is ServiceOutcome.Unavailable || out.status != null || !fast) return out
     sleep((cfg.wifiRetrySettleS * MS_PER_S).toLong())
-    if (!route.await((cfg.wifiReturnWaitS * MS_PER_S).toLong())) return out
+    if (!canFallBack() && !route.await((cfg.wifiReturnWaitS * MS_PER_S).toLong())) return out
     return attempt()
 }
 

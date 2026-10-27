@@ -91,8 +91,10 @@ Onboarding (first run only)
        -> Need results and plan  -> Guidance -> Arrival / verification
        -> Named search results   -> Guidance
        -> Settings (modes, voice, units, privacy, about)
-Developer menu (hidden): Capture mode, Study mode, Diagnostics
+Developer menu (hidden): Capture mode, Study mode, Diagnostics, Internet route
 ```
+
+Internet route (D-0227) says whether server calls go over the campus Wi-Fi or through the quick tunnel, shows the tunnel's address the phone keeps, and takes a pasted one (`https://<name>.trycloudflare.com`) or forgets it. Its note says that Cloudflare can read what passes through the tunnel.
 
 ---
 
@@ -130,7 +132,7 @@ Wireframes are schematic; the real layout follows the tokens above.
 - The live layout (Midnight Glass, D-0212): the mark, "BeliefNav", a building pill (tap to change building) and a settings button on top; "You are in PJ block, BMSCE." and the large question; the glass need field with the microphone inside it (a search button once text is typed); a bento of quick needs (a tall teal tile for drinking water, then washroom and office tiles, and a wide amber tile to meet a lecturer); the place field with its results as glass rows; the demo walk and the map version at the bottom.
 - Need field and named search are separate on purpose: names work offline from the bundle; needs use the server.
 - Suggestion chips come from the formative study's most common needs.
-- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again. The note also clears by itself: while it shows, the phone checks the server's health every 10 s on Wi-Fi (D-0225). Meanwhile the phone matches the need to the installed map's place and person names, and the results say so (D-0213); only without a map does the results screen show the note with a "Search by room or name" button.
+- If the server is unreachable, the need field shows "Need search is offline. You can still search by room or name." The field stays, so the next search tries the server again. The note also clears by itself: while it shows, the phone checks the server's health every 10 s on Wi-Fi (D-0225), or through the quick tunnel off the campus Wi-Fi (D-0227). Meanwhile the phone matches the need to the installed map's place and person names, and the results say so (D-0213); only without a map does the results screen show the note with a "Search by room or name" button.
 - Quick needs show only what the building's places can meet (in PJ: drinking water, washroom, the department office for forms and fees, a place to sit). "Meet a lecturer" opens the place search for the lecturer's name.
 
 ### 5.3 Need results and plan

@@ -69,6 +69,8 @@ import org.beliefnav.decision.needBelief
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.LocalizeClient
 import org.beliefnav.net.NeedClient
+import org.beliefnav.net.Route
+import org.beliefnav.net.ServerRoutes
 import org.beliefnav.net.ServiceOutcome
 import org.beliefnav.net.pinnedClient
 import org.beliefnav.net.retryOnWifiLoss
@@ -142,6 +144,9 @@ class AppViewModel(
     /** The campus server over the Wi-Fi, and the Wi-Fi itself (D-0225). */
     private val campus = (app as BeliefNavApplication).campus
     private val wifi = (app as BeliefNavApplication).wifi
+
+    /** The campus path and the quick tunnel behind it (D-0227). */
+    private val routes = (app as BeliefNavApplication).routes
 
     /** Buildings with a map on the phone, and the current one (PRODUCT.md §4, D-0185). */
     private val _buildings = MutableStateFlow<List<SavedBuilding>>(emptyList())
@@ -246,6 +251,16 @@ class AppViewModel(
 
     fun setRecordImages(on: Boolean) {
         _recordImages.value = on
+    }
+
+    /** Developer: the route server calls take now, campus Wi-Fi or the quick tunnel (D-0227). */
+    fun serverRoute(): Route = routes.route()
+
+    /** Developer: keeps a pasted tunnel address (null clears it); false when it is not a quick tunnel's address. */
+    fun setTunnelUrl(url: String?): Boolean {
+        val clean = url?.takeIf { it.isNotBlank() }?.let { ServerRoutes.tunnelUrlOrNull(it)?.toString() ?: return false }
+        viewModelScope.launch { store.update { it.copy(tunnelUrl = clean) } }
+        return true
     }
 
     /** Developer: copies the current building's map files into the reports folder; returns where, or null. */
@@ -444,7 +459,7 @@ class AppViewModel(
             val e = campus
             runCatching {
                 val client = NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS, q.timeoutS), q)
-                retryOnWifiLoss(wifi, q) { client.need(req) }
+                retryOnWifiLoss(wifi, q, routes::hasTunnel) { client.need(req) }
             }.getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }
@@ -461,7 +476,7 @@ class AppViewModel(
             val e = campus
             runCatching {
                 val client = NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS, q.timeoutS), q)
-                retryOnWifiLoss(wifi, q) { client.verify(meta, jpeg) }
+                retryOnWifiLoss(wifi, q, routes::hasTunnel) { client.verify(meta, jpeg) }
             }.getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }

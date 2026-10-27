@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +26,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
 import org.beliefnav.app.BuildConfig
 import org.beliefnav.app.R
@@ -57,9 +61,14 @@ fun DeveloperScreen(
     pilot: PromptPolicy?,
     onPilot: (PromptPolicy?) -> Unit,
     onExportMap: suspend () -> String?,
+    tunnelUrl: String?,
+    viaTunnel: Boolean,
+    onTunnelUrl: (String?) -> Boolean,
     onBack: () -> Unit,
 ) {
     var exported by remember { mutableStateOf<String?>(null) }
+    var pasted by remember { mutableStateOf("") }
+    var refused by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     ScreenScaffold(stringResource(R.string.title_developer), onBack) { padding ->
         Column(
@@ -98,6 +107,40 @@ fun DeveloperScreen(
             val none = stringResource(R.string.dev_export_map_none)
             OutlinedButton({ scope.launch { exported = onExportMap() ?: none } }, m) { Text(stringResource(R.string.dev_export_map)) }
             exported?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            // The quick tunnel off the campus Wi-Fi (D-0227).
+            Text(stringResource(R.string.dev_tunnel), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(if (viaTunnel) R.string.dev_tunnel_route_tunnel else R.string.dev_tunnel_route_campus),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(tunnelUrl ?: stringResource(R.string.dev_tunnel_none), style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = pasted,
+                onValueChange = {
+                    pasted = it
+                    refused = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.dev_tunnel_label)) },
+                singleLine = true,
+                isError = refused,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+            )
+            if (refused) {
+                Text(
+                    stringResource(R.string.dev_tunnel_refused),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                val t = Modifier.heightIn(min = LocalDimens.current.touchTarget)
+                OutlinedButton({ if (onTunnelUrl(pasted)) pasted = "" else refused = true }, t, enabled = pasted.isNotBlank()) {
+                    Text(stringResource(R.string.dev_tunnel_save))
+                }
+                OutlinedButton({ onTunnelUrl(null) }, t, enabled = tunnelUrl != null) { Text(stringResource(R.string.dev_tunnel_clear)) }
+            }
+            Text(stringResource(R.string.dev_tunnel_note), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.dev_note))
         }
     }
