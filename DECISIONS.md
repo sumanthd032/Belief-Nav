@@ -293,6 +293,8 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0222 | Need recall keeps 60 cards and the PJ cards carry visitor synonyms | Decision | Minor | 12 | Accepted |
 | D-0223 | The need service serves conformal thresholds fitted on the PJ needs | Decision | Minor | 12 | Accepted |
 | D-0224 | The final visit ends after the live guided runs; the report states what it did not measure | Plan change | Major | 10, 12, 15 | Accepted |
+| D-0225 | Server calls stay on the campus Wi-Fi, retry once after a Wi-Fi loss, and the offline note clears itself | Decision | Minor | 10, 12 | Accepted |
+| D-0226 | A temporary quick tunnel lets the laptop session test the API off campus | Decision | Minor | 14 | Accepted |
 
 ---
 
@@ -4830,3 +4832,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The campus server is reachable only over the campus Wi-Fi, so following Android's default network on a weak signal turns a short Wi-Fi dip into a failed search. One retry covers an access point change (6 s in the log) without the long waits D-0213 avoided. A note that never clears made the app look broken after the Wi-Fi came back.
 **Consequences.** Two install-time permissions without a prompt (`ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE`). Off campus on a home Wi-Fi, a failed need search takes about 3 s longer before the place-name fallback (one retry). A search can still fail where the Wi-Fi stays away for more than 8 s. The `query` and `need_flow` config hashes change. The retry has not yet met a real Wi-Fi drop on the phone; the next campus walk shows it in the phone log.
 **Affects.** `apps/android/net` (`WifiRoute.kt`, `ServerEndpoint.kt`, `LocalizeClient.health`), `apps/android/app` (`WifiNetwork`, `BeliefNavApplication`, `AppViewModel`, `LiveTestScreen`, the manifest), `QueryConfig`, `NeedFlowConfig`, `docs/06 §9`, `UX.md` 5.2.
+
+### D-0226: A temporary quick tunnel lets the laptop session test the API off campus
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 14 (testing, after the final visit) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (Sumantha), under the guide's tunnel approval of 2026-10-12 (D-0081 update, E-05-06) |
+
+**Context.** The laptop Claude session needs to call the BeliefNav API from off campus for tests. The campus address is reachable only from BMS_Students (D-0081).
+**Options considered.** Chrome Remote Desktop only; a Cloudflare quick tunnel from the server.
+**Decision.** A Cloudflare quick tunnel (`cloudflared` 2026.10.0 in WSL, `versions.md`) as the user unit `bn-quicktunnel`, a test path only. Its origin is the campus address `https://10.127.10.230:8443`, never 127.0.0.1, so tunnel requests reach the API from 10.127.10.230 and Studio keeps admin and mapmaker sign-in local only (`StudioConfig.local_hosts`, D-0163; uvicorn trusts forwarded headers only from 127.0.0.1). TLS to the origin stays checked against the project certificate (`--origin-ca-pool`, no `--no-tls-verify`). A temporary device key `laptop-tunnel-test` is kept only in `~/.config/beliefnav/tunnel-test-key.txt` (mode 600). The Hyper-V firewall rule and the phone's path (direct campus Wi-Fi) do not change.
+**Reasons.** It gives the laptop the real API without a new account, domain or firewall change.
+**Consequences.** Cloudflare decrypts traffic at its edge (`PRIVACY.md`), so no live phone traffic and no new query images go through the tunnel; saved session frames only. While the laptop tests: no service restarts, map publishes or long GPU runs. The quick-tunnel URL changes whenever the unit restarts. Stop: `systemctl --user stop bn-quicktunnel`, then revoke the key (`python -m beliefnav_api.keys revoke KEY_ID` with the uv prefix).
+**Affects.** `versions.md`, `HANDOFF.md`.

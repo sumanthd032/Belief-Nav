@@ -48,6 +48,7 @@ The machine-specific rows record what was installed on each machine when a step 
 | OpenSSL, curl, systemd (Ubuntu packages) | OpenSSL 3.0.13, curl 8.5.0, systemd 255.4-1ubuntu8.17 | the certificate (D-0088), downloads, the user services and linger |
 | Docker Desktop (Windows, installed before the project) | 4.93.0 | not used by the project; it shares the WSL2 virtual machine and its memory cap |
 | cloudflared (Windows) | 2026.10.0 | the team's quick-tunnel test only (E-05-06, D-0081) |
+| cloudflared (WSL) | 2026.10.0, `cloudflared-linux-amd64` from the GitHub release, sha256 `d33ff2d14475178d2012c2c56beba87389ac5ded27649519f198a7d3134a99db` (as listed in the release) | `~/.local/bin/cloudflared`; the temporary quick tunnel for laptop tests (D-0226) |
 
 ## Python (server workspace)
 
