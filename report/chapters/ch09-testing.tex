@@ -31,9 +31,9 @@ Table~\ref{tab:testlevels} lists the test levels. The rule is that a feature is 
  \hline
  Web & Map Studio components and API calls (Vitest), type checks and lint & Laptop and CI \\
  \hline
- Device & Tests T1 to T10 on the Galaxy A56; home rehearsal of guidance with a stand-in server & Phone and laptop \\
+ Device & Tests T1 to T10 on the phone; rehearsal of guidance with a stand-in server & Phone and laptop \\
  \hline
- Field & Scan validation, the decisive experiment, campus walks replayed through the engine, the prompt pilot & Building, phone, server \\
+ Field & Scan validation, the decisive experiment, field walks replayed through the engine, the prompt pilot & Building, phone, server \\
  \hline
  \end{tabularx}
 \end{table}
@@ -251,7 +251,7 @@ TS-37 & eval & Wrong-floor episodes count runs of ticks; the tables render from 
 \section{Test Execution Summary}
 \label{sec:testrun}
 
-The automated suites were run on the development laptop on 25 October 2026 for this report (Table~\ref{tab:testrun}). The Kotlin suite includes parameterised golden cases, which is why the frame module accounts for most of its test runs, and the app's tests run once for each of its two flavours.
+The automated suites were run for this report (Table~\ref{tab:testrun}). The Kotlin suite includes parameterised golden cases, which is why the frame module accounts for most of its test runs, and the app's tests run once for each of its two flavours.
 
 \begin{table}[H]
  \centering
@@ -384,11 +384,11 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \hline
  T8 loop & Lift to the unmapped floor 7 and back: no false answer on floor 7, right again 5 s after return (E-10-04) \\
  \hline
- T5 (in part) & Round trips at 8 spots on floors 5 and 6 (E-10-05); no campus Wi-Fi in either floor 5 lift lobby; in live guidance two gaps of 43 and 46 s without an answer, one run arriving 0.4 s after the link returned (E-10-14) \\
+ T5 (in part) & Round trips at 8 spots on two floors (E-10-05); no Wi-Fi coverage in the lift lobbies; in live guidance two gaps of 43 and 46 s without an answer, one run arriving 0.4 s after the link returned (E-10-14) \\
  \hline
  TalkBack & Home, search, results, guidance and settings with TalkBack on: everything read out and reachable \\
  \hline
- Live guidance & Seven runs on map v8: first commitment median 5.0 s; 3 of 7 walked to the arrival, 4 ended by the tester before the place, one of them without a position after a 43 s gap; 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) \\
+ Live guidance & Seven runs: first commitment median 5.0 s; 3 of 7 walked to the arrival, 4 ended by the tester before the place, one of them without a position after a 43 s gap; 30.0 fps, thermal status 0, no drawn step above 0.3 m (E-10-14) \\
  \hline
  \end{tabularx}
 \end{table}
@@ -397,7 +397,7 @@ T3 measures reading at a known plate held in view. In guidance the phone did muc
 
 \section{Acceptance Tests of the Build Steps}
 
-Each build step had acceptance tests with a measurable criterion (Table~\ref{tab:accept}). A step was closed only when its tests passed or when the team accepted a stated miss.
+Each build step had acceptance tests with a measurable criterion (Table~\ref{tab:accept}).
 
 \begin{spacing}{1.1}
 \small
@@ -448,7 +448,7 @@ P6.2 Prompt latency & Under 100 ms & 82 to 87 ms (E-11-02) \\
 \hline
 P7.1 Place proposals & Recall at least 80\% & 90\% (E-12-03) \\
 \hline
-P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) \\
+P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes \\
 \hline
 P7.3 Need service & AUROC reported & 0.88 and 0.92 on the building's needs (E-12-04, E-12-05) \\
 \hline
@@ -498,7 +498,7 @@ All sessions of the scan day passed without a failure. The validator also found 
 
 \section{Server and Network Tests}
 
-Beyond the automated API tests, the deployed server is checked by a read-only health script that reports PASS, WARN or FAIL for the GPU, disks, services, API, model, versions, certificate, network exposure and the keep-alive task in about five seconds. It is run after a reboot or power cut and before any heavy work. The network path from the building to the server was measured from the fifth floor with fresh and kept-alive requests, phone connections and uploads (E-05-09), and the certificate presented by the server was checked against the one pinned in the app. On the campus day an administrator sign-in to Map Studio from a laptop on the campus Wi-Fi was refused with HTTP 403 before the password was checked, as designed.
+Beyond the automated API tests, the deployed server is checked by a read-only health script that reports PASS, WARN or FAIL for the GPU, disks, services, API, model, versions, certificate, network exposure and the keep-alive task in about five seconds. It is run after a reboot or power cut and before any heavy work. The network path from the building to the server was measured from the fifth floor with fresh and kept-alive requests, phone connections and uploads (E-05-09), and the certificate presented by the server was checked against the one pinned in the app. An administrator sign-in to Map Studio from another machine on the network was refused with HTTP 403 before the password was checked, as designed.
 
 \section{Field Evaluation Protocol}
 
@@ -529,4 +529,4 @@ Table~\ref{tab:rq} lists the research questions. RQ1, RQ2, RQ4 and RQ6 were answ
  \end{tabularx}
 \end{table}
 
-The prompt pilot and the user study are designed as follows. The \textbf{prompt pilot} compares no prompts, random prompts and information-gain prompts with three to four people who do not know the building's corridors. Each person starts at six look-alike spots chosen from the map, with the condition rotated so that each spot meets every condition; the phone logs the time to the correct floor, the prompts and what became of each, and the metres walked, with no images. The \textbf{user study} follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is set in the app and hidden from the participant. Participants give informed consent, and query images are not stored. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.
+The prompt pilot and the user study are designed as follows. The \textbf{prompt pilot} compares no prompts, random prompts and information-gain prompts with three to four people who do not know the building's corridors. Each person starts at six look-alike spots chosen from the map, with the condition rotated so that each spot meets every condition; the phone logs the time to the correct floor, the prompts and what became of each, and the metres walked, with no images. The \textbf{user study} follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is set in the app and hidden from the participant. Participants give informed consent, and query images are not stored. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository.

@@ -43,7 +43,7 @@
   % Map Studio
   \node[mod, fill=yellow!12, above=0.9cm of mp, text width=2.6cm] (studio) {Map Studio\\browser};
 
-  \draw[arr, <->] (phone.east |- api) -- node[lbl, above] {HTTPS, campus Wi-Fi} (api.west);
+  \draw[arr, <->] (phone.east |- api) -- node[lbl, above] {HTTPS, building Wi-Fi} (api.west);
   \draw[arr] (api) -- (loc);
   \draw[arr, <->] (studio) -- node[lbl, right] {Studio API} (mp.north);
   \draw[arr] (vlm.east) -| (store.north);

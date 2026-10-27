@@ -19,7 +19,7 @@
   \draw[arr, <->] (studio) |- node[lbl, pos=0.3, right=3pt] {review, publish} (store);
   \draw[arr] (store.west) -| node[lbl, pos=0.3, above=2pt] {client bundle} (app.north);
   \draw[arr] (store.east) -| node[lbl, pos=0.3, above=2pt] {published version} (srv.north);
-  \draw[arr, <->] (app) -- node[lbl, above=2pt] {HTTPS over campus Wi-Fi} (srv);
+  \draw[arr, <->] (app) -- node[lbl, above=2pt] {HTTPS over the building's Wi-Fi} (srv);
 
   \begin{scope}[on background layer]
     \node[draw, dashed, rounded corners, fit=(cap)(pipe)(studio)(store), inner sep=10pt, label={[font=\footnotesize\bfseries]above:Offline: once per building}] {};

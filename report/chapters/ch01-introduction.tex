@@ -22,7 +22,7 @@ BeliefNav works in three stages, shown in Figure~\ref{fig:overview}. In the \emp
  \label{fig:overview}
 \end{figure}
 
-The whole system runs on one ordinary phone, a Samsung Galaxy A56 5G, and one GPU workstation that serves the building's map. The phone has no barometer, the pressure sensor that some phones use to guess the floor, so every floor decision in BeliefNav is made from the camera, text, radio and motion. No beacons, markers or other hardware are installed in the building.
+The whole system runs on one ordinary mid-range phone and one GPU workstation that serves the building's map; the case study uses a Samsung Galaxy A56 5G. The phone has no barometer, the pressure sensor that some phones use to guess the floor, so every floor decision in BeliefNav is made from the camera, text, radio and motion. No beacons, markers or other hardware are installed in the building.
 
 \section{Motivation}
 
@@ -63,9 +63,9 @@ The scope of the project is set by the evaluation site, the device and the time 
 
 \begin{itemize}
  \item \textbf{Building.} The framework applies to any multi-storey building that can be scanned with a phone. The map store and client bundle are keyed by a building identifier, and a visitor chooses the building by scanning its location-code poster, so another building needs only a new scan and a new code. The case study deploys and evaluates it on floors 5 and 6 of the PJ block.
- \item \textbf{Device.} The client is an Android application. ARCore is the only on-device tracker. The Samsung Galaxy A56 5G is the reference phone. iOS is outside the scope.
- \item \textbf{Server.} Heavy vision and language work runs on one GPU workstation per site. In the case study it is a workstation on the campus network, reached over campus Wi-Fi and, from other networks, through a free public tunnel. No paid cloud service or external language model API is used; every model runs locally.
- \item \textbf{Mapping.} A building is scanned once by the team. Opening hours, services and timetables can change later without a new scan. Major renovations need a partial re-scan.
+ \item \textbf{Device.} The client is an Android application, and ARCore is the only on-device tracker, so any ARCore phone can run it, with or without a barometer. The case study uses a Samsung Galaxy A56 5G.
+ \item \textbf{Server.} Heavy vision and language work runs on one GPU workstation per site, reached over the building's network. No paid cloud service or external language model API is used; every model runs locally.
+ \item \textbf{Mapping.} A building is scanned once by a mapping operator. Opening hours, services and timetables can change later without a new scan. Major renovations need a partial re-scan.
  \item \textbf{Users.} Visitors and students who can hold a phone, including low-vision users (through larger text, high contrast and spoken guidance) and users who avoid stairs (through routes that leave stairs out where the building allows). A wheelchair mode is left to a later version.
  \item \textbf{Offline behaviour.} Without the server the app keeps tracking and offers name search from the stored bundle, with a clearly labelled degraded mode. Need understanding and visual relocalization require the server.
 \end{itemize}
@@ -128,4 +128,4 @@ The main features of the proposed system are these.
  \item \textbf{One app for everyone.} Low-vision mode adds larger text, high contrast, spoken guidance, ``Where am I?'' and ``Read the sign'', with full screen-reader support. Users who avoid stairs can ask for routes without stairs.
 \end{enumerate}
 
-The phone does everything that must be real-time or local: tracking, rendering, text recognition, the belief filter, prompts, routing and decisions. The GPU server does the heavy work: image retrieval, feature matching, pose solving, and every language and vision model call. They communicate over HTTPS, on the building's Wi-Fi or, from other networks, through a public tunnel. The remaining chapters state the problem precisely (Chapter~\ref{ch:problem}), review the literature (Chapters~\ref{ch:survey} and~\ref{ch:summary}), specify the requirements (Chapter~\ref{ch:srs}), describe the design (Chapter~\ref{ch:design}) and implementation (Chapter~\ref{ch:impl}), and present the results (Chapter~\ref{ch:results}) and testing (Chapter~\ref{ch:testing}).
+The phone does everything that must be real-time or local: tracking, rendering, text recognition, the belief filter, prompts, routing and decisions. The GPU server does the heavy work: image retrieval, feature matching, pose solving, and every language and vision model call. They communicate over HTTPS on the building's Wi-Fi. The remaining chapters state the problem precisely (Chapter~\ref{ch:problem}), review the literature (Chapters~\ref{ch:survey} and~\ref{ch:summary}), specify the requirements (Chapter~\ref{ch:srs}), describe the design (Chapter~\ref{ch:design}) and implementation (Chapter~\ref{ch:impl}), and present the results (Chapter~\ref{ch:results}) and testing (Chapter~\ref{ch:testing}).

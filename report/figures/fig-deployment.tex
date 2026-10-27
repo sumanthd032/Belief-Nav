@@ -1,4 +1,4 @@
-% Deployment on the BMSCE campus.
+% Deployment of BeliefNav at one site.
 \begin{tikzpicture}[
   font=\footnotesize,
   node distance=0.5cm,
@@ -8,17 +8,17 @@
   arr/.style={-{Stealth[length=2mm]}, semithick},
   lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}
 ]
-  \node[dev=blue!6] (phone) {Galaxy A56\\BeliefNav app};
-  \node[dev=gray!8, right=1.4cm of phone] (wifi) {Campus Wi-Fi\\BMS\_Students};
-  \node[dev=gray!8, right=1.4cm of wifi] (fw) {Hyper-V firewall rule\\port 8443 from Wi-Fi only};
+  \node[dev=blue!6] (phone) {Android phone\\BeliefNav app};
+  \node[dev=gray!8, right=1.4cm of phone] (wifi) {Building Wi-Fi};
+  \node[dev=gray!8, right=1.4cm of wifi] (fw) {Firewall rule\\API port from Wi-Fi only};
 
-  \node[proc, below right=0.9cm and -1.2cm of fw] (api) {FastAPI and Uvicorn\\HTTPS on port 8443};
+  \node[proc, below right=0.9cm and -1.2cm of fw] (api) {FastAPI and Uvicorn\\HTTPS};
   \node[proc, below=0.35cm of api] (vllm) {vLLM, local port only\\Qwen3-VL-8B FP8};
   \node[proc, below=0.35cm of vllm] (jobs) {Mapping jobs\\command line, one at a time};
   \node[draw, cylinder, shape border rotate=90, aspect=0.2, fill=gray!10, align=center, minimum height=1.0cm, text width=2.6cm, left=0.8cm of vllm] (data) {data folder\\maps, models, sessions};
-  \node[draw, thick, rounded corners=4pt, inner sep=8pt, fit=(api)(vllm)(jobs)(data), label={[font=\small\bfseries, align=center]below:GPU workstation, Ubuntu 24.04 in WSL2, RTX PRO 4500 32 GB}] (gpu) {};
+  \node[draw, thick, rounded corners=4pt, inner sep=8pt, fit=(api)(vllm)(jobs)(data), label={[font=\small\bfseries, align=center]below:GPU workstation, Linux}] (gpu) {};
 
-  \node[dev=yellow!10, below=3.6cm of phone] (lap) {Development laptop\\Android Studio, adb};
+  \node[dev=yellow!10, below=3.6cm of phone] (lap) {Operator's computer\\app install, capture upload};
 
   \draw[arr, <->] (phone) -- node[lbl, above] {HTTPS} (wifi);
   \draw[arr, <->] (wifi) -- (fw);

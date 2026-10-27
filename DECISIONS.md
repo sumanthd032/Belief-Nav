@@ -302,6 +302,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0231 | The report presents a general framework with the PJ block as its case study, in a neutral tone | Decision | Minor | 15 | Accepted |
 | D-0232 | The report's tables give targets and measured values without status labels, and name no assistant | Decision | Minor | 15 | Accepted |
 | D-0233 | The report leaves out the measurements that were not made | Decision | Minor | 15 | Accepted |
+| D-0234 | The report is about the idea; deployment details and site logistics leave it | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -4972,3 +4973,18 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** The report reports what was measured. Removed: the rows for the registration error at the checkpoints, the arrival verifier, end-to-end need satisfaction and usability (`ch08` field and summary tables); P4.5, P6.4 and P7.5 (`ch09` acceptance table); the sentences on T6, T7 live and the TalkBack walk, the floor 6 transfer, the prompt pilot not run, and the transfer to other buildings and phones; the registration item of the future enhancements. The research question table keeps RQ5, described as the question of the user study designed in the same section. The requirements of `ch05` are unchanged, and the text claims no measurement that was not made.
 **Consequences.** 118 of at most 120 pages; `report_check.py facts` unchanged.
 **Affects.** `report/chapters/ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
+
+### D-0234: The report is about the idea; deployment details and site logistics leave it
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 (S15.5, the report) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team |
+
+**Context.** The team: the report presents the idea, and the PJ block is only the example deployment; the future enhancements and other passages still carried MVP logistics (the floor 6 rescan, other networks, a Kannada interface, the tunnel, WSL, map version numbers, decision numbers, dates).
+**Decision.** Future enhancements become research directions of the framework: evaluation with people, calibration on real needs, calibration that transfers between floors and buildings, certification from everyday use, learned arrival checks, stronger non-visual evidence, maps that stay current, step-free and wheelchair navigation, scaling to many users. Elsewhere: the network and tunnel text, WSL and the firewall details, the map version history, the decision numbers, the test dates and team details are removed or written for any site (`ch01`, `ch02`, `ch05`, `ch06`, `ch07`, `ch08`, `ch09`, the deployment, architecture and overview figures). The case-study hardware stays in the SRS hardware table, and the measured results keep their experiment numbers.
+**Consequences.** 115 of at most 120 pages; `report_check.py facts` flags only targets and layout values.
+**Affects.** `report/chapters/*.tex`, `report/figures/fig-deployment.tex`, `fig-architecture.tex`, `fig-overview.tex`.
