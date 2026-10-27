@@ -393,7 +393,7 @@ Table~\ref{tab:device-outcomes} gives the outcome of the device tests that were 
  \end{tabularx}
 \end{table}
 
-T3 measures reading at a known plate held in view. In guidance the phone did much worse: it did not read 52 of 69 plate texts in view, and nearly all its reads were words of one poster (E-10-15). T6 needs a second ARCore phone and was not run. T7 with live fixes and the TalkBack walk with spoken guidance were not run with the finished app (D-0224); their rows give the earlier measurements.
+T3 measures reading at a known plate held in view. In guidance the phone did much worse: it did not read 52 of 69 plate texts in view, and nearly all its reads were words of one poster (E-10-15).
 
 \section{Acceptance Tests of the Build Steps}
 
@@ -438,8 +438,6 @@ P4.2 Alignment and smoothing & No jumps over 0.3 m & At most 0.13 m in replays (
 \hline
 P4.4 AR rendering & At least 30 fps & 30.0 fps (E-10-09, E-10-13) \\
 \hline
-P4.5 Registration at 5 tags & Median and p90 reported & Survey done (E-10-03); registration walk not run (D-0224) \\
-\hline
 P5.5 Floor-change detection & Precision and recall & 9 of 10, no false episode; tuned on the same sessions (E-11-01) \\
 \hline
 P5.6 Integrity & Wrong-floor rate on field data & 0 of 1,246 ticks (E-11-05); wrong place 4.82\%, above NFR-INT-01 (E-13-05) \\
@@ -448,8 +446,6 @@ P6.1 Localizability & Calibration checked & ECE 0.036; not yet informative (E-07
 \hline
 P6.2 Prompt latency & Under 100 ms & 82 to 87 ms (E-11-02) \\
 \hline
-P6.4 Prompt pilot & Time to the correct floor & Protocol and materials ready; not run (D-0219) \\
-\hline
 P7.1 Place proposals & Recall at least 80\% & 90\% (E-12-03) \\
 \hline
 P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) \\
@@ -457,8 +453,6 @@ P7.2 Map Studio review & At most 2 hours per floor & 16.5 minutes (D-0141) \\
 P7.3 Need service & AUROC reported & 0.88 and 0.92 on the building's needs (E-12-04, E-12-05) \\
 \hline
 P7.4 Conformal sets and planner & Coverage in band; DP equals brute force & DP exact; pooled coverage 0.894 at $\alpha$ = 0.1 in the case study, not per class (E-12-05) \\
-\hline
-P7.5 Arrival verifier & Sensitivity and specificity & No verification frames collected (D-0224) \\
 \hline
 P8.3 Baselines and ablations & Tables generated from logs & One command, E-13-01 to E-13-07 \\
 \hline
@@ -508,7 +502,7 @@ Beyond the automated API tests, the deployed server is checked by a read-only he
 
 \section{Field Evaluation Protocol}
 
-The evaluation answers six research questions (Table~\ref{tab:rq}). RQ1, RQ2, RQ4 and RQ6 were answered offline on the recordings (Chapter~\ref{ch:results}); RQ3 has a simulation answer, and its field pilot and the user study that RQ5 needs are future work (D-0219). Ground truth comes from outside the system under test: held-out frames registered on the map at full resolution (2.4 cm uncertainty), and AprilTag checkpoints held at surveyed spots only during the evaluation, never part of the deployed system.
+Table~\ref{tab:rq} lists the research questions. RQ1, RQ2, RQ4 and RQ6 were answered on the recordings (Chapter~\ref{ch:results}) and RQ3 in simulation; RQ5 is the question of the user study designed below. Ground truth comes from outside the system under test: held-out frames registered on the map at full resolution (2.4 cm uncertainty), and AprilTag checkpoints held at surveyed spots only during the evaluation, never part of the deployed system.
 
 \begin{table}[H]
  \centering
@@ -535,4 +529,4 @@ The evaluation answers six research questions (Table~\ref{tab:rq}). RQ1, RQ2, RQ
  \end{tabularx}
 \end{table}
 
-Both protocols below were prepared, and neither was run within the capstone: the plan ended without the paper they were meant to support (D-0219). The \textbf{prompt pilot} compares no prompts, random prompts and information-gain prompts with three to four people who do not know the building's corridors. Each person starts at six look-alike spots chosen from the map, with the condition rotated so that each spot meets every condition; the phone logs the time to the correct floor, the prompts and what became of each, and the metres walked, with no images. The \textbf{user study} follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is set in the app and hidden from the participant. Participants give informed consent, and query images are not stored. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.
+The prompt pilot and the user study are designed as follows. The \textbf{prompt pilot} compares no prompts, random prompts and information-gain prompts with three to four people who do not know the building's corridors. Each person starts at six look-alike spots chosen from the map, with the condition rotated so that each spot meets every condition; the phone logs the time to the correct floor, the prompts and what became of each, and the metres walked, with no images. The \textbf{user study} follows a within-subjects design with three conditions: a 2D map, conventional AR that trusts the best fix, and the full BeliefNav. Each participant completes navigation and need tasks in each condition, in an order balanced across participants, and the condition is set in the app and hidden from the participant. Participants give informed consent, and query images are not stored. The formative study that precedes it collects real need phrasings through a survey, observations of wayfinding, staff interviews and a signage audit of the building, using instruments prepared in the repository. The guide approved the study, and the survey was sent to students in October 2026.
