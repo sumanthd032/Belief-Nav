@@ -6,6 +6,7 @@ import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.BuildingInfo
+import org.beliefnav.contracts.api.HealthStatus
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.config.QueryConfig
 import org.junit.jupiter.api.AfterEach
@@ -147,6 +148,17 @@ class LocalizeClientTest {
         assertNull(client().code("NOPE99"))
         reply(500, "{}")
         assertThrows<IOException> { client().code("PJBMSC") }
+    }
+
+    @Test
+    fun `the server's health is decoded, an error status throws`() {
+        reply(200, File(fixtures, "HealthResponse.ok.json").readText())
+        val h = client().health()
+        assertEquals(HealthStatus.OK, h.status)
+        assertEquals("bmsce_ise-v0.1-0f3a9c21", h.mapVersions["bmsce_ise"])
+        assertEquals("/healthz", server.takeRequest().target)
+        reply(503, "{}")
+        assertThrows<IOException> { client().health() }
     }
 
     @Test

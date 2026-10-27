@@ -375,6 +375,13 @@ class QueryConfig(Config):
     # Connecting still uses timeout_s: off campus the connection never comes.
     need_timeout_s: float = 20.0
     verify_timeout_s: float = 10.0
+    # After the Wi-Fi drops under a need or arrival-check request (D-0225): a
+    # network failure within wifi_retry_max_elapsed_s is retried once, after
+    # wifi_retry_settle_s and once Wi-Fi is back within wifi_return_wait_s. A
+    # slower failure is the model's long wait and stays final (D-0213).
+    wifi_retry_max_elapsed_s: float = 10.0
+    wifi_retry_settle_s: float = 1.0
+    wifi_return_wait_s: float = 8.0
 
 
 class NeedFlowConfig(Config):
@@ -388,6 +395,10 @@ class NeedFlowConfig(Config):
     # belief_max_places are sent.
     belief_min_weight: float = 0.05
     belief_max_places: int = 8
+    # While need search shows as offline, the server's health is checked this
+    # often, at most this many times (D-0225).
+    offline_probe_s: float = 10.0
+    offline_probe_count: int = 30
 
 
 class RenderConfig(Config):

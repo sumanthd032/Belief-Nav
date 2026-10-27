@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.BuildingInfo
+import org.beliefnav.contracts.api.HealthResponse
 import org.beliefnav.contracts.api.LocalizeMeta
 import org.beliefnav.contracts.api.LocalizeResponse
 import org.beliefnav.contracts.api.LocationCode
@@ -131,6 +132,13 @@ class LocalizeClient(
                     else -> throw IOException("HTTP ${r.code}: ${detail(r)}")
                 }
             }
+
+    /** The server's state (`GET /healthz`): loaded maps and, once the need service is up, its model (D-0225). */
+    fun health(): HealthResponse =
+        http.newCall(Request.Builder().url(baseUrl.resolve("healthz")!!).build()).execute().use { r ->
+            if (r.code != 200) throw IOException("HTTP ${r.code}: ${detail(r)}")
+            Lenient.decodeFromString(HealthResponse.serializer(), r.body.string())
+        }
 
     /** The current map of a building (`GET /v1/buildings/{id}`). */
     fun building(buildingId: String): BuildingInfo =

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.beliefnav.app.BeliefNavApplication
 import org.beliefnav.app.R
 import org.beliefnav.app.live.LiveLocalization
 import org.beliefnav.app.live.LiveState
@@ -146,7 +147,8 @@ private fun LivePanel(ar: ArSession) {
                         } else {
                             saved = null
                             problem = null
-                            run = LiveLocalization(context, ar, key, keys.deviceId).also { it.start() }
+                            val campus = (context.applicationContext as BeliefNavApplication).campus
+                            run = LiveLocalization(context, ar, key, keys.deviceId, campus).also { it.start() }
                         }
                     },
                     target48,

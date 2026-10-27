@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Localization and the map bundle from the BeliefNav server (docs/06 §2). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Server calls stay on the campus Wi-Fi when Android prefers mobile data (D-0225). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
     <application
         android:name=".BeliefNavApplication"

@@ -309,6 +309,14 @@ data class QueryConfig(
     @SerialName("need_timeout_s") val needTimeoutS: Double = 20.0,
     /** An arrival check reads one frame with the model (S12.5). */
     @SerialName("verify_timeout_s") val verifyTimeoutS: Double = 10.0,
+    /**
+     * After the Wi-Fi drops under a need or arrival-check request (D-0225): a network failure within
+     * `wifi_retry_max_elapsed_s` is retried once, after `wifi_retry_settle_s` and once Wi-Fi is back within
+     * `wifi_return_wait_s`. A slower failure is the model's long wait and stays final (D-0213).
+     */
+    @SerialName("wifi_retry_max_elapsed_s") val wifiRetryMaxElapsedS: Double = 10.0,
+    @SerialName("wifi_retry_settle_s") val wifiRetrySettleS: Double = 1.0,
+    @SerialName("wifi_return_wait_s") val wifiReturnWaitS: Double = 8.0,
 )
 
 /** How the phone asks for a need (S12.6, D-0204): the belief it sends as the start, and how old that belief may be. */
@@ -319,6 +327,9 @@ data class NeedFlowConfig(
     /** Places of the belief below this weight are left out; at most `belief_max_places` are sent. */
     @SerialName("belief_min_weight") val beliefMinWeight: Double = 0.05,
     @SerialName("belief_max_places") val beliefMaxPlaces: Int = 8,
+    /** While need search shows as offline, the server's health is checked this often, at most this many times (D-0225). */
+    @SerialName("offline_probe_s") val offlineProbeS: Double = 10.0,
+    @SerialName("offline_probe_count") val offlineProbeCount: Int = 30,
 )
 
 /** Rate-limited AR alignment for drawing (docs/07 §2.5). */

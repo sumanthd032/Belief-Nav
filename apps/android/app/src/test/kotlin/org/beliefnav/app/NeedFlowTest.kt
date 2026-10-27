@@ -1,18 +1,25 @@
 package org.beliefnav.app
 
+import kotlinx.coroutines.test.runTest
 import org.beliefnav.app.need.NeedQuery
 import org.beliefnav.app.need.NeedState
 import org.beliefnav.app.need.inPlanOrder
 import org.beliefnav.app.need.needRequest
+import org.beliefnav.app.need.needServiceUp
 import org.beliefnav.app.need.needState
 import org.beliefnav.app.need.remainingOrder
+import org.beliefnav.app.need.waitForNeedService
 import org.beliefnav.contracts.ContractJson
 import org.beliefnav.contracts.api.BeliefPlace
+import org.beliefnav.contracts.api.HealthResponse
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
+import org.beliefnav.contracts.config.NeedFlowConfig
 import org.beliefnav.net.ServiceOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.time.ZoneId
@@ -56,4 +63,28 @@ class NeedFlowTest {
         assertEquals(listOf("F2-R-LIB", "F1-R-XEROX"), inPlanOrder(ok).map { it.sceneNode })
         assertEquals(listOf("F1-R-XEROX"), remainingOrder(ok, setOf("F2-R-LIB")))
     }
+
+    @Test
+    fun `need search counts as back once the server names its need model`() {
+        val h = ContractJson.decodeFromString(HealthResponse.serializer(), File(fixtures, "HealthResponse.ok.json").readText())
+        assertFalse(needServiceUp(h))
+        assertTrue(needServiceUp(h.copy(modelHashes = h.modelHashes + ("need_model" to "vllm:Qwen/Qwen3-VL-8B-Instruct-FP8"))))
+    }
+
+    @Test
+    fun `the offline check stops at the first yes, or after its count`() =
+        runTest {
+            val cfg = NeedFlowConfig()
+            var asked = 0
+            assertTrue(waitForNeedService(cfg) { ++asked == 3 })
+            assertEquals(3, asked)
+            asked = 0
+            assertFalse(
+                waitForNeedService(cfg) {
+                    asked += 1
+                    false
+                },
+            )
+            assertEquals(cfg.offlineProbeCount, asked)
+        }
 }

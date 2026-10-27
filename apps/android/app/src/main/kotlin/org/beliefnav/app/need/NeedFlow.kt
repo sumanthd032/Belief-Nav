@@ -1,10 +1,13 @@
 package org.beliefnav.app.need
 
+import kotlinx.coroutines.delay
 import org.beliefnav.contracts.api.BeliefPlace
+import org.beliefnav.contracts.api.HealthResponse
 import org.beliefnav.contracts.api.NeedCandidate
 import org.beliefnav.contracts.api.NeedConstraints
 import org.beliefnav.contracts.api.NeedRequest
 import org.beliefnav.contracts.api.NeedResponse
+import org.beliefnav.contracts.config.NeedFlowConfig
 import org.beliefnav.net.ServiceOutcome
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -98,3 +101,25 @@ fun remainingOrder(
         ?.order
         .orEmpty()
         .filterNot { it in tried }
+
+/** The server names its need model in `/healthz` only once the need service is loaded. */
+fun needServiceUp(h: HealthResponse): Boolean = NEED_MODEL in h.modelHashes
+
+/**
+ * While need search shows as offline (D-0225): asks [ready] every
+ * [NeedFlowConfig.offlineProbeS], at most [NeedFlowConfig.offlineProbeCount]
+ * times; true as soon as it says yes.
+ */
+suspend fun waitForNeedService(
+    cfg: NeedFlowConfig,
+    ready: suspend () -> Boolean,
+): Boolean {
+    repeat(cfg.offlineProbeCount) {
+        delay((cfg.offlineProbeS * MS_PER_S).toLong())
+        if (ready()) return true
+    }
+    return false
+}
+
+private const val NEED_MODEL = "need_model"
+private const val MS_PER_S = 1000.0

@@ -337,6 +337,7 @@ This is the recorder of docs/08 §3. **First-run duty:** enumerate the ARCore `C
 | Failure | Detection | Behaviour |
 |---|---|---|
 | Server unreachable | timeout 2 s, 3 retries with backoff | Keep ARCore + last committed alignment. Show a "degraded" badge. Text/Wi-Fi/motion only. Name search offline |
+| Weak or lost Wi-Fi | Android moves the default network to mobile data, or the Wi-Fi changes access point | Server sockets open on the Wi-Fi network whichever network is the default. A need or arrival check that fails on the network within 10 s is sent once more when Wi-Fi is back within 8 s. The offline note clears once `/healthz` shows the need service (D-0225) |
 | Wrong-floor fix | gates / weight dynamics | Hypothesis kept with low weight. Never committed without evidence (docs/07 §3.5) |
 | ARCore tracking lost | `TrackingState` | Freeze AR content, show "move slowly", inflate Q, mark the next query `COLD` |
 | Lift ride | motion detector | Reinit on served floors + one-tap floor question |

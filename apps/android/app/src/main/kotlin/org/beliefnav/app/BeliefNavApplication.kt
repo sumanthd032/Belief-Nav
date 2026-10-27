@@ -2,8 +2,11 @@ package org.beliefnav.app
 
 import android.app.Application
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.beliefnav.app.live.WifiNetwork
 import org.beliefnav.app.settings.SettingsStore
 import org.beliefnav.contracts.config.PromptPolicy
+import org.beliefnav.net.ServerEndpoint
+import org.beliefnav.net.WifiSocketFactory
 
 /**
  * Developer choices that last as long as the process: they survive the Back
@@ -28,4 +31,16 @@ class DevSession {
 class BeliefNavApplication : Application() {
     val settings: SettingsStore by lazy { SettingsStore.create(this) }
     val dev = DevSession()
+
+    /** The phone's Wi-Fi, followed from the start so the first server call already knows it (D-0225). */
+    lateinit var wifi: WifiNetwork
+        private set
+
+    /** The campus server, reached over the Wi-Fi even when Android prefers mobile data (D-0225). */
+    val campus: ServerEndpoint by lazy { ServerEndpoint.CAMPUS.copy(sockets = WifiSocketFactory(wifi)) }
+
+    override fun onCreate() {
+        super.onCreate()
+        wifi = WifiNetwork(this)
+    }
 }

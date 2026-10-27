@@ -8,6 +8,7 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 
@@ -20,6 +21,8 @@ data class ServerEndpoint(
     val baseUrl: HttpUrl,
     /** `sha256/<base64>` of the leaf's SubjectPublicKeyInfo, as `tools/server-health.sh` prints it. */
     val spkiPins: Set<String>,
+    /** Opens the sockets; the app routes the campus server over Wi-Fi with a [WifiSocketFactory] (D-0225). */
+    val sockets: SocketFactory = SocketFactory.getDefault(),
 ) {
     companion object {
         /** The college server on the campus Wi-Fi (D-0081) and its key (D-0088). */
@@ -73,6 +76,7 @@ fun pinnedClient(
     val ms = (timeoutS * 1000).toLong()
     return OkHttpClient
         .Builder()
+        .socketFactory(endpoint.sockets)
         .sslSocketFactory(tls.socketFactory, trust)
         .connectTimeout((connectTimeoutS * 1000).toLong(), TimeUnit.MILLISECONDS)
         .readTimeout(ms, TimeUnit.MILLISECONDS)

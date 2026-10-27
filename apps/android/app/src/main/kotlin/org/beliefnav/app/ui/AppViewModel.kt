@@ -36,11 +36,13 @@ import org.beliefnav.app.need.SurveyAnswers
 import org.beliefnav.app.need.arrivalFeedback
 import org.beliefnav.app.need.checkOutcome
 import org.beliefnav.app.need.needRequest
+import org.beliefnav.app.need.needServiceUp
 import org.beliefnav.app.need.needState
 import org.beliefnav.app.need.questionFor
 import org.beliefnav.app.need.remainingOrder
 import org.beliefnav.app.need.surveyFeedback
 import org.beliefnav.app.need.verifyMeta
+import org.beliefnav.app.need.waitForNeedService
 import org.beliefnav.app.settings.DeviceKeyStore
 import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.Thermal
@@ -67,9 +69,9 @@ import org.beliefnav.decision.needBelief
 import org.beliefnav.map.BuildingMap
 import org.beliefnav.net.LocalizeClient
 import org.beliefnav.net.NeedClient
-import org.beliefnav.net.ServerEndpoint
 import org.beliefnav.net.ServiceOutcome
 import org.beliefnav.net.pinnedClient
+import org.beliefnav.net.retryOnWifiLoss
 import org.beliefnav.routing.PlaceSearch
 import org.beliefnav.routing.RouteConstraints
 import org.beliefnav.routing.Router
@@ -137,6 +139,10 @@ class AppViewModel(
     private val keys = DeviceKeyStore(app)
     private val store = (app as BeliefNavApplication).settings
 
+    /** The campus server over the Wi-Fi, and the Wi-Fi itself (D-0225). */
+    private val campus = (app as BeliefNavApplication).campus
+    private val wifi = (app as BeliefNavApplication).wifi
+
     /** Buildings with a map on the phone, and the current one (PRODUCT.md §4, D-0185). */
     private val _buildings = MutableStateFlow<List<SavedBuilding>>(emptyList())
     val buildings: StateFlow<List<SavedBuilding>> = _buildings.asStateFlow()
@@ -175,6 +181,9 @@ class AppViewModel(
     /** The last need search found the server out of reach (UX.md 5.2). */
     private val _needOffline = MutableStateFlow(false)
     val needOffline: StateFlow<Boolean> = _needOffline.asStateFlow()
+
+    /** Checks the server while need search shows as offline, so the note clears once it is back (D-0225). */
+    private var needProbe: Job? = null
     var needText: String = ""
         private set
     private var needQuery: NeedQuery? = null
@@ -292,8 +301,7 @@ class AppViewModel(
 
     private fun client(key: String): LocalizeClient {
         val q = QueryConfig()
-        val endpoint = ServerEndpoint.CAMPUS
-        return LocalizeClient(endpoint.baseUrl, key, pinnedClient(endpoint, q.timeoutS), q)
+        return LocalizeClient(campus.baseUrl, key, pinnedClient(campus, q.timeoutS), q)
     }
 
     /** On campus, installs the server's current map; off campus the request fails quietly and the installed one stays. */
@@ -392,12 +400,30 @@ class AppViewModel(
         val req = needRequest(q, belief, map.mapVersion, needSession, ZonedDateTime.now())
         val out = callNeed(req)
         val offline = out is ServiceOutcome.Unavailable || out is ServiceOutcome.Rejected
-        _needOffline.value = offline
+        setNeedOffline(offline)
         if (out is ServiceOutcome.MapChanged) _building.value?.let { refreshLiveMap(it.buildingId) }
         // Out of reach of the server, the phone matches the need to the map's place names (D-0213).
         val names = rehearsalNeeds
         if (offline && names != null) return NeedState.Answered(names.need(req), belief.isNotEmpty(), offline = true)
         return needState(out, positionKnown = belief.isNotEmpty())
+    }
+
+    private fun setNeedOffline(offline: Boolean) {
+        _needOffline.value = offline
+        needProbe?.cancel()
+        if (offline) {
+            needProbe =
+                viewModelScope.launch {
+                    if (waitForNeedService(needCfg) { needServiceReachable() }) _needOffline.value = false
+                }
+        }
+    }
+
+    /** Asked on Wi-Fi only: off campus the server cannot answer, so no check is sent. */
+    private suspend fun needServiceReachable(): Boolean {
+        if (wifi.sockets() == null) return false
+        val key = keys.read() ?: return false
+        return withContext(Dispatchers.IO) { runCatching { needServiceUp(client(key).health()) }.getOrDefault(false) }
     }
 
     /** The live belief when it is recent enough, else empty: position not known (D-0204). */
@@ -415,9 +441,11 @@ class AppViewModel(
         val key = keys.read() ?: return ServiceOutcome.Rejected(HTTP_UNAUTHORIZED, "no device key")
         return withContext(Dispatchers.IO) {
             val q = QueryConfig()
-            val e = ServerEndpoint.CAMPUS
-            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS, q.timeoutS), q).need(req) }
-                .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
+            val e = campus
+            runCatching {
+                val client = NeedClient(e.baseUrl, key, pinnedClient(e, q.needTimeoutS, q.timeoutS), q)
+                retryOnWifiLoss(wifi, q) { client.need(req) }
+            }.getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }
 
@@ -430,9 +458,11 @@ class AppViewModel(
         val key = keys.read() ?: return ServiceOutcome.Rejected(HTTP_UNAUTHORIZED, "no device key")
         return withContext(Dispatchers.IO) {
             val q = QueryConfig()
-            val e = ServerEndpoint.CAMPUS
-            runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS, q.timeoutS), q).verify(meta, jpeg) }
-                .getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
+            val e = campus
+            runCatching {
+                val client = NeedClient(e.baseUrl, key, pinnedClient(e, q.verifyTimeoutS, q.timeoutS), q)
+                retryOnWifiLoss(wifi, q) { client.verify(meta, jpeg) }
+            }.getOrElse { ServiceOutcome.Unavailable(null, it.javaClass.simpleName) }
         }
     }
 
@@ -618,7 +648,7 @@ class AppViewModel(
             plan.rehearsalStart?.let { start ->
                 FixSource.Rehearsal(RehearsalServer(map, start, startHeading(map, start, dest), lookAlike = _rehearsalLookAlike.value))
             }
-                ?: keys.read()?.let { FixSource.Server(it, keys.deviceId, maps) }
+                ?: keys.read()?.let { FixSource.Server(it, keys.deviceId, maps, campus) }
                 ?: return null
         val stamp = DateTimeFormatter.ofPattern(STAMP).withZone(ZoneOffset.UTC).format(Instant.now())
         val kind =
@@ -750,7 +780,7 @@ class AppViewModel(
             val key = keys.read() ?: return@launch
             withContext(Dispatchers.IO) {
                 val q = QueryConfig()
-                val e = ServerEndpoint.CAMPUS
+                val e = campus
                 runCatching { NeedClient(e.baseUrl, key, pinnedClient(e, q.timeoutS), q).feedback(req) }
             }
         }

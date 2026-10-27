@@ -49,7 +49,8 @@ sealed interface ServiceOutcome<out T> {
  * server is loading) is retried [QueryConfig.retries] times with exponential
  * backoff; a network failure or timeout is final at once, because a person
  * waits on the answer and off campus no retry reaches the server (D-0213).
- * Other answers are final too.
+ * Other answers are final too. The app wraps need and arrival-check calls in
+ * [retryOnWifiLoss], which tries once more after the Wi-Fi drops (D-0225).
  */
 class NeedClient(
     private val baseUrl: HttpUrl,

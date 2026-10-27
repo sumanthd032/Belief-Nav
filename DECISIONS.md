@@ -4809,3 +4809,24 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** The team's choice on the day.
 **Consequences.** P4.5 and P7.5 are reported as not measured, and P6.4 as dropped (D-0219). Steps 10 and 12 close with these as stated misses, for the team to accept at each close. The carried rerun of the tables (D-0216) uses the E-10-14 logs. The report's future work adds the registration walk; the verifier fit was already there. The demo video needs another campus visit or is left out; the team decides at Step 15.
 **Affects.** `report/chapters/ch08-results.tex`, `report/chapters/ch09-testing.tex`, `report/chapters/conclusion.tex`, `HANDOFF.md`, E-10-14.
+
+### D-0225: Server calls stay on the campus Wi-Fi, retry once after a Wi-Fi loss, and the offline note clears itself
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 10, 12 (S14.1 hardening, ahead of Step 14) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team asked for the fix after the phone check on campus; design by Claude (technical default) |
+
+**Context.** After the final visit, on campus, the app showed "Need search is offline" twice while the server was healthy. The phone's log (PJ block, 13:06 IST) showed why: the BMS_Students signal fell to -84 to -87 dBm, Samsung's "Switch to mobile data" (on, with mobile data on) moved the default network to mobile data at 13:06:32, and the Wi-Fi dropped at 13:06:35 and joined another access point at 13:06:41. A need search sent between 13:06:28 and 13:06:34 failed, and the note stayed until the next search succeeded. The app sent its server calls on Android's default network, and mobile data cannot reach the campus address (D-0081). Searches at 13:05 and 13:12 on good Wi-Fi were answered in about 5 s.
+**Options considered.** (1) Keep the app and ask testers to turn mobile data off. (2) Open the server sockets on the Wi-Fi network whichever network Android makes the default, retry a need or arrival-check request once after a Wi-Fi loss, and clear the offline note once the server's health shows the need service again.
+**Decision.** Option 2.
+- The app holds a request for the Wi-Fi network (`WifiNetwork`) and opens every server socket on it through `WifiSocketFactory`; without Wi-Fi the sockets open as before. All server calls go this way (`BeliefNavApplication.campus`): localization, map download, location codes, need, arrival check and feedback.
+- `retryOnWifiLoss` sends a need or arrival-check request once more only when the phone was on Wi-Fi and the request failed on the network within `QueryConfig.wifi_retry_max_elapsed_s` (10 s). It waits `wifi_retry_settle_s` (1 s), then up to `wifi_return_wait_s` (8 s) for a Wi-Fi network. HTTP answers, 503 (already retried by the client), a failure after the model's long wait and requests made without Wi-Fi stay final at once, as D-0213 set. Feedback is not retried (D-0221).
+- While the offline note shows, the phone asks `GET /healthz` every `NeedFlowConfig.offline_probe_s` (10 s), at most `offline_probe_count` (30) times and only on Wi-Fi; the note clears once the server names its need model.
+
+**Reasons.** The campus server is reachable only over the campus Wi-Fi, so following Android's default network on a weak signal turns a short Wi-Fi dip into a failed search. One retry covers an access point change (6 s in the log) without the long waits D-0213 avoided. A note that never clears made the app look broken after the Wi-Fi came back.
+**Consequences.** Two install-time permissions without a prompt (`ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE`). Off campus on a home Wi-Fi, a failed need search takes about 3 s longer before the place-name fallback (one retry). A search can still fail where the Wi-Fi stays away for more than 8 s. The `query` and `need_flow` config hashes change. The retry has not yet met a real Wi-Fi drop on the phone; the next campus walk shows it in the phone log.
+**Affects.** `apps/android/net` (`WifiRoute.kt`, `ServerEndpoint.kt`, `LocalizeClient.health`), `apps/android/app` (`WifiNetwork`, `BeliefNavApplication`, `AppViewModel`, `LiveTestScreen`, the manifest), `QueryConfig`, `NeedFlowConfig`, `docs/06 §9`, `UX.md` 5.2.
