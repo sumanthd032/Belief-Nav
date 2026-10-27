@@ -13,6 +13,10 @@ Charts in `figures/plots/*.pdf` are drawn from numbers in `EXPERIMENTS.md`:
 ```
 cd server && uv run python ../report/scripts/plots.py
 ```
+The floor 5 plan is drawn from a client bundle (the phone's "Copy the map files to reports" export, here map v8):
+```
+cd server && uv run python ../report/scripts/floor_plan.py ~/bn-data/device/SM-A566E/map-bmsce_pj_v8-131ef013 --floor 5
+```
 
 ## Layout
 - `main.tex`: preamble, page styles, order of the parts.
