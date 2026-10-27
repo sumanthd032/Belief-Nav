@@ -23,7 +23,7 @@ Last updated: 2026-10-27 (laptop, at home: the app falls back to the quick tunne
 2. **After the visit** (about 1 day): upload `~/bn-data/experiments/E-10-14/logs` to the server (D-0094) and rerun `beliefnav_eval.tables` with them (D-0216); the OCR fit of D-0153 from the `ocr` events of E-10-14; close Steps 10 to 12 with the misses of D-0224 for the team to accept. No verifier fit and no registration measurement (no data). Original plan, kept for reference: pull and upload the sessions; fit the verifier (`verify_calib`) and restart `beliefnav-api`; registration error, T7, T5, the OCR fit, the ribbon jumps; rerun `beliefnav_eval.tables` with the visit's logs; close Steps 10 to 12.
 3. **Server session:** the PJ need refit is **done (2026-10-26, see below)**. The LaMAR RQ1 rows are dropped (team, 2026-10-26, D-0217).
 4. **Step 14** (3.5 to 6 days): S14.1 hardening; S14.8 visitor feedback and map change flags (team, D-0221; built on 2026-10-26, see below); S14.2 the accessibility review, in a form the team chooses.
-5. **Step 15** (3 to 5 days): the report's `% RESULT:` places and its pilot and study text reworded as future work, the demo video, the presentation, the handover with a clean-clone build check.
+5. **Step 15** (3 to 5 days): the report's `% RESULT:` places and its pilot and study text reworded as future work; the report brought up to D-0225, D-0227 and E-14-01 (it still calls the server campus-only in `ch01`, `ch05` NFR-SEC-01 and the conclusion); the demo video, the presentation, the handover with a clean-clone build check.
 6. **Last of all, S15.7 (team, D-0220):** after the Step 15 close and once the coding and the server work are done, take the working files out of the repository (`CLAUDE.md`, `.claude/`, `STEPS.md`, `DECISIONS.md`, `HANDOFF.md`, `docs/notes/`), rewrite the references to them, and leave a repository that reads as a professional project.
 
 **Wi-Fi fix on campus (laptop, 2026-10-27, D-0225, `a58fa52`).** After the visit the app showed "Need search is offline" while the server was healthy: on a weak BMS_Students signal, Samsung's "Switch to mobile data" moved the default network to mobile data, which cannot reach 10.127.10.230. Server sockets now open on the Wi-Fi network, a need or arrival check is sent once more after a Wi-Fi loss, and the offline note clears once `/healthz` shows the need service. Tests: Kotlin `check` passed (637 runs, 3 opt-in skipped), Python config and schema tests 90 passed. New visitor benchmark build installed 13:32 (`fc8c7473...`); the app's Wi-Fi request is attached to the Wi-Fi network and a need search answered in under 3 s. Rollback: `adb install -r ~/bn-data/device/backup/beliefnav-visitor-benchmark-before-d0225-20261027.apk` (`baa241dc...`, keeps data). The map-maker build was not rebuilt. Not yet seen: the retry during a real Wi-Fi drop (the phone log of the next walk shows it). Checked on the same day: the BMSCE and BMSCE-Students networks refused the laptop's logins (BMS_Students and a second account), so only BMS_Students is known to reach the server; the server's port 135 (Windows RPC) also answers from BMS_Students, worth a look on the next server visit.
@@ -336,7 +336,6 @@ Open follow-ups:
 ## 6. Open questions for the team
 | Question | Why it matters | Needed by |
 |---|---|---|
-| Visitors without BMS_Students sign-in cannot reach the server (D-0081): accept for the MVP, or plan a path for them (a guest network rule, or option 3b) | The product's visitor case (`PRODUCT.md`) | Before the capstone demonstration |
 | Does the server PC switch itself back on after a power cut, or does someone press the button? (check the BIOS power-on setting at the next visit) | The services restart on their own only once Windows is up and someone signs in | Soon |
 | Capstone review and submission dates | They set the calendar of Steps 14 and 15 (`STEPS.md`, Calendar) | When known |
 | The accessibility review (S14.2): one or two sessions with low-vision users, or the team's TalkBack and low-vision check only | The form and the time of Step 14 | Step 14 |
@@ -346,6 +345,8 @@ Open follow-ups:
 | When the formative study responses are complete (survey sent 2026-10-16) | Real needs for S12.3 | Before Step 12 |
 | Two tape spans on floor 5 (door-frame edges 4 to 5 m apart, one along and one across a corridor, with photos), on any college day | The absolute scale check of G3 (D-0102) | Step 7 QA |
 | Ten to twenty real need phrasings from the team (optional) | A check of the prompt templates on the server model | Step 12 |
+
+Answered on 2026-10-27: phones off BMS_Students reach the server through the quick tunnel (D-0227); Cloudflare reads that traffic, and the address changes when the tunnel restarts.
 
 Answered on 2026-10-15: the day's sessions reach the server the same evening by Chrome Remote Desktop upload from home (the faster route that can run the same day; no cloud copy, D-0094).
 
