@@ -292,6 +292,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0221 | Visitor feedback and map change flags join Step 14 | Scope change | Medium | 14 | Accepted |
 | D-0222 | Need recall keeps 60 cards and the PJ cards carry visitor synonyms | Decision | Minor | 12 | Accepted |
 | D-0223 | The need service serves conformal thresholds fitted on the PJ needs | Decision | Minor | 12 | Accepted |
+| D-0224 | The final visit ends after the live guided runs; the report states what it did not measure | Plan change | Major | 10, 12, 15 | Accepted |
 
 ---
 
@@ -4792,3 +4793,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** NFR-COV-01 is met on the new draw for pooled coverage at alpha 0.05 and 0.1, missed by 0.005 at 0.2, and not shown per class; on the differently drafted first set it is missed. The report states this as a limit: the guarantee holds for needs like the drafted calibration needs. The file was fitted on `bmsce_pj_v8-131ef013`; a Studio publish that changes the cards does not refit it, so after content changes rerun `pj_need_eval --write-thresholds` on the checked needs and restart `beliefnav-api`. Removing the file returns to the simulated thresholds.
 **Affects.** `server/api/src/beliefnav_api/serve.py`, `beliefnav_eval.pj_need_eval`, `beliefnav_need.conformal`, E-12-05.
 
+### D-0224: The final visit ends after the live guided runs; the report states what it did not measure
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 10, 12, 15 |
+| Type | Plan change |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team, on campus at the final visit (option B of Claude's two options) |
+
+**Context.** At the final visit (D-0217) the map-maker key was not issued, the QR poster was not printed and the tag spots were not marked. The team ran seven live guided runs on map v8 (11:28 to 11:57 IST, E-10-14), reported that everything worked, and asked for the final report. The logs hold those seven runs only; no registration walk, verification frames, campus screenshots or demo video were recorded.
+**Options considered.** (A) Finish the missing checklist items on the same day (about one hour for the tag walk and the verification frames), then one server session for the verifier fit and the registration error. (B) End the visit and write the report from what was measured, stating the rest as not measured, as D-0219 did for the prompt pilot.
+**Decision.** B. The report's visit results come from E-10-14. Not measured at the visit: the registration error at the five tags (P4.5, NFR-ACC-02; the survey E-10-03 and the replay dry run E-10-08 stay), the arrival verifier (P7.5; no verification frames, so the server's arrival check keeps reading only the phone's text), T7 with live fixes (E-10-04 stays), the T5 lift lobbies beyond the two network gaps of E-10-14, the TalkBack walk with spoken guidance (the earlier TalkBack test stays), the poster scan time, the details of live need searches (the guidance logs do not record the query), campus screenshots (the home screenshots of 2026-10-25 stay) and the demo video (S10.8).
+**Reasons.** The team's choice on the day.
+**Consequences.** P4.5 and P7.5 are reported as not measured, and P6.4 as dropped (D-0219). Steps 10 and 12 close with these as stated misses, for the team to accept at each close. The carried rerun of the tables (D-0216) uses the E-10-14 logs. The report's future work adds the registration walk; the verifier fit was already there. The demo video needs another campus visit or is left out; the team decides at Step 15.
+**Affects.** `report/chapters/ch08-results.tex`, `report/chapters/ch09-testing.tex`, `report/chapters/conclusion.tex`, `HANDOFF.md`, E-10-14.

@@ -5,10 +5,6 @@ This chapter presents the results in the order the system was built: the applica
 
 \section{Application Snapshots}
 
-% RESULT: add Midnight Glass screenshots taken live on campus at the final visit (list in
-% HANDOFF.md, item 12 of the visit checklist): ambiguous floors, a camera prompt, the AR
-% ribbon, glance mode, the arrival check, low-vision mode and capture mode.
-
 The screenshots in this section were taken on the Galaxy A56 running the visitor app on 25 October 2026. Figure~\ref{fig:screens-home} shows how a visitor starts: the building is chosen by scanning its QR poster or typing its code, and Home offers the building's quick needs. Choosing ``Drinking water'' gives the places in their visiting order with the plan; without a recent position the rows show floors only, and distances appear once the phone knows where it is. The details of a place state the coverage promise in plain words: one of the places in the list works at least 90 times out of 100.
 
 \begin{figure}[H]
@@ -174,7 +170,7 @@ Floors 5 and 6 of the PJ block were scanned on 15 October 2026 with the Galaxy A
 
 \paragraph{Map products.} The navigation graph covered every corridor of both floors (380 nodes, 493 m) and needed one fix, against a limit of 10 (E-07-07). The client bundle was 152 KB against a limit of 25 MB, and the Kotlin loader accepted it and rejected a tampered copy (E-07-08). OCR with docTR turned only 6 of 21 floor 5 room plates into text anchors, because a mapping walk sees plates at grazing angles (E-07-06); reading the plates with the resident vision-language model gave 173 anchors with 31 room codes, and 15 of 15 checked moments of the video then showed the right room within 0.3 to 1.7 m (E-08-01). Localizability per place and heading was calibrated (ECE 0.036) but not yet informative, since only 11 of 152 held-out trials failed (E-07-09). Point-of-interest proposals found 9 of 10 places the operator had tapped, against a target of 80 percent (E-12-03).
 
-\paragraph{Map Studio and map versions.} A team member reviewed all 288 proposals of the first draft in Map Studio in 16.5 minutes and published version 2 (D-0141); a later review of both floors took 8 active minutes (D-0210), against a limit of 2 hours per floor. Seven versions followed: faculty details from the college's pages (v3), the east door of LAB 501 found by the tag survey (v4), opening hours, the help desk and staff-only rooms (v5), eleven places added in review (v6), and places entered twice merged (v7, the current version).
+\paragraph{Map Studio and map versions.} A team member reviewed all 288 proposals of the first draft in Map Studio in 16.5 minutes and published version 2 (D-0141); a later review of both floors took 8 active minutes (D-0210), against a limit of 2 hours per floor. Later versions added faculty details from the college's pages (v3), the east door of LAB 501 found by the tag survey (v4), opening hours, the help desk and staff-only rooms (v5), eleven places added in review (v6), places entered twice merged (v7), and synonyms for need search (v8, the current version).
 
 \section{The Decisive Experiment: How Often Is a Plain Localizer Wrong?}
 
@@ -271,19 +267,44 @@ On 24 October 2026 the team walked the PJ block with the finished app and the li
 
 Two findings shaped the system. First, the PJ stairwell is a look-alike stacked vertically: at the top of the floor 6 stairs the floor 6 view was missing from the map from that direction, so the server could only offer the floor 5 view one storey below, and the first engine followed it. Holding the floor against answers whole storeys away removed every wrong-floor tick in both cases without changing any other walk. Second, the wrong-place ticks and most of the ticks above the protection level were all scored against ARCore's own window fit during its start-up jump; against map truth the protection level held, so they are not shown to be belief errors. Learn-then-Test could not yet certify the commit threshold on field data: with no committed wrong tick at all, certification at the chosen levels needs about 1.9 hours of walking scored against truth, against the 28 blocks of 30 s available (E-11-06).
 
-% RESULT: final campus visit of 2026-10-26: the live guided walks on floor 5 (on-device
-% P4.2), the registration error at the five tags (P4.5, NFR-ACC-02, beliefnav_eval.registration),
-% T7 with live fixes, the T5 dead zones in the lift lobbies, the TalkBack walk, the poster
-% scan time, and the prompt pilot (P6.4, docs/18: time to the correct floor per condition).
+\paragraph{Live guidance at the final visit (E-10-14).} On 27 October 2026 the phone was guided live on map v8, with the server answering over the campus Wi-Fi, in seven runs to five places on floor 5 and two on floor 6, 7.2 minutes in all (Table~\ref{tab:visit}). The drawn route met P4.2 on the device: over 429 drawn decision ticks it never moved more than 0.125 m from one tick to the next, against a limit of 0.3 m. Two runs went 43 and 46 s without an answer, because the phone's connections to the server timed out from an address outside the campus Wi-Fi. In one, the app kept guiding with robust cues and announced the arrival 0.4 s after the first answer came back. In the other, the server found no match for the 13 s after the link returned, and the run ended without a position. These runs have no ground truth, so they give no position error. The team ended the visit after these runs (D-0224): the registration error at the five tags (P4.5), T7 with live fixes, the TalkBack walk with spoken guidance, the poster scan time and the verification frames (P7.5) were not measured, and the prompt pilot (P6.4) had been dropped with the paper (D-0219).
+
+\begin{table}[H]
+ \centering
+ \caption{Live guidance at the final visit, 27 October 2026 (E-10-14)}
+ \label{tab:visit}
+ \small
+ \renewcommand{\arraystretch}{1.15}
+ \begin{tabularx}{\textwidth}{|p{3.6cm}|X|}
+ \hline
+ \textbf{Measurement} & \textbf{Result} \\
+ \hline
+ Runs & 7 live runs on map v8, routes of 42 to 64 m; 107 of 113 queries answered \\
+ \hline
+ First commitment & Median 5.0 s after the start, at most 17.0 s \\
+ \hline
+ Arrival & 3 of 7 runs reached ``You have arrived'', at 58, 78 and 94 s on routes of 48 to 49 m; the tester ended the other four before the place \\
+ \hline
+ Floors & The run to a floor 6 room moved its commitment from floor 5 to floor 6 on the way \\
+ \hline
+ Drawn route, P4.2 & 0 of 429 ticks moved more than 0.3 m; the largest step was 0.125 m \\
+ \hline
+ Frame rate and heat & 30.0 fps median, 29.7 fps at the worst 5th percentile; thermal status 0 in every sample; tracking on at least 90 percent of frames \\
+ \hline
+ Latency & Round trip p50 219 ms, p95 783 ms; server p50 175 ms, p95 304 ms \\
+ \hline
+ Network gaps & Two gaps of 43 and 46 s without an answer; one run arrived 0.4 s after the link returned \\
+ \hline
+ \end{tabularx}
+\end{table}
 
 \section{Need Search on the PJ Block}
 
 The need service was moved from the simulated building to the PJ map. Without a real need dataset, the resident model drafted 489 needs with their intended places from the map (E-12-01), and an AI assistant (Claude) checked every draft against the map: 380 were right, 89 corrected and 20 dropped, leaving 242 development and 227 calibration needs (E-12-04). The labels were not checked by people, which limits what these numbers can claim.
 
-On the development needs, retrieval reached an intended place for 98.6 percent of needs, the calibrated scores ranked satisfying places with an AUROC of 0.88, and named rooms were found as direct lookups for 79.2 percent of named requests. Coverage with the thresholds fitted on the simulated building was 0.90, 0.82 and 0.71 at $\alpha$ = 0.05, 0.1 and 0.2, with mean sets of 15.9, 9.0 and 5.1 places: below the required band. The PJ calibration split holds only 89 needs that are satisfiable and not named, too few for PAC thresholds at $\alpha$ = 0.05 and 0.1, so the served thresholds stay until more calibration needs exist. The comparison with baselines follows in the next section.
+On the development needs, retrieval reached an intended place for 98.6 percent of needs, the calibrated scores ranked satisfying places with an AUROC of 0.88, and named rooms were found as direct lookups for 79.2 percent of named requests. Coverage with the thresholds fitted on the simulated building was 0.90, 0.82 and 0.71 at $\alpha$ = 0.05, 0.1 and 0.2, with mean sets of 15.9, 9.0 and 5.1 places: below the required band. The PJ calibration split held only 89 needs that are satisfiable and not named, too few for PAC thresholds at $\alpha$ = 0.05 and 0.1.
 
-% RESULT: final campus visit: the live need searches on floor 5 and the verifier's
-% sensitivity and specificity from the verification frames (P7.5, beliefnav_eval.verify_calib).
+Two changes followed (E-12-05). Thirteen of the usable needs had never reached the model, because of missing synonyms and a short candidate list; a longer list and synonyms in the PJ rules cut this to two (D-0222, map v8). A second draw of 637 needs, checked in the same way, gave 146 calibration needs, and thresholds fitted on them are now served (D-0223). On the second draw's development needs they cover 0.936, 0.894 and 0.775 at $\alpha$ = 0.05, 0.1 and 0.2, inside the required band at the first two, with an AUROC of 0.92. Per need class the band is not met, and on the first, differently drafted set the same thresholds cover 0.857 at $\alpha$ = 0.1: coverage holds for needs drafted like the calibration needs, and real visitors' needs may differ again. The arrival verifier was not fitted, because no verification frames were collected at the final visit (D-0224): the arrival check reads only the text the phone sees, and P7.5 is not measured. The comparison with baselines follows in the next section.
 
 \section{Offline Evaluation}
 
