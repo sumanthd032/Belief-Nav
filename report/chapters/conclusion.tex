@@ -14,13 +14,14 @@ The case study also sets the next steps. In the field the belief was committed 7
 \section*{Future Enhancements}
 
 \begin{enumerate}
- \item \textbf{Evaluation with people.} A within-subjects study comparing a 2D map, conventional AR and the full framework on success, time, wrong-floor entries, workload, usability and trust, with a pilot of the camera prompts (Chapter~\ref{ch:testing}).
- \item \textbf{Calibration on real needs.} Learn the need calibrator and the conformal thresholds per need class from real requests of building users, and update them as new requests arrive, so that the coverage guarantee holds for the needs people actually have.
- \item \textbf{Calibration that transfers.} Fit the fix calibrator, the localizability model and the commit threshold so that they carry over to new floors and new buildings with a few labelled walks, and test that transfer on buildings of other kinds, such as hospitals and office blocks.
- \item \textbf{Certification from everyday use.} Collect the scored walks that Learn-then-Test needs from normal use of the app, so that each building's commit threshold is certified, and kept certified, on its own field data.
- \item \textbf{Learned arrival checks.} Learn the arrival verifier from labelled frames of each building and certify the whole need loop, from the candidate set to the check on arrival.
- \item \textbf{Stronger non-visual evidence.} Learn how legible each sign is from the phone's own reads, and add cues that some phones offer, such as a barometer, as further likelihoods in the same belief.
- \item \textbf{Maps that stay current.} Detect changes in the building from the queries of everyday use and propose map updates for review, so that a changed corridor does not need a full rescan.
- \item \textbf{Step-free and wheelchair navigation.} Map at seated camera height so that localization works with the phone held low or mounted on a chair, and plan step-free routes with their own effort model for prompts.
- \item \textbf{Scaling to many users.} Batch queries on the server and move image retrieval onto the phone, so that one GPU serves many more phones.
+ \item \textbf{Self-correcting maps.} Let the map maintain itself: the queries of everyday use reveal moved furniture, new signs, changed rooms and closed doors, and the map updates its visual model, its place graph and its knowledge without a new scan.
+ \item \textbf{Mapping by its users.} Build and extend a building's map from the ordinary walks of the people who use it, so that a new building needs no dedicated scan.
+ \item \textbf{Localization on the phone alone.} Run retrieval, matching and the belief on the phone against a compressed map, so that navigation works without a server or a network and no image leaves the phone.
+ \item \textbf{Outdoor to indoor.} Carry one belief from satellite positioning outside, through the entrance, to the floor and room inside, and across the buildings of a campus or a hospital.
+ \item \textbf{A conversational need assistant.} Turn need search into a dialogue that understands context, such as the time, the user's role and timetable, and follow-up requests, and that explains why it suggests each place.
+ \item \textbf{Live availability of places.} Predict whether a place can meet a need right now from opening hours, timetables, crowding and reports of other users, and feed that into the need belief.
+ \item \textbf{Personal navigation.} Learn each user's walking speed, preferences and abilities, and adapt routes, camera prompts and the way guidance is given.
+ \item \textbf{Guidance without a screen.} Give belief-aware guidance through audio, haptics, a smartwatch or AR glasses, so that blind users and users with busy hands are served by the same core.
+ \item \textbf{Shared localization.} Let phones in the same building share evidence, so that one user's confident position helps resolve another's ambiguity, and guide a group to meet at one place.
+ \item \textbf{Emergency guidance.} Route people to the nearest safe exit under the same integrity rule, so that guidance never points confidently the wrong way during an evacuation.
 \end{enumerate}
