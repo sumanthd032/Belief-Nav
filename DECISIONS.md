@@ -296,6 +296,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0225 | Server calls stay on the campus Wi-Fi, retry once after a Wi-Fi loss, and the offline note clears itself | Decision | Minor | 10, 12 | Accepted |
 | D-0226 | A temporary quick tunnel lets the laptop session test the API off campus | Decision | Minor | 14 | Accepted |
 | D-0227 | Off the campus Wi-Fi the app falls back to the quick tunnel | Decision | Major | 14 | Accepted |
+| D-0228 | The visit's guidance logs join the offline tables; the OCR fit is recorded and the priors stay | Decision | Minor | 10, 13 | Accepted |
 
 ---
 
@@ -4867,3 +4868,23 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** Free, with no account and no payment card. In E-14-01 every fix over mobile data came back within the app's 1.5 s query period. The team accepts the slower fixes and an address that changes when the tunnel restarts, since the server runs all the time.
 **Consequences.** Off the campus Wi-Fi, Cloudflare decrypts the calls at its edge: query images, need text and the device key pass through Cloudflare's servers (`PRIVACY.md`). D-0226's limit to saved frames no longer holds. The API is public at the tunnel's address; every phone route still needs a device key, and `/healthz` stays open. Cloudflare promises no uptime for quick tunnels. After a tunnel restart, a phone off campus has no route until it is back on the campus Wi-Fi or someone pastes the new address. Fixes over the tunnel miss the p50 400 ms target. The `query` config hash changes. A server session is needed: pull, restart `beliefnav-api`, replace the hand-made `bn-quicktunnel` unit with the repository one (`server/deploy/install-services.sh`), and revoke `laptop-tunnel-test` once the tests end.
 **Affects.** `server/api` (`tunnel.py`, `app.py`, `serve.py`), `TunnelConfig`, `QueryConfig`, `HealthResponse`, `server/deploy`, `tools/server-health.sh`, `apps/android/net`, `apps/android/app`, `docs/06 §2.7, §9`, `docs/11 §5`, `docs/16`, `PRIVACY.md`, `UX.md`.
+
+### D-0228: The visit's guidance logs join the offline tables; the OCR fit is recorded and the priors stay
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 10, 13 (the carried rerun of D-0216 and the OCR fit of D-0153) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default, CLAUDE.md rule 1) |
+
+**Context.** The final visit left seven guidance logs on map v8 (E-10-14) and no truth of its own (D-0224). D-0216 asked for the tables to be rerun with them; D-0153 asked for the OCR fit from the phone's own reads. The server's replay build was from 2026-10-24, older than the belief commit `3be7a60`.
+**Decision.**
+- RQ2 and the S13.5 integrity report replay each log on its own map version (the old recordings on v3, the visit on v8) and take the visit's truth from the ARCore window fit (`integrity.guide_events`), as the integrity report already did for guidance logs. 3 of the 7 runs have enough confident answers for a reference; the others add no scored ticks. The replay runner was rebuilt; the old recordings alone give exactly the E-13-02 numbers on the new build, and RQ3 is unchanged.
+- The OCR fit counts, per attempt and plate text, the two terms of the engine's text likelihood, through a new Kotlin `replay ocr` mode that uses the phone's own visibility and matching (rule 11). Result (E-10-15): `ocr_eps_read` 0.75, `ocr_eps_mis` 0.00047. It is recorded and **not** applied: 99 attempts from two runs, nearly all on one poster, and applying it would make text evidence about 5 times stronger than the priors (0.05 and 0.01), which the evidence does not yet support.
+- The app's guidance logs of 2026-10-27 leave `device` and `app_version` of `session_start` empty, which the event schema refuses; the reader fills them from the log's `-summary.json`. The app should write them (laptop, Step 14 hardening).
+**Reasons.** One map per log keeps place ids right. The fit through the phone's own code measures exactly what the belief uses; a fit from one poster would tune text evidence to that poster.
+**Consequences.** E-13-02 and E-13-05 carry an update: with the visit, FULL misleading 3.08% (was 1.79%) and wrong place 4.82% (was 2.33%), still no wrong floor, and the multi-cue belief still halves wrong-place commitment. The rise comes from one run that committed 3.5 m off on weak answers for about 25 s, which the report should state. The map's legibility ranges for large poster words (8 to 17 m) are generous: a lower legibility for poster text, or more reads from a later visit, comes before any change of the priors.
+**Affects.** `beliefnav_eval.rq2`, `beliefnav_eval.integrity`, `beliefnav_eval.s13_5`, `beliefnav_eval.tables`, `beliefnav_eval.ocr_fit`, `apps/android/replay` (`OcrFit.kt`), E-10-15, E-13-02, E-13-05.
+
