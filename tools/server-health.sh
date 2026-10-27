@@ -104,6 +104,19 @@ else
   fail api "no certificate at $tls/server.crt"
 fi
 
+# The internet route for phones off the campus Wi-Fi (D-0227)
+tunnel_url=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("tunnel_url") or "")' "${health:-}" 2>/dev/null)
+if [ -n "$tunnel_url" ]; then
+  code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$tunnel_url/healthz")
+  if [ "$code" = "200" ]; then
+    pass tunnel "$tunnel_url answers /healthz"
+  else
+    warn tunnel "$tunnel_url gave HTTP $code: phones off the campus Wi-Fi cannot reach the API"
+  fi
+else
+  warn tunnel "no tunnel address in /healthz (bn-quicktunnel $(systemctl --user is-active bn-quicktunnel 2>/dev/null)): phones off the campus Wi-Fi cannot reach the API"
+fi
+
 # Localization: every current map version loaded with fitted calibrators
 if [ -n "${health:-}" ]; then
   loc=$(python3 - "$health" <<'PY' 2>/dev/null

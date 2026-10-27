@@ -175,6 +175,11 @@ class HealthResponse(Schema):
     map_versions: dict[str, MapVersion] = Field(description="building id to version")
     model_hashes: dict[str, str] = {}
     localization: list[LocalizationHealth] = []
+    tunnel_url: str | None = Field(
+        default=None,
+        description="The quick tunnel's public address while it runs (D-0227);"
+        " phones learn it on the campus path and use it off the campus Wi-Fi",
+    )
 
 
 class LocationCode(Schema):

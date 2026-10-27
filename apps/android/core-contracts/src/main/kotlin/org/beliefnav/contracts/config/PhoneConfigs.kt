@@ -317,6 +317,13 @@ data class QueryConfig(
     @SerialName("wifi_retry_max_elapsed_s") val wifiRetryMaxElapsedS: Double = 10.0,
     @SerialName("wifi_retry_settle_s") val wifiRetrySettleS: Double = 1.0,
     @SerialName("wifi_return_wait_s") val wifiReturnWaitS: Double = 8.0,
+    /**
+     * The internet route through the quick tunnel (D-0227): while it carries the calls and the phone has a Wi-Fi,
+     * the campus path is checked again this often; while the campus path carries them, the tunnel's address is read
+     * from `/healthz` again this often (it changes when the tunnel restarts).
+     */
+    @SerialName("tunnel_recheck_s") val tunnelRecheckS: Double = 15.0,
+    @SerialName("tunnel_refresh_s") val tunnelRefreshS: Double = 300.0,
 )
 
 /** How the phone asks for a need (S12.6, D-0204): the belief it sends as the start, and how old that belief may be. */

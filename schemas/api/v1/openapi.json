@@ -646,6 +646,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/HealthStatus"
+          },
+          "tunnel_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The quick tunnel's public address while it runs (D-0227); phones learn it on the campus path and use it off the campus Wi-Fi",
+            "title": "Tunnel Url"
           }
         },
         "required": [

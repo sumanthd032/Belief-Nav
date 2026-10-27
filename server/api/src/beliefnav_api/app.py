@@ -26,7 +26,8 @@ from beliefnav_api.keys import HEADER, KeyStore
 from beliefnav_api.localize.routes import LOCALIZE_PATH
 from beliefnav_api.localize.routes import router as localize_router
 from beliefnav_api.studio.routes import router as studio_router
-from beliefnav_core.config import ApiConfig
+from beliefnav_api.tunnel import TunnelAddress, via_tunnel
+from beliefnav_core.config import ApiConfig, TunnelConfig
 from beliefnav_core.mapstore import MapStore
 from beliefnav_core.schemas import SCHEMA_VERSION, api
 from beliefnav_core.schemas.common import Schema
@@ -68,9 +69,11 @@ def create_app(
     clock: Callable[[], datetime] | None = None,
     cfg: ApiConfig | None = None,
     keys: KeyStore | None = None,
+    tunnel: TunnelConfig | None = None,
 ) -> FastAPI:
     now = clock or (lambda: datetime.now(UTC))
     limits = cfg or ApiConfig()
+    tunnel_cfg = tunnel or TunnelConfig()
     # Class-wide in Starlette; only ever raised, so every accepted upload of
     # every app in this process stays in memory.
     MultiPartParser.spool_max_size = max(
@@ -91,11 +94,19 @@ def create_app(
     def feedback_store(request: Request) -> FeedbackStore | None:
         return getattr(request.app.state, "feedback", None)
 
+    def tunnel_url(request: Request) -> str | None:
+        address: TunnelAddress | None = getattr(request.app.state, "tunnel", None)
+        return address.current() if address is not None else None
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         # Every route but /healthz needs a live per-device key (D-0089). The
         # same answer for a missing, wrong or revoked key tells a caller nothing.
         studio = request.url.path.startswith(STUDIO_PREFIXES)
+        # The tunnel carries the phone API only; Studio stays on the campus
+        # Wi-Fi and the server itself (team, D-0227).
+        if studio and via_tunnel(request, tunnel_cfg):
+            return _error(403, "Map Studio is not served through the tunnel")
         if request.url.path not in OPEN_PATHS and not studio:
             if keys is None:
                 return _error(503, "API keys are not configured")
@@ -130,6 +141,7 @@ def create_app(
                     server_version=SERVER_VERSION,
                     map_versions={},
                     localization=localization,
+                    tunnel_url=tunnel_url(request),
                 )
             )
         hashes = {"need_model": svc.pipe.model.name}
@@ -143,6 +155,7 @@ def create_app(
                 map_versions={svc.nav.building_id: svc.map_version},
                 model_hashes=hashes,
                 localization=localization,
+                tunnel_url=tunnel_url(request),
             )
         )
 

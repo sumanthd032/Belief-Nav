@@ -40,6 +40,7 @@ from beliefnav_api.studio.accounts import AccountStore
 from beliefnav_api.studio.drafts import DraftStore
 from beliefnav_api.studio.routes import Studio
 from beliefnav_api.studio.web import StudioFiles
+from beliefnav_api.tunnel import TunnelAddress
 from beliefnav_core.config import NeedConfig
 from beliefnav_core.config.base import Config, canonical_hash
 from beliefnav_core.mapstore import MapStore
@@ -270,6 +271,7 @@ def main() -> None:
     app.state.need, app.state.verifier = build(cfg)
     app.state.maps = MapStore(data_root() / "maps")
     app.state.feedback = FeedbackStore(data_root() / "feedback")
+    app.state.tunnel = TunnelAddress()
     studio_web = Path(__file__).resolve().parents[4] / "apps/map-studio/dist"
     if studio_web.is_dir():
         app.mount(

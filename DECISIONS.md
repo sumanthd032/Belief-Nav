@@ -295,6 +295,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0224 | The final visit ends after the live guided runs; the report states what it did not measure | Plan change | Major | 10, 12, 15 | Accepted |
 | D-0225 | Server calls stay on the campus Wi-Fi, retry once after a Wi-Fi loss, and the offline note clears itself | Decision | Minor | 10, 12 | Accepted |
 | D-0226 | A temporary quick tunnel lets the laptop session test the API off campus | Decision | Minor | 14 | Accepted |
+| D-0227 | Off the campus Wi-Fi the app falls back to the quick tunnel | Decision | Major | 14 | Accepted |
 
 ---
 
@@ -4849,3 +4850,20 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** It gives the laptop the real API without a new account, domain or firewall change.
 **Consequences.** Cloudflare decrypts traffic at its edge (`PRIVACY.md`), so no live phone traffic and no new query images go through the tunnel; saved session frames only. While the laptop tests: no service restarts, map publishes or long GPU runs. The quick-tunnel URL changes whenever the unit restarts. Stop: `systemctl --user stop bn-quicktunnel`, then revoke the key (`python -m beliefnav_api.keys revoke KEY_ID` with the uv prefix).
 **Affects.** `versions.md`, `HANDOFF.md`.
+
+### D-0227: Off the campus Wi-Fi the app falls back to the quick tunnel
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 14 (after the final visit) |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (Sumantha), after E-14-01; the route, the address learning and Studio's exclusion chosen by the team |
+
+**Context.** The campus server is reachable only from BMS_Students (D-0081), so off campus or on mobile data the app has no server. E-14-01 timed the D-0226 quick tunnel: a fix took p50 784 ms (p95 1,071 ms) over mobile data, p50 452 ms on a home line.
+**Options considered.** A Cloudflare private network with the WARP app (team phones only; Cloudflare asks for a payment card, D-0081); a rented relay server (any phone, about 400 to 600 rupees a month); the quick tunnel as a fallback route.
+**Decision.** The quick tunnel as the fallback route. The app's first route stays the campus address over the Wi-Fi (D-0225). With no Wi-Fi, or when the campus address does not open a connection, the same request goes to the tunnel over the network Android chooses, and later requests stay there; in the background the campus path is checked again every `tunnel_recheck_s` (15 s) while the phone has a Wi-Fi, and at every Wi-Fi change. A request is sent again on the tunnel only when its campus connection never opened, so the server never receives one request twice. The phone learns the tunnel's address from `tunnel_url` in `/healthz` on the campus path (at start, at a Wi-Fi change and every `tunnel_refresh_s`, 300 s), keeps it in its settings and accepts only `https://<name>.trycloudflare.com`; Developer settings can paste one by hand. The tunnel's TLS is checked against the phone's system trust store; the campus path keeps its pin (D-0088). The server reads the address from cloudflared's metrics port (`TunnelConfig`) and refuses Map Studio, with HTTP 403, for requests that came through the tunnel (Cloudflare's headers or the origin address). `bn-quicktunnel` becomes a repository unit (`server/deploy/systemd/`), started at boot and restarted after any exit.
+**Reasons.** Free, with no account and no payment card. In E-14-01 every fix over mobile data came back within the app's 1.5 s query period. The team accepts the slower fixes and an address that changes when the tunnel restarts, since the server runs all the time.
+**Consequences.** Off the campus Wi-Fi, Cloudflare decrypts the calls at its edge: query images, need text and the device key pass through Cloudflare's servers (`PRIVACY.md`). D-0226's limit to saved frames no longer holds. The API is public at the tunnel's address; every phone route still needs a device key, and `/healthz` stays open. Cloudflare promises no uptime for quick tunnels. After a tunnel restart, a phone off campus has no route until it is back on the campus Wi-Fi or someone pastes the new address. Fixes over the tunnel miss the p50 400 ms target. The `query` config hash changes. A server session is needed: pull, restart `beliefnav-api`, replace the hand-made `bn-quicktunnel` unit with the repository one (`server/deploy/install-services.sh`), and revoke `laptop-tunnel-test` once the tests end.
+**Affects.** `server/api` (`tunnel.py`, `app.py`, `serve.py`), `TunnelConfig`, `QueryConfig`, `HealthResponse`, `server/deploy`, `tools/server-health.sh`, `apps/android/net`, `apps/android/app`, `docs/06 §2.7, §9`, `docs/11 §5`, `docs/16`, `PRIVACY.md`, `UX.md`.

@@ -201,7 +201,9 @@
       "verify_timeout_s": 10.0,
       "wifi_retry_max_elapsed_s": 10.0,
       "wifi_retry_settle_s": 1.0,
-      "wifi_return_wait_s": 8.0
+      "wifi_return_wait_s": 8.0,
+      "tunnel_recheck_s": 15.0,
+      "tunnel_refresh_s": 300.0
     },
     "need_flow": {
       "belief_max_age_s": 120.0,
@@ -694,6 +696,19 @@
     "api": {
       "max_upload_bytes": 2097152
     },
+    "tunnel": {
+      "metrics_url": "http://127.0.0.1:20241/quicktunnel",
+      "timeout_s": 0.5,
+      "cache_s": 30.0,
+      "host_suffix": ".trycloudflare.com",
+      "via_headers": [
+        "cf-ray",
+        "cf-connecting-ip"
+      ],
+      "via_hosts": [
+        "10.127.10.230"
+      ]
+    },
     "feedback": {
       "retention_days": 90,
       "suggestion_max_chars": 280,
@@ -710,7 +725,7 @@
     "routing": "fc6f6ba1d751c3f08ecac9978e1c9b338c8146e1ea975dc6ea6b9be3acf1e47c",
     "decision": "243a86e7c3a108e581dc036c4110b16d9caa3568bc052fa9fa485107f6c42fb3",
     "render": "a942a4a5a24a769b01319f52beda4f1ba90af7430291fd64674f676e23ac4d4d",
-    "query": "6dd951b8290c4a5daae9d2660317e0bd13c13e9134f81ff066b9846635cdaaae",
+    "query": "a397c74e037025fb33a094043dcaed66d766b856cbfaea983a66717bcd71cedf",
     "need_flow": "40df06367abc821e0726f4b22480d0016e85aed98e967e8ee3873a3b70b565ca",
     "validator": "29243038ac83b565d858ad76edabb39bbf66f56807c3d6096eb16a685f8ae917",
     "keyframes": "dcc24d202ac0e946b6b86a63206011151a61f2e7b7a14db3a8bbeb463aa595ed",
@@ -733,6 +748,7 @@
     "formative": "25a3bb3e0a843dd56bb8dc35ccd5bdbf584f0fe078ea7456839ef844b6f6fd06",
     "need": "5acfb332439acd3d0b6debe2e80794d277b3c847f3498c1b1be2ea4748ebe29c",
     "api": "60b3a4db2a92886db1da377a1b7d035c32990fddfee0f85a36ef967497382b78",
+    "tunnel": "0ca1deef8176438e06053fa9deda84439fb2b6636cc3c74d4120dca054ce74a8",
     "feedback": "7fd11f16bb1245102a0a1f1085d59bef1c608a92c507192b0b4ffad7d8524990"
   }
 }

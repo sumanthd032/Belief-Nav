@@ -127,6 +127,8 @@ data class HealthResponse(
     @SerialName("map_versions") val mapVersions: Map<String, String>,
     @SerialName("model_hashes") val modelHashes: Map<String, String> = emptyMap(),
     val localization: List<LocalizationHealth> = emptyList(),
+    /** The quick tunnel's public address while it runs (D-0227); phones learn it on the campus path. */
+    @SerialName("tunnel_url") val tunnelUrl: String? = null,
 )
 
 /** One map version known to the localization service. */

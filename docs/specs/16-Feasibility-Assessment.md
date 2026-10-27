@@ -80,7 +80,7 @@ Every component that can run without the phone or the GPU server was **actually 
 | Need service | Retrieval + LLM log-prob scoring + conformal + DP | Local models suffice | Calibration needs NeedQA | Annotation plan (§6) | |
 | Verification | On-device OCR + server VLM yes/no | Short prompts | False "yes/no" | Calibrated + LTT + one-tap confirmation | |
 | AR rendering | The app's OpenGL ES 3 renderer + Depth occlusion | Flat route geometry; one ARCore session owner | Drawing code maintained in the project; depth-from-motion quality | Occlusion is optional | |
-| Connectivity | Campus Wi-Fi straight to the server's campus address (D-0081) | No third party on the path; 3 to 9 ms median round trip from the 5th floor (E-05-09) | Campus Wi-Fi only; no mobile data | T5 map of every floor; a private tunnel if mobile data is needed | |
+| Connectivity | Campus Wi-Fi straight to the server's campus address (D-0081) | No third party on the path; 3 to 9 ms median round trip from the 5th floor (E-05-09) | Off the campus Wi-Fi, the quick tunnel: Cloudflare decrypts the traffic, fixes p50 784 ms on mobile data (E-14-01), and the address changes on a restart (D-0227) | T5 map of every floor; a private tunnel to keep the traffic encrypted end to end | |
 
 ---
 

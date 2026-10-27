@@ -1,0 +1,18 @@
+# The Cloudflare quick tunnel that carries the phones' calls off the campus
+# Wi-Fi (D-0226, D-0227). Its public address changes on every start; the API
+# reads it from the metrics port and reports it as tunnel_url in /healthz.
+# The origin is the campus address, never 127.0.0.1, so Studio's local-only
+# sign-in holds, and its certificate is checked against the project's own.
+# Install with server/deploy/install-services.sh.
+[Unit]
+Description=BeliefNav quick tunnel
+After=beliefnav-api.service
+ConditionPathExists=%h/.local/bin/cloudflared
+
+[Service]
+ExecStart=%h/.local/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 --origin-ca-pool %h/.config/beliefnav/tls/server.crt --url https://10.127.10.230:8443
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

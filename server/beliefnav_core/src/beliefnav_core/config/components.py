@@ -382,6 +382,12 @@ class QueryConfig(Config):
     wifi_retry_max_elapsed_s: float = 10.0
     wifi_retry_settle_s: float = 1.0
     wifi_return_wait_s: float = 8.0
+    # The internet route through the quick tunnel (D-0227): while it carries
+    # the calls and the phone has a Wi-Fi, the campus path is checked again
+    # this often; while the campus path carries them, the tunnel's address is
+    # read from /healthz again this often (it changes when the tunnel restarts).
+    tunnel_recheck_s: float = 15.0
+    tunnel_refresh_s: float = 300.0
 
 
 class NeedFlowConfig(Config):
@@ -1055,6 +1061,24 @@ class ApiConfig(Config):
     max_upload_bytes: int = 2_097_152
 
 
+class TunnelConfig(Config):
+    """The Cloudflare quick tunnel that carries the phones' calls off the
+    campus Wi-Fi (D-0226, D-0227)."""
+
+    # cloudflared's metrics server, fixed by --metrics in bn-quicktunnel; it
+    # answers /quicktunnel with {"hostname": "<name>.trycloudflare.com"}.
+    metrics_url: str = "http://127.0.0.1:20241/quicktunnel"
+    timeout_s: float = 0.5
+    # /healthz reuses the address read last for this long.
+    cache_s: float = 30.0
+    host_suffix: str = ".trycloudflare.com"
+    # A request that came through the tunnel carries Cloudflare's headers and
+    # reaches the API from the server's campus address, the tunnel's origin
+    # (D-0226). Map Studio is refused for it (team, D-0227).
+    via_headers: tuple[str, ...] = ("cf-ray", "cf-connecting-ip")
+    via_hosts: tuple[str, ...] = ("10.127.10.230",)
+
+
 class FeedbackConfig(Config):
     """Visitor feedback and map change flags (S14.8, D-0221, PRIVACY.md)."""
 
@@ -1170,6 +1194,7 @@ SERVER_COMPONENTS: dict[str, type[Config]] = {
     "formative": FormativeConfig,
     "need": NeedConfig,
     "api": ApiConfig,
+    "tunnel": TunnelConfig,
     "feedback": FeedbackConfig,
 }
 
