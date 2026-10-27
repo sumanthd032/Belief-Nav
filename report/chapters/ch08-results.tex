@@ -178,7 +178,14 @@ Floors 5 and 6 of the case-study building were scanned with the Galaxy A56 in ca
 
 \paragraph{Map products.} The navigation graph covered every corridor of both floors (380 nodes, 493 m) and needed one fix, against a limit of 10 (E-07-07). The client bundle was 152 KB against a limit of 25 MB, and the Kotlin loader accepted it and rejected a tampered copy (E-07-08). OCR with docTR turned only 6 of 21 floor 5 room plates into text anchors, because a mapping walk sees plates at grazing angles (E-07-06); reading the plates with the resident vision-language model gave 173 anchors with 31 room codes, and 15 of 15 checked moments of the video then showed the right room within 0.3 to 1.7 m (E-08-01). Localizability per place and heading was calibrated (ECE 0.036) but not yet informative, since only 11 of 152 held-out trials failed (E-07-09). Point-of-interest proposals found 9 of 10 places the operator had tapped, against a target of 80 percent (E-12-03).
 
-\paragraph{Map review and updates.} A reviewer checked all 288 proposals of the first draft in Map Studio in 16.5 minutes, and a later review of both floors took 8 active minutes, against a limit of 2 hours per floor. Later versions added knowledge without a new scan: staff details from public pages, a door found during the evaluation, opening hours, the help desk and staff-only rooms, places added in review, merged duplicates, and synonyms for need search.
+\paragraph{Map review and updates.} A reviewer checked all 288 proposals of the first draft in Map Studio in 16.5 minutes, and a later review of both floors took 8 active minutes, against a limit of 2 hours per floor. Later versions added knowledge without a new scan: staff details from public pages, a door found during the evaluation, opening hours, the help desk and staff-only rooms, places added in review, merged duplicates, and synonyms for need search. Figure~\ref{fig:studio3d} shows the review tool's 3D view of floor 5: the map's points with the ceiling cut away and shaded by depth, under the navigation graph that the reviewer checks against them.
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=0.85\textwidth]{figures/screens/studio_3d_floor5.png}
+ \caption{Map Studio's 3D view of floor 5: map points with the ceiling cut away, and the navigation graph}
+ \label{fig:studio3d}
+\end{figure}
 
 \section{The Decisive Experiment: How Often Is a Plain Localizer Wrong?}
 
