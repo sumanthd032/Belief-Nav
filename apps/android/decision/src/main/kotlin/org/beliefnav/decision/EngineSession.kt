@@ -93,10 +93,13 @@ class EngineSession(
     private val stepFree: Boolean = false,
     private val prompts: Boolean = true,
     destination: String? = null,
-    /** Written into the trace's `session_start`. */
-    private val device: String = "replay",
-    private val appVersion: String = "replay-0.1",
+    /** Written into the trace's `session_start`, and into the live event log's (D-0229). */
+    val device: String = "replay",
+    val appVersion: String = "replay-0.1",
 ) {
+    /** The map this session runs on. */
+    val mapVersion: String get() = map.mapVersion
+
     /** The belief engine, for views the decision event does not carry. */
     val belief: BeliefEngine get() = engine
 

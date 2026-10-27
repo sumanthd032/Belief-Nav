@@ -37,7 +37,11 @@ class LiveEngineTest {
 
     // LAB 5 on floor 4: far enough that the walk never arrives.
     private fun engine(inputs: MutableList<Event> = mutableListOf()) =
-        LiveEngine(EngineSession(map, destination = "F4-D-LAB5"), "live-test", onInput = { inputs += it })
+        LiveEngine(
+            EngineSession(map, destination = "F4-D-LAB5", device = "SM-A566E", appVersion = "0.1.0"),
+            "live-test",
+            onInput = { inputs += it },
+        )
 
     @Test
     fun `frames start the session and reach the engine at the pose period`() {
@@ -48,7 +52,9 @@ class LiveEngineTest {
         val pose = Se3.IDENTITY
         // One second at 30 fps.
         for (i in 0 until 30) live.frame(t0 + i * frameNs, pose, tracking = true)
-        assertTrue(inputs[0] is SessionStart)
+        // The log's first line names the phone, the app and the map (D-0229).
+        val start = inputs[0] as SessionStart
+        assertEquals(listOf("SM-A566E", "0.1.0", map.mapVersion), listOf(start.device, start.appVersion, start.mapVersion))
         assertEquals(UserAction(t0, UserActionKind.DESTINATION_SELECTED, "F5-D-CR508"), inputs[1])
         assertEquals(TrackingChange(t0, TrackingState.TRACKING), inputs[2])
         // Poses at least 0.1 s apart, as session_replay picks them: every 4th frame at 30 fps.

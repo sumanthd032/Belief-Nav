@@ -82,7 +82,10 @@ class LiveEngine(
         val out = ArrayList<Event>()
         lastNs = tNs
         if (last == null) {
-            out += feed(SessionStart(tNs, SCHEMA_VERSION, sessionId, mode, "", "", null, configHashes))
+            // The log's first line names the phone, the app and the map, as the schema asks (D-0229).
+            val start =
+                SessionStart(tNs, SCHEMA_VERSION, sessionId, mode, session.device, session.appVersion, session.mapVersion, configHashes)
+            out += feed(start)
             for ((action, value) in early) out += feed(UserAction(tNs, action, value))
             early.clear()
         }

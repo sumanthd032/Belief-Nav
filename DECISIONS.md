@@ -297,6 +297,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0226 | A temporary quick tunnel lets the laptop session test the API off campus | Decision | Minor | 14 | Accepted |
 | D-0227 | Off the campus Wi-Fi the app falls back to the quick tunnel | Decision | Major | 14 | Accepted |
 | D-0228 | The visit's guidance logs join the offline tables; the OCR fit is recorded and the priors stay | Decision | Minor | 10, 13 | Accepted |
+| D-0229 | The live event log's first line names the phone, the app and the map | Decision | Minor | 10, 14 | Accepted |
 
 ---
 
@@ -4888,3 +4889,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Consequences.** E-13-02 and E-13-05 carry an update: with the visit, FULL misleading 3.08% (was 1.79%) and wrong place 4.82% (was 2.33%), still no wrong floor, and the multi-cue belief still halves wrong-place commitment. The rise comes from one run that committed 3.5 m off on weak answers for about 25 s, which the report should state. The map's legibility ranges for large poster words (8 to 17 m) are generous: a lower legibility for poster text, or more reads from a later visit, comes before any change of the priors.
 **Affects.** `beliefnav_eval.rq2`, `beliefnav_eval.integrity`, `beliefnav_eval.s13_5`, `beliefnav_eval.tables`, `beliefnav_eval.ocr_fit`, `apps/android/replay` (`OcrFit.kt`), E-10-15, E-13-02, E-13-05.
 
+### D-0229: The live event log's first line names the phone, the app and the map
+| Field | Value |
+|---|---|
+| Date | 2026-10-27 |
+| Step | 14 (S14.1 hardening; found while processing E-10-14) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Claude (technical default), from the server session's report |
+
+**Context.** The guidance event logs of the final visit (E-10-14) start with a `session_start` whose `device` and `app_version` are empty, which the event log schema refuses (`Id`, at least one character). `LiveEngine` wrote that line with empty strings and no map version; only the engine's own trace carried the real values. The server reads the missing values from each log's summary file (`integrity.read_guide`, D-0228).
+**Options considered.** Pass the values to `LiveEngine` as new parameters; take them from the `EngineSession` it already drives.
+**Decision.** `EngineSession` exposes `device`, `app_version` and `map_version`, and `LiveEngine` writes them into the log's `session_start`. The app already gives the session `Build.MODEL` and the version name.
+**Reasons.** One source for the values, and no change at the app's call sites. The map version tells a replay which bundle the log was recorded on.
+**Consequences.** Logs from builds after this decision pass the schema without the server's fill-in, which stays for the E-10-14 logs. No reader of the logs used the old empty values. The engine's trace is unchanged.
+**Affects.** `apps/android/decision` (`EngineSession`, `LiveEngine`, `LiveEngineTest`).
