@@ -30,12 +30,12 @@ The architecture follows nine principles.
  \item \textbf{No building hardware.} No beacons or markers are installed for the deployed system.
 \end{enumerate}
 
-\paragraph{Deployment.} Figure~\ref{fig:deployment} shows how the system is deployed on campus. The GPU server is a college workstation running Ubuntu 24.04 in WSL2. The API runs as a systemd user service with TLS on port 8443, and the vision-language model runs in a separate vLLM process that listens only on the local machine. One Hyper-V firewall rule opens port 8443 to the campus Wi-Fi address range and nothing else. The phone pins the server's certificate and sends a per-device API key with every request. For phones off the campus Wi-Fi, a Cloudflare quick tunnel on the server forwards public requests to the same port; the API refuses Map Studio through it, and the phone learns the tunnel's address, which changes whenever the tunnel restarts, from the server's health answer on campus (D-0227). Through the tunnel Cloudflare decrypts the calls at its edge, so query images and need text pass through its servers.
+\paragraph{Deployment.} Figure~\ref{fig:deployment} shows the deployment of the case study; another site needs only a GPU workstation that its phones can reach. The GPU server is a college workstation running Ubuntu 24.04 in WSL2. The API runs as a systemd user service with TLS on port 8443, and the vision-language model runs in a separate vLLM process that listens only on the local machine. One Hyper-V firewall rule opens port 8443 to the campus Wi-Fi address range and nothing else. The phone pins the server's certificate and sends a per-device API key with every request. For phones off the campus Wi-Fi, a Cloudflare quick tunnel on the server forwards public requests to the same port; the API refuses Map Studio through it, and the phone learns the tunnel's address, which changes whenever the tunnel restarts, from the server's health answer on campus (D-0227). Through the tunnel Cloudflare decrypts the calls at its edge, so query images and need text pass through its servers.
 
 \begin{figure}[H]
  \centering
  \resizebox{0.95\textwidth}{!}{\input{figures/fig-deployment}}
- \caption{Deployment of BeliefNav on the BMSCE campus}
+ \caption{Deployment of BeliefNav in the case study}
  \label{fig:deployment}
 \end{figure}
 
@@ -244,7 +244,7 @@ The following scenarios describe the main use cases step by step.
 
 \paragraph{Scenario 3: a candidate is unavailable.} Near the first candidate, text recognition reads ``CLOSED'' and the vision-language check gives a low probability of ``yes''. Bayes' rule with the verifier's measured sensitivity and specificity pushes the candidate's probability below 0.2, so it is marked failed, the dynamic program is solved again over the remaining candidates, and guidance moves to the next one with a short explanation.
 
-\paragraph{Scenario 4: a floor change by lift.} The route uses a lift. The motion detector sees the ride from the tracking pause and the vertical acceleration pattern. On exit, the belief is rebuilt with one component on every floor that the lift serves, which in the PJ block means the odd floors or the even floors. The app may ask ``Which floor did you get off at?'' with one tap; the answer is treated as evidence with a measured reliability, not as truth. Text in the lift lobby and the next server fix then settle the floor.
+\paragraph{Scenario 4: a floor change by lift.} The route uses a lift. The motion detector sees the ride from the tracking pause and the vertical acceleration pattern. On exit, the belief is rebuilt with one component on every floor that the lift serves, which in the case-study building means the odd floors or the even floors. The app may ask ``Which floor did you get off at?'' with one tap; the answer is treated as evidence with a measured reliability, not as truth. Text in the lift lobby and the next server fix then settle the floor.
 
 \paragraph{Scenario 5: a named destination.} The user types ``CR 502''. Place search matches the name in the bundle, which works without the server, and routing starts directly.
 

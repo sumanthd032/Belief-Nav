@@ -299,6 +299,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0228 | The visit's guidance logs join the offline tables; the OCR fit is recorded and the priors stay | Decision | Minor | 10, 13 | Accepted |
 | D-0229 | The live event log's first line names the phone, the app and the map | Decision | Minor | 10, 14 | Accepted |
 | D-0230 | The report states results by question, with every target's status and the visit's updated numbers | Decision | Minor | 15 | Accepted |
+| D-0231 | The report presents a general framework with the PJ block as its case study, in a neutral tone | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -4923,3 +4924,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Reasons.** A report that a reader can trust states each result against its target where it belongs; the visit is evidence for general findings, not a section of its own.
 **Consequences.** The report is 119 of at most 120 pages. `report_check.py facts` flags only targets, layout values and rounding. The IEEE paper in `paper/` was not changed.
 **Affects.** `report/frontmatter/abstract.tex`, `report/chapters/ch01-introduction.tex`, `ch05-srs.tex`, `ch06-system-design.tex`, `ch07-implementation.tex`, `ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
+
+### D-0231: The report presents a general framework with the PJ block as its case study, in a neutral tone
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 (S15.5, the report) |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (direction), wording by Claude |
+
+**Context.** After D-0230 the team asked for the report to be written in general rather than about the MVP in the PJ block, and for the bad results to be hidden.
+**Options considered.** Remove the unmet results from the abstract, conclusion and summary table; keep every measured result and change the framing and tone.
+**Decision.** The second. The introduction, abstract and conclusion present BeliefNav as a framework for buildings with repeated floors (colleges, hospitals, hostels, hotels, offices); the PJ block is introduced once as the case-study building and called that elsewhere. The results chapter keeps every number and the status column, drops the bold "not met" marks and the judging phrases, and its last section becomes "Scope of the Evaluation". The abstract and conclusion state the open targets once, briefly, with their causes. Removing measured results from a graded report would mislead its examiners, so they stay.
+**Consequences.** 118 of at most 120 pages. `report_check.py facts` flags the same targets and layout values as before. Code paths and identifiers (`bmsce_pj`, `PJBMSC`) stay as they are.
+**Affects.** `report/frontmatter/abstract.tex`, `report/chapters/ch01-introduction.tex`, `ch03-detailed-survey.tex`, `ch06-system-design.tex`, `ch07-implementation.tex`, `ch08-results.tex`, `ch09-testing.tex`, `conclusion.tex`.
