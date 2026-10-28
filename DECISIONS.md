@@ -307,6 +307,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0236 | The IEEE paper is brought up to the final results | Plan change | Minor | 15 | Accepted |
 | D-0237 | The live runs of 2026-10-28 are recorded, and the report states their wrong-floor commitment | Decision | Major | 10, 11, 15 | Accepted |
 | D-0238 | The demo video is cut from the screen recordings, captioned, without sound or close faces | Decision | Minor | 15 | Accepted |
+| D-0239 | The Phase 2 Review II deck follows the department's format, built from the project's own results | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -5054,3 +5055,18 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** One 1920x1080, 30 fps H.264 video of 102 s: a title over the blurred AR view, the problem with the Map Studio view of floor 5, six captioned steps (ask, clarify and plan, find the floor, guide, when unsure, arrive) with the phone screen beside the caption, and an end card with four numbers from E-10-16 (30 fps, 2.7 s median first commitment, 12.5 cm largest drawn step, 0.17 s server time) and the team. Brand colours and Plus Jakarta Sans as in `UX.md`. The recordings' sound (the microphone) is left out. Cuts avoid the two people who walk up to the camera (recording 12:49, 75 to 79 s) and the staff member at the ISE office desk (104 to 108 s); people further away are left as recorded. No claim about wrong floors is made in the video. OpenH264 at 12 Mbit/s, since the laptop's ffmpeg has no libx264.
 **Consequences.** The video and its build script live in `$BELIEFNAV_DATA/demo/` (not in the repository): `beliefnav_demo_20261028.mp4` and `make_demo.py`, which redraws the cards and renders again after a caption or a cut changes.
 **Affects.** `$BELIEFNAV_DATA/demo/`.
+
+### D-0239: The Phase 2 Review II deck follows the department's format, built from the project's own results
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (format, batch 19, review date 29-10-2026, paper shown as prepared and not submitted, video embedded); the layout by Claude |
+
+**Context.** S15.5 needs the presentation. The team placed the department's Phase 2 Review II format (`ppy/Phase_2_Review 2_PPT_Format.pdf`, 4:3, 17 slides) in `ppy/` and asked for the best deck in that format. The team also said no further correction is needed in the report and the paper.
+**Decision.** A 36-slide 4:3 deck in the format: the title slide with the orange banner, pinstripe background and BMSCE logo; the format's rounded frame, grey serif titles, footer and numbered orange circle on every slide; its sections in its order (Agenda, Introduction, Problem Statement, Objectives, Proposed System, System Design, Methodology, Technology Stack, Implementation with algorithm steps, the mathematical model, screens and the contribution split, Testing on six slides, Results on seven slides including the embedded demo video, Conclusion, Future Enhancement, Project Outcome, References, the format's question and thank-you slides). Numbers come from `EXPERIMENTS.md`, the report and the paper; the field floor claim is stated for the recorded walks. Speaker notes on every slide. Contribution: all 81,067 lines in the repository (Python 48,063, Kotlin 27,993, TypeScript 5,011) written by the team; models and libraries used through their APIs.
+**Consequences.** The deck is `ppy/BeliefNav_Phase2_Review2.pptx` (81 MB with the video), not committed. Its generator (`build_deck.js`, pptxgenjs 3.12.0), assets and equations are in `$BELIEFNAV_DATA/presentation/`; `NODE_PATH=$BELIEFNAV_DATA/presentation/node_modules node build_deck.js OUT.pptx` rebuilds it (`NO_VIDEO=1` for a light copy).
+**Affects.** `ppy/` (untracked), `$BELIEFNAV_DATA/presentation/`.
