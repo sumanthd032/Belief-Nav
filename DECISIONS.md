@@ -306,6 +306,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0235 | Map Studio's 3D view cuts the ceiling, shades depth and saves images | Decision | Minor | 8, 15 | Accepted |
 | D-0236 | The IEEE paper is brought up to the final results | Plan change | Minor | 15 | Accepted |
 | D-0237 | The live runs of 2026-10-28 are recorded, and the report states their wrong-floor commitment | Decision | Major | 10, 11, 15 | Accepted |
+| D-0238 | The demo video is cut from the screen recordings, captioned, without sound or close faces | Decision | Minor | 15 | Accepted |
 
 ---
 
@@ -5038,3 +5039,18 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** Option A (team). The report keeps the walks' measurement (0 of 1,246 committed ticks) and adds the live one by the tester's floor: 13 of 755 committed live ticks on the wrong floor (1.7%, all in one run, against at most 1%), with the cause. The cause, from a replay identical to the phone's trace: an own fix adds ln(p_D x odds), where odds fall below 1 when p_correct is under the calibrator's base rate (0.746), so repeated weak answers from one view count against the hypothesis they support, while an unsupported stacked twin pays only the confuser share and 1 - p_D; a floor with fewer view signatures falls back to p_D 0.5 and makes the twin cheaper still. No change to the belief is made in this decision; a fix changes the RQ2 and S13.5 tables, which are rerun on the server.
 **Consequences.** The field claim on floors is weaker than before: no wrong floor on the walks, one in fifteen live runs. The paper (`paper/main.tex`) still carries the old claim until it is updated. The runs have no truth yet, so E-13-02 and E-13-05 do not include them.
 **Affects.** `EXPERIMENTS.md` (E-10-16), `report/frontmatter/abstract.tex`, `report/chapters/ch08-results.tex`, `report/chapters/ch09-testing.tex`, `report/chapters/conclusion.tex`.
+
+### D-0238: The demo video is cut from the screen recordings, captioned, without sound or close faces
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 15 |
+| Type | Decision |
+| Size | Minor |
+| Status | Accepted |
+| Decided by | Team (a final cut with captions); the technical choices by Claude |
+
+**Context.** S15.5 needs a demo video. On 2026-10-28 the team made four screen recordings of live guided runs (E-10-16) and asked for a final cut with captions from the best shots.
+**Decision.** One 1920x1080, 30 fps H.264 video of 102 s: a title over the blurred AR view, the problem with the Map Studio view of floor 5, six captioned steps (ask, clarify and plan, find the floor, guide, when unsure, arrive) with the phone screen beside the caption, and an end card with four numbers from E-10-16 (30 fps, 2.7 s median first commitment, 12.5 cm largest drawn step, 0.17 s server time) and the team. Brand colours and Plus Jakarta Sans as in `UX.md`. The recordings' sound (the microphone) is left out. Cuts avoid the two people who walk up to the camera (recording 12:49, 75 to 79 s) and the staff member at the ISE office desk (104 to 108 s); people further away are left as recorded. No claim about wrong floors is made in the video. OpenH264 at 12 Mbit/s, since the laptop's ffmpeg has no libx264.
+**Consequences.** The video and its build script live in `$BELIEFNAV_DATA/demo/` (not in the repository): `beliefnav_demo_20261028.mp4` and `make_demo.py`, which redraws the cards and renders again after a caption or a cut changes.
+**Affects.** `$BELIEFNAV_DATA/demo/`.
