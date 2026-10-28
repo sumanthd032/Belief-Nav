@@ -240,7 +240,7 @@ Reference truth exists only where a frame registers on the map at full resolutio
 \section{Field Results}
 \label{sec:campus}
 
-The system was tested in the case-study building in two ways. Recorded walks on floors 5 and 6 (held-out and route walks, a phone-down test, a lift loop and live localization) were replayed through the phone's own engine with its own query schedule. Seven live guided runs with the finished app, 7.2 minutes in all, show the live behaviour (E-10-14). The truth behind these numbers is uneven. Where a frame registers on the map at full resolution, it is scored against that map truth. Elsewhere it is scored against a fit of ARCore's track to the confident answers within 30 m, which is unreliable in ARCore's first seconds and on stairs. The live runs have no map truth; only three of them have enough confident answers for that fit. Table~\ref{tab:campus} lists the results.
+The system was tested in the case-study building in two ways. Recorded walks on floors 5 and 6 (held-out and route walks, a phone-down test, a lift loop and live localization) were replayed through the phone's own engine with its own query schedule. Fifteen live guided runs with the finished app on two days, 12.4 minutes in all, show the live behaviour (E-10-14, E-10-16). The truth behind these numbers is uneven. Where a frame registers on the map at full resolution, it is scored against that map truth. Elsewhere it is scored against a fit of ARCore's track to the confident answers within 30 m, which is unreliable in ARCore's first seconds and on stairs. The live runs have no map truth; three of the first day's seven have enough confident answers for that fit, and the second day's eight are judged by the tester's floor only. Table~\ref{tab:campus} lists the results.
 
 \begin{table}[tbp]
  \centering
@@ -254,7 +254,7 @@ The system was tested in the case-study building in two ways. Recorded walks on 
  \hline
  Server answers on held-out walks (E-10-01) & 267 of 333 queries answered; 185 of 190 judged answers correct within 1 m and 10 degrees; every wrong top answer had $p_{\mathrm{correct}} \leq 0.70$; 3 wrong-floor answers, none confident \\
  \hline
- Floor integrity (E-11-05, E-13-05) & No committed wrong floor: 0 of 1,246 committed ticks on the walks (95\% upper bound 0.31\%), none in the scored live runs; only after the stairwell fix below \\
+ Floor integrity (E-11-05, E-13-05, E-10-16) & On the walks no committed wrong floor: 0 of 1,246 committed ticks (95\% upper bound 0.31\%), only after the stairwell fix below. Live, by the tester's floor: 13 of 755 committed ticks (1.7\%), all in one run \\
  \hline
  Place integrity (E-11-05, E-13-05) & More than 2 m off on 2.3\% of committed ticks on the walks, 4.82\% with the live runs; target at most 2\% \\
  \hline
@@ -270,7 +270,9 @@ The system was tested in the case-study building in two ways. Recorded walks on 
  \hline
  Live guided runs (E-10-14) & First commitment median 5.0 s (3.7 to 17.0 s); 3 of 7 runs walked to ``You have arrived'', 4 ended by the tester before the place, one of them without a position after the server was out of reach for 43 s; one run moved its commitment from floor 5 to floor 6 \\
  \hline
- Fix round trip (E-10-14) & On the building's Wi-Fi p50 219 ms, p95 783 ms (target 400 and 800 ms) \\
+ Live guided runs, second day (E-10-16) & First commitment median 2.7 s (1.6 to 9.9 s); 2 of 8 runs walked to ``You have arrived'', one through the arrival check at the door; one run committed to floor 6 while on floor 5; one run got no answer after the phone lost the building's Wi-Fi \\
+ \hline
+ Fix round trip (E-10-14, E-10-16) & On the building's Wi-Fi p50 219 ms, p95 783 ms on the first day, 301 and 1,560 ms on the second, with Wi-Fi gaps (target 400 and 800 ms) \\
  \hline
  Plate reading in guidance (E-10-15) & 52 of 69 plate texts in view not read; 8 of 17,058 out of view reported \\
  \hline
@@ -279,11 +281,13 @@ The system was tested in the case-study building in two ways. Recorded walks on 
  \end{tabularx}
 \end{table}
 
-\paragraph{Floor integrity.} The belief never committed to a wrong floor in the field. The field walks also revealed a look-alike that no simulation had shown and that any building with repeated stairwells can have: a stairwell that looks the same one storey up. At the top of the floor 6 stairs the map lacked the floor 6 view from that direction, so the server offered the floor 5 view one storey below, and the first engine followed it. Holding the floor against answers whole storeys away removed every wrong-floor tick of the two affected recordings without changing any other walk; new recordings would confirm the fix independently.
+\paragraph{Floor integrity.} On the recorded walks the belief never committed to a wrong floor; in the live runs it did once (E-10-16). The field walks also revealed a look-alike that no simulation had shown and that any building with repeated stairwells can have: a stairwell that looks the same one storey up. At the top of the floor 6 stairs the map lacked the floor 6 view from that direction, so the server offered the floor 5 view one storey below, and the first engine followed it. Holding the floor against answers whole storeys away removed every wrong-floor tick of the two affected recordings without changing any other walk; new recordings would confirm the fix independently.
+
+The live wrong floor came from the same kind of look-alike, a corridor spot with benches that looks the same one storey up, but through the weight update rather than the gate. The tester stood on floor 5. The server's answers favoured floor 5 (52 to 122 inliers, $p_{\mathrm{correct}}$ 0.13 to 0.28) and twice offered floor 6 as the weaker answer (18 and 20 inliers). The engine weighs an answer that supports a hypothesis by the odds of its $p_{\mathrm{correct}}$ against the calibrator's base rate of 0.75. Below that rate the odds fall under one, so each weak floor 5 answer lowered floor 5, while the floor 6 hypothesis, unsupported after 4.3 s, paid only the look-alike cost. The map holds fewer views of floor 6, so a missed floor 6 detection cost little as well. The belief reached 0.99 on floor 6 and committed after 9.9 s, and the tester ended the run 7 s later. Replayed with that floor 6 view treated as well mapped, the run stays uncommitted. Repeated answers from one view are not independent evidence, and the update should not count them as such.
 
 \paragraph{Place integrity and availability.} On the recorded walks the belief committed more than 2 m off on 2.3 percent of ticks. Most of these ticks fall in ARCore's first seconds, where the window-fit reference is itself unreliable, and against map truth no committed tick was over 2 m, so part of the rate may come from the reference. With the live runs the rate is 4.82 percent, for a target of at most 2 percent. One run accounts for the rise: the belief committed for about 25 s to a place 3.5 m from the reference on a series of weak answers ($p_{\mathrm{correct}}$ 0.22 to 0.45) until a strong answer moved it. The belief was committed 76 percent of the time on the walks and 73.1 percent with the live runs, for a target of 85 percent. Learn-then-Test could not certify the commit threshold on field data: with no committed wrong tick in the 28 blocks of 30 s scored against map truth, certification at the chosen levels needs about 1.9 hours of such walking (E-11-06).
 
-\paragraph{Live guidance.} In the seven live runs the belief first committed after a median of 5.0 s. Three runs were walked to the arrival announcement; the tester ended the other four before the place. Two runs lost the server for 43 and 46 s. In one, the app kept guiding with robust cues and announced the arrival 0.4 s after the first answer came back; in the other, the answers after the gap gave no position and the run ended uncommitted.
+\paragraph{Live guidance.} In the seven live runs the belief first committed after a median of 5.0 s. Three runs were walked to the arrival announcement; the tester ended the other four before the place. Two runs lost the server for 43 and 46 s. In one, the app kept guiding with robust cues and announced the arrival 0.4 s after the first answer came back; in the other, the answers after the gap gave no position and the run ended uncommitted. On the second day the belief first committed after a median of 2.7 s in eight runs. Two reached the arrival, one of them confirmed by the arrival check at the door; one got no answer at all after the phone lost the building's Wi-Fi.
 
 \paragraph{Text in guidance.} During guidance the phone reads plates less often than in the controlled test of Figure~\ref{fig:t3}. In the live runs it did not read 52 of 69 plate texts in view, a miss rate of 0.75 against the 0.05 the engine assumes, and nearly every read was a word of one poster; it almost never reported a plate out of view (0.00047 against an assumed 0.01) (E-10-15). The measured rates were not applied: 99 attempts from two runs, nearly all on one poster, are too few to refit, and the fit would make text evidence about five times stronger. A lower legibility for poster text in the map, and more reads from further walks, come before any change of these rates.
 
@@ -396,7 +400,7 @@ Table~\ref{tab:summary-results} sets every measured result next to the target it
 \endhead
 \hline
 \endfoot
-\small Committed on the wrong floor, field & \small at most 1\% & \small 0 of 1,246 ticks on the walks, upper bound 0.31\% (E-11-05); none in the scored live runs (E-13-05) \\
+\small Committed on the wrong floor, field & \small at most 1\% & \small 0 of 1,246 ticks on the walks, upper bound 0.31\% (E-11-05); live, by the tester's floor, 13 of 755 ticks (1.7\%), all in one run (E-10-16) \\
 \hline
 \small Committed more than 2 m off, field & \small at most 2\% & \small 2.3\% on the walks (E-11-05); 4.82\% with the live runs (E-13-05) \\
 \hline
@@ -406,15 +410,15 @@ Table~\ref{tab:summary-results} sets every measured result next to the target it
 \hline
 \small Misleading, simulation & \small at most 1\% & \small 0.14\% at $\tau = 0.97$ (E-02-02); 0.05\% at the certified $\tau = 0.99$ (E-02-04) \\
 \hline
-\small Time to the correct floor & \small median at most 10 s & \small 3.0 s (simulated, E-13-03); first commitment 5.0 s in the live runs, without truth (E-10-14) \\
+\small Time to the correct floor & \small median at most 10 s & \small 3.0 s (simulated, E-13-03); first commitment 5.0 and 2.7 s on the two live days, without truth (E-10-14, E-10-16) \\
 \hline
 \small Single-query recall at 0.5 m, 5 degrees & \small at least 70\% & \small 97.7\% on 129 queries with truth (E-09-06); on all 259 held-out queries 78\% answered (E-09-02) \\
 \hline
-\small AR content jumps & \small under 0.3 m & \small At most 0.13 m per tick in replays (E-10-07), 0.125 m live (E-10-14) \\
+\small AR content jumps & \small under 0.3 m & \small At most 0.13 m per tick in replays (E-10-07), 0.125 m live on both days (E-10-14, E-10-16) \\
 \hline
 \small Server time per fix & \small p50 at most 150 ms & \small 108 ms offline (E-09-06); 160 ms live (E-13-06) \\
 \hline
-\small Fix round trip, building Wi-Fi & \small p50 400 ms, p95 800 ms & \small 219 and 783 ms in the live runs (E-10-14) \\
+\small Fix round trip, building Wi-Fi & \small p50 400 ms, p95 800 ms & \small 219 and 783 ms on the first live day (E-10-14); 301 and 1,560 ms on the second, with Wi-Fi gaps (E-10-16) \\
 \hline
 \small Frame rate and heat & \small 30 fps, at most moderate heat & \small 30.0 fps median over 31.9 minutes, thermal status 0 (E-10-13) \\
 \hline

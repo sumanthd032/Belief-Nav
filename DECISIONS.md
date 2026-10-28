@@ -305,6 +305,7 @@ This file records every decision, large or small, every change of plan, and a re
 | D-0234 | The report is about the idea; deployment details and site logistics leave it | Decision | Minor | 15 | Accepted |
 | D-0235 | Map Studio's 3D view cuts the ceiling, shades depth and saves images | Decision | Minor | 8, 15 | Accepted |
 | D-0236 | The IEEE paper is brought up to the final results | Plan change | Minor | 15 | Accepted |
+| D-0237 | The live runs of 2026-10-28 are recorded, and the report states their wrong-floor commitment | Decision | Major | 10, 11, 15 | Accepted |
 
 ---
 
@@ -5021,3 +5022,19 @@ For the video: convert it into a fake capture session (it would claim poses it d
 **Decision.** `paper/main.tex` is rewritten in the same six-page IEEE conference format and author list, for the idea with the PJ block as the case study, as the report is (D-0231, D-0234): the stacked look-alike rule in the method; the localization service against B-classic and B-hloc on equal maps (E-13-01, E-09-02, E-09-05, E-06-05, E-06-07); the belief in the field with the visit's logs (E-11-04, E-11-05, E-13-02, E-13-05, E-11-01, E-10-07, E-10-04, E-10-14, E-11-06); simulation (E-02-02, E-02-04, E-13-03, E-02-06); needs in simulation and on the building (E-03-01 to E-03-04, E-12-04, E-12-05, E-13-04); system costs (E-13-06, E-10-13, E-11-02); a short limitations section; Map Studio's 3D view and three live guidance screenshots as one figure. No venue is chosen, and the pilot and the study stay out of the plan.
 **Consequences.** Six pages; the text before the references shares 0.20% of its words in 8-word runs with the research archive (a run of chart numbers). The floor 5 track, integrity and walking plots leave the paper's figures.
 **Affects.** `paper/main.tex`, `paper/README.md`, `paper/figures/`.
+
+### D-0237: The live runs of 2026-10-28 are recorded, and the report states their wrong-floor commitment
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Step | 10, 11, 15 |
+| Type | Decision |
+| Size | Major |
+| Status | Accepted |
+| Decided by | Team (records and report); the cause from Claude's replay |
+
+**Context.** On 2026-10-28 the team ran eight more live guided runs on campus on map v8 (Wi-Fi on, with gaps where BMS_Students does not reach) and made four screen recordings for the demo video. In run `guide-20261028-071010` the tester stood on floor 5 and the phone committed to floor 6 at the same corridor spot one storey up, for 7 s until the tester ended the run (E-10-16). The report's abstract, field results, targets table and conclusion said the belief never committed to a wrong floor in the field; the paper says the same.
+**Options considered.** (A) Record the runs as E-10-16 and state the commitment in the report. (B) Record the runs only. (C) Wait.
+**Decision.** Option A (team). The report keeps the walks' measurement (0 of 1,246 committed ticks) and adds the live one by the tester's floor: 13 of 755 committed live ticks on the wrong floor (1.7%, all in one run, against at most 1%), with the cause. The cause, from a replay identical to the phone's trace: an own fix adds ln(p_D x odds), where odds fall below 1 when p_correct is under the calibrator's base rate (0.746), so repeated weak answers from one view count against the hypothesis they support, while an unsupported stacked twin pays only the confuser share and 1 - p_D; a floor with fewer view signatures falls back to p_D 0.5 and makes the twin cheaper still. No change to the belief is made in this decision; a fix changes the RQ2 and S13.5 tables, which are rerun on the server.
+**Consequences.** The field claim on floors is weaker than before: no wrong floor on the walks, one in fifteen live runs. The paper (`paper/main.tex`) still carries the old claim until it is updated. The runs have no truth yet, so E-13-02 and E-13-05 do not include them.
+**Affects.** `EXPERIMENTS.md` (E-10-16), `report/frontmatter/abstract.tex`, `report/chapters/ch08-results.tex`, `report/chapters/ch09-testing.tex`, `report/chapters/conclusion.tex`.
