@@ -27,6 +27,7 @@ This is the **implementation repository**. The research archive (paper PDFs, lit
 | GPU server needs | `SERVER_REQUIREMENTS.md` |
 | Pinned versions and model hashes | `versions.md` |
 | Detailed specs (cite as `docs/NN §x`) | `docs/specs/` (index in `docs/specs/README.md`) |
+| Mapping a new building, end to end | `docs/runbooks/new-building.md` |
 
 **Authority.** If code and a spec disagree, the spec wins unless an accepted entry in `DECISIONS.md` says otherwise. When a decision changes a spec, edit the spec in the same commit. `docs/NN` means `docs/specs/NN-*.md`. Decisions are cited as `D-NNNN`.
 
