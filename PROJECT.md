@@ -400,7 +400,6 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | Phone overheats in long sessions | Thermal-adaptive policy, 30-minute soak test, short study blocks, second phone |
 | GPU machine unavailable on a key day | Packaged setup, health check before visits, cloud GPU fallback |
 | Language model scores poorly calibrated | Calibrator, Mondrian classes, clarifying questions, honest trade-off curves |
-| Claude Code usage limits | Small focused sessions, `HANDOFF.md`, at most one or two background agents |
 
 ---
 
@@ -451,4 +450,4 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | Task IDs and acceptance tests | `docs/10` |
 | Hardware and the server | `docs/11`, `SERVER_REQUIREMENTS.md` |
 | Risks | `docs/12` |
-| Rules for working in this repository | `CLAUDE.md` |
+| Rules for working in this repository | `CONTRIBUTING.md` |

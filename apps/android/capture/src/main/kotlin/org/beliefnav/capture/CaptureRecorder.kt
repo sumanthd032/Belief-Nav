@@ -348,7 +348,7 @@ class CaptureRecorder(
     /**
      * Smoothed depth (mm), raw depth and raw confidence as PNGs, named by the
      * frame that read them; returns the file stem and the depth image's own
-     * time, which can be older than the frame (CLAUDE.md rule 2).
+     * time, which can be older than the frame (CONTRIBUTING.md rule 2).
      */
     private fun saveDepth(
         frame: Frame,

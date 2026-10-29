@@ -172,11 +172,10 @@ Belief-Nav/
 ├── tools/                # hooks, style checker, sysmon, server setup scripts
 ├── design/               # logo and brand assets
 ├── docs/specs/           # specification set (docs/02 to docs/17)
-├── .claude/              # Claude Code settings and skills
 ├── .github/workflows/    # CI
 ├── PROJECT.md  ARCHITECTURE.md  STEPS.md  DECISIONS.md  HANDOFF.md
 ├── UX.md  EXPERIMENTS.md  PRIVACY.md  THIRD_PARTY.md
-├── SERVER_REQUIREMENTS.md  versions.md  README.md  CLAUDE.md
+├── SERVER_REQUIREMENTS.md  versions.md  README.md  CONTRIBUTING.md
 ```
 
 Folders appear when the step that needs them starts. Large data never enters git: it lives under `$BELIEFNAV_DATA` on the machine that uses it.
@@ -429,7 +428,7 @@ The server software does not care which machine it runs on, as long as it provid
 - `$BELIEFNAV_DATA` on a local Linux file system with enough free space (`SERVER_REQUIREMENTS.md`);
 - membership in the tailnet, SSH by key, and the API port reachable only from the tailnet.
 
-Step 5 writes the setup for the confirmed machine as a Claude Code skill (`/setup-server`) plus a read-only health check (`/server-health`). The server is a college workstation with an RTX PRO 4500 Blackwell 32 GB running the stack in Ubuntu 24.04 on WSL2 (D-0077, D-0080); its WSL-specific settings are kept in `docs/11 §2.4`.
+Step 5 writes the setup for the confirmed machine (`server/deploy/`) plus a read-only health check (`tools/server-health.sh`). The server is a college workstation with an RTX PRO 4500 Blackwell 32 GB running the stack in Ubuntu 24.04 on WSL2 (D-0077, D-0080); its WSL-specific settings are kept in `docs/11 §2.4`.
 
 ### 12.3 Processes and ports
 | Process | Port | Managed by |

@@ -7,7 +7,7 @@ from beliefnav_core import paths
 
 def test_repo_root_holds_the_project_files():
     root = paths.repo_root()
-    assert (root / "CLAUDE.md").is_file()
+    assert (root / "CONTRIBUTING.md").is_file()
     assert (root / "server" / "pyproject.toml").is_file()
 
 

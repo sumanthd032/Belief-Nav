@@ -192,7 +192,7 @@ class ArRenderer internal constructor(
     }
 }
 
-/** ARCore camera pose as T_{A<-C_gl} (CLAUDE.md rule 1). */
+/** ARCore camera pose as T_{A<-C_gl} (CONTRIBUTING.md rule 1). */
 internal fun Pose.toSe3(): Se3 =
     Se3(
         rotationFromQuaternion(Quaternion(qx().toDouble(), qy().toDouble(), qz().toDouble(), qw().toDouble())),

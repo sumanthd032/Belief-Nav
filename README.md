@@ -61,13 +61,13 @@ cd Belief-Nav
 tools/install-hooks.sh      # once per clone: commit rules and style checks
 tools/sysmon.sh             # check the machine before heavy work
 ```
-Tests (commands for the server, the phone and the mapping runs are in `CLAUDE.md`):
+Tests (commands for the server, the phone and the mapping runs are in `CONTRIBUTING.md`):
 ```bash
 cd server && uv run pytest                 # Python
 cd apps/android && ./gradlew check         # Kotlin tests and ktlint (Android Studio JBR as JAVA_HOME)
 python3 tools/check_text.py --all          # writing style
 ```
-Then open Claude Code in the repository and say: "Read HANDOFF.md and continue."
+Where the work stands is in `HANDOFF.md`.
 
 ## Rules in short
-Conventional Commits, a commit after every finished sub-task, no co-author lines, no em dashes or emoji, tests before "done", every probability calibrated, no data or secrets in git. Full rules: [CLAUDE.md](CLAUDE.md).
+Conventional Commits, a commit after every finished sub-task, no em dashes or emoji, tests before "done", every probability calibrated, no data or secrets in git. Full rules: [CONTRIBUTING.md](CONTRIBUTING.md).

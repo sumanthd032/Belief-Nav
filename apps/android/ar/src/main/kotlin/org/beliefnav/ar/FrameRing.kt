@@ -20,7 +20,7 @@ data class FrameRecord(
 
 /**
  * The last few seconds of frame records. A query image is paired with the
- * record of its own timestamp, never with the current pose (CLAUDE.md
+ * record of its own timestamp, never with the current pose (CONTRIBUTING.md
  * rule 2). Written on the GL thread, read anywhere.
  */
 class FrameRing(

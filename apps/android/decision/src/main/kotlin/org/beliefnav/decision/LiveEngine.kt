@@ -104,7 +104,7 @@ class LiveEngine(
         return out
     }
 
-    /** A request left for the server with the pose of its own frame (CLAUDE.md rule 2). */
+    /** A request left for the server with the pose of its own frame (CONTRIBUTING.md rule 2). */
     fun sent(
         requestId: String,
         priority: Priority,

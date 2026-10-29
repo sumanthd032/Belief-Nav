@@ -138,7 +138,7 @@ class CaptureFrame(Schema):
         default=None,
         description="Timestamp of the depth image itself. ARCore depth comes at "
         "a lower rate than the camera and can be older than the frame that read "
-        "it, so depth pairs with the pose of this time (CLAUDE.md rule 2)",
+        "it, so depth pairs with the pose of this time (CONTRIBUTING.md rule 2)",
     )
 
 

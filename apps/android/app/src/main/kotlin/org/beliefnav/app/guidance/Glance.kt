@@ -12,7 +12,7 @@ enum class Glance {
     AWAY,
 }
 
-/** Thresholds of glance mode (CLAUDE.md rule 3). */
+/** Thresholds of glance mode (CONTRIBUTING.md rule 3). */
 data class GlanceConfig(
     /** Raised at or above this camera pitch: the query gate's limit (docs/06 §6.2). */
     val raisedMinPitchDeg: Double = -35.0,

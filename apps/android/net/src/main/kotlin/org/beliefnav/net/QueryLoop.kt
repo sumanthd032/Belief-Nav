@@ -16,7 +16,7 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
 
-/** One camera frame ready to send: its encoded image and the ARCore pose of the same frame (CLAUDE.md rule 2). */
+/** One camera frame ready to send: its encoded image and the ARCore pose of the same frame (CONTRIBUTING.md rule 2). */
 class QueryFrame(
     val tNs: Long,
     val arFromCamGl: Se3,

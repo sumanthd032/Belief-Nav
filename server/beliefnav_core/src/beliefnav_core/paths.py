@@ -1,6 +1,6 @@
 """Where BeliefNav reads data, models, fixtures and schemas.
 
-Data and models never live in the repository (CLAUDE.md, rule 10). The data
+Data and models never live in the repository (CONTRIBUTING.md, rule 10). The data
 root comes from ``$BELIEFNAV_DATA`` and the model cache from ``$HF_HOME``.
 Fixtures and schemas are small, versioned files inside the repository.
 """
@@ -31,12 +31,12 @@ def _env_path(name: str, default: Path) -> Path:
 
 
 def repo_root() -> Path:
-    """Return the repository root (the folder holding CLAUDE.md and server/)."""
+    """Return the repository root (the folder holding CONTRIBUTING.md and server/)."""
     override = os.environ.get(REPO_ENV, "").strip()
     if override:
         return Path(override).expanduser().resolve()
     for parent in Path(__file__).resolve().parents:
-        if (parent / "CLAUDE.md").is_file() and (parent / "server").is_dir():
+        if (parent / "CONTRIBUTING.md").is_file() and (parent / "server").is_dir():
             return parent
     raise FileNotFoundError(
         f"repository root not found above {__file__}; set ${REPO_ENV}"

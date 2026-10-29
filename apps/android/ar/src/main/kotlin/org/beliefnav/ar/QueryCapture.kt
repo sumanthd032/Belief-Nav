@@ -8,7 +8,7 @@ import kotlin.math.max
  * Routine query images (docs/06 6.1): the CPU image of one frame, copied on
  * the GL thread so ARCore gets it back at once, then scaled to
  * [CaptureConfig.routineLongSide] and encoded on the frame worker with the
- * intrinsics of the encoded size. Images stay in memory (CLAUDE.md rule 7).
+ * intrinsics of the encoded size. Images stay in memory (CONTRIBUTING.md rule 7).
  */
 class QueryCapture(
     private val cfg: CaptureConfig,

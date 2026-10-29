@@ -11,7 +11,7 @@ import kotlin.math.sin
 /** The sound and haptic vocabulary (UX.md section 10). */
 enum class Cue { TURN_SOON, TURN_NOW, ALIGNED, OFF_ROUTE, ARRIVED, RESULT_READY }
 
-/** Every number of the feedback layer (CLAUDE.md rule 3). */
+/** Every number of the feedback layer (CONTRIBUTING.md rule 3). */
 data class FeedbackConfig(
     /** A turn within this distance is "coming" (UX.md 10: about 5 m). */
     val turnSoonM: Int = 5,

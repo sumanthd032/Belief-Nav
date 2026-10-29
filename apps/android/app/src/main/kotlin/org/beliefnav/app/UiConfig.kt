@@ -1,6 +1,6 @@
 package org.beliefnav.app
 
-/** Every threshold of the app's presentation layer (CLAUDE.md rule 3). */
+/** Every threshold of the app's presentation layer (CONTRIBUTING.md rule 3). */
 data class UiConfig(
     /** Distances below this are shown to the metre, above it to [coarseStepM] (UX.md section 8). */
     val fineDistanceLimitM: Double = 20.0,

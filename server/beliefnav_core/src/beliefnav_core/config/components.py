@@ -1,7 +1,7 @@
 """One config object per component, with defaults from the specs.
 
 Every threshold of a component lives in its config and nowhere else
-(CLAUDE.md rule 3). Field names carry their unit (``_m``, ``_s``, ``_ms``,
+(CONTRIBUTING.md rule 3). Field names carry their unit (``_m``, ``_s``, ``_ms``,
 ``_ns``, ``_deg``, ``_hz``, ``_bits``). Comments cite the spec that sets the
 default. Later steps add fields as they implement the algorithms.
 
@@ -1057,7 +1057,7 @@ class ApiConfig(Config):
 
     # Largest accepted /v1/verify request. docs/06 §8 budgets at most 300 KB
     # for a high-resolution frame. Uploads up to this size are kept in memory,
-    # so a query image never reaches the disk (CLAUDE.md rule 7).
+    # so a query image never reaches the disk (CONTRIBUTING.md rule 7).
     max_upload_bytes: int = 2_097_152
 
 
