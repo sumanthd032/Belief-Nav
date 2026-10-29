@@ -1,11 +1,11 @@
 # Specification set
 
-These documents define what BeliefNav must do and how. They are the reference for every step in `STEPS.md`. If code and a spec disagree, the spec wins, unless an accepted entry in `DECISIONS.md` says otherwise. When a decision changes a spec, the spec is edited in the same commit.
+These documents define what BeliefNav must do and how. If code and a spec disagree, the spec wins. When a design change affects a spec, the spec is edited in the same commit.
 
 ## How to cite
 - `docs/NN §x` means section x of `docs/specs/NN-*.md`. Example: `docs/07 §3.5` is the commitment rule in the algorithms spec.
-- Decisions are cited by ID: `D-0015` is entry D-0015 in `DECISIONS.md`.
-- Task IDs such as `P1.4` come from `docs/10` (the task catalogue). `STEPS.md` says which step delivers each task.
+- Decision IDs such as `D-0015` and sub-task IDs such as `S12.5` refer to the project's internal working records, which are not part of this repository.
+- Task IDs such as `P1.4` come from `docs/10` (the task catalogue).
 - Paths that start with `research-papers/` or `feasibility-lab/` point to the research archive repository, `sumanthd032/BeliefNav-research` (private). It holds the paper library (PDFs), literature notes, the novelty audit and the CPU prototypes. Clone it next to this repository when you need them.
 
 ## Index
@@ -29,4 +29,3 @@ These documents define what BeliefNav must do and how. They are the reference fo
 | 17 | [Mobile Feasibility](17-Mobile-Android-Feasibility.md) | Phone-side findings H1 to H16 and device tests T1 to T10 |
 | 18 | [Prompt Pilot Protocol](18-Prompt-Pilot-Protocol.md) | Spots, conditions, procedure, measures and consent of the S11.8 prompt pilot (not in the current plan, D-0219) |
 
-The architecture decision records are in `DECISIONS.md` (entries D-0001 to D-0016 and later).

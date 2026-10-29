@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** "Where am I?" names the closest public place on the person's floor (UX.md 9.1). */
+/** "Where am I?" names the closest public place on the person's floor. */
 class NearbyPlaceTest {
     private val map = BundleLoader.load(File(System.getProperty("beliefnav.fixtures"), "buildings/pj_sim_worst"))
 

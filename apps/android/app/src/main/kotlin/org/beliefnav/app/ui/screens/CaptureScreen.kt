@@ -64,7 +64,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Capture mode (UX.md 5.8, docs/08 2 and 3): set up, record a mapping
+ * Capture mode (docs/08 2 and 3): set up, record a mapping
  * session, read its summary. Verification frames name places of the map
  * installed on the phone, found with [searchPlaces] (D-0202).
  */

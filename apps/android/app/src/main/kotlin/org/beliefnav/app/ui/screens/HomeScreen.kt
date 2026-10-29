@@ -65,7 +65,7 @@ import org.beliefnav.app.voice.VoiceInput
 import org.beliefnav.routing.PlaceSearch
 
 /**
- * Home (UX.md 5.2) in the Midnight Glass look (D-0212): a need, typed or
+ * Home in the Midnight Glass look (D-0212): a need, typed or
  * spoken, a bento of quick needs, or a place by name; names work offline
  * from the bundle.
  */
@@ -75,7 +75,7 @@ fun HomeScreen(
     demo: DemoData?,
     /** The current building's name and map version; place search and guidance use its map (S10.3). */
     liveBuilding: Pair<String, String>?,
-    /** False after a need search found the server out of reach: the field stays, with the offline note (UX.md 5.2). */
+    /** False after a need search found the server out of reach: the field stays, with the offline note. */
     needOnline: Boolean,
     onNeed: (String) -> Unit,
     searchPlaces: (String) -> List<PlaceSearch.Hit>,

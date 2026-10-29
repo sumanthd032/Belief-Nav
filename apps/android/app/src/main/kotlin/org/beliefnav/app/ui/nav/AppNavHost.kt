@@ -53,7 +53,7 @@ import org.beliefnav.app.ui.screens.pilotLetter
 import org.beliefnav.net.Route
 import java.time.LocalDate
 
-/** The app's navigation graph (UX.md section 4). */
+/** The app's navigation graph. */
 @Composable
 fun AppNavHost(
     settings: AppSettings,
@@ -83,7 +83,7 @@ fun AppNavHost(
     val context = LocalContext.current
     val feedback = remember { GuidanceFeedback(context) }
     DisposableEffect(feedback) { onDispose { feedback.release() } }
-    // Low-vision mode is audio first (UX.md 9.1).
+    // Low-vision mode is audio first.
     val speak = settings.voiceGuidance || settings.lowVision
 
     // The first screen needs to know whether a building is chosen.
@@ -92,7 +92,7 @@ fun AppNavHost(
     val afterBuilding: () -> Unit = {
         nav.navigate(if (settings.onboardingDone) Home else Onboarding) { popUpTo(nav.graph.id) { inclusive = true } }
     }
-    // Live guidance that ended at its destination opens the feedback page at most once a day, else the thank-you card (UX.md 5.6a).
+    // Live guidance that ended at its destination opens the feedback page at most once a day, else the thank-you card.
     val afterStop: (AfterAnswer) -> Unit = { a ->
         val today = LocalDate.now()
         when {

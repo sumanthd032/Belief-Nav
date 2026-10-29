@@ -3,7 +3,7 @@
 It produces the event log the phone would write (ARCore poses, tracking
 changes, localization requests and server responses, OCR reads, Wi-Fi scans,
 stairs and lift events, clock pairs, user answers), plus ground truth.
-Error models are pessimistic on purpose (STEPS.md, Step 2 risks):
+Error models are pessimistic on purpose:
 - ARCore drift grows with distance, is worse on stairs, and lift rides lose
   tracking and often reset the AR frame;
 - the server returns other-floor confusers with overlapping features;

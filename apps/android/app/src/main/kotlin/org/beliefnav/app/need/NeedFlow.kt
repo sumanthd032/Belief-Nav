@@ -21,7 +21,7 @@ data class NeedQuery(
     val stepFree: Boolean,
 )
 
-/** What the results screen shows for a need (UX.md 5.3). */
+/** What the results screen shows for a need. */
 sealed interface NeedState {
     data object Asking : NeedState
 
@@ -36,7 +36,7 @@ sealed interface NeedState {
         val offline: Boolean = false,
     ) : NeedState
 
-    /** The server could not be reached or refused the request; names still work offline (UX.md 5.2). */
+    /** The server could not be reached or refused the request; names still work offline. */
     data object Offline : NeedState
 
     /** The server has a newer map than the phone; the app is fetching it. */

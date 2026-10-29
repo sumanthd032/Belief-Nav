@@ -2,7 +2,7 @@
 
 **Subject:** BeliefNav, as specified in docs/04-09 and docs/15.
 **Review date:** 2026-10-02.
-**Method:** an adversarial component-by-component review against the platform facts verified in `research-papers/*/FINDINGS.md`, the hardware the team has (Galaxy A56, a GPU workstation with at least 24 GB VRAM; the confirmed machine is in docs/11 §2.1), and realistic team effort with Claude Code.
+**Method:** an adversarial component-by-component review against the platform facts verified in `research-papers/*/FINDINGS.md`, the hardware the team has (Galaxy A56, a GPU workstation with at least 24 GB VRAM; the confirmed machine is in docs/11 §2.1), and realistic team effort.
 
 > ## Verdict: **FEASIBLE**
 > - Every component uses proven, open-source methods running on the team's actual hardware. The research contributions are algorithms on top of these components and need little extra compute.
@@ -95,7 +95,6 @@ Every component that can run without the phone or the GPU server was **actually 
 | **RF-5** | Public benchmarks (LaMAR, InLoc) need hundreds of GB | Download only the needed subsets (e.g., LaMAR's multi-floor CAB scene, InLoc). Keep a 4 TB external HDD for raw data | docs/11 §2.6 |
 | **RF-6** | Recruiting 24 adults *unfamiliar* with the block on a campus | Screen for familiarity ≤ 2/5. Recruit from other departments, blocks and colleges, and first-years early in the semester | docs/09 §6.2, docs/12 R19 |
 | **RF-7** | The dense fallback needs depth for map images; ARCore depth is low-resolution | Compute COLMAP MVS depth offline only for low-texture segments, or use ARCore depth where confident. The fallback stays optional | docs/06 §3.3 |
-| **RF-8** | Claude Code usage limits slowed research work repeatedly | Use per-member subscriptions, or Max during heavy months. At most 1-2 agents; incremental notes | docs/12 R20 |
 | **RF-9** | The C1 motivation depends on aliasing severity in BMSCE | Early **gate G2** with explicit decision rules (§5) | docs/10 P1.4 |
 | **RF-10** | Phone-side specifics: undefined ARCore timestamp base, image-holding limits, readback stalls, thermal endurance, single device, dead zones, ergonomics | Harsh mobile review with 16 findings and the T1-T10 test suite | **docs/17** (and docs/04, 06, 08, 10, 11, 12) |
 
@@ -134,7 +133,7 @@ Every component that can run without the phone or the GPU server was **actually 
 | NeedQA collection + double annotation (~1,000 needs) | 70-90 |
 | Aliased-start trials + prompt experiments | 15-20 |
 | User study (24 × 90 min + preparation) | ~50 |
-| Implementation, testing and debugging with Claude Code | 600-900 |
+| Implementation, testing and debugging | 600-900 |
 | Paper writing and figures | 120-160 |
 | **Total** | **≈ 1,000-1,300** |
 

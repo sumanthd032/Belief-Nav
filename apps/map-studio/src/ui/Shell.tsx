@@ -35,7 +35,7 @@ export interface WorkspaceProps {
   setDirty: (dirty: boolean) => void;
 }
 
-/** The layout of UX.md section 13: floors, layers and the review queue on
+/** The review layout: floors, layers and the review queue on
  * the left, the view in the centre, the inspector on the right. */
 export function Shell({
   me,

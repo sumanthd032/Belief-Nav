@@ -2,19 +2,12 @@
 
 Indoor AR navigation on a normal Android phone: vision-based localization with a calibrated, aliasing-aware floor belief (no building hardware, no barometer), plus need-aware, uncertainty-calibrated guidance. BMSCE capstone project (Dept. of ISE). Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
 
-Where the work stands is in `HANDOFF.md`; the plan and its steps are in `STEPS.md`; every decision is in `DECISIONS.md`.
-
 ## Where things are
 | Need | File |
 |---|---|
 | The whole project explained | `PROJECT.md` |
 | The product: customers, delivery, pricing, the MVP scope | `PRODUCT.md` |
 | How the system is built | `ARCHITECTURE.md` |
-| The plan (Step 0 to Step 15) | `STEPS.md` |
-| Every decision, plan change and step report | `DECISIONS.md` |
-| Current status and next action | `HANDOFF.md` |
-| Screens, modes, brand, writing for the UI | `UX.md` |
-| Teaching notes per step | `docs/notes/` |
 | Experiment registry | `EXPERIMENTS.md` |
 | Data handling | `PRIVACY.md` |
 | Components and licences | `THIRD_PARTY.md` |
@@ -23,7 +16,7 @@ Where the work stands is in `HANDOFF.md`; the plan and its steps are in `STEPS.m
 | Detailed specs (cite as `docs/NN §x`) | `docs/specs/` (index in `docs/specs/README.md`) |
 | Mapping a new building, end to end | `docs/runbooks/new-building.md` |
 
-**Authority.** If code and a spec disagree, the spec wins unless an accepted entry in `DECISIONS.md` says otherwise. When a decision changes a spec, edit the spec in the same commit. `docs/NN` means `docs/specs/NN-*.md`. Decisions are cited as `D-NNNN`.
+**Authority.** If code and a spec disagree, the spec wins; when a design change affects a spec, edit the spec in the same commit. `docs/NN` means `docs/specs/NN-*.md`. Citations such as `D-0023` (decisions) and `S12.5` (sub-tasks) refer to the project's internal working records, which are not part of this repository.
 
 ## Rules for code
 Code comments cite these rules by number.
@@ -32,7 +25,7 @@ Code comments cite these rules by number.
 2. **Timestamps.** A localization query pairs an image with the ARCore pose **of the same frame timestamp** (ring buffer), never the current pose. Sensor timestamps use `elapsedRealtimeNanos`; convert them into the ARCore base (`docs/17` H1).
 3. **No magic numbers.** Every threshold lives in one config object per component and is logged with every experiment.
 4. **Pinned versions.** Check `versions.md` before adding or upgrading anything; add the row in the same commit. Record model sha256 and prompt-template versions.
-5. **Tests gate done.** A sub-task is complete only when its tests pass. Acceptance criteria come from `STEPS.md` and `docs/10`. CI never needs the building, the phone or the GPU: use fixtures and replays.
+5. **Tests gate done.** A sub-task is complete only when its tests pass. Acceptance criteria come from `docs/10`. CI never needs the building, the phone or the GPU: use fixtures and replays.
 6. **Probabilities are calibrated.** Any new probability (confidence, likelihood, score) needs a calibrator and a reliability or ECE test (`docs/07 §9`).
 7. **Privacy.** Never persist query images unless `study_mode && consent`. No provider API keys anywhere; never ship keys in the app (`PRIVACY.md`).
 8. **Map versions.** Server and client must agree on `map_version`; reject mismatches with HTTP 409.
@@ -44,7 +37,7 @@ Code comments cite these rules by number.
 ## Writing style (enforced by hooks and CI, D-0020)
 - No em dashes, no en dashes, no emoji, no decorative symbols, in code, comments, docs and commit messages. Write ranges as "1 to 2" or "1-2".
 - Plain engineering prose. No filler phrases (the warning list is in `tools/check_text.py`). Prefer concrete facts and numbers.
-- Main documents describe the current design directly. History, alternatives and changes belong only in `DECISIONS.md` (as neutral "options considered").
+- Documents describe the current design directly; history and alternatives stay out of them.
 - Code follows each language's standard style: PEP 8 with ruff (Python), the Kotlin coding conventions with ktlint (Kotlin), Prettier and ESLint defaults (TypeScript). Comments explain why, not what.
 
 ## Git

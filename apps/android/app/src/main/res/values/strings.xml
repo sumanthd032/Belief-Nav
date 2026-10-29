@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">BeliefNav</string>
 
-    <!-- Screen titles (UX.md section 4). -->
+    <!-- Screen titles. -->
     <string name="title_home">BeliefNav</string>
     <string name="title_results">Places that can help</string>
     <string name="title_settings">Settings</string>
@@ -35,7 +35,7 @@
     <string name="action_yes">Yes</string>
     <string name="action_no">No</string>
 
-    <!-- Onboarding (UX.md 5.1). -->
+    <!-- Onboarding. -->
     <string name="onb_what_title">What BeliefNav does</string>
     <string name="onb_what_body">Tell BeliefNav what you need. It finds places that can help and guides you there with the camera.</string>
     <string name="onb_how_title">When it is not sure</string>
@@ -49,7 +49,7 @@
     <string name="onb_pref_vision">Would larger text and spoken guidance help?</string>
     <string name="onb_pref_note">You can change these later in Settings.</string>
 
-    <!-- Home (UX.md 5.2). -->
+    <!-- Home. -->
     <string name="home_need_label">What do you need?</string>
     <string name="home_need_hint">Tell me what you need</string>
     <string name="home_place_label">Or go to a place</string>
@@ -81,7 +81,7 @@
     <string name="home_loading">Loading the map</string>
     <string name="home_no_places">No place with that name.</string>
 
-    <!-- Results (UX.md 5.3). -->
+    <!-- Results. -->
     <string name="results_promise">One of these should work</string>
     <string name="likelihood_likely">Likely</string>
     <string name="likelihood_possible">Possible</string>
@@ -102,7 +102,7 @@
     </plurals>
     <string name="details_likelihood">Chance it works: %1$s</string>
 
-    <!-- Guidance status chips (UX.md section 6). -->
+    <!-- Guidance status chips. -->
     <string name="chip_locating">Finding where you are</string>
     <string name="chip_floor_or">Floor %1$d or %2$d?</string>
     <string name="chip_floor_maybe">Floor %1$d?</string>
@@ -110,7 +110,7 @@
     <string name="chip_adjusting">Adjusting</string>
     <string name="chip_offline">Offline</string>
 
-    <!-- Guidance instructions (UX.md sections 6 and 8). -->
+    <!-- Guidance instructions. -->
     <string name="instr_hold_up">Hold the phone up and look along the corridor</string>
     <string name="instr_look_around">Look around slowly</string>
     <string name="instr_walk_straight">Walk straight about %1$d&#160;m</string>
@@ -177,7 +177,7 @@
     <string name="check_failed_seat">No free seat at %1$s.</string>
     <string name="check_failed_next">Next: %1$s.</string>
 
-    <!-- Spoken guidance and TalkBack announcements (UX.md sections 6 and 8): distances in words. -->
+    <!-- Spoken guidance and TalkBack announcements: distances in words. -->
     <string name="speak_locating">Finding where you are.</string>
     <string name="speak_not_sure_two">Not sure yet. Floor %1$d or %2$d.</string>
     <string name="speak_not_sure_one">Not sure yet. Perhaps floor %1$d.</string>
@@ -237,7 +237,7 @@
     <string name="voice_no_permission">The microphone is needed to speak your need. You can type it instead.</string>
     <string name="feedback_speech_rate">Speaking speed</string>
 
-    <!-- Settings (UX.md 5.7). -->
+    <!-- Settings. -->
     <string name="settings_mobility">How you get around</string>
     <string name="mobility_walking">Walking</string>
     <string name="mobility_avoid_stairs">Walking, avoid stairs</string>
@@ -256,7 +256,7 @@
     <string name="privacy_summary">Camera frames go to the BeliefNav server only to find where you are, and are not kept. Your Works and Does not work answers at a place go to the server without anything that identifies this phone, so the map can be kept up to date. Your settings stay on this phone.</string>
     <string name="privacy_ask_feedback">Ask for feedback after arrival</string>
 
-    <!-- Feedback card (UX.md 5.6a, D-0221) -->
+    <!-- Feedback card (D-0221) -->
     <string name="title_feedback">Feedback</string>
     <string name="feedback_consent_title">Help improve this map?</string>
     <string name="feedback_consent_body">Four quick questions; answer as many as you like. No photos and nothing that identifies this phone are sent; answers are kept for 90 days.</string>
@@ -279,7 +279,7 @@
     <string name="feedback_thanks">Thank you</string>
     <string name="feedback_rehearsal">Rehearsal: answers are not sent</string>
 
-    <!-- Thank-you card (UX.md 5.6a) -->
+    <!-- Thank-you card -->
     <string name="title_thanks">Arrived</string>
     <string name="thanks_arrived">You have arrived at %1$s</string>
     <string name="thanks_body">Thank you for using BeliefNav.</string>

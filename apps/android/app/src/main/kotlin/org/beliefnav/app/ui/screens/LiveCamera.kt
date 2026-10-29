@@ -42,7 +42,7 @@ import org.beliefnav.ar.ArSession
 import org.beliefnav.ar.ScreenLabel
 
 /**
- * The camera under live guidance (UX.md 5.4): asks for the camera, opens the
+ * The camera under live guidance: asks for the camera, opens the
  * ARCore session, and once it runs hands it to [attach], which starts the
  * live guide; leaving the screen gives the guide to [detach].
  */
@@ -92,7 +92,7 @@ fun LiveCamera(
 }
 
 /**
- * The turn's distance as billboard text with a dark rounded backing (UX.md 7),
+ * The turn's distance as billboard text with a dark rounded backing,
  * where the renderer projected the label this frame. TalkBack reads the
  * instruction in the sheet instead.
  */
@@ -125,7 +125,7 @@ private fun DistanceLabel(
     }
 }
 
-/** The AR route colours (UX.md 7): teal with a white edge, or yellow with a black edge at low vision. */
+/** The AR route colours: teal with a white edge, or yellow with a black edge at low vision. */
 fun arColors(lowVision: Boolean): ArColors =
     if (lowVision) {
         ArColors(Tokens.HighContrast.primary.toArgb(), Color.Black.toArgb(), Tokens.HighContrast.primary.toArgb())

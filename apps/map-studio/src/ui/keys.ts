@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-/** Keys of UX.md section 13: A accept, R reject, E edit, N next, G toggle
+/** Review keys: A accept, R reject, E edit, N next, G toggle
  * graph, 1 to 9 switch floors. Ignored while typing in a field. */
 export type KeyAction =
   | "accept"

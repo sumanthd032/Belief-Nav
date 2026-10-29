@@ -13,7 +13,7 @@ import android.view.accessibility.AccessibilityManager
 import java.util.Locale
 
 /**
- * Speech, earcons and haptics for guidance (UX.md sections 9 and 10). Speech
+ * Speech, earcons and haptics for guidance. Speech
  * uses the phone's text-to-speech engine; when TalkBack runs, it reads the
  * live announcements instead, so the app does not speak twice.
  */

@@ -204,7 +204,7 @@ def e01_coverage(ctx: Ctx, rep: Report, figs: Path) -> dict[str, Any]:
         "satisfiable test needs whose set holds at least one satisfying place, per "
         "Mondrian class (the class the classifier assigns). Band: NFR-COV-01, "
         f"[1 - alpha - {cfg.band_low}, 1 - alpha + {cfg.band_high}]. 'In band' counts "
-        "single splits; 'mean in band' is the criterion of STEPS.md. 'Own threshold' is the "
+        "single splits; 'mean in band' is the acceptance criterion. 'Own threshold' is the "
         "share of splits in which the class had enough calibration needs for its own "
         "threshold (otherwise the pooled one is used).",
         "",

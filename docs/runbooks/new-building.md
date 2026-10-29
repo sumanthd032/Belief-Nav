@@ -1,6 +1,6 @@
 # Runbook: map a new building
 
-This runbook takes a building from nothing to live guidance: capture, map, review, calibration, need search and the location code. Every command was checked against the code; the whole sequence has so far been run end to end only on the PJ block, so expect small surprises on a second building and record them in `DECISIONS.md`.
+This runbook takes a building from nothing to live guidance: capture, map, review, calibration, need search and the location code. Every command was checked against the code; the whole sequence has so far been run end to end only on the PJ block, so expect small surprises on a second building and note them for the next one.
 
 The examples use the building id `bmsce_newb`, the location code `NEWBCD` and the run name `newb_v1`. Replace them with the real ones.
 
@@ -110,7 +110,7 @@ Open the reports in `~/bn-data/mapping_runs/newb_v1/stages/`:
 - `navgraph/nav_graph.html`: every corridor present, stairs and lifts joined between the right floors.
 - `anchors/anchors.html`: plates read; `pois/pois.html`: proposals for the review.
 
-If a floor is missing or folded, check the session's tracking first (a broken ARCore track is the usual cause; see `docs/notes/step-07.md`).
+If a floor is missing or folded, check the session's tracking first (a broken ARCore track is the usual cause).
 
 ## 6. Publish and review
 ```
@@ -142,7 +142,7 @@ Later versions: a Studio publish copies the calibrators. A new reconstruction ne
 
 ## 8. Need search
 
-**Limit:** localization serves every building in the map store, but need search answers on **one** building, `ServeConfig.need_building` in `server/api/src/beliefnav_api/serve.py` (D-0208). Switching it to the new building takes need search away from the PJ block. That is the team's decision; record it in `DECISIONS.md`. On any other building, visitors still have name and room search, and the phone's offline keyword match (D-0213).
+**Limit:** localization serves every building in the map store, but need search answers on **one** building, `ServeConfig.need_building` in `server/api/src/beliefnav_api/serve.py` (D-0208). Switching it to the new building takes need search away from the PJ block. That is a team decision. On any other building, visitors still have name and room search, and the phone's offline keyword match (D-0213).
 
 1. **Knowledge rules:** `server/need/configs/bmsce_newb.json`, modelled on `bmsce_pj.json`: the help desk place, and rules that match places by kind, label or caption and give them opening hours and affordances.
 2. Set `need_building = "bmsce_newb"`, then `systemctl --user restart beliefnav-api`.

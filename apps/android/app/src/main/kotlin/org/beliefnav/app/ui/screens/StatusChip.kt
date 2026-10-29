@@ -28,7 +28,7 @@ import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 
 /**
- * The status chip (UX.md section 6) as a glass pill over the camera
+ * The status chip as a glass pill over the camera
  * (D-0212): the floor bars and a teal edge for a known floor, an amber edge
  * for "not sure yet", a plain edge for locating and offline. Every state
  * also has an icon or the bars and a word, never colour alone.

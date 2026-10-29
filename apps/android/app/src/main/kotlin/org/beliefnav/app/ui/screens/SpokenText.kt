@@ -13,7 +13,7 @@ import org.beliefnav.contracts.eventlog.GuidanceState
 
 /**
  * What is spoken, and announced by TalkBack, for a guidance view: the state
- * in words, then the instruction with distances in words (UX.md 6 and 8).
+ * in words, then the instruction with distances in words.
  */
 @Composable
 fun spokenText(

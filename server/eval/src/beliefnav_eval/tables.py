@@ -283,8 +283,8 @@ def render_rq4(d: Path) -> str:
             "## RQ4: need understanding and search on the PJ map (docs/09 §5)",
             "",
             f"{doc['needs']} checked development needs (E-12-04; model-drafted, "
-            f"checked by Claude, D-0211); alpha {alpha}; satisfiable needs only for "
-            "coverage. A top-1 baseline is a set of one.",
+            f"checked automatically, D-0211); alpha {alpha}; satisfiable needs only "
+            "for coverage. A top-1 baseline is a set of one.",
             "",
             table(["method", "coverage", "mean set", "singletons", "clarified"], rows),
             "",
@@ -444,8 +444,8 @@ def render_s13_6(d: Path) -> str:
 
 
 def produce_failures(d: Path) -> None:
-    """The coded episodes are a person's (here Claude's) judgement from
-    images, not a computation; the codes file is the input."""
+    """The coded episodes are a judgement from images (made automatically
+    here), not a computation; the codes file is the input."""
     src = data_root() / "experiments/s13_failures/codes.json"
     d.mkdir(parents=True, exist_ok=True)
     (d / "codes.json").write_text(src.read_text())

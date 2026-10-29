@@ -3,7 +3,7 @@ package org.beliefnav.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Design tokens (UX.md section 3). */
+/** Design tokens. */
 object Tokens {
     const val VERSION = 2
 

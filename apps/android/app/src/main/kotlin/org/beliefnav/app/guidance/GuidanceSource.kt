@@ -16,7 +16,7 @@ data class MapPose(
     val route: List<Pair<Double, Double>>,
 )
 
-/** The nearest public place to [pose] on its floor within [maxM], for "Where am I?" (UX.md 9.1). */
+/** The nearest public place to [pose] on its floor within [maxM], for "Where am I?". */
 fun nearbyPlace(
     map: BuildingMap,
     pose: MapPose,

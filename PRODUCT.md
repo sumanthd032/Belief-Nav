@@ -1,6 +1,6 @@
 # BeliefNav: Product
 
-This page describes BeliefNav as a product: who buys it, what they get, how we deliver it, how it earns money, and what the capstone MVP must show. The capstone (Steps 0 to 14 of `STEPS.md`) builds the MVP: two floors of the PJ block at BMSCE, delivered as option A of section 4. The full product is built after the capstone presentation. The research contributions (`docs/03`) belong to the paper, which is secondary; they are not the product's selling points.
+This page describes BeliefNav as a product: who buys it, what they get, how we deliver it, how it earns money, and what the capstone MVP must show. The capstone builds the MVP: two floors of the PJ block at BMSCE, delivered as option A of section 4. The full product is built after the capstone presentation. The research contributions (`docs/03`) belong to the paper, which is secondary; they are not the product's selling points.
 
 ---
 
@@ -114,7 +114,7 @@ Already in place: plain product language in the app's text (no research terms), 
 | A store listing per customer (option B) | Maintenance load | Option A by default |
 
 ## 12. Improvement ideas
-Proposed on 2026-10-13; the team picks which ones to schedule. Claude's suggestion for the MVP: ideas 1, 2 and 3, with idea 5 started at once.
+Proposed on 2026-10-13; the team picks which ones to schedule. Suggested for the MVP: ideas 1, 2 and 3, with idea 5 started at once.
 
 | # | Idea | Why it matters | Effort | When |
 |---|---|---|---|---|

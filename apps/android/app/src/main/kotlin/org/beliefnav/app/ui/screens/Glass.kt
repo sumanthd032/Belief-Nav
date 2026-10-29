@@ -120,7 +120,7 @@ fun IconTile(
     }
 }
 
-/** The floor bars of the logo, the most likely floor in amber (UX.md 2.1). */
+/** The floor bars of the logo, the most likely floor in amber. */
 @Composable
 fun FloorBars(
     modifier: Modifier = Modifier,

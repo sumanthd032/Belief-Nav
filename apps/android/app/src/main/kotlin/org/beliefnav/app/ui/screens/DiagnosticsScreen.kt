@@ -40,7 +40,7 @@ import org.beliefnav.ar.ArSession
 import java.time.Instant
 
 /**
- * Diagnostics (UX.md 4): the ARCore session with a pose display, and the
+ * Diagnostics: the ARCore session with a pose display, and the
  * capability report of docs/10 P0.5 saved as JSON on the phone (S4.5).
  */
 @Composable

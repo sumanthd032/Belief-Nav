@@ -8,12 +8,12 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The sound and haptic vocabulary (UX.md section 10). */
+/** The sound and haptic vocabulary. */
 enum class Cue { TURN_SOON, TURN_NOW, ALIGNED, OFF_ROUTE, ARRIVED, RESULT_READY }
 
 /** Every number of the feedback layer (CONTRIBUTING.md rule 3). */
 data class FeedbackConfig(
-    /** A turn within this distance is "coming" (UX.md 10: about 5 m). */
+    /** A turn within this distance is "coming" (about 5 m). */
     val turnSoonM: Int = 5,
     /** Between turns the distance is spoken again after this much walking (glance mode, docs/06 §6.4). */
     val repeatEveryM: Int = 10,
@@ -35,7 +35,7 @@ data class Earcon(
     val gapMs: Int,
 )
 
-/** The earcon of each cue: distinct in pitch and rhythm (UX.md 10). */
+/** The earcon of each cue: distinct in pitch and rhythm. */
 fun earcon(
     cue: Cue,
     cfg: FeedbackConfig = FeedbackConfig(),
@@ -76,7 +76,7 @@ fun synthesize(
     return out.toShortArray()
 }
 
-/** Haptic timings (off, on, off, on, ...) in ms, or null for none (UX.md 10). */
+/** Haptic timings (off, on, off, on, ...) in ms, or null for none. */
 fun hapticPattern(
     cue: Cue,
     cfg: FeedbackConfig = FeedbackConfig(),

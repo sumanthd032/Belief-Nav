@@ -18,7 +18,7 @@ This page says what the BeliefNav server machine needs, and why. It is written s
 | **RAM** | 32 GB | 64 to 128 GB | Mapping a 5-floor block holds large feature and match sets in memory |
 | **Free disk** | 300 GB SSD | 1 TB NVMe SSD | Models and environments (about 50 GB), one building scan (30 to 60 GB raw), map products (25 to 45 GB), two map versions, public benchmark subsets |
 | **Operating system** | Windows 11 with WSL2 (Ubuntu 24.04) | **Native Ubuntu 24.04 LTS** | The stack is Linux-first; vLLM does not run on native Windows. Native Linux is simpler and faster than WSL2 |
-| **Access** | SSH (and remote desktop on Windows) | SSH with keys; physical access for emergencies | The team works remotely; Claude Code runs over SSH |
+| **Access** | SSH (and remote desktop on Windows) | SSH with keys; physical access for emergencies | The team works remotely over SSH |
 | **Admin rights** | Enough to install the NVIDIA driver, WSL and user services | Full sudo | Driver updates, firewall rules, services |
 | **Network** | Wired; phones in the building reach it over HTTPS, either on the campus network directly or through a VPN or tunnel the college allows | Same building or campus network as the test site | A direct path keeps round trips under 80 ms (`docs/11 §5`) |
 | **Uptime** | On during working hours and test days | Always on; reboots announced | The phone app needs the server for every localization |

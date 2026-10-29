@@ -17,7 +17,6 @@ The machine-specific rows record what was installed on each machine when a step 
 | fonttools | 4.66.1 (run through uv with Python 3.12.14) | `design/brand/build_logo.py` | Step 0 |
 | Noto Sans Bold | Fedora package google-noto-sans-fonts 20251201 | wordmark outlines | Step 0 |
 | ImageMagick | 7.1.2-32 (librsvg 2.62.3) | logo PNG previews | Step 0 |
-| Claude Code | 2.1.296 (laptop and server) | development assistant | Step 0 |
 | GitHub Actions in CI | actions/checkout v7, actions/setup-python v7 (Python 3.12), actions/setup-java v6 (Temurin 25), gradle/actions v6 (wrapper validation, setup-gradle); uv 0.12.21 installed with pip | `.github/workflows/ci.yml` | Step 1 |
 
 ## Laptop (development)

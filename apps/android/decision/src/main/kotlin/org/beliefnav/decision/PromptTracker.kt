@@ -4,7 +4,7 @@ import org.beliefnav.contracts.config.ActiveConfig
 import org.beliefnav.frames.wrapAngle
 import kotlin.math.abs
 
-/** Where a camera prompt on screen stands (docs/07 §4.5, UX.md 5.5). */
+/** Where a camera prompt on screen stands (docs/07 §4.5). */
 enum class PromptPhase {
     /** Turning toward the target. */
     TURN,

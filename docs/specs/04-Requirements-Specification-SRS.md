@@ -13,7 +13,7 @@
 | **First-time visitors and new students** (incl. people with reduced mobility) | Express a *need* rather than a room number. Trustworthy guidance, never confidently wrong. Step-free routes |
 | **Map operator** (project team, later department staff) | A scan protocol that is fast and repeatable, plus short verification work |
 | **Building administration / department offices** | Keep hours, timetables and POIs current without touching code |
-| **Developers** (team + Claude Code) | Clear module contracts, fixtures, reproducible builds, replayable sessions |
+| **Developers** (the team) | Clear module contracts, fixtures, reproducible builds, replayable sessions |
 | **Researchers / reviewers / examiners** | Measurable claims (integrity, coverage), ablations, datasets, ethics |
 | **Study participants** | Informed consent, privacy (faces/images not retained), safety while walking |
 

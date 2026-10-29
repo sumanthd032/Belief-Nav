@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.beliefnav.app.R
 
-/** The three colour themes of UX.md section 3. */
+/** The three colour themes: light, dark and high contrast. */
 enum class ColorMode { LIGHT, DARK, HIGH_CONTRAST }
 
 /** The colour roles of a theme, by Material 3 role name. */
@@ -84,7 +84,7 @@ private fun TextStyle.jakarta(
 /**
  * The Material 3 type scale in Plus Jakarta Sans, heavier and tighter in the
  * headings (D-0212), with body text of at least 16 sp; in low-vision mode
- * every style grows so that body text starts at 22 sp (UX.md 2.3, 9.1).
+ * every style grows so that body text starts at 22 sp.
  */
 fun typographyFor(lowVision: Boolean): Typography {
     val m = Typography()

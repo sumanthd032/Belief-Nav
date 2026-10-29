@@ -9,7 +9,7 @@ import org.beliefnav.contracts.map.SceneKind
 import org.beliefnav.net.ServiceOutcome
 import java.util.UUID
 
-/** The check at a place of a need's plan, as guidance shows it (UX.md 5.6, docs/07 §6.3). */
+/** The check at a place of a need's plan, as guidance shows it (docs/07 §6.3). */
 sealed interface ArrivalCheck {
     val template: QuestionTemplate
 

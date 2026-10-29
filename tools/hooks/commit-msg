@@ -30,8 +30,8 @@ if [ "${#subject}" -gt 72 ]; then
   status=1
 fi
 
-if grep -v '^#' "$msg_file" | grep -qiE '^(co-authored-by|signed-off-by: *claude)|generated with \[?claude|noreply@anthropic\.com'; then
-  echo "commit-msg: co-author and tool attribution lines are not allowed in this repository."
+if grep -v '^#' "$msg_file" | grep -qiE '^co-authored-by:'; then
+  echo "commit-msg: co-author lines are not allowed in this repository."
   status=1
 fi
 

@@ -20,7 +20,7 @@ import org.beliefnav.routing.Router
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/** ARGB colours of the AR route (UX.md 7), from the design tokens. */
+/** ARGB colours of the AR route, from the design tokens. */
 data class ArColors(
     val ribbon: Int,
     val ribbonEdge: Int,
@@ -28,7 +28,7 @@ data class ArColors(
 )
 
 /**
- * What the AR layer draws for decision [d] (UX.md 6 and 7): while committed,
+ * What the AR layer draws for decision [d]: while committed,
  * the world-locked ribbon along the active route up to the next stairs or lift, under
  * the decision's drawn alignment, with its width and opacity following the
  * committed position error and a turn arrow at the next decision node; under

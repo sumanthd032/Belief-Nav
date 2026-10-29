@@ -5,7 +5,7 @@ This answers "what kind of system is needed to do this project". It is tailored 
 - a **college GPU workstation** on the BMSCE campus (NVIDIA **RTX PRO 4500 Blackwell 32 GB**, Windows 11 Pro for Workstations), reached through Chrome Remote Desktop (D-0077);
 - a dev laptop with a **Ryzen 7 7735HS + Radeon 680M iGPU + 12 GB RAM**.
 
-Step 5 of `STEPS.md` turns the setup of the GPU machine into a Claude Code skill (`.claude/skills/setup-server/`). The minimum and preferred specifications for that machine are in `SERVER_REQUIREMENTS.md`. This document gives the requirements and the reasons behind them.
+The setup of the GPU machine is scripted in `server/deploy/`. The minimum and preferred specifications for that machine are in `SERVER_REQUIREMENTS.md`. This document gives the requirements and the reasons behind them.
 
 ---
 
@@ -37,7 +37,7 @@ No paid LLM API is needed: all language and vision models run locally on the ser
 | Disk | C: Samsung NVMe SSD, 954 GB, 655 GB free; D: WD Blue SATA hard disk, 1.86 TB, 1.79 TB free | 300 GB free on an SSD | WSL disk on C:, capped at 300 GB; D: for backups only (§2.6) |
 | OS | Windows 11 Pro for Workstations, build 26200; WSL 2.7.14 | Linux toolchain | via WSL2 + Ubuntu 24.04 (D-0015, D-0077) |
 | Access | Chrome Remote Desktop; the team has admin rights and is the only user of the Windows account | Always on, reachable by phone and laptop | Remote work goes through Chrome Remote Desktop. Phones on campus Wi-Fi reach the API directly (§5) |
-| Network | Wired campus LAN, filtered. Reachable on 2026-10-12: PyPI, the PyTorch index, Hugging Face (with its Xet storage), GitHub and its release downloads, astral.sh, the Ubuntu archive, api.anthropic.com. Blocked: Tailscale's control server and `raw.githubusercontent.com` | Package and model downloads; a path for the phone | Downloads work; files hosted only on the blocked site are fetched elsewhere and copied in |
+| Network | Wired campus LAN, filtered. Reachable on 2026-10-12: PyPI, the PyTorch index, Hugging Face (with its Xet storage), GitHub and its release downloads, astral.sh and the Ubuntu archive. Blocked: Tailscale's control server and `raw.githubusercontent.com` | Package and model downloads; a path for the phone | Downloads work; files hosted only on the blocked site are fetched elsewhere and copied in |
 
 ### 2.2 How the three machines work together
 The phone never connects to the workstation by cable.
@@ -46,7 +46,7 @@ The phone never connects to the workstation by cable.
 |---|---|---|
 | Phone ⇄ laptop | USB cable or wireless `adb` | Android Studio: install, debug, profile the app; copy scan sessions off the phone |
 | Phone ⇄ server | HTTPS over the network path of §5 (campus Wi-Fi first) | Online queries: relocalization, need search, verification (≤ 1 query/s, ~40-60 KB each; docs/17 §3) |
-| Team ⇄ server | Chrome Remote Desktop to the Windows desktop; Claude Code and terminals run inside WSL on the server (D-0078) | Setup, code, mapping jobs, model serving |
+| Team ⇄ server | Chrome Remote Desktop to the Windows desktop; terminals run inside WSL on the server (D-0078) | Setup, code, mapping jobs, model serving |
 | Laptop ⇄ server data | The network path of §5 when on campus, or a USB drive copied in through Windows | Uploading scan sessions |
 
 Android Studio stays on the laptop: it must see the phone over USB, and a remote desktop cannot.
@@ -126,7 +126,7 @@ Estimates for the server's working set:
 | Semantics | HF Transformers OWLv2 / Florence-2 (Apache-2.0 / MIT), SAM 2, open_clip / SigLIP-2, Depth-Anything-V2 / MoGe-class, **docTR** OCR (Apache-2.0, verified) or PaddleOCR. *Ultralytics YOLOE/YOLO-World are AGPL-3.0, so research use only* |
 | Language | vLLM serving **one open VLM** (Qwen-VL class, 7-8B, 4-bit or FP8) for both language and vision roles (D-0016); sentence-transformers (bge-m3 class) |
 | Graph/maths | numpy, scipy, networkx, scikit-image, `sknw`, shapely |
-| Data/ops | pyarrow/pandas, h5py, SQLite, Rerun.io (3D debugging), Claude Code (inside WSL, D-0078) |
+| Data/ops | pyarrow/pandas, h5py, SQLite, Rerun.io (3D debugging) |
 
 Exact model choices are settled by the benchmarks in Phases P0.3 and P2-P7 (docs/10). The candidates and the evidence for them are in `research-papers/*/FINDINGS.md`.
 

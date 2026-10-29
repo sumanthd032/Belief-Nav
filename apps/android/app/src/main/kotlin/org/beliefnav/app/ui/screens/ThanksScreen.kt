@@ -35,7 +35,7 @@ import org.beliefnav.app.ui.theme.Spacing
 
 /**
  * The thank-you card after live guidance ends at its destination, on the days
- * the feedback page does not open by itself (UX.md 5.6a). [onFeedback] is the
+ * the feedback page does not open by itself. [onFeedback] is the
  * "Help us improve this map" link, null when feedback is off in Settings; when
  * no place of the plan worked ([found] false), [onHelpDesk] offers the help desk.
  */

@@ -2,15 +2,12 @@
 
 **Strategy: MVP first, research second.** The plan reaches a robust single-floor AR navigator (the MVP) early. The research contributions (multi-floor belief, active disambiguation, conformal needs, expected-cost search) are then layered onto a system that already works. Every phase ends in a **gate** with measurable acceptance criteria. Do not start the next phase's research features until the gate passes.
 
-Steps 0 to 9 and 13 took 15 days (2026-10-11 to 2026-10-25); `STEPS.md` keeps the actual and the remaining days (D-0219).
-
 ---
 
 ## 0. How this catalogue is used
 
-- `STEPS.md` (repository root) sets the **order of work** in sixteen steps (Step 0 to Step 15). Each step lists the task IDs below that it delivers.
-- This file defines the **task IDs and their acceptance tests**. A task is done only when its acceptance test passes, automated wherever possible (`CLAUDE.md`, rule "Tests gate done").
-- Working rules for Claude Code sessions (commit style, configs, pinning, logging) are in `CLAUDE.md`.
+- This file defines the **task IDs and their acceptance tests**. A task is done only when its acceptance test passes, automated wherever possible (`CONTRIBUTING.md`, rule 5).
+- Working rules (commit style, configs, pinning, logging) are in `CONTRIBUTING.md`.
 
 ---
 
@@ -126,5 +123,5 @@ Paper(s) per docs/13. Code + dataset + models released with a license; reproduci
 ---
 
 ## 3. Weekly rhythm (suggested)
-- **Mon:** plan the week's task IDs. **Tue-Thu:** build with Claude Code, tests first. **Fri:** device/field test, replay logs, write the phase report.
+- **Mon:** plan the week's task IDs. **Tue-Thu:** build, tests first. **Fri:** device/field test, replay logs, write the phase report.
 - **One building visit per week** (scans or tests), with a checklist: charged phone, power bank, phone on campus Wi-Fi with mobile data off, app version, map version, consent forms (study weeks).

@@ -122,4 +122,4 @@ The guide confirms whether the department needs an approval for this pilot befor
 
 ## 9. What the data is and is not
 - Kept: event logs with poses, server answers, decisions and taps; the guidance summary (frame rate, heat, prompt latency); the trial sheet and spot list. No images: the image switch stays off (PRIVACY.md).
-- Not kept: query images (the server holds them in memory only, `CLAUDE.md` rule 7), names, contact details.
+- Not kept: query images (the server holds them in memory only, `CONTRIBUTING.md` rule 7), names, contact details.

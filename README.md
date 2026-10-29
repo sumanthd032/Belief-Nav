@@ -2,42 +2,62 @@
   <img src="design/brand/logo-lockup.svg" alt="BeliefNav" width="420">
 </p>
 
-# BeliefNav
+<p align="center"><b>Indoor AR navigation on an ordinary Android phone that knows when it is unsure.</b></p>
 
-**Indoor AR navigation on a normal Android phone that knows when it is unsure.**
+<p align="center">
+  <img src="paper/figures/live_turn.jpg" alt="Live AR guidance in a corridor: a teal route ribbon on the floor" width="230">
+  <img src="paper/figures/live_approach.jpg" alt="Approaching the destination with the AR route" width="230">
+  <img src="paper/figures/studio_3d_floor5.png" alt="Map Studio: the 3D map of one floor with its navigation graph" width="330">
+</p>
 
-BeliefNav takes a person from "I need X" to a place in the building that really provides X. It keeps a calibrated belief over where the user is, including which floor, and over which places can satisfy the need. It shows a precise AR route only when the floor is certain, gives instructions that are correct on every likely floor when it is not, asks the user where to point the camera when that settles the doubt, and checks places on arrival. It needs no hardware in the building and no barometer.
+GPS stops at the building door. BeliefNav takes a visitor from "I need X" to a door inside the building that really provides X, using only the phone's camera and a 3D map made from one phone walk per floor. There is no hardware to install in the building, and the phone needs no barometer.
 
-Capstone project of BMS College of Engineering, Bangalore, Department of ISE. Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
+Capstone project of the Department of Information Science and Engineering, BMS College of Engineering, Bengaluru. Team: Sumantha, Suchand C Achar, Srajan Bhat, Vishwas Reddy. Guide: Dr. H. S. Guruprasad.
 
-> This repository is private. It contains unpublished research.
+## The problem
+Camera localization works well until floors look alike. In the case-study building (the PJ block at BMSCE), floors 4 to 6 share one plan, so the same corridor looks identical one storey up or down. A standard localizer placed against floors 5 and 6 put **9.3%** of its fixes on the wrong floor and **32.2%** in the wrong place on the right floor, while looking confident. For AR guidance a confident wrong answer is worse than no answer: the arrows point the wrong way.
 
-## Status
-The system runs end to end on floors 5 and 6 of the PJ block at BMSCE (map `bmsce_pj_v7-85b60ff5`): the Android app, the GPU server with the localization and need services, the mapping pipeline and Map Studio. Steps 0 to 9 and 13 are done; Steps 10 to 12 close after the final campus visit on 2026-10-26; Steps 14 (hardening and accessibility review) and 15 (capstone deliverables and handover) remain. The plan ends at the capstone: no paper venue is chosen, so the paper, the prompt pilot, the user study and a public release are not planned (D-0219). The current state and the next action are always in `HANDOFF.md`; the steps and their days are in `STEPS.md`.
+## How it works
+BeliefNav keeps two beliefs and acts on both.
 
-Measured so far (details in `EXPERIMENTS.md`):
+- **Where am I?** The phone keeps up to six hypotheses, each with a floor, a place and an alignment between ARCore's tracking frame and the map. Server fixes come with a calibrated probability of being right; room plates read on the phone, Wi-Fi and stair or lift motion add evidence. The phone draws world-locked AR arrows only when one hypothesis passes a threshold chosen to keep confident errors rare.
+- **While unsure,** it gives the part of the route that is correct under every live hypothesis ("walk straight about 15 m"), and asks the user to point the camera where the answer would settle the doubt, for example at a room plate that reads differently on the two floors.
+- **Where can my need be met?** A vision-language model turns a free-form need into scored candidate places. A conformal procedure returns a set that holds a right place with a chosen probability, and the places are visited in the order that minimises the expected walk. At each door the camera checks the place (a "Closed" sign, an empty counter) and the plan is solved again if it fails.
+
+```mermaid
+flowchart LR
+  subgraph Offline["Map the building once"]
+    C[Phone walk per floor] --> B[3D map on the GPU] --> R[Review in Map Studio] --> P[Publish a map version]
+  end
+  P --> S[(Map store)]
+  S -- small bundle --> Phone
+  S -- map and index --> Server
+  subgraph Phone["Phone app"]
+    A[ARCore tracking] --> BL[Belief over floor and place] --> D[Decision: commit or ask] --> AR[AR route and voice]
+  end
+  subgraph Server["GPU server"]
+    L[Localization] --- N[Need service] --- V[Arrival check]
+  end
+  Phone <-- HTTPS --> Server
+```
+
+The phone does everything that must be immediate: tracking, text reading, the belief, the decisions and the AR route. The server does the heavy work: image retrieval and matching (MegaLoc, ALIKED, LightGlue, PnP) and the language and vision model (Qwen3-VL 8B on vLLM), all on one GPU.
+
+## Results
+Measured on floors 5 and 6 of the PJ block with a Samsung Galaxy A56 and an RTX PRO 4500 server. Each row names its experiment in [EXPERIMENTS.md](EXPERIMENTS.md).
 
 | What | Result | Experiment |
 |---|---|---|
-| Localization on the published map | 93.8% of queries within 0.25 m and 2 deg, 119 ms median | E-13-01 |
-| Wrong-floor commitments in field replays | 0 of 1,246 committed ticks (upper 95% bound 0.31%) | E-11-05 |
-| Need search coverage at alpha 0.1 | 84.4% with sets of 6.4 places, below the 88 to 95% target | E-13-04 |
-| Server and phone costs | 160 ms server median, 28 kB a query, 7.5% battery per 30 min | E-13-06 |
+| Queries placed in the wrong spot, equally built maps, 129 held-out queries | 0, against 14.1% (NetVLAD with SuperPoint) and 2.9% (SALAD with SuperPoint) | E-13-01 |
+| Server time per query, same comparison | 131 ms median, against 1,881 and 549 ms | E-13-01 |
+| Accuracy on the published map | 93.8% within 0.25 m and 2 degrees, 98.4% within 1 m and 10 degrees | E-13-01 |
+| Committed on the wrong floor, recorded field walks | 0 of 1,246 committed decision steps (95% upper bound 0.31%) | E-11-05 |
+| Committed in the wrong place, recorded walks | 2.33% for the full belief, against 5.12% for a single-hypothesis tracker | E-13-05 |
+| Need coverage at alpha 0.1 (target 90%) | 84.4%; one clarifying question cuts the set from 6.4 to 4.4 places | E-13-04 |
+| On the phone | 30 fps over 32 minutes without heating; camera frame to prompt 82 to 87 ms; 7.5% battery per 30 minutes | E-10-13, E-11-02, E-13-06 |
+| Live guidance on campus | 15 guided runs on two days; largest jump of the drawn route 0.125 m | E-10-14, E-10-16 |
 
-## Read first
-| Document | What it is |
-|---|---|
-| [PROJECT.md](PROJECT.md) | The whole project explained: problem, idea, algorithms, contributions, evaluation |
-| [PRODUCT.md](PRODUCT.md) | Customers, delivery, pricing and the MVP scope |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Stages, components, contracts, deployment, testing |
-| [STEPS.md](STEPS.md) | The plan, step by step, with outcomes, reviews and the days each took |
-| [DECISIONS.md](DECISIONS.md) | Every decision, plan change and step report |
-| [HANDOFF.md](HANDOFF.md) | Where the work stands now |
-| [EXPERIMENTS.md](EXPERIMENTS.md) | Every experiment with its setup and result |
-| [UX.md](UX.md) | Screens, modes, brand and writing for the interface |
-| [docs/specs/](docs/specs/README.md) | Detailed specifications |
-| [docs/notes/](docs/notes/) | Teaching notes per step, for reviews and the viva |
-| [report/](report/README.md) | The final capstone report (LaTeX) |
+**Limits.** In one live run the belief committed to floor 6 while the tester stood on floor 5 (13 of 755 committed steps on the second day): repeated weak answers from one view were counted as independent evidence. Need coverage stays below its target because the thresholds were fitted on a simulated building; a refit on the building's own needs is in place. The need labels were checked automatically, not by people. Need search serves one building per server.
 
 ## Repository layout
 ```
@@ -48,26 +68,41 @@ schemas/           API, map bundle, belief, capture, event-log and study schemas
 fixtures/          Synthetic building and golden test data
 tools/             Hooks, style and report checks, system monitor, phone and server helpers
 design/            Brand assets and design tokens
-docs/              Specification set and teaching notes
+docs/specs/        Specification set
+docs/runbooks/     Operating runbooks
 study/formative/   Formative study instruments
-report/            Final capstone report
-paper/             IEEE paper draft (not in the current plan, D-0219)
+report/            Capstone report (LaTeX)
+paper/             IEEE paper draft (LaTeX)
 ```
 
-## Getting started (any teammate)
+## Getting started
+You need [uv](https://docs.astral.sh/uv/) for Python, Android Studio (its bundled JBR is the JDK for Gradle) for the app, and Node.js 22 for Map Studio. The online services need an NVIDIA GPU; see [SERVER_REQUIREMENTS.md](SERVER_REQUIREMENTS.md).
+
 ```bash
-git clone git@github.com:sumanthd032/Belief-Nav.git
+git clone https://github.com/sumanthd032/Belief-Nav.git
 cd Belief-Nav
-tools/install-hooks.sh      # once per clone: commit rules and style checks
-tools/sysmon.sh             # check the machine before heavy work
-```
-Tests (commands for the server, the phone and the mapping runs are in `CONTRIBUTING.md`):
-```bash
-cd server && uv run pytest                 # Python
-cd apps/android && ./gradlew check         # Kotlin tests and ktlint (Android Studio JBR as JAVA_HOME)
+tools/install-hooks.sh                     # commit and style checks, once per clone
+cd server && uv run pytest                 # Python tests
+cd apps/android && ./gradlew check         # Kotlin tests and ktlint (JAVA_HOME = Android Studio's JBR)
+cd apps/map-studio && npm ci && npm test   # Map Studio tests
 python3 tools/check_text.py --all          # writing style
 ```
-Where the work stands is in `HANDOFF.md`.
 
-## Rules in short
-Conventional Commits, a commit after every finished sub-task, no em dashes or emoji, tests before "done", every probability calibrated, no data or secrets in git. Full rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+Tests never need the building, the phone or the GPU: they run on fixtures and recorded logs. Commands for the server, the phone, the mapping pipeline and the evaluation are in [CONTRIBUTING.md](CONTRIBUTING.md). To map a new building, follow [docs/runbooks/new-building.md](docs/runbooks/new-building.md).
+
+## Documentation
+| Document | What it is |
+|---|---|
+| [PROJECT.md](PROJECT.md) | The whole project in plain words: problem, idea, algorithms, evaluation, limits |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Stages, components, contracts, deployment and testing |
+| [PRODUCT.md](PRODUCT.md) | Customers, delivery, pricing and the MVP scope |
+| [EXPERIMENTS.md](EXPERIMENTS.md) | Every experiment with its setup and result |
+| [docs/specs/](docs/specs/README.md) | Detailed specifications |
+| [report/](report/README.md) | The capstone report |
+| [PRIVACY.md](PRIVACY.md) | What data is kept, where, and for how long |
+| [THIRD_PARTY.md](THIRD_PARTY.md) | Every library, model and dataset with its licence |
+| [versions.md](versions.md) | Pinned versions and model hashes |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Rules for code, style, commits, and the command reference |
+
+## Licence
+No licence has been chosen yet, so all rights are reserved. Third-party components keep their own licences, listed in [THIRD_PARTY.md](THIRD_PARTY.md).

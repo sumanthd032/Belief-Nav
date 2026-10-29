@@ -8,7 +8,7 @@
 
 > **In one sentence.** With nothing but a normal Android phone, BeliefNav takes a person from "I need X" to a place in the building that really provides X, while keeping track of where the person might be and which places might work, and it never shows a confident arrow when it could be wrong.
 
-This guide explains the whole project in one place: the problem, the idea, every algorithm in plain words, the map, the contributions, the evaluation, the targets and the limits. It is written so that a new team member, an examiner or a reviewer can understand the project without reading anything else first. The formal details live in `docs/specs/` (cited as `docs/NN §x`), the system structure in `ARCHITECTURE.md`, and the order of work in `STEPS.md`.
+This guide explains the whole project in one place: the problem, the idea, every algorithm in plain words, the map, the contributions, the evaluation, the targets and the limits. It is written so that a new team member, an examiner or a reviewer can understand the project without reading anything else first. The formal details live in `docs/specs/` (cited as `docs/NN §x`) and the system structure in `ARCHITECTURE.md`.
 
 ---
 
@@ -346,7 +346,7 @@ These are design targets. Where physics or the literature makes a target uncerta
 
 ## 11. Accessibility: one app for everyone
 
-The default interface is designed for everyone. Two modes adapt it further. Both can be switched on during onboarding ("How do you get around?" and "Do you want larger text and spoken guidance?") and changed any time in settings. They can be combined. Full specifications are in `UX.md`.
+The default interface is designed for everyone. Two modes adapt it further. Both can be switched on during onboarding ("How do you get around?" and "Do you want larger text and spoken guidance?") and changed any time in settings. They can be combined.
 
 **Low-vision mode**
 - Text scales to at least 200 percent without breaking layouts. A high-contrast theme (near-black background with light yellow and white, or the reverse).
@@ -361,7 +361,7 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 - The effort model for camera prompts accounts for the fact that turning a chair costs more than turning a phone.
 - Open question for the scan protocol: the map is recorded at chest height, while a seated user holds the phone lower. Step 6 tests this and may add a seated-height pass on main corridors.
 
-**Language.** The interface is English. Every user-facing string lives in resource files from the start, so a Kannada translation can be added without code changes. Need input in Kannada is translated on the server (FR-NEED-01). Whether to ship a Kannada interface is decided in Step 14 (`DECISIONS.md` D-0021).
+**Language.** The interface is English. Every user-facing string lives in resource files from the start, so a Kannada translation can be added without code changes. Need input in Kannada is translated on the server (FR-NEED-01). Whether to ship a Kannada interface is decided in Step 14 (D-0021).
 
 ---
 
@@ -439,10 +439,6 @@ The default interface is designed for everyone. Two modes adapt it further. Both
 | If you want | Read |
 |---|---|
 | How the system is put together | `ARCHITECTURE.md` |
-| The order of work, step by step | `STEPS.md` |
-| Every decision and why | `DECISIONS.md` |
-| Where the work stands now | `HANDOFF.md` |
-| Screens, modes, colours, logo | `UX.md` |
 | Requirements | `docs/04` |
 | The math | `docs/07` |
 | How the map is built | `docs/08` |

@@ -48,7 +48,7 @@ import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.app.ui.theme.Tokens
 
-/** Onboarding (UX.md 5.1): three short pages, then preferences. */
+/** Onboarding: three short pages, then preferences. */
 @Composable
 fun OnboardingScreen(
     settings: AppSettings,

@@ -12,7 +12,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** How the person gets around (UX.md 5.1, 9.2). */
+/** How the person gets around. */
 enum class Mobility { WALKING, AVOID_STAIRS, WHEELCHAIR }
 
 /** Colour theme choice; high contrast is a separate vision setting. */
@@ -21,11 +21,11 @@ enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 /** [AppSettings.currentBuilding] for someone who chose the demo building on the start screen. */
 const val DEMO_BUILDING = "demo"
 
-/** Everything the settings screen and onboarding store (UX.md 5.7). */
+/** Everything the settings screen and onboarding store. */
 data class AppSettings(
     val onboardingDone: Boolean = false,
     val mobility: Mobility = Mobility.WALKING,
-    /** Low-vision mode: larger text and spoken guidance (UX.md 9.1). */
+    /** Low-vision mode: larger text and spoken guidance. */
     val lowVision: Boolean = false,
     val highContrast: Boolean = false,
     val voiceGuidance: Boolean = true,
@@ -38,7 +38,7 @@ data class AppSettings(
     val saveGuidanceLogs: Boolean = false,
     /** The building chosen on the start screen (D-0185); null before the first one. */
     val currentBuilding: String? = null,
-    /** The feedback card after arrival (UX.md 5.6a, D-0221), and the day it last showed. */
+    /** The feedback card after arrival (D-0221), and the day it last showed. */
     val askFeedback: Boolean = true,
     val feedbackAskedDay: String? = null,
     /** The quick tunnel's address, learned on the campus path or pasted in Developer settings (D-0227). */

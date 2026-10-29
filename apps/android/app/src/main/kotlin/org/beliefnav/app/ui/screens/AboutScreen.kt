@@ -23,7 +23,7 @@ import org.beliefnav.app.R
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 
-/** About (UX.md 5.7): version, map version, licences; seven taps on the version unlock the developer menu. */
+/** About: version, map version, licences; seven taps on the version unlock the developer menu. */
 @Composable
 fun AboutScreen(
     mapVersion: String?,

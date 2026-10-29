@@ -49,7 +49,7 @@ import org.beliefnav.contracts.api.NeedStatus
 import kotlin.math.roundToInt
 
 /**
- * Need results and plan (UX.md 5.3), the clarifying question, or the empty
+ * Need results and plan, the clarifying question, or the empty
  * set; while the server is out of reach, the offline note. Without the
  * phone's position the rows show floors only (D-0204).
  */
@@ -248,7 +248,7 @@ fun likelihoodWord(
         else -> R.string.likelihood_unlikely
     }
 
-/** Likelihood in words with a filled-pill indicator, never a percentage (UX.md 5.3). */
+/** Likelihood in words with a filled-pill indicator, never a percentage. */
 @Composable
 private fun Likelihood(
     p: Double,

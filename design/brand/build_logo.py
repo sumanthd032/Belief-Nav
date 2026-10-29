@@ -9,7 +9,7 @@ Run from the repository root:
     uv run --no-project --with fonttools==4.66.1 python design/brand/build_logo.py [FONT_PATH]
 
 FONT_PATH defaults to the Fedora location of Noto Sans Bold.
-PNG previews are rendered afterwards with ImageMagick (see UX.md). The
+PNG previews are rendered afterwards with ImageMagick. The
 Android launcher icon layers are written into the app's resources.
 """
 
@@ -25,7 +25,7 @@ from fontTools.ttLib import TTFont
 OUT = Path(__file__).resolve().parent
 DEFAULT_FONT = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
 
-# Brand colours (UX.md section 2).
+# Brand colours.
 TEAL = "#0B5D73"
 TEAL_LIGHT = "#5CC3D6"
 AMBER = "#F5A524"

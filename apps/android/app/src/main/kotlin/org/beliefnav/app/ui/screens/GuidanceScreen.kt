@@ -90,7 +90,7 @@ import org.beliefnav.decision.PromptPhase
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Guidance (UX.md 5.4 to 5.6): one screen whose content follows the guidance state. */
+/** Guidance: one screen whose content follows the guidance state. */
 @Composable
 fun GuidanceScreen(
     view: GuidanceView?,
@@ -115,14 +115,14 @@ fun GuidanceScreen(
     note: String? = null,
     /** How the phone is held: lowered or away shows a large arrow instead of AR (glance mode). */
     glance: Glance = Glance.RAISED,
-    /** Low-vision mode's spoken tools (UX.md 9.1); null hides them. */
+    /** Low-vision mode's spoken tools; null hides them. */
     lowVision: LowVisionTools? = null,
-    /** The live camera prompt and its Skip (UX.md 5.5); without [onSkipPrompt] the prompt shows from [view] alone (the demo). */
+    /** The live camera prompt and its Skip; without [onSkipPrompt] the prompt shows from [view] alone (the demo). */
     prompt: PromptView? = null,
     onSkipPrompt: (() -> Unit)? = null,
     /** The floor question's answer, null for "Not sure" (docs/07 §3.4c). */
     onFloorAnswer: (Int?) -> Unit = {},
-    /** The arrival check at a place of a need's plan (UX.md 5.6); its question is answered with [onWorks] or [onDoesNotWork]. */
+    /** The arrival check at a place of a need's plan; its question is answered with [onWorks] or [onDoesNotWork]. */
     check: ArrivalCheck? = null,
 ) {
     var steps by remember { mutableStateOf(false) }
@@ -150,7 +150,7 @@ fun GuidanceScreen(
     val holdStill = stringResource(R.string.prompt_hold_still)
     val thanks = stringResource(R.string.prompt_thanks)
     LaunchedEffect(prompt?.phase) {
-        // The tick when the camera lines up, then what the capture needs (UX.md 5.5 and 10).
+        // The tick when the camera lines up, then what the capture needs.
         when (prompt?.phase) {
             PromptPhase.HOLD -> {
                 onFeedback?.invoke(null, listOf(Cue.ALIGNED))
@@ -255,7 +255,7 @@ fun GuidanceScreen(
     if (steps) StepsDialog(ahead, cfg) { steps = false }
 }
 
-/** What low-vision mode's spoken tools need (UX.md 9.1). */
+/** What low-vision mode's spoken tools need. */
 class LowVisionTools(
     /** The nearest place to the person, if any is close. */
     val nearby: String?,
@@ -264,7 +264,7 @@ class LowVisionTools(
     val speak: (String) -> Unit,
 )
 
-/** "Where am I?" (floor, nearest place, next instruction) and "Read the sign", spoken (UX.md 9.1). */
+/** "Where am I?" (floor, nearest place, next instruction) and "Read the sign", spoken. */
 @Composable
 private fun LowVisionButtons(
     tools: LowVisionTools,
@@ -424,7 +424,7 @@ private fun instructionIcon(i: Instruction): Pair<Int, Boolean> {
 
 /**
  * An arrow at the screen edge toward the prompt direction, with a short label
- * and Skip (UX.md 5.5). The full sentence is in the sheet below.
+ * and Skip. The full sentence is in the sheet below.
  */
 @Composable
 private fun PromptOverlay(
@@ -458,7 +458,7 @@ private fun PromptOverlay(
     }
 }
 
-/** "Which floor did you get off at?" after a lift, one large button per floor (UX.md 9.2) and "Not sure". */
+/** "Which floor did you get off at?" after a lift, one large button per floor and "Not sure". */
 @Composable
 private fun FloorQuestion(
     floors: List<Int>,
@@ -498,7 +498,7 @@ private fun FloorQuestion(
 }
 
 /**
- * The camera prompt as the person turns (UX.md 5.5): an arrow at the screen
+ * The camera prompt as the person turns: an arrow at the screen
  * edge toward the target inside a ring that fills with the turn, the short
  * label and Skip; once lined up the ring is full, then "Hold still" while the
  * frames are taken, then "Thanks".
@@ -593,7 +593,7 @@ private fun StepsDialog(
 }
 
 /**
- * Glance mode with the phone held low or put away (docs/06 §6.4, UX.md 2): a
+ * Glance mode with the phone held low or put away (docs/06 §6.4): a
  * large arrow and distance that read at a glance, or the hint to raise the
  * phone. The sheet below says the same for TalkBack.
  */
@@ -661,7 +661,7 @@ internal fun glanceRotation(t: Turn): Float =
         Turn.AROUND -> 2 * QUARTER_DEG
     }
 
-/** The floor's corridors, the route ahead and the person (hidden in low-vision mode, UX.md 9.1). */
+/** The floor's corridors, the route ahead and the person (hidden in low-vision mode). */
 @Composable
 private fun Minimap(
     nav: NavGraph,

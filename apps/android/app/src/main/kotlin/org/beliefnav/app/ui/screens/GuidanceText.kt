@@ -11,7 +11,7 @@ import org.beliefnav.app.guidance.VerticalKind
 import org.beliefnav.app.need.ArrivalCheck
 import org.beliefnav.contracts.api.QuestionTemplate
 
-/** The sentence for an instruction (UX.md section 8: full sentences, no concatenation). */
+/** The sentence for an instruction (full sentences, no concatenation). */
 @Composable
 fun instructionText(
     i: Instruction,
@@ -121,7 +121,7 @@ private fun pointText(
         }
     }
 
-/** The short label on the prompt arrow (UX.md 5.5), or null when any view will do. */
+/** The short label on the prompt arrow, or null when any view will do. */
 @Composable
 fun promptLabel(target: PromptTarget): String? =
     when (target) {
@@ -161,7 +161,7 @@ fun chipText(c: Chip): String =
 
 /**
  * The one-tap question or the failure note of an arrival check at
- * [destination] (UX.md 5.6); null for other checks.
+ * [destination]; null for other checks.
  */
 @Composable
 fun checkText(

@@ -43,7 +43,7 @@ import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.contracts.config.PromptPolicy
 import org.beliefnav.contracts.eventlog.GuidanceState
 
-/** Developer menu (UX.md 4): capture, study and diagnostics. */
+/** Developer menu: capture, study and diagnostics. */
 @Composable
 fun DeveloperScreen(
     onCapture: () -> Unit,

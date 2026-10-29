@@ -6,7 +6,7 @@ Of all needs, 15.0% name a room (lookups outside the conformal layer, D-0054) an
 
 ## E-03-01 Coverage per class (size-minimal sets, lambda = 0)
 
-Mean over 10 random splits per protocol; coverage is the share of satisfiable test needs whose set holds at least one satisfying place, per Mondrian class (the class the classifier assigns). Band: NFR-COV-01, [1 - alpha - 0.02, 1 - alpha + 0.05]. 'In band' counts single splits; 'mean in band' is the criterion of STEPS.md. 'Own threshold' is the share of splits in which the class had enough calibration needs for its own threshold (otherwise the pooled one is used).
+Mean over 10 random splits per protocol; coverage is the share of satisfiable test needs whose set holds at least one satisfying place, per Mondrian class (the class the classifier assigns). Band: NFR-COV-01, [1 - alpha - 0.02, 1 - alpha + 0.05]. 'In band' counts single splits; 'mean in band' is the acceptance criterion. 'Own threshold' is the share of splits in which the class had enough calibration needs for its own threshold (otherwise the pooled one is used).
 
 | alpha | class | test needs | own threshold | exchangeable coverage | splits in band | mean in band | template-shift coverage | splits in band |
 |---|---|---|---|---|---|---|---|---|

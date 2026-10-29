@@ -32,7 +32,7 @@ import org.beliefnav.app.settings.ThemeChoice
 import org.beliefnav.app.ui.theme.LocalDimens
 import org.beliefnav.app.ui.theme.Spacing
 
-/** Settings (UX.md 5.7): mobility, vision, voice, haptics, theme, privacy and the feedback card, about. */
+/** Settings: mobility, vision, voice, haptics, theme, privacy and the feedback card, about. */
 @Composable
 fun SettingsContent(
     settings: AppSettings,

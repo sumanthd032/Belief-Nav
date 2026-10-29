@@ -1,5 +1,5 @@
 """Study sessions: what study mode writes next to its event log (docs/06
-§6.6, UX.md 5.9).
+§6.6).
 
 A study session is a folder ``study_<session_id>/`` holding ``study.json``
 (``StudySession``) and ``events.jsonl`` (the event log, mode ``STUDY``).

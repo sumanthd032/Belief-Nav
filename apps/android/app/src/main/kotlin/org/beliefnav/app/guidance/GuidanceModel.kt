@@ -10,12 +10,12 @@ import kotlin.math.roundToInt
 /** Direction of a turn, positive angles being to the left (as in the prefix steps). */
 enum class Turn { STRAIGHT, LEFT, RIGHT, AROUND }
 
-/** What a camera prompt points at (the engine's labels, UX.md 5.5). */
+/** What a camera prompt points at (the engine's labels). */
 enum class PromptTarget { ROOM_NUMBER, NAME_SIGN, SIGN, ANY }
 
 enum class VerticalKind { STAIRS, LIFT }
 
-/** The status chip (UX.md section 6). */
+/** The status chip. */
 sealed interface Chip {
     data object Locating : Chip
 
@@ -96,7 +96,7 @@ data class GuidanceView(
     val floorQuestion: List<Int>? = null,
 )
 
-/** A camera prompt as the person carries it out (UX.md 5.5), at frame rate. */
+/** A camera prompt as the person carries it out, at frame rate. */
 data class PromptView(
     /** Turn still needed in degrees, positive left. */
     val turnDeg: Double,
@@ -106,7 +106,7 @@ data class PromptView(
     val target: PromptTarget,
 )
 
-/** Distances as shown and spoken: to the metre below the limit, then in steps (UX.md 8). */
+/** Distances as shown and spoken: to the metre below the limit, then in steps. */
 fun roundDistance(
     m: Double,
     cfg: UiConfig = UiConfig(),
@@ -166,7 +166,7 @@ fun committedInstruction(
 
 /**
  * Maps one decision of the engine to what the guidance screen shows
- * (ARCHITECTURE.md §10, UX.md section 6). [last] carries the previous
+ * (ARCHITECTURE.md §10). [last] carries the previous
  * instruction through re-aligning and offline states.
  */
 fun guidanceView(

@@ -111,7 +111,7 @@ sealed interface CodeLoad {
     data object Unreachable : CodeLoad
 }
 
-/** Where an answer at a stop leaves guidance: going on, ended, or ended after live guidance, when the feedback card may follow (UX.md 5.6a). */
+/** Where an answer at a stop leaves guidance: going on, ended, or ended after live guidance, when the feedback card may follow. */
 enum class AfterAnswer { GOING_ON, ENDED, ENDED_LIVE }
 
 /** Live guidance the guidance screen should run with the camera (the stops are on the live map). */
@@ -183,7 +183,7 @@ class AppViewModel(
     private val _need = MutableStateFlow<NeedState?>(null)
     val need: StateFlow<NeedState?> = _need.asStateFlow()
 
-    /** The last need search found the server out of reach (UX.md 5.2). */
+    /** The last need search found the server out of reach. */
     private val _needOffline = MutableStateFlow(false)
     val needOffline: StateFlow<Boolean> = _needOffline.asStateFlow()
 
@@ -206,7 +206,7 @@ class AppViewModel(
     private val tried = mutableSetOf<String>()
     private var beliefJob: Job? = null
 
-    /** The arrival check at the current stop of a need's plan (UX.md 5.6). */
+    /** The arrival check at the current stop of a need's plan. */
     private val _check = MutableStateFlow<ArrivalCheck?>(null)
     val check: StateFlow<ArrivalCheck?> = _check.asStateFlow()
 
@@ -270,7 +270,7 @@ class AppViewModel(
         return withContext(Dispatchers.IO) { runCatching { maps.export(id, dest) }.getOrNull()?.absolutePath }
     }
 
-    /** The live guidance that last ended at its destination, for the thank-you and feedback cards (UX.md 5.6a). */
+    /** The live guidance that last ended at its destination, for the thank-you and feedback cards. */
     data class Arrival(
         val name: String,
         /** False when "Does not work" ended the plan. */
@@ -515,7 +515,7 @@ class AppViewModel(
 
     /**
      * The verifier failed the current place: guidance goes on to the next one
-     * with a short note (UX.md 5.6). At the last place the note stays, so the
+     * with a short note. At the last place the note stays, so the
      * person can end or go to the help desk.
      */
     private fun failed(c: ArrivalCheck.Failed) {
@@ -575,7 +575,7 @@ class AppViewModel(
         _rehearsalStart.value = nav
     }
 
-    /** Walking distance between two stops, rounded as shown (UX.md 8). */
+    /** Walking distance between two stops, rounded as shown. */
     fun legDistance(
         from: Stop,
         to: Stop,
@@ -783,7 +783,7 @@ class AppViewModel(
     /** True when the feedback card follows the rehearsal, whose answers are not sent. */
     val feedbackRehearsal: Boolean get() = arrival?.send == false
 
-    /** The feedback page's answers, given after the person agreed (UX.md 5.6a). */
+    /** The feedback page's answers, given after the person agreed. */
     fun sendSurvey(answers: SurveyAnswers) {
         val a = arrival?.takeIf { it.send } ?: return
         surveyFeedback(answers, a.place, a.mapVersion, cfg.feedbackMaxChars)?.let(::post)

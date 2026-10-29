@@ -172,9 +172,10 @@ Belief-Nav/
 ├── tools/                # hooks, style checker, sysmon, server setup scripts
 ├── design/               # logo and brand assets
 ├── docs/specs/           # specification set (docs/02 to docs/17)
+├── docs/runbooks/        # operating runbooks (mapping a new building)
 ├── .github/workflows/    # CI
-├── PROJECT.md  ARCHITECTURE.md  STEPS.md  DECISIONS.md  HANDOFF.md
-├── UX.md  EXPERIMENTS.md  PRIVACY.md  THIRD_PARTY.md
+├── PROJECT.md  PRODUCT.md  ARCHITECTURE.md  EXPERIMENTS.md
+├── PRIVACY.md  THIRD_PARTY.md
 ├── SERVER_REQUIREMENTS.md  versions.md  README.md  CONTRIBUTING.md
 ```
 
@@ -356,7 +357,7 @@ Raw sessions stay in the laptop-side archive. They are deleted from the server o
 
 ## 10. Guidance states
 
-The decision layer drives a small state machine that the UI renders. Every state has a distinct look, sound and screen-reader announcement (`UX.md`).
+The decision layer drives a small state machine that the UI renders. Every state has a distinct look, sound and screen-reader announcement.
 
 ```mermaid
 stateDiagram-v2

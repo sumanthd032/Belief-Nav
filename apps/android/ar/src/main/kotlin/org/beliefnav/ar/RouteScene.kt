@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import org.beliefnav.frames.Se3
 import org.beliefnav.frames.Vec3
 
-/** Sizes of the AR route (docs/06 §6.4, UX.md 7); the low-vision values apply in that mode. */
+/** Sizes of the AR route (docs/06 §6.4); the low-vision values apply in that mode. */
 @Serializable
 data class RouteStyle(
     /** The ribbon floats this far above the walking surface. */
@@ -16,7 +16,7 @@ data class RouteStyle(
     @SerialName("max_width_m") val maxWidthM: Double = 0.9,
     /** Least opacity, also at the commit limit; a sure position draws fully opaque. */
     @SerialName("min_opacity") val minOpacity: Double = 0.35,
-    /** Opacity factor while the alignment re-aligns (UX.md 6: the ribbon fades, then returns). */
+    /** Opacity factor while the alignment re-aligns (the ribbon fades, then returns). */
     @SerialName("realign_opacity") val realignOpacity: Double = 0.4,
     @SerialName("arrow_spacing_m") val arrowSpacingM: Double = 2.0,
     /** Share of each arrow period the arrow stripe takes (0.16 m at 2 m). */

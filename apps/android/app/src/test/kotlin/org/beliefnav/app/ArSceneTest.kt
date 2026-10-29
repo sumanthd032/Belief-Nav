@@ -36,7 +36,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-/** The AR scene built from guidance decisions (UX.md 6, 7). */
+/** The AR scene built from guidance decisions. */
 class ArSceneTest {
     private val map = BundleLoader.load(File(System.getProperty("beliefnav.fixtures"), "buildings/pj_sim_worst"))
     private val colors = ArColors(1, 2, 3)

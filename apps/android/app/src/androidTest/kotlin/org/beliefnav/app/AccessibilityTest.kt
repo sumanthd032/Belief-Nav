@@ -56,7 +56,7 @@ import java.io.File
 
 /**
  * Google's Accessibility Test Framework (the checks behind Accessibility
- * Scanner) on every screen in the three themes (S4.4, UX.md 11): touch
+ * Scanner) on every screen in the three themes (S4.4): touch
  * targets, contrast, labels and duplicate descriptions.
  */
 @RunWith(AndroidJUnit4::class)

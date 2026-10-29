@@ -46,7 +46,7 @@ import org.beliefnav.app.ui.theme.Spacing
 import org.beliefnav.contracts.api.BuildingChange
 
 /**
- * The feedback page (UX.md 5.6a, D-0221): consent first, and only then two
+ * The feedback page (D-0221): consent first, and only then two
  * ratings, what was different from the app, and a suggestion. [onSend] gets
  * the answers; during the home [rehearsal] the caller sends nothing, and the
  * page says so.

@@ -8,7 +8,7 @@ import org.beliefnav.contracts.api.QuestionTemplate
 import java.time.LocalDate
 import java.util.UUID
 
-/** Whether the feedback card (UX.md 5.6a) shows today: it is on in Settings and has not shown today (D-0221). */
+/** Whether the feedback card shows today: it is on in Settings and has not shown today (D-0221). */
 fun feedbackDue(
     askFeedback: Boolean,
     askedDay: String?,
@@ -33,7 +33,7 @@ fun arrivalFeedback(
     )
 
 /**
- * The feedback page's answers (UX.md 5.6a). [changes] is null when "Was
+ * The feedback page's answers. [changes] is null when "Was
  * anything different from the app?" was not answered, and empty for "No".
  */
 data class SurveyAnswers(

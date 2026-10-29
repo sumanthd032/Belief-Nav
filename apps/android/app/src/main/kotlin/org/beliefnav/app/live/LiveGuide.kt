@@ -219,7 +219,7 @@ class LiveGuide(
     @Volatile
     private var hot = false
 
-    /** The text of the newest sign read and when (System.nanoTime), for "Read the sign" (UX.md 9.1). */
+    /** The text of the newest sign read and when (System.nanoTime), for "Read the sign". */
     @Volatile
     var lastSign: Pair<Long, List<String>> = 0L to emptyList()
         private set
@@ -448,7 +448,7 @@ class LiveGuide(
         }
     }
 
-    /** The person skipped the camera prompt (UX.md 5.5). */
+    /** The person skipped the camera prompt. */
     override fun skipPrompt() {
         post {
             if (tracker?.active == true) {
@@ -694,7 +694,7 @@ class LiveGuide(
         // While a prompt runs the screen keeps it, with the floors in play kept current.
         _view.value = promptView?.copy(chip = v.chip) ?: v
         _pose.value = mapPoseOf(session, map, target)
-        // Offline keeps the ribbon drawn before, if any (UX.md 6).
+        // Offline keeps the ribbon drawn before, if any.
         if (d.state != GuidanceState.DEGRADED) {
             scene = arScene(d, session, map, target, lowVision, colors, ar.cfg.route, ui)
             showRoute()

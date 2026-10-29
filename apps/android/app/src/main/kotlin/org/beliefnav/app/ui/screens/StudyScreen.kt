@@ -38,7 +38,7 @@ import java.io.File
 import java.time.Instant
 
 /**
- * Study mode stub (UX.md 5.9, docs/06 6.6): the experimenter sets a random
+ * Study mode stub (docs/06 6.6): the experimenter sets a random
  * participant code and locks the condition, the participant gives consent,
  * then tasks are started and ended. Participants never see the condition.
  * Nothing is written before consent. Completed in Step 14.

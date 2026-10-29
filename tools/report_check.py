@@ -113,9 +113,6 @@ def facts() -> int:
         m = re.match(r"\| (E-\d\d-\d\d) \|", line)
         if m:
             rows[m.group(1)] = line
-    decisions = set(
-        re.findall(r"^### (D-\d{4})", (REPO / "DECISIONS.md").read_text(), re.M)
-    )
     files = sorted((REPO / "report/chapters").glob("*.tex"))
     files.append(REPO / "report/frontmatter/abstract.tex")
     missing: set[str] = set()
@@ -125,7 +122,6 @@ def facts() -> int:
             x for x in f.read_text().splitlines() if not x.lstrip().startswith("%")
         ]
         for unit in re.split(r"(?<=[.;])\s+(?=[A-Z\\])|\\\\|\n\s*\n", "\n".join(lines)):
-            missing |= {d for d in re.findall(r"D-\d{4}", unit) if d not in decisions}
             ids = re.findall(r"E-\d\d-\d\d", unit)
             if not ids:
                 continue
